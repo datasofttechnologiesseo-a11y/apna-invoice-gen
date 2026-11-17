@@ -8,6 +8,7 @@ import type { Can } from '@/api/types';
 import { useAuth } from '@/auth/auth-context';
 import { AppText } from '@/components/app-text';
 import { Avatar, Card, IconTile, Overline, Row } from '@/components/blocks';
+import { GovDisclaimer } from '@/components/gov-disclaimer';
 import { Icon, IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
@@ -315,6 +316,8 @@ export default function More() {
           },
         ]}
       />
+      <GovDisclaimer />
+
       <AppText variant="small" color={colors.textMuted} align="center" style={{ marginTop: 8 }}>
         Apna Invoice {version} · {Updates.updateId ? `update ${Updates.updateId.slice(0, 8)}` : 'built-in'} · Made in India
       </AppText>

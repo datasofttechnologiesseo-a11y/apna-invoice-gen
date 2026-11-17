@@ -1,3 +1,5 @@
+DISCLAIMER: Apna Invoice is an independent app made by a private company. It is NOT a government app and is not affiliated with, endorsed by or representing the Government of India, GSTN (Goods and Services Tax Network) or CBIC.
+
 Apna Invoice is GST billing made simple for Indian shops, traders, service businesses and freelancers. Make a proper GST tax invoice on your phone in under a minute, send it on WhatsApp, and always know who owes you money. The same account works on apnainvoice.com, so your CA sees exactly what you see.
 
 GST INVOICES IN SECONDS
@@ -32,6 +34,14 @@ SAFE AND PRIVATE
 • Your data is encrypted in transit and stored securely
 • No ads and no tracking
 • Delete your account any time from inside the app
+
+OFFICIAL GOVERNMENT SOURCES
+GST rates, invoice rules and return formats used in the app are based on public information from these official sources. Always confirm there, and file your returns on the GST portal:
+• GST portal (GSTN): https://www.gst.gov.in
+• CBIC GST — Acts, rules and rate notifications: https://cbic-gst.gov.in
+• E-way bill system: https://ewaybillgst.gov.in
+• Search / verify a GSTIN: https://services.gst.gov.in/services/searchtp
+These links are also inside the app under More → Official GST sources.
 
 Made in India for Indian businesses. Free during beta.
 

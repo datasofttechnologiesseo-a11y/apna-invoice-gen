@@ -18,6 +18,21 @@ export const LINKS = {
   web: WEB_URL,
 };
 
+/**
+ * Official government sources for the GST rules the app applies. Google Play's Misleading Claims
+ * policy requires apps that present government information to link to the original source and to
+ * say they are not a government entity — see docs/mobile/store/play-listing.md.
+ */
+export const GOV_SOURCES = [
+  { label: 'GST portal (GSTN)', sub: 'gst.gov.in — returns, GSTIN, filing', url: 'https://www.gst.gov.in' },
+  { label: 'CBIC GST', sub: 'cbic-gst.gov.in — GST Acts, rules, rate notifications', url: 'https://cbic-gst.gov.in' },
+  { label: 'E-way bill system', sub: 'ewaybillgst.gov.in', url: 'https://ewaybillgst.gov.in' },
+  { label: 'GST services search', sub: 'services.gst.gov.in — verify a GSTIN', url: 'https://services.gst.gov.in/services/searchtp' },
+] as const;
+
+export const GOV_DISCLAIMER =
+  'Apna Invoice is an independent app by a private company. It is not affiliated with, endorsed by or representing the Government of India, GSTN or CBIC. GST rates, rules and return formats come from the official sources below — always confirm there and file your returns on the GST portal.';
+
 /** Features that need API work before they can be switched on (see docs/mobile/07). */
 export const FEATURES = {
   googleSignIn: false,

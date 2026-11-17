@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Card, IconTile, Overline } from '@/components/blocks';
+import { GovDisclaimer } from '@/components/gov-disclaimer';
 import type { IconName } from '@/components/icon';
 import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
@@ -66,6 +67,8 @@ export default function GstHub() {
       <AppText variant="small" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
         Figures come from your issued invoices, credit notes, purchase bills, expenses and cash memos for {p.label}. File on the GST portal.
       </AppText>
+
+      <GovDisclaimer />
     </Screen>
   );
 }

@@ -20,6 +20,8 @@ GST invoices in 30 seconds. Share on WhatsApp, track payments and GST reports.
 
 ## Full description (≤4000)
 
+DISCLAIMER: Apna Invoice is an independent app made by a private company. It is NOT a government app and is not affiliated with, endorsed by or representing the Government of India, GSTN (Goods and Services Tax Network) or CBIC.
+
 Apna Invoice is GST billing made simple for Indian shops, traders, service businesses and freelancers. Make a proper GST tax invoice on your phone in under a minute, send it on WhatsApp, and always know who owes you money. The same account works on apnainvoice.com, so your CA sees exactly what you see.
 
 GST INVOICES IN SECONDS
@@ -54,6 +56,14 @@ SAFE AND PRIVATE
 • Your data is encrypted in transit and stored securely
 • No ads and no tracking
 • Delete your account any time from inside the app
+
+OFFICIAL GOVERNMENT SOURCES
+GST rates, invoice rules and return formats used in the app are based on public information from these official sources. Always confirm there, and file your returns on the GST portal:
+• GST portal (GSTN): https://www.gst.gov.in
+• CBIC GST — Acts, rules and rate notifications: https://cbic-gst.gov.in
+• E-way bill system: https://ewaybillgst.gov.in
+• Search / verify a GSTIN: https://services.gst.gov.in/services/searchtp
+These links are also inside the app under More → Official GST sources.
 
 Made in India for Indian businesses. Free during beta.
 
@@ -97,3 +107,11 @@ App: "Apna Invoice: GST Billing App" · package com.apnainvoice.app · app ID 49
 
 To do on the website: add a public page (e.g. https://apnainvoice.com/delete-account) with the account-deletion steps,
 what is deleted and what is kept (GST records up to 7 years), then point the Data safety "Delete account URL" to it.
+
+## Policy history
+
+- **2026-11-17 — Misleading Claims ("Missing Source Link for Government Information")**: app was removed because the
+  listing describes GST rules (CGST/SGST/IGST, slabs, e-way bill, GSTR-1/3B) without linking the official source or
+  saying the app isn't a government entity. Fix: disclaimer at the top of the full description + "Official government
+  sources" section (gst.gov.in, cbic-gst.gov.in, ewaybillgst.gov.in), and the same notice + links in the app
+  (More tab and GST returns screen, `mobile/src/components/gov-disclaimer.tsx`). Keep both in every future listing edit.
