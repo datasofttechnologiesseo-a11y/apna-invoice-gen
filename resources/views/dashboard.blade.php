@@ -314,14 +314,19 @@
                                 default => ['Due ' . $date->format('d M') . ' · in ' . $days . ' ' . \Illuminate\Support\Str::plural('day', $days), $days <= 3 ? 'text-accent-800 font-medium' : 'text-gray-500'],
                             };
                         };
-                        [$d1, $c1] = $due($gstCalendar['gstr1_due']);
-                        [$d3, $c3] = $due($gstCalendar['gstr3b_due']);
+                        [$d1, $c1] = $gstCalendar['gstr1_filed'] ? ['Filed on ' . $gstCalendar['gstr1_filed']->format('d M'), 'text-money-700 font-medium'] : $due($gstCalendar['gstr1_due']);
+                        [$d3, $c3] = $gstCalendar['gstr3b_filed'] ? ['Filed on ' . $gstCalendar['gstr3b_filed']->format('d M'), 'text-money-700 font-medium'] : $due($gstCalendar['gstr3b_due']);
                         $twoBReady = now()->gte($gstCalendar['gstr2b_from']);
                     @endphp
                     <section class="min-w-0 bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="gst-title">
-                        <div class="px-5 py-3.5 border-b border-gray-100">
-                            <h2 id="gst-title" class="font-semibold text-gray-900">GST returns · {{ $gstCalendar['label'] }}</h2>
-                            <p class="text-xs text-gray-500">{{ $gstCalendar['invoices'] }} {{ \Illuminate\Support\Str::plural('invoice', $gstCalendar['invoices']) }} issued in the period</p>
+                        <div class="px-5 py-3.5 border-b border-gray-100 flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <h2 id="gst-title" class="font-semibold text-gray-900">GST returns · {{ $gstCalendar['label'] }}</h2>
+                                <p class="text-xs text-gray-500">{{ $gstCalendar['invoices'] }} {{ \Illuminate\Support\Str::plural('invoice', $gstCalendar['invoices']) }} issued in the period</p>
+                            </div>
+                            @if (\App\Support\Team::can('finance.returns'))
+                                <a href="{{ route('finance.returns', $gstCalendar['query']) }}" class="text-sm font-semibold text-brand-700 hover:underline shrink-0">Filing centre</a>
+                            @endif
                         </div>
                         <ul class="divide-y divide-gray-100">
                             <li>

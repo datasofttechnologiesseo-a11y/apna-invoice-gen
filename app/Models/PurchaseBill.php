@@ -25,10 +25,27 @@ class PurchaseBill extends Model
     public const STATUS_PARTIAL = 'partial';
     public const STATUS_PAID = 'paid';
 
+    /**
+     * What kind of inward document this is, for GSTR-3B Table 4(A). Every
+     * bill saved before types existed is 'regular'.
+     */
+    public const TYPE_REGULAR = 'regular';
+    public const TYPE_IMPORT_GOODS = 'import_goods';
+    public const TYPE_IMPORT_SERVICES = 'import_services';
+    public const TYPE_ISD = 'isd';
+
+    public const TYPES = [
+        self::TYPE_REGULAR => 'Supplier tax invoice',
+        self::TYPE_IMPORT_GOODS => 'Import of goods (bill of entry)',
+        self::TYPE_IMPORT_SERVICES => 'Import of services',
+        self::TYPE_ISD => 'ISD invoice',
+    ];
+
     protected $fillable = [
         'user_id', 'company_id', 'vendor_id',
         'bill_number', 'bill_date', 'booked_on', 'due_date',
         'is_interstate', 'reverse_charge', 'itc_eligible',
+        'bill_type', 'bill_of_entry_number', 'bill_of_entry_date', 'port_code',
         'subtotal', 'total_cgst', 'total_sgst', 'total_igst', 'total_tax',
         'round_off', 'grand_total', 'paid_amount', 'balance', 'status',
         'expense_category', 'reference_number', 'notes', 'expense_id',
@@ -38,6 +55,9 @@ class PurchaseBill extends Model
         'bill_date' => 'date',
         'booked_on' => 'date',
         'due_date' => 'date',
+        'bill_of_entry_date' => 'date',
+        'credited_amount' => 'decimal:2',
+        'debited_amount' => 'decimal:2',
         'is_interstate' => 'boolean',
         'reverse_charge' => 'boolean',
         'itc_eligible' => 'boolean',
@@ -87,6 +107,55 @@ class PurchaseBill extends Model
         return $this->belongsTo(Expense::class);
     }
 
+    /** Credit and debit notes the supplier issued against this invoice (s.34). */
+    public function supplierNotes(): HasMany
+    {
+        return $this->hasMany(SupplierNote::class)->orderBy('note_date')->orderBy('id');
+    }
+
+    /**
+     * Whether the bill type and note columns exist yet. Until the migration
+     * has run, every bill is saved and read as it always was.
+     */
+    public static function typesAvailable(): bool
+    {
+        static $available = null;
+
+        return $available ??= \Illuminate\Support\Facades\Schema::hasColumn('purchase_bills', 'bill_type');
+    }
+
+    /** The bill's type; a bill saved before types existed is regular. */
+    public function type(): string
+    {
+        return $this->bill_type ?: self::TYPE_REGULAR;
+    }
+
+    public function isRegularType(): bool
+    {
+        return $this->type() === self::TYPE_REGULAR;
+    }
+
+    public function typeLabel(): string
+    {
+        return self::TYPES[$this->type()] ?? self::TYPES[self::TYPE_REGULAR];
+    }
+
+    /**
+     * Whether the supplier's credit or debit notes can be booked against this
+     * bill here: a supplier tax invoice not under reverse charge. Notes on
+     * imports, ISD invoices and reverse charge bills are adjusted on the bill.
+     */
+    public function takesSupplierNotes(): bool
+    {
+        return $this->isRegularType() && ! $this->reverse_charge && SupplierNote::available();
+    }
+
+    /** Grand total adjusted by the supplier's notes: what the bill now comes to. */
+    public function netTotal(): float
+    {
+        return round((float) $this->grand_total - (float) $this->credited_amount + (float) $this->debited_amount, 2);
+    }
+
     public function isPaid(): bool
     {
         return $this->status === self::STATUS_PAID;
@@ -112,13 +181,30 @@ class PurchaseBill extends Model
     public function syncPaymentTotals(): void
     {
         $paid = round((float) $this->payments()->sum('amount'), 2);
-        $balance = round((float) $this->grand_total - $paid, 2);
+        // The supplier's credit notes take off what is owed, debit notes add
+        // to it; both are nil on every bill without notes.
+        $balance = round($this->netTotal() - $paid, 2);
 
         $this->forceFill([
             'paid_amount' => $paid,
             'balance' => $balance,
             'status' => $balance <= 0 ? self::STATUS_PAID : ($paid > 0 ? self::STATUS_PARTIAL : self::STATUS_UNPAID),
         ])->save();
+    }
+
+    /**
+     * Recompute what the supplier's notes took off and added, from the notes
+     * table, then paid/balance/status. Called whenever a note is saved or
+     * removed.
+     */
+    public function syncNoteTotals(): void
+    {
+        $notes = $this->supplierNotes()->reorder()->get(['kind', 'amount']);
+        $this->forceFill([
+            'credited_amount' => round((float) $notes->where('kind', SupplierNote::KIND_CREDIT)->sum('amount'), 2),
+            'debited_amount' => round((float) $notes->where('kind', SupplierNote::KIND_DEBIT)->sum('amount'), 2),
+        ]);
+        $this->syncPaymentTotals();
     }
 
     public function statusLabel(): string
@@ -179,18 +265,24 @@ class PurchaseBill extends Model
     }
 
     /**
-     * The day the credit on the part still unpaid after 180 days is reversed
-     * (GSTR-3B Table 4(B)(2)): the 181st day, or the day the bill was booked
-     * if it was booked later than that.
+     * The first day of the return period in which the credit on the part
+     * still unpaid after 180 days is reversed (GSTR-3B Table 4(B)(2)). Rule
+     * 37(2) puts it in the return "for the tax period immediately following"
+     * the 180 days: the month (or, for a QRMP filer, the quarter) after the
+     * one in which the 180th day falls. A bill booked later than that is
+     * reversed on the day it was booked.
      */
-    public function rule37ReversalOn(): ?\Illuminate\Support\Carbon
+    public function rule37ReversalOn(bool $quarterly = false): ?\Illuminate\Support\Carbon
     {
         if (! $this->bill_date) {
             return null;
         }
-        $day181 = $this->bill_date->copy()->addDays(181);
+        $day180 = $this->rule37PayBy();
+        $on = $quarterly
+            ? \App\Support\ReturnPeriod::for($day180, true)->start->copy()->addMonthsNoOverflow(3)
+            : $day180->copy()->startOfMonth()->addMonthNoOverflow();
 
-        return $this->booked_on && $this->booked_on->gt($day181) ? $this->booked_on->copy() : $day181;
+        return $this->booked_on && $this->booked_on->gt($on) ? $this->booked_on->copy()->startOfDay() : $on->startOfDay();
     }
 
     /**
@@ -200,7 +292,9 @@ class PurchaseBill extends Model
      */
     public function rule37Applies(): bool
     {
-        return $this->itc_eligible && ! $this->reverse_charge && (float) $this->grand_total > 0
+        // Only a supplier's tax invoice: IGST on imported goods is paid at
+        // customs and an ISD invoice carries no consideration to pay.
+        return $this->itc_eligible && ! $this->reverse_charge && $this->isRegularType() && (float) $this->grand_total > 0
             && (float) $this->total_tax > 0 && ! $this->isItcTimeBarred();
     }
 }

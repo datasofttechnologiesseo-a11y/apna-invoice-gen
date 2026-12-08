@@ -31,13 +31,19 @@ class Gstr3bBuilder
         // liability for the seller (they are reported in GSTR-1 Table 4B).
         $gstr1 = app(Gstr1Builder::class)->build($company, $from, $to);
         $s = $gstr1['summary'];
+        // 3.1(a) also carries the tax on advances received for services
+        // (GSTR-1 11A) less that on advances adjusted (11B), s.13(2) CGST Act.
         $outward = [
-            'taxable' => $s['taxable'],
-            'igst'    => $s['igst'],
-            'cgst'    => $s['cgst'],
-            'sgst'    => $s['sgst'],
+            'taxable' => round($s['taxable'] + (float) ($s['adv_taxable'] ?? 0), 2),
+            'igst'    => round($s['igst'] + (float) ($s['adv_igst'] ?? 0), 2),
+            'cgst'    => round($s['cgst'] + (float) ($s['adv_cgst'] ?? 0), 2),
+            'sgst'    => round($s['sgst'] + (float) ($s['adv_sgst'] ?? 0), 2),
         ];
         $outwardNil = $s['nil'];
+        // 3.1(e) non-GST supplies; compensation cess on 3.1(a) and 3.1(b).
+        $outwardNonGst = round((float) ($s['non_gst'] ?? 0), 2);
+        $outwardCess = round((float) ($s['cess'] ?? 0), 2);
+        $outwardZeroCess = round((float) ($s['zero_cess'] ?? 0), 2);
         // 3.1(b) - zero rated: exports and supplies to SEZ. IGST paid on them
         // (to be refunded) is still a liability for this month's set-off.
         $outwardZero = ['taxable' => $s['zero_taxable'], 'igst' => $s['zero_igst']];
@@ -56,6 +62,13 @@ class Gstr3bBuilder
             ->with('vendor:id,gstin')
             ->get();
         $rcmBills = $billsInPeriod->where('reverse_charge', true);
+        // Table 5: purchases that carried no GST (nil rated, exempt, or from a
+        // composition or unregistered supplier), inter-State and intra-State.
+        $noTaxBills = $billsInPeriod->filter(fn ($b) => ! $b->reverse_charge && abs((float) $b->total_tax) < 0.005);
+        $inwardExempt = [
+            'inter' => round((float) $noTaxBills->where('is_interstate', true)->sum('subtotal'), 2),
+            'intra' => round((float) $noTaxBills->where('is_interstate', false)->sum('subtotal'), 2),
+        ];
         $rcm_inward = [
             'taxable' => round((float) $rcmBills->sum('subtotal'), 2),
             'igst'    => round((float) $rcmBills->sum('total_igst'), 2),
@@ -126,27 +139,55 @@ class Gstr3bBuilder
             'cgst' => round((float) $eligibleMemos->sum('total_cgst') + $billHeads['cgst'] + $expenseCgst + $itcReclaimed['cgst'], 2),
             'sgst' => round((float) $eligibleMemos->sum('total_sgst') + $billHeads['sgst'] + $expenseSgst + $itcReclaimed['sgst'], 2),
         ];
+        // Table 4(B)(1): Rule 42 reversal of common credit. Worked out every
+        // period and shown; it comes off the credit only once the business
+        // accepts it for the period (stored, so later edits do not move it).
+        $rule42 = app(Rule42Reversal::class)->forPeriod($company, $from, $to, $s);
+        $itcReversed42 = $rule42['accepted'] ?? ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
+        $itcReversedAll = [];
+        foreach (['igst', 'cgst', 'sgst'] as $head) {
+            $itcReversedAll[$head] = round($itcReversed[$head] + $itcReversed42[$head], 2);
+        }
+        // Imports (4(A)(1), (2)), ISD (4(A)(4)) and the supplier's credit and
+        // debit notes booked in the period (s.34). See inwardParts().
+        $parts = $this->inwardParts($company, $from, $to, $eligibleBills);
+        $itcReversedNotes = ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
+        foreach (['igst', 'cgst', 'sgst'] as $head) {
+            $itcAvailable[$head] = round($itcAvailable[$head] + $parts['notes_net'][$head], 2);
+            // A credit note larger than the rest of the head's 4(A)(5) credit
+            // cannot make 4(A)(5) negative: the excess is reported as a
+            // reversal in 4(B)(2), as the portal's auto-drafted GSTR-3B does.
+            $other = $itcAvailable[$head] - $parts['rcm'][$head] - $parts['import_goods'][$head]
+                - $parts['import_services'][$head] - $parts['isd'][$head];
+            if ($other < -0.004) {
+                $itcReversedNotes[$head] = round(-$other, 2);
+                $itcAvailable[$head] = round($itcAvailable[$head] + $itcReversedNotes[$head], 2);
+                $itcReversedAll[$head] = round($itcReversedAll[$head] + $itcReversedNotes[$head], 2);
+            }
+        }
         // Table 4(C): net credit, 4(A) less 4(B). It can go below nil in a
         // head when a reversal is larger than the month's credit.
         $itc = [];
         foreach (['igst', 'cgst', 'sgst'] as $head) {
-            $itc[$head] = round($itcAvailable[$head] - $itcReversed[$head], 2);
+            $itc[$head] = round($itcAvailable[$head] - $itcReversedAll[$head], 2);
         }
         $itc['total'] = round($itc['igst'] + $itc['cgst'] + $itc['sgst'], 2);
         // Of which: credit of the tax paid under reverse charge - GSTR-3B
-        // reports it on its own row, 4(A)(3); the rest is 4(A)(5).
-        $itcRcm = $this->heads($eligibleBills->where('reverse_charge', true));
-        $itcOther = [
-            'igst' => round($itcAvailable['igst'] - $itcRcm['igst'], 2),
-            'cgst' => round($itcAvailable['cgst'] - $itcRcm['cgst'], 2),
-            'sgst' => round($itcAvailable['sgst'] - $itcRcm['sgst'], 2),
-        ];
+        // reports it on its own row, 4(A)(3); imports on 4(A)(1) and (2), ISD
+        // on 4(A)(4); the rest is 4(A)(5).
+        $itcRcm = $parts['rcm'];
+        $itcOther = [];
+        foreach (['igst', 'cgst', 'sgst'] as $head) {
+            $itcOther[$head] = round($itcAvailable[$head] - $itcRcm[$head] - $parts['import_goods'][$head]
+                - $parts['import_services'][$head] - $parts['isd'][$head], 2);
+        }
 
         // Credit taken on purchases from suppliers with no GSTIN: they can never
         // appear in GSTR-2B, so it will not match on the portal. Not removed
         // (the user may have a GSTIN we were not told about) - flagged.
         $noGstinBills = $eligibleBills->where('reverse_charge', false)
-            ->filter(fn ($b) => empty($b->vendor?->gstin));
+            // An import has no GSTIN by nature: its credit is on the bill of entry.
+            ->filter(fn ($b) => empty($b->vendor?->gstin) && $b->isRegularType());
         $noGstinMemos = $eligibleMemos->filter(fn ($m) => empty(trim((string) $m->seller_gstin)));
         $itcNoGstin = round((float) $noGstinBills->sum('total_tax') + (float) $noGstinMemos->sum('total_cgst')
             + (float) $noGstinMemos->sum('total_sgst') + (float) $noGstinMemos->sum('total_igst'), 2);
@@ -196,7 +237,7 @@ class Gstr3bBuilder
         // books; when the 2B for the period has been uploaded, say how much of
         // that credit 2B confirms, so nobody copies a books figure the portal
         // will not accept. The books figures themselves are not changed.
-        $itc2b = $this->checkAgainst2b($company, $from, $to, $eligibleBills, $itcRcm, $expenseCgst, $expenseSgst, $interExpenseGst, $eligibleMemos, $payable, $rcm_inward, $itcReversed, $itcReclaimed);
+        $itc2b = $this->checkAgainst2b($company, $from, $to, $eligibleBills, $itcRcm, $expenseCgst, $expenseSgst, $interExpenseGst, $eligibleMemos, $payable, $rcm_inward, $itcReversedAll, $itcReclaimed, $parts, $itcReversedNotes);
 
         return [
             'negative_carry_in' => $carryIn,
@@ -215,6 +256,16 @@ class Gstr3bBuilder
             // above (it includes a net credit below nil, see settleNet()).
             'set_off_matrix' => $setOff['matrix'],
             'itc_rcm' => $itcRcm,
+            // 4(A)(1) import of goods (IGST on bills of entry), 4(A)(2) import
+            // of services (reverse charge, s.5(3) IGST Act), 4(A)(4) ISD.
+            'itc_import_goods' => $parts['import_goods'],
+            'itc_import_services' => $parts['import_services'],
+            'itc_isd' => $parts['isd'],
+            // The supplier's credit and debit notes booked in the period, net in
+            // 4(A)(5); a credit note larger than the rest of 4(A)(5) goes to
+            // 4(B)(2) (itc_reversed_notes). Debit notes past s.16(4) are left out.
+            'itc_supplier_notes' => $parts['notes'],
+            'itc_reversed_notes' => $itcReversedNotes + ['total' => round(array_sum($itcReversedNotes), 2)],
             'itc_other' => $itcOther,
             // 4(B)(2): Rule 37 reversal; and the credit re-claimed under Rule 37
             // on bills paid late, already part of 4(A)(5) above.
@@ -225,8 +276,20 @@ class Gstr3bBuilder
             // not part of 4(A), shown so it is not claimed by hand.
             'itc_time_barred' => $itcTimeBarred,
             'itc_no_gstin' => $itcNoGstin,
+            'inward_exempt' => $inwardExempt,
             'outward' => $outward,
             'outward_nil' => $outwardNil,
+            'outward_exempt' => round((float) ($s['exempt'] ?? 0), 2),
+            'outward_non_gst' => $outwardNonGst,
+            // Compensation cess: liability on 3.1(a) and (b). The books record
+            // no cess on purchases, so there is no cess credit to set off and
+            // all of it is paid in cash.
+            'outward_cess' => $outwardCess,
+            'outward_zero_cess' => $outwardZeroCess,
+            'cess_cash' => round($outwardCess + $outwardZeroCess, 2),
+            // 4(B)(1): Rule 42 working, and the reversal accepted for the period.
+            'rule42' => $rule42,
+            'itc_reversed_rule42' => $itcReversed42 + ['total' => round($itcReversed42['igst'] + $itcReversed42['cgst'] + $itcReversed42['sgst'], 2)],
             'outward_zero' => $outwardZero,
             'liability' => $liability,
             'rcm_inward' => $rcm_inward,
@@ -300,6 +363,7 @@ class Gstr3bBuilder
             $company->expenses()->min('entry_date'),
             $company->cashMemos()->min('memo_date'),
             \App\Models\CreditNote::where('company_id', $company->id)->min('credit_note_date'),
+            \App\Models\SupplierNote::available() ? \App\Models\SupplierNote::where('company_id', $company->id)->min(\Illuminate\Support\Facades\DB::raw('COALESCE(booked_on, note_date)')) : null,
         ]);
 
         return $dates ? Carbon::parse(min(array_map(fn ($d) => Carbon::parse($d)->toDateString(), $dates)))->startOfDay() : null;
@@ -313,6 +377,8 @@ class Gstr3bBuilder
             $company->invoices(), $company->purchaseBills(), $company->expenses(), $company->cashMemos(),
             \App\Models\CreditNote::where('company_id', $company->id),
             \App\Models\PurchasePayment::where('company_id', $company->id),
+            ...(\App\Models\SupplierNote::available() ? [\App\Models\SupplierNote::where('company_id', $company->id)] : []),
+            ...(\App\Models\GstItcReversal::available() ? [\App\Models\GstItcReversal::where('company_id', $company->id)] : []),
         ] as $query) {
             $row = $query->toBase()->selectRaw('COUNT(*) as c, MAX(updated_at) as u, MAX(id) as i')->first();
             $parts[] = ($row->c ?? 0) . '/' . ($row->u ?? '') . '/' . ($row->i ?? '');
@@ -406,7 +472,7 @@ class Gstr3bBuilder
      */
     private function checkAgainst2b(Company $company, Carbon $from, Carbon $to, $eligibleBills, array $itcRcm,
         float $expenseCgst, float $expenseSgst, float $interExpenseGst, $eligibleMemos, array $liability, array $rcmInward,
-        array $reversed, array $reclaimed): ?array
+        array $reversed, array $reclaimed, array $parts = [], array $notesReversed = []): ?array
     {
         $months = [];
         for ($m = $from->copy()->startOfMonth(); $m->lte($to); $m->addMonth()) {
@@ -468,7 +534,9 @@ class Gstr3bBuilder
         };
 
         // Bills booked in this period: confirmed by any 2B up to it.
-        foreach ($eligibleBills->where('reverse_charge', false) as $bill) {
+        // Supplier tax invoices only: imports and ISD invoices sit in other
+        // sections of 2B (IMPG, ISD) that are not matched here.
+        foreach ($eligibleBills->where('reverse_charge', false)->filter(fn ($b) => $b->isRegularType()) as $bill) {
             $entry = $first2b($bill);
             if (! $entry) {
                 $add($notIn2b, $bill);
@@ -489,7 +557,7 @@ class Gstr3bBuilder
             ->get();
         foreach ($earlier as $bill) {
             $entry = $first2b($bill);
-            if (! $entry || ! in_array($entry->period, $months, true) || $bill->isItcTimeBarred($to)) {
+            if (! $entry || ! in_array($entry->period, $months, true) || $bill->isItcTimeBarred($to) || ! $bill->isRegularType()) {
                 continue;
             }
             if (! $entry->itc_available) {
@@ -507,12 +575,25 @@ class Gstr3bBuilder
         ];
         $sum = fn (array $a) => round($a['igst'] + $a['cgst'] + $a['sgst'], 2);
 
+        // Imports of goods and ISD credit: in 2B sections not read here, so
+        // checked on the portal like expenses. Import of services is reverse
+        // charge, claimable without 2B like 4(A)(3). The supplier's credit
+        // notes always come off; a debit note counts once 2B shows it.
+        $notes = $parts['notes'] ?? null;
+        foreach (['igst', 'cgst', 'sgst'] as $head) {
+            $unchecked[$head] = round($unchecked[$head] + (float) ($parts['import_goods'][$head] ?? 0) + (float) ($parts['isd'][$head] ?? 0), 2);
+        }
+
         $confirmed = [];
         $confirmedNet = [];
         foreach (['igst', 'cgst', 'sgst'] as $head) {
-            $confirmed[$head] = round($in2b[$head] + (float) $itcRcm[$head], 2);
-            $confirmedNet[$head] = round($confirmed[$head] + $reclaimed[$head] - $reversed[$head], 2);
+            $confirmed[$head] = round($in2b[$head] + (float) $itcRcm[$head] + (float) ($parts['import_services'][$head] ?? 0), 2);
+            $confirmedNet[$head] = round($confirmed[$head] + $reclaimed[$head] - $reversed[$head]
+                - (float) ($notes['credit'][$head] ?? 0) + (float) ($notesReversed[$head] ?? 0) + (float) ($notes['debit_in_2b'][$head] ?? 0), 2);
         }
+        // Without credit brought forward: the books carry includes credit
+        // claimed from the books before 2B confirmed it, so adding it here
+        // would count that credit twice. The page says so when a carry exists.
         $settled = $this->settleNet($liability, $confirmedNet);
         $cash = $settled['cash'];
         foreach (['igst', 'cgst', 'sgst'] as $head) {
@@ -529,11 +610,107 @@ class Gstr3bBuilder
             'not_available' => $notAvailable + ['total' => $sum($notAvailable)],
             'not_in_2b' => $notIn2b + ['total' => $sum($notIn2b)],
             'rcm' => $itcRcm + ['total' => $sum($itcRcm)],
+            'import_services' => ($parts['import_services'] ?? ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0]) + ['total' => $sum($parts['import_services'] ?? ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0])],
             'unchecked' => $unchecked + ['total' => $sum($unchecked)],
             'missing' => $missing,
             'confirmed' => $confirmed + ['total' => $sum($confirmed)],
             'cash_if_2b_only' => $cash,
         ];
+    }
+
+    /**
+     * The parts of Table 4(A) other than 4(A)(5), from the period's eligible
+     * (not time-barred) purchase invoices, and the supplier's credit and
+     * debit notes booked in the period.
+     *
+     *  - rcm:             4(A)(3), reverse charge on supplies in India.
+     *  - import_goods:    4(A)(1), IGST paid at customs on a bill of entry.
+     *  - import_services: 4(A)(2), reverse charge under s.5(3) IGST Act.
+     *  - isd:             4(A)(4), credit passed on by an ISD.
+     *  - notes:           the supplier's notes (s.34). A credit note reduces
+     *                     the credit in the month it is booked, only where
+     *                     credit was taken on the invoice; a debit note adds
+     *                     to it unless past the s.16(4) limit counted from
+     *                     its own date (time_barred). Both are netted in
+     *                     4(A)(5), the way the portal's auto-drafted GSTR-3B
+     *                     nets the credit notes in GSTR-2B.
+     *  - notes_net:       debit less credit, per head.
+     *
+     * Bills saved before invoice types existed are all supplier invoices,
+     * and a company with no notes gets nil for every part, so existing
+     * figures do not move.
+     */
+    public function inwardParts(Company $company, Carbon $from, Carbon $to, $eligibleBills): array
+    {
+        $type = fn ($b) => $b->bill_type ?: \App\Models\PurchaseBill::TYPE_REGULAR;
+        $parts = [
+            'rcm' => $this->heads($eligibleBills->filter(fn ($b) => $b->reverse_charge && $type($b) !== \App\Models\PurchaseBill::TYPE_IMPORT_SERVICES)),
+            'import_goods' => $this->heads($eligibleBills->filter(fn ($b) => ! $b->reverse_charge && $type($b) === \App\Models\PurchaseBill::TYPE_IMPORT_GOODS)),
+            'import_services' => $this->heads($eligibleBills->filter(fn ($b) => $b->reverse_charge && $type($b) === \App\Models\PurchaseBill::TYPE_IMPORT_SERVICES)),
+            'isd' => $this->heads($eligibleBills->filter(fn ($b) => ! $b->reverse_charge && $type($b) === \App\Models\PurchaseBill::TYPE_ISD)),
+        ];
+
+        $zero = ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
+        $credit = $debit = $debitIn2b = $barred = $zero;
+        $count = ['credit' => 0, 'debit' => 0];
+        if (\App\Models\SupplierNote::available()) {
+            $notes = \App\Models\SupplierNote::where('company_id', $company->id)
+                ->whereBetween(\Illuminate\Support\Facades\DB::raw('COALESCE(booked_on, note_date)'), [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
+                ->with('purchaseBill.vendor:id,gstin')
+                ->orderBy('id')
+                ->get();
+            // Debit notes the uploaded GSTR-2B shows, by the matcher's key.
+            $in2b = [];
+            if ($notes->contains(fn ($n) => ! $n->isCredit())) {
+                $matcher = app(Gstr2bMatcher::class);
+                \App\Models\Gstr2bEntry::where('company_id', $company->id)->where('kind', 'debit_note')
+                    ->whereBetween('period', [$from->copy()->subMonths(24)->format('Y-m'), $to->format('Y-m')])
+                    ->get(['supplier_gstin', 'document_number'])
+                    ->each(function ($e) use (&$in2b, $matcher) {
+                        $in2b[$matcher->key((string) $e->supplier_gstin, (string) $e->document_number)] = true;
+                    });
+            }
+            foreach ($notes as $note) {
+                $bill = $note->purchaseBill;
+                $heads = ['igst' => (float) $note->total_igst, 'cgst' => (float) $note->total_cgst, 'sgst' => (float) $note->total_sgst];
+                if (! $note->movesItc($to)) {
+                    if (! $note->isCredit() && $bill?->itc_eligible && $note->isItcTimeBarred($to)) {
+                        foreach ($heads as $h => $v) {
+                            $barred[$h] = round($barred[$h] + $v, 2);
+                        }
+                    }
+
+                    continue;
+                }
+                $count[$note->kind]++;
+                foreach ($heads as $h => $v) {
+                    if ($note->isCredit()) {
+                        $credit[$h] = round($credit[$h] + $v, 2);
+                    } else {
+                        $debit[$h] = round($debit[$h] + $v, 2);
+                    }
+                }
+                if (! $note->isCredit() && $bill?->vendor?->gstin
+                    && isset($in2b[app(Gstr2bMatcher::class)->key($bill->vendor->gstin, $note->note_number)])) {
+                    foreach ($heads as $h => $v) {
+                        $debitIn2b[$h] = round($debitIn2b[$h] + $v, 2);
+                    }
+                }
+            }
+        }
+        $total = fn (array $a) => round($a['igst'] + $a['cgst'] + $a['sgst'], 2);
+        $parts['notes'] = [
+            'credit' => $credit + ['total' => $total($credit), 'count' => $count['credit']],
+            'debit' => $debit + ['total' => $total($debit), 'count' => $count['debit']],
+            'debit_in_2b' => $debitIn2b + ['total' => $total($debitIn2b)],
+            'time_barred' => $barred + ['total' => $total($barred)],
+        ];
+        $parts['notes_net'] = [];
+        foreach (['igst', 'cgst', 'sgst'] as $h) {
+            $parts['notes_net'][$h] = round($debit[$h] - $credit[$h], 2);
+        }
+
+        return $parts;
     }
 
     /** IGST, CGST and SGST summed over purchase bills, to the paisa. */
@@ -570,15 +747,17 @@ class Gstr3bBuilder
         $reversed = $zero;
         $reclaimed = $zero;
         $count = 0;
+        $quarterly = $to->gt($from->copy()->endOfMonth());
 
-        // Bills whose 181st day (or later booking) falls in the period, or
-        // paid in the period. A bill dated within 181 days of the period's
-        // end cannot have reached the limit.
+        // Bills whose reversal period (the month or quarter after their 180th
+        // day) or later booking falls in this period, or paid in the period.
+        // A bill dated within 181 days of the period's end cannot have reached
+        // the limit.
         $bills = $company->purchaseBills()
             ->where('itc_eligible', true)->where('reverse_charge', false)
             ->whereDate('bill_date', '<=', $end->copy()->subDays(181)->toDateString())
             ->where(fn ($q) => $q
-                ->whereDate('bill_date', '>=', $start->copy()->subDays(181)->toDateString())
+                ->whereDate('bill_date', '>=', $start->copy()->subDays(181 + 92)->toDateString())
                 ->orWhere(fn ($b) => $b->whereDate('booked_on', '>=', $start->toDateString())->whereDate('booked_on', '<=', $end->toDateString()))
                 ->orWhereHas('payments', fn ($p) => $p->whereDate('paid_on', '>=', $start->toDateString())->whereDate('paid_on', '<=', $end->toDateString())))
             ->with('payments')
@@ -590,7 +769,7 @@ class Gstr3bBuilder
             }
             $total = (float) $bill->grand_total;
             $payBy = $bill->rule37PayBy()->toDateString();
-            $reverseOn = $bill->rule37ReversalOn();
+            $reverseOn = $bill->rule37ReversalOn($quarterly);
             $paidInTime = (float) $bill->payments->filter(fn ($p) => $p->paid_on->toDateString() <= $payBy)->sum('amount');
             $unpaid = round($total - $paidInTime, 2);
             if ($unpaid <= 0) {

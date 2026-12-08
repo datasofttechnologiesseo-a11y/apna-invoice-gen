@@ -18,7 +18,7 @@
         ['M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', 'bg-violet-100 text-violet-800',
             'Purchases and expenses', 'Supplier bills, payments made and expenses, with input tax credit.'],
         ['M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12', 'bg-brand-100 text-brand-800',
-            'GSTR-1, 2B and 3B', 'JSON for the portal, 2B matching and the 3B tables from your books.'],
+            'GST returns', 'GSTR-1 JSON, 2B matching, 3B tables, IFF, CMP-08 and GSTR-9, with checks before you file.'],
         ['M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z', 'bg-sky-100 text-sky-800',
             'Bank matching', 'Statement lines from your bank matched to receipts and payments.'],
         ['M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', 'bg-rose-100 text-rose-800',

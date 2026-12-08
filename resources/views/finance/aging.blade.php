@@ -17,6 +17,21 @@
         </div>
     </x-slot>
 
+    @php
+        // WhatsApp reminder per customer, worded as on the Customers list.
+        $phones = $company->customers()->whereIn('id', $byCustomer->pluck('customer_id')->filter())->pluck('phone', 'id');
+        $remindUrl = function (array $c) use ($company, $phones) {
+            $digits = \App\Models\Invoice::whatsAppNumber($phones[$c['customer_id']] ?? null);
+            if ($digits === null || (float) $c['total'] <= 0) {
+                return null;
+            }
+
+            return 'https://wa.me/' . $digits . '?text=' . rawurlencode(
+                "Namaste {$c['name']}, this is a reminder from {$company->name} that ₹" . rupees($c['total'])
+                . ' is due on your account. Please arrange the payment at the earliest. Thank you.');
+        };
+    @endphp
+
     <div class="py-6 sm:py-8 print:py-0">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             @include('reports.partials.aging', [
@@ -34,8 +49,11 @@
                     'b90' => $c['b90_plus'],
                     'total' => $c['total'],
                     'url' => $c['customer_id'] ? route('customers.ledger', $c['customer_id']) : null,
+                    'remind' => $remindUrl($c),
                 ])->all(),
             ])
+
+            @include('advances.partials.open-advances', ['company' => $company])
 
             @if ($summary['invoices'] > 0)
                 @if ($summary['b90_plus'] > 0)

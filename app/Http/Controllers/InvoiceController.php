@@ -59,7 +59,11 @@ class InvoiceController extends Controller
                     if ($s === 'outstanding' || $s === 'overdue') {
                         $q->whereIn('status', ['final', 'partially_paid'])->where('balance', '>', 0);
 
-                        return $s === 'overdue' ? $q->whereNotNull('due_date')->whereDate('due_date', '<', $today) : $q;
+                        return $s === 'overdue' ? $q->overdueOn($today) : $q;
+                    }
+                    if ($s === 'paid') {
+                        // Credited in full is not paid: nothing was received.
+                        return $q->where('status', 'paid')->where('paid_amount', '>', 0);
                     }
 
                     return $q->where('status', $s);
@@ -90,7 +94,7 @@ class InvoiceController extends Controller
         // On the Drafts tab the total is what the drafts add up to.
         $billed = $status === 'draft' ? "status = 'draft'" : "status NOT IN ('draft', 'cancelled')";
         $listTotals = $filtered($status)->toBase()
-            ->selectRaw("COUNT(*) as n, COALESCE(SUM(CASE WHEN {$billed} THEN grand_total ELSE 0 END), 0) as total, COALESCE(SUM(CASE WHEN status NOT IN ('draft', 'cancelled') THEN balance ELSE 0 END), 0) as balance")
+            ->selectRaw("COUNT(*) as n, COALESCE(SUM(CASE WHEN {$billed} THEN grand_total ELSE 0 END), 0) as total, COALESCE(SUM(CASE WHEN status IN ('final', 'partially_paid') AND balance > 0 THEN balance ELSE 0 END), 0) as balance")
             ->first();
 
         // Section-tab stats — total + a "needs attention" sub-stat per doc
@@ -248,7 +252,8 @@ class InvoiceController extends Controller
 
         $invoice = new Invoice([
             'invoice_date' => now()->toDateString(),
-            'due_date' => now()->addDays(30)->toDateString(),
+            // Filled in below from the payment terms (the customer's own, else the business's).
+            'due_date' => null,
             'currency' => $template['currency'] ?? $company->default_currency,
             'terms' => $company->default_terms,
             'status' => 'draft',
@@ -264,6 +269,7 @@ class InvoiceController extends Controller
         if ($preselect) {
             $invoice->customer_id = $preselect->id;
         }
+        $invoice->due_date = now()->addDays($company->creditDaysFor($preselect))->toDateString();
 
         // Pre-fill items from template (ephemeral — not persisted until submit)
         $templateItems = collect($template['items'] ?? [])->map(fn ($i, $idx) => (new InvoiceItem($i))->forceFill(['id' => null]));
@@ -297,7 +303,10 @@ class InvoiceController extends Controller
         // Exports / SEZ are inter-state and, under a LUT, carry no tax.
         $supplyType = $data['supply_type'] ?? 'regular';
         \App\Support\ZeroRatedSupply::guard($supplyType, $data, $customer);
-        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, $customer->state_id, $supplyType, (bool) ($data['reverse_charge'] ?? false));
+        // Place of supply: the customer's state, or the one chosen on the form.
+        $data[\App\Support\PlaceOfSupply::FIELD] = \App\Support\PlaceOfSupply::overrideFrom($data, $customer->state_id, $supplyType);
+        $posState = \App\Support\PlaceOfSupply::resolve($data[\App\Support\PlaceOfSupply::FIELD], $customer->state_id);
+        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, $posState, $supplyType, (bool) ($data['reverse_charge'] ?? false));
         // A composition dealer issues a bill of supply and cannot collect tax
         // on it (s.10(4), s.31(3)(c)): the rate stays on the line, the tax is nil.
         $noTax = $noTax || (bool) $company->composition_dealer;
@@ -313,7 +322,8 @@ class InvoiceController extends Controller
                 'invoice_number' => ($data['invoice_number'] ?? null) ?: null,
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => $data['due_date'] ?? null,
-                'place_of_supply_state_id' => $customer->state_id,
+                'place_of_supply_state_id' => \App\Support\PlaceOfSupply::resolve($data[\App\Support\PlaceOfSupply::FIELD], $customer->state_id),
+                'place_of_supply_override_id' => $data[\App\Support\PlaceOfSupply::FIELD],
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => (bool) ($data['reverse_charge'] ?? false),
                 ...\App\Support\ZeroRatedSupply::attributes($supplyType, $data),
@@ -366,10 +376,11 @@ class InvoiceController extends Controller
         $this->authorizeInvoice($request, $invoice);
         $invoice->load('items');
 
-        // Preserve the original payment-term gap (due − issue), default 30 days.
+        // Preserve the original payment-term gap (due − issue); without one,
+        // the customer's or the business's payment terms.
         $termDays = ($invoice->invoice_date && $invoice->due_date)
             ? (int) $invoice->invoice_date->diffInDays($invoice->due_date)
-            : 30;
+            : $invoice->company->creditDaysFor($invoice->customer);
 
         // The copy is taxed as a new invoice would be today: the customer may
         // have moved state since (CGST/SGST vs IGST and the place of supply
@@ -377,20 +388,24 @@ class InvoiceController extends Controller
         $company = $invoice->company;
         $customer = $invoice->customer;
         $supplyType = $invoice->supply_type ?: 'regular';
-        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, $customer?->state_id, $supplyType, (bool) $invoice->reverse_charge);
+        // A place of supply chosen on the original is kept on the copy.
+        $posOverride = $invoice->overriddenPlaceOfSupply();
+        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, \App\Support\PlaceOfSupply::resolve($posOverride, $customer?->state_id), $supplyType, (bool) $invoice->reverse_charge);
         $noTax = $noTax || (bool) $company->composition_dealer;
         $calc = $this->calculator->recalculate(new Invoice(), $invoice->items->map(fn ($item) => $item->only([
             'product_id', 'description', 'hsn_sac', 'quantity', 'unit', 'rate', 'discount', 'gst_rate', 'sort_order',
+            'tax_category', 'cess_rate',
         ]))->all(), $isInterstate, $noTax);
 
-        $copy = DB::transaction(function () use ($request, $invoice, $termDays, $customer, $isInterstate, $calc) {
+        $copy = DB::transaction(function () use ($request, $invoice, $termDays, $customer, $isInterstate, $calc, $posOverride) {
             $new = $request->user()->invoices()->create([
                 'company_id' => $invoice->company_id,
                 'customer_id' => $invoice->customer_id,
                 'invoice_number' => null,
                 'invoice_date' => now()->toDateString(),
                 'due_date' => now()->addDays($termDays)->toDateString(),
-                'place_of_supply_state_id' => $customer?->state_id ?? $invoice->place_of_supply_state_id,
+                'place_of_supply_state_id' => $posOverride ?? $customer?->state_id ?? $invoice->place_of_supply_state_id,
+                'place_of_supply_override_id' => $posOverride,
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => $invoice->reverse_charge,
                 'supply_type' => $invoice->supply_type ?: 'regular',
@@ -510,7 +525,12 @@ class InvoiceController extends Controller
         $customer = $company->customers()->findOrFail($data['customer_id']);
         $supplyType = $data['supply_type'] ?? ($invoice->supply_type ?: 'regular');
         \App\Support\ZeroRatedSupply::guard($supplyType, $data, $customer);
-        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, $customer->state_id, $supplyType, (bool) ($data['reverse_charge'] ?? false));
+        // Place of supply: the customer's state, or the one chosen on the form
+        // (left as it was when a client does not send the field).
+        $data[\App\Support\PlaceOfSupply::FIELD] = \App\Support\PlaceOfSupply::overrideFrom($data, $customer->state_id, $supplyType,
+            $invoice->overriddenPlaceOfSupply(), $request->exists(\App\Support\PlaceOfSupply::FIELD));
+        $posState = \App\Support\PlaceOfSupply::resolve($data[\App\Support\PlaceOfSupply::FIELD], $customer->state_id);
+        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, $posState, $supplyType, (bool) ($data['reverse_charge'] ?? false));
         // A composition dealer issues a bill of supply and cannot collect tax
         // on it (s.10(4), s.31(3)(c)): the rate stays on the line, the tax is nil.
         $noTax = $noTax || (bool) $company->composition_dealer;
@@ -526,7 +546,8 @@ class InvoiceController extends Controller
                 'invoice_number' => ($data['invoice_number'] ?? null) ?: null,
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => $data['due_date'] ?? null,
-                'place_of_supply_state_id' => $customer->state_id,
+                'place_of_supply_state_id' => \App\Support\PlaceOfSupply::resolve($data[\App\Support\PlaceOfSupply::FIELD], $customer->state_id),
+                'place_of_supply_override_id' => $data[\App\Support\PlaceOfSupply::FIELD],
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => (bool) ($data['reverse_charge'] ?? false),
                 ...\App\Support\ZeroRatedSupply::attributes($supplyType, $data),
@@ -764,12 +785,21 @@ class InvoiceController extends Controller
             $reviewPrompt->markShown($user);
         }
 
+        // Ask, once, whether the money is already in (a cash sale, UPI at the
+        // counter), so the payment is booked there and then. Not when the
+        // advance typed on the draft already settled it.
+        $fresh = $invoice->fresh();
+        $askPayment = (bool) ($fresh->company->ask_payment_on_issue ?? true)
+            && in_array($fresh->status, ['final', 'partially_paid'], true)
+            && (float) $fresh->balance > 0.004;
+
         return redirect()->route('invoices.show', $invoice)
             ->with('status', 'Invoice ' . $invoice->fresh()->invoice_number . ' issued.'
                 . ($splitUpdated ? ($invoice->fresh()->is_interstate
                     ? " The customer is now in another state, so IGST was charged."
                     : " The customer is now in your state, so CGST and SGST were charged.") : ''))
-            ->with('review_invite', $askForReview);
+            ->with('review_invite', $askForReview)
+            ->with('ask_payment', $askPayment);
     }
 
     public function recordPayment(Request $request, Invoice $invoice): RedirectResponse
@@ -886,7 +916,11 @@ class InvoiceController extends Controller
             $payment
         );
 
-        return back()->with('status', "Payment recorded. Receipt {$payment->receipt_number} issued.");
+        // The next step is on the page: send or print the receipt. A review
+        // invite held back for the "has it been paid?" question shows now.
+        return back()->with('status', "Payment recorded. Receipt {$payment->receipt_number} issued.")
+            ->with('just_paid', $payment->id)
+            ->with('review_invite', $request->boolean('then_review'));
     }
 
     public function receipt(Request $request, Payment $payment): Response
@@ -894,12 +928,97 @@ class InvoiceController extends Controller
         $this->authorizePayment($request, $payment);
         $payment->load(['invoice.company.state', 'invoice.customer.state']);
 
-        $pdf = Pdf::loadView('payments.receipt', ['payment' => $payment])
+        $pdf = Pdf::loadView($payment->isRefund() ? 'payments.refund-voucher' : 'payments.receipt', ['payment' => $payment])
             ->setPaper('A4')
             ->setOption(['isRemoteEnabled' => true]);
 
         $safeNumber = preg_replace('~[\\\\/\\:\\*\\?"<>\\|\\s]+~', '-', $payment->receipt_number);
-        return $pdf->download('receipt-' . $safeNumber . '.pdf');
+        // ?inline=1 opens it in the browser, to print.
+        $name = ($payment->isRefund() ? 'refund-voucher-' : 'receipt-') . $safeNumber . '.pdf';
+        return $request->boolean('inline') ? $pdf->stream($name) : $pdf->download($name);
+    }
+
+    /**
+     * Pay back what the customer is owed on an invoice: a credit note that
+     * came to more than the balance, or an overpayment. Recorded as a refund
+     * voucher (RFD-0001...), stored as a negative payment so the invoice
+     * balance, the cash received and the customer ledger all net it out.
+     */
+    public function recordRefund(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $this->authorizeInvoice($request, $invoice);
+        abort_if($invoice->isDraft() || $invoice->status === 'cancelled', 422, 'Only an issued invoice can have a refund.');
+
+        $due = round(-((float) $invoice->grand_total - (float) $invoice->paid_amount - (float) $invoice->credited_amount), 2);
+        if ($due <= 0.004) {
+            return back()->with('error', 'Nothing is owed to the customer on this invoice.');
+        }
+
+        $data = $request->validate([
+            'refund_amount' => ['required', 'numeric', 'min:0.01', 'max:' . $due],
+            'refund_method' => ['required', 'string', 'in:' . implode(',', array_keys(config('payment_methods.methods')))],
+            'refunded_at' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:' . $invoice->invoice_date->toDateString()],
+            'refund_reference' => ['nullable', 'string', 'max:80'],
+            'refund_notes' => ['nullable', 'string', 'max:500'],
+        ], [
+            'refund_amount.max' => 'Only Rs. ' . inr($due) . ' is owed to the customer on this invoice.',
+        ]);
+
+        if ($invoice->company->isBooksLockedOn($data['refunded_at'])) {
+            return back()->withErrors(['refunded_at' => "Books are locked up to {$invoice->company->books_locked_until->format('d M Y')}. Date the refund after that."])->withInput();
+        }
+
+        $payment = DB::transaction(function () use ($invoice, $data) {
+            $company = $invoice->company()->lockForUpdate()->first();
+            $invoice->refresh();
+
+            // Checked again under the lock: two tabs must not refund twice.
+            $owed = round((float) $invoice->payments()->sum('amount') + (float) $invoice->credited_amount - (float) $invoice->grand_total, 2);
+            if ((float) $data['refund_amount'] > $owed + 0.001) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'refund_amount' => $owed > 0 ? 'Only Rs. ' . inr($owed) . ' is owed to the customer now.' : 'Nothing is owed to the customer any more.',
+                ]);
+            }
+
+            // Own series, RFD-0001, so receipt numbers stay continuous.
+            $n = Payment::where('company_id', $company->id)->where('amount', '<', 0)->count();
+            do {
+                $n++;
+                $number = 'RFD-' . str_pad((string) $n, 4, '0', STR_PAD_LEFT);
+            } while (Payment::where('company_id', $company->id)->where('receipt_number', $number)->exists());
+
+            $payment = Payment::create([
+                'user_id' => $invoice->user_id,
+                'company_id' => $invoice->company_id,
+                'invoice_id' => $invoice->id,
+                'receipt_number' => $number,
+                'received_at' => $data['refunded_at'],
+                'amount' => -round((float) $data['refund_amount'], 2),
+                'tds_amount' => 0,
+                'method' => $data['refund_method'],
+                'reference_number' => $data['refund_reference'] ?? null,
+                'notes' => $data['refund_notes'] ?? null,
+            ]);
+
+            $paid = (float) $invoice->payments()->sum('amount');
+            $credited = (float) $invoice->credited_amount;
+            $settled = ($paid + $credited) >= (float) $invoice->grand_total - 0.004;
+            $invoice->update([
+                'paid_amount' => $paid,
+                'balance' => round((float) $invoice->grand_total - $paid - $credited, 2),
+                'status' => $settled ? 'paid' : ($paid > 0 ? 'partially_paid' : 'final'),
+            ]);
+
+            return $payment;
+        });
+
+        \App\Models\AuditLog::record('payment.refunded',
+            'Refund Rs. ' . inr(abs((float) $payment->amount)) . ' · ' . strtoupper($payment->method) . " · Voucher {$payment->receipt_number} · Invoice {$invoice->invoice_number}",
+            $payment
+        );
+
+        return back()->with('status', "Refund recorded. Voucher {$payment->receipt_number} issued.")
+            ->with('status_action', ['label' => 'Print the refund voucher', 'href' => route('payments.receipt', ['payment' => $payment, 'inline' => 1])]);
     }
 
     public function deletePayment(Request $request, Payment $payment): RedirectResponse
@@ -912,6 +1031,15 @@ class InvoiceController extends Controller
         $company = $invoice->company;
         if ($company->isBooksLockedOn($payment->received_at)) {
             return redirect()->back()->with('error', "Books are locked up to {$company->books_locked_until->format('d M Y')}. This payment cannot be reversed.");
+        }
+
+        // A receipt that adjusts an advance took its tax back in GSTR-1
+        // Table 11B of that month. Once that return is filed, removing it
+        // would change a filed return.
+        if (\App\Services\CustomerAdvances::available()
+            && ($adj = \App\Models\AdvanceAdjustment::where('payment_id', $payment->id)->first())
+            && ($problem = app(\App\Services\CustomerAdvances::class)->filedProblem($company, \Illuminate\Support\Carbon::parse($adj->adjusted_on)))) {
+            return redirect()->back()->with('error', $problem . ' This advance adjustment was reported in it, so it cannot be reversed here.');
         }
 
         // Capture snapshot BEFORE delete for the audit log.
@@ -1033,7 +1161,7 @@ class InvoiceController extends Controller
                     return $inv->reverse_charge ? 'B2B (4B)' : 'B2B (4A)';
                 }
 
-                return ($inv->is_interstate && (float) $inv->grand_total > \App\Services\Gstr1Builder::B2CL_LIMIT) ? 'B2CL (5)' : 'B2CS (7)';
+                return ($inv->is_interstate && (float) $inv->grand_total > \App\Services\Gstr1Builder::b2clLimit($inv->invoice_date)) ? 'B2CL (5)' : 'B2CS (7)';
             };
 
             // Context block
@@ -1284,12 +1412,14 @@ class InvoiceController extends Controller
     {
         $company = $invoice->company;
         $customer = $invoice->customer;
+        $posState = \App\Support\PlaceOfSupply::resolve($invoice->overriddenPlaceOfSupply(), $customer->state_id);
         [$isInterstate, $noTax] = $this->calculator->taxBasis(
-            $company->state_id, $customer->state_id, $invoice->supply_type ?: 'regular', (bool) $invoice->reverse_charge
+            $company->state_id, $posState, $invoice->supply_type ?: 'regular', (bool) $invoice->reverse_charge
         );
         $noTax = $noTax || (bool) $company->composition_dealer;
         $lines = $invoice->items()->get()->map(fn ($i) => $i->only([
             'product_id', 'description', 'hsn_sac', 'quantity', 'unit', 'rate', 'discount', 'gst_rate', 'sort_order',
+            'tax_category', 'cess_rate',
         ]))->all();
         $calc = $this->calculator->recalculate($invoice, $lines, $isInterstate, $noTax);
 
@@ -1298,10 +1428,10 @@ class InvoiceController extends Controller
             return false;
         }
 
-        DB::transaction(function () use ($invoice, $customer, $calc, $isInterstate, $paid) {
+        DB::transaction(function () use ($invoice, $posState, $calc, $isInterstate, $paid) {
             $invoice->update([
                 'is_interstate' => $isInterstate,
-                'place_of_supply_state_id' => $customer->state_id,
+                'place_of_supply_state_id' => $posState,
                 ...$calc['totals'],
                 'balance' => max(0, round($calc['totals']['grand_total'] - $paid, 2)),
             ]);
@@ -1439,6 +1569,8 @@ class InvoiceController extends Controller
             'ship_to_address_line2' => ['nullable', 'string', 'max:255'],
             'ship_to_city' => ['nullable', 'string', 'max:100'],
             'ship_to_state_id' => ['nullable', 'exists:states,id'],
+            // Place of supply chosen instead of the customer's state (blank = automatic).
+            ...\App\Support\PlaceOfSupply::rules(),
             'ship_to_postal_code' => ['nullable', 'string', 'max:10'],
             'ship_to_gstin' => ['nullable', 'string', new \App\Rules\ValidGstin(
                 $request->input('ship_to_state_id') ? (int) $request->input('ship_to_state_id') : null
@@ -1468,9 +1600,145 @@ class InvoiceController extends Controller
             'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.gst_rate' => ['required', 'numeric', 'in:' . implode(',', config('gst.allowed_values'))],
+            // Tax category (nil / exempt / non-GST) and compensation cess.
+            ...\App\Support\TaxCategory::itemRules(),
         ];
 
         return $request->validate($rules, $this->itemErrorMessages($request));
+    }
+
+    /** Most invoices one bulk action takes at a time. */
+    public const BULK_LIMIT = 50;
+
+    /**
+     * Invoices list, bulk "Download PDFs": one ZIP with the PDF of every
+     * selected issued invoice (drafts have no number yet and are skipped).
+     * Each PDF is the same as the invoice's own Download PDF.
+     */
+    public function bulkPdf(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        $invoices = $this->bulkSelection($request);
+        if ($invoices instanceof RedirectResponse) {
+            return $invoices;
+        }
+        $issued = $invoices->reject(fn (Invoice $inv) => $inv->isDraft());
+        if ($issued->isEmpty()) {
+            return back()->with('error', 'Drafts have no PDF to send yet. Select issued invoices to download.');
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'inv-zip-');
+        $zip = new \ZipArchive();
+        if ($zip->open($path, \ZipArchive::OVERWRITE) !== true) {
+            return back()->with('error', 'The ZIP file could not be made. Try again.');
+        }
+        $used = [];
+        foreach ($issued as $invoice) {
+            $name = 'invoice-' . $invoice->filenameSafeNumber();
+            $file = $name . '.pdf';
+            for ($n = 2; isset($used[$file]); $n++) {
+                $file = $name . '-' . $n . '.pdf';
+            }
+            $used[$file] = true;
+            $zip->addFromString($file, $this->renderInvoicePdf($invoice));
+        }
+        $zip->close();
+
+        \App\Models\AuditLog::record('invoice.bulk_pdf', count($used) . ' invoice PDFs downloaded as a ZIP', null);
+
+        return response()->download($path, 'invoices-' . now()->format('Y-m-d') . '.zip', [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Invoices list, bulk "Send reminders": the payment reminder email for
+     * each selected invoice that still has money owed and a customer email.
+     * The same mail and daily limit as the reminder on the invoice page.
+     */
+    public function bulkRemind(Request $request, ReminderService $reminders): RedirectResponse
+    {
+        $invoices = $this->bulkSelection($request);
+        if ($invoices instanceof RedirectResponse) {
+            return $invoices;
+        }
+
+        $sent = 0;
+        $notDue = 0;
+        $noEmail = 0;
+        $failed = 0;
+        foreach ($invoices as $invoice) {
+            if (! $reminders->isEligible($invoice)) {
+                $notDue++;
+                continue;
+            }
+            $record = $reminders->send($invoice, 'email', 'manual');
+            match (true) {
+                $record->status === 'sent' => $sent++,
+                $record->status === 'skipped' => $notDue++,
+                str_contains((string) $record->error, 'No email') => $noEmail++,
+                default => $failed++,
+            };
+        }
+
+        $parts = [];
+        if ($notDue) {
+            $parts[] = $notDue . ' ' . Str::plural('invoice', $notDue) . ' with nothing to pay';
+        }
+        if ($noEmail) {
+            $parts[] = $noEmail . ' with no customer email';
+        }
+        if ($failed) {
+            $parts[] = $failed . ' not sent, try again later';
+        }
+        $skipped = $parts ? ' Skipped: ' . implode(', ', $parts) . '.' : '';
+
+        if ($sent === 0) {
+            return back()->with('error', 'No reminder sent.' . $skipped);
+        }
+
+        return back()->with('status', 'Payment ' . Str::plural('reminder', $sent) . ' emailed for ' . $sent . ' ' . Str::plural('invoice', $sent) . '.' . $skipped);
+    }
+
+    /**
+     * The invoices ticked on the list, limited to this user's own and to
+     * BULK_LIMIT. A redirect back says what is wrong with the selection.
+     *
+     * @return \Illuminate\Support\Collection<int, Invoice>|RedirectResponse
+     */
+    private function bulkSelection(Request $request): \Illuminate\Support\Collection|RedirectResponse
+    {
+        $ids = collect((array) $request->input('ids', []))
+            ->filter(fn ($id) => is_scalar($id) && ctype_digit((string) $id))
+            ->map(fn ($id) => (int) $id)->unique()->values();
+        if ($ids->isEmpty()) {
+            return back()->with('error', 'Select at least one invoice first.');
+        }
+        if ($ids->count() > self::BULK_LIMIT) {
+            return back()->with('error', 'Select up to ' . self::BULK_LIMIT . ' invoices at a time.');
+        }
+        $company = $request->user()->ensureCompany();
+
+        return Invoice::query()
+            ->where('user_id', $request->user()->id)
+            ->where('company_id', $company->id)
+            ->whereIn('id', $ids)
+            ->orderBy('invoice_date')->orderBy('id')
+            ->get();
+    }
+
+    /** The PDF bytes the invoice's own Download PDF gives, with its default copies. */
+    private function renderInvoicePdf(Invoice $invoice): string
+    {
+        $invoice->load(['items.product:id,name', 'customer.state', 'company.state', 'placeOfSupply', 'shipToState']);
+        $amountInWords = NumberToWords::indianRupees((float) $invoice->grand_total, $invoice->currency);
+        $style = $invoice->style ?: 'classic';
+        $print = true;
+        $copyLabels = $invoice->copyLabels($invoice->defaultCopyCount());
+
+        return Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'))
+            ->setPaper('A4')
+            ->setOption(['isRemoteEnabled' => true])
+            ->output();
     }
 
     /**

@@ -95,6 +95,23 @@
         </div>
     </div>
 
+    @if ($invoice->irn)
+        {{-- E-invoice details and QR code, Rule 48(4). --}}
+        <div class="flex items-center justify-between gap-4 py-3 border-b">
+            <div class="min-w-0 text-xs text-gray-700 space-y-1">
+                <div><span class="uppercase text-gray-500 font-semibold">IRN</span> <span class="font-mono break-all text-gray-900">{{ $invoice->irn }}</span></div>
+                <div>
+                    @if ($invoice->irn_ack_number)<span class="uppercase text-gray-500 font-semibold">Ack no.</span> <span class="font-mono text-gray-900">{{ $invoice->irn_ack_number }}</span>@endif
+                    @if ($invoice->irn_ack_number && $invoice->irn_ack_date) · @endif
+                    @if ($invoice->irn_ack_date)<span class="uppercase text-gray-500 font-semibold">Ack date</span> {{ $invoice->irn_ack_date->format('d M Y, h:i A') }}@endif
+                </div>
+            </div>
+            @if ($invoice->irn_signed_qr)
+                <img src="{{ \App\Support\EInvoiceQr::svgDataUri($invoice->irn_signed_qr, 110) }}" alt="E-invoice QR code" width="110" height="110" class="w-24 h-24 sm:w-28 sm:h-28 shrink-0">
+            @endif
+        </div>
+    @endif
+
     @php
         $hasTransporter = $invoice->transporter_name || $invoice->vehicle_number || $invoice->eway_bill_number || $invoice->transporter_id || $invoice->transport_mode;
         $hasShipTo = $invoice->hasSeparateShipTo();
@@ -150,7 +167,7 @@
                         <tr><td class="py-0.5 pr-3 text-gray-600">Mode</td><td class="py-0.5">{{ $invoice->transport_mode }}</td></tr>
                     @endif
                     @if ($invoice->eway_bill_number)
-                        <tr><td class="py-0.5 pr-3 text-gray-600">E-way bill</td><td class="py-0.5 font-mono">{{ $invoice->eway_bill_number }}</td></tr>
+                        <tr><td class="py-0.5 pr-3 text-gray-600">E-way bill</td><td class="py-0.5 font-mono">{{ $invoice->eway_bill_number }}@if ($invoice->eway_bill_date) <span class="font-sans text-gray-600">dt. {{ $invoice->eway_bill_date->format('d M Y') }}</span>@endif</td></tr>
                     @endif
                 </table>
             @endif
@@ -209,11 +226,18 @@
                          charge no GST is collected, so the two are equal. --}}
                     <td class="px-2 py-2 text-right font-mono">{{ inr($item->amount) }}</td>
                     <td class="px-2 py-2 text-right font-mono text-gray-700">
-                        <div class="text-xs text-gray-600">{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}%</div>
+                        @if (in_array($item->tax_category ?? null, ['exempt', 'non_gst'], true))
+                            <div class="text-xs text-gray-600">{{ \App\Support\TaxCategory::label($item->tax_category) }}</div>
+                        @else
+                            <div class="text-xs text-gray-600">{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}%</div>
+                        @endif
                         @if ($invoice->reverse_charge)
                             <span class="text-xs text-gray-600" title="Payable by the recipient under reverse charge">RCM</span>
                         @else
                             {{ inr($lineTax) }}
+                        @endif
+                        @if ((float) ($item->cess_amount ?? 0) > 0)
+                            <div class="text-xs text-gray-600">Cess {{ inr($item->cess_amount) }}</div>
                         @endif
                     </td>
                     <td class="px-2 py-2 text-right font-mono font-medium">{{ inr($item->total) }}</td>
@@ -262,6 +286,9 @@
                 @else
                     <tr><td class="py-1">CGST</td><td class="py-1 text-right font-mono">{{ inr($invoice->total_cgst) }}</td></tr>
                     <tr><td class="py-1">{{ $invoice->stateTaxLabel() }}</td><td class="py-1 text-right font-mono">{{ inr($invoice->total_sgst) }}</td></tr>
+                @endif
+                @if ((float) ($invoice->total_cess ?? 0) > 0)
+                    <tr><td class="py-1">Compensation cess</td><td class="py-1 text-right font-mono">{{ inr($invoice->total_cess) }}</td></tr>
                 @endif
                 @if ((float) $invoice->round_off != 0)
                     <tr><td class="py-1">Round off</td><td class="py-1 text-right font-mono">{{ inr($invoice->round_off) }}</td></tr>

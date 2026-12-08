@@ -54,6 +54,15 @@ class BankReconciler
                 $found->push(['model' => $p, 'date' => $p->received_at, 'ref' => $p->reference_number, 'label' => self::label($p)]);
             }
         } else {
+            // A refund paid to a customer (a negative receipt) leaves the bank.
+            $refunds = Payment::where('company_id', $company->id)->whereBetween('received_at', [$from, $to])
+                ->where('amount', '<', 0)
+                ->where(fn ($q) => $q->whereNull('method')->orWhere('method', '!=', 'cash'))
+                ->whereRaw('ABS(ABS(amount) - ?) < 0.005', [round($amount, 2)])
+                ->with('invoice.customer')->get();
+            foreach ($refunds as $p) {
+                $found->push(['model' => $p, 'date' => $p->received_at, 'ref' => $p->reference_number, 'label' => self::label($p)]);
+            }
             // A vendor paid in cash never passes through the bank.
             $vendorPayments = PurchasePayment::where('company_id', $company->id)->whereBetween('paid_on', [$from, $to])
                 ->where(fn ($q) => $q->whereNull('method')->orWhere('method', '!=', 'cash'))
@@ -101,7 +110,7 @@ class BankReconciler
     {
         return match (true) {
             $model instanceof Payment => [
-                'kind' => 'Receipt ' . $model->receipt_number,
+                'kind' => ($model->isRefund() ? 'Refund ' : 'Receipt ') . $model->receipt_number,
                 'party' => $model->invoice?->billedCustomer()?->name,
                 'document' => $model->invoice ? 'Invoice ' . $model->invoice->displayNumber() : null,
                 'date' => $model->received_at?->format('d M Y'),

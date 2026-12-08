@@ -78,12 +78,13 @@ class Gstr3bVsGstr1Test extends TestCase
     /**
      * 4(B)(2) Rule 37 reversals [IGST, CGST, SGST]: credit on the part of a
      * supplier's bill still unpaid 180 days after its date, reversed in the
-     * month the 181st day falls in (nothing is paid later within the year).
+     * return for the tax period after the one in which the 180th day falls
+     * (Rule 37(2)); nothing is paid later within the year.
      */
     private const RULE37 = [
-        '2026-10' => [1500.00, 0.00, 0.00],       // B2 08-04, 31,500 of 63,000 unpaid on 06-10: half of IGST 3,000
-        '2026-12' => [1500.00, 0.00, 0.00],       // B8 01-07, all 31,500 unpaid on 29-12: IGST 1,500
-        '2027-02' => [0.00, 1174.58, 1174.58],    // B9 15-08, 15,400 of 35,400 unpaid on 12-02: 2,700 x 15,400 / 35,400
+        '2026-11' => [1500.00, 0.00, 0.00],       // B2 08-04, day 180 is 05-10, 31,500 of 63,000 unpaid: half of IGST 3,000
+        '2027-01' => [1500.00, 0.00, 0.00],       // B8 01-07, day 180 is 28-12, all 31,500 unpaid: IGST 1,500
+        '2027-03' => [0.00, 1174.58, 1174.58],    // B9 15-08, day 180 is 11-02, 15,400 of 35,400 unpaid: 2,700 x 15,400 / 35,400
     ];
 
     private function row(array $const, string $ym, int $size): array
@@ -169,9 +170,10 @@ class Gstr3bVsGstr1Test extends TestCase
         $this->assertSame([], $failures, implode("\n", $failures));
 
         // FY: 25,670 + 28,530 + 28,530 = 82,730 booked; blocked 500 + 3,600 + 9,000 + 150 + 25 = 13,275
-        // never counted; Rule 37 reverses 1,500 + 1,500 + 1,174.58 x 2 = 5,349.16, so 4(C) is 77,380.84.
+        // never counted. Quarterly, Rule 37 reverses B2 and B8 (1,500 + 1,500) in Q4; B9's 180th day
+        // (11-02-2027) falls in Q4, so its reversal belongs to Q1 of the next year. 4(C) is 79,730.
         $fy = array_sum(array_map(fn ($q) => $this->gstr3bPage($q, true)['itc']['total'], $this->quarters()));
-        $this->assertEqualsWithDelta(77380.84, $fy, 0.001);
+        $this->assertEqualsWithDelta(79730.00, $fy, 0.001);
     }
 
     public function test_a_quarter_is_the_sum_of_its_three_months(): void
@@ -183,9 +185,9 @@ class Gstr3bVsGstr1Test extends TestCase
             'Q2' => ['outward' => [54380.91, 6440.00, 955.93, 955.93], 'zero' => [125000.00, 9000.00], 'nil' => 1500.00,
                 'rcm' => [8000.00, 0.00, 200.00, 200.00], 'itc' => [1500.00, 5600.00, 5600.00]],
             'Q3' => ['outward' => [46199.95, 5900.00, 430.00, 430.00], 'zero' => [95000.00, 17100.00], 'nil' => 0.00,
-                'rcm' => [0.00, 0.00, 0.00, 0.00], 'itc' => [15000.00, 7200.00, 7200.00]],   // IGST 18,000 less Rule 37 1,500 + 1,500
+                'rcm' => [0.00, 0.00, 0.00, 0.00], 'itc' => [18000.00, 7200.00, 7200.00]],   // B2 and B8 reach 180 days in Q3: reversed in Q4
             'Q4' => ['outward' => [177010.08, 25200.00, 3195.36, 3195.36], 'zero' => [27000.00, 4860.00], 'nil' => 489.92,
-                'rcm' => [21000.00, 0.00, 1500.00, 1500.00], 'itc' => [1370.00, 865.42, 865.42]],   // C/S 2,040 less Rule 37 1,174.58
+                'rcm' => [21000.00, 0.00, 1500.00, 1500.00], 'itc' => [-1630.00, 2040.00, 2040.00]],   // IGST 1,370 less Rule 37 3,000 (B2, B8); B9 goes to the next quarter
         ];
         $hand['Q4']['outward'][0] = round($hand['Q4']['outward'][0] - $this->cnF1Taxable(), 2);   // 1,76,919.36 at 90.72
         $failures = [];
@@ -212,7 +214,10 @@ class Gstr3bVsGstr1Test extends TestCase
             $this->check($failures, "{$q} 3.1(c) = sum of months", $sum('outward_nil', ''), (float) $quarter['outward_nil']);
             foreach (['igst', 'cgst', 'sgst'] as $i => $k) {
                 $this->check($failures, "{$q} ITC {$k} (hand)", $hand[$q]['itc'][$i], (float) $quarter['itc'][$k]);
-                foreach (['itc', 'itc_rcm', 'itc_other', 'liability'] as $block) {
+                // Net ITC (4(C)) is not a sum of months: Rule 37 reverses in the
+                // tax period after the 180th day, and a quarter's next period
+                // is the next quarter, not the next month.
+                foreach (['itc_rcm', 'itc_other', 'liability'] as $block) {
                     $this->check($failures, "{$q} {$block} {$k} = sum of months", $sum($block, $k), (float) $quarter[$block][$k]);
                 }
             }
@@ -227,19 +232,19 @@ class Gstr3bVsGstr1Test extends TestCase
         //     C->I 12,178, S->I 12,178 -> IGST cash 25,530.19; + RCM C/S 2,500 -> 30,530.19; nothing carried.
         //  Q2 L I15,440 C/S 955.93 | ITC I1,500 C/S 5,600: I->I 1,500; C->C, S->S 955.93; C->I and
         //     S->I 4,644.07 each -> IGST cash 4,651.86; + RCM 200/200 -> 5,051.86.
-        //  Q3 L I23,000 C/S 430 | ITC I15,000 (18,000 less Rule 37 3,000) C/S 7,200: I->I 15,000;
-        //     C->C, S->S 430; C->I 6,770, S->I 1,230 -> no cash; carried C 0, S 5,540.
-        //  Q4 L I30,060 C/S 3,195.36 | ITC I1,370 C/S 865.42 (2,040 less Rule 37 1,174.58), plus the
-        //     S 5,540 Q3 left unused (s.49(2)), so S credit 6,405.42: I->I 1,370; C->C 865.42;
-        //     S->S 3,195.36; S->I 3,210.06 -> cash I25,479.94, C 2,329.94, S 0;
-        //     + RCM 1,500/1,500 -> 30,809.88.
+        //  Q3 L I23,000 C/S 430 | ITC I18,000 C/S 7,200: I->I 18,000; C->C, S->S 430; C->I 5,000
+        //     -> no cash; carried C 1,770, S 6,770.
+        //  Q4 L I30,060 C/S 3,195.36 | ITC I-1,630 (1,370 less Rule 37 3,000 on B2 and B8, the
+        //     shortfall added to IGST: 31,690) C/S 2,040, plus C 1,770 and S 6,770 from Q3 (s.49(2)),
+        //     so C credit 3,810, S 8,810: C->C, S->S 3,195.36; C->I 614.64, S->I 5,614.64
+        //     -> cash I25,460.72, C 0, S 0; + RCM 1,500/1,500 -> 28,460.72.
         //  Apr L I29,070 C/S 162 | ITC I3,000 C/S 8,350: I->I 3,000; C->C, S->S 162; C->I, S->I
         //     8,188 each -> IGST cash 9,694; + RCM 250/250 -> 10,194.
         $hand = [
             'Q1' => ['cash' => [25530.19, 2500.00, 2500.00, 30530.19], 'used' => [29156.00, 1512.00, 1512.00], 'carried' => [0, 0, 0]],
             'Q2' => ['cash' => [4651.86, 200.00, 200.00, 5051.86], 'used' => [10788.14, 955.93, 955.93], 'carried' => [0, 0, 0]],
-            'Q3' => ['cash' => [0, 0, 0, 0], 'used' => [23000.00, 430.00, 430.00], 'carried' => [0, 0, 5540.00]],
-            'Q4' => ['cash' => [25479.94, 3829.94, 1500.00, 30809.88], 'used' => [4580.06, 865.42, 3195.36], 'carried' => [0, 0, 0]],
+            'Q3' => ['cash' => [0, 0, 0, 0], 'used' => [23000.00, 430.00, 430.00], 'carried' => [0, 1770.00, 6770.00]],
+            'Q4' => ['cash' => [25460.72, 1500.00, 1500.00, 28460.72], 'used' => [6229.28, 3195.36, 3195.36], 'carried' => [0, 0, 0]],
             'Apr' => ['cash' => [9694.00, 250.00, 250.00, 10194.00], 'used' => [19376.00, 162.00, 162.00], 'carried' => [0, 0, 0]],
         ];
         $periods = [];

@@ -71,6 +71,8 @@ if (! function_exists('csv_put')) {
      */
     function csv_put($handle, array $fields): int|false
     {
-        return fputcsv($handle, \App\Support\SafeExport::csvRow($fields));
+        // No escape character (RFC 4180): with PHP's default backslash escape
+        // a value such as 'Shop 4\"A" Wing' was written so Excel split it.
+        return fputcsv($handle, \App\Support\SafeExport::csvRow($fields), ',', '"', '');
     }
 }

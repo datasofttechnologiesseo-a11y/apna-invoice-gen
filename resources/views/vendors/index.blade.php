@@ -57,6 +57,7 @@
                                 </div>
                                 <div class="mt-1 flex items-center gap-5 text-sm">
                                     <a href="{{ route('purchases.index', ['vendor' => $v->id]) }}" class="inline-flex items-center min-h-[40px] font-semibold text-brand-700">Purchases ({{ $v->purchase_bills_count }})</a>
+                                    <a href="{{ route('vendors.ledger', $v) }}" class="inline-flex items-center min-h-[40px] text-gray-700">Ledger</a>
                                     <a href="{{ route('vendors.edit', $v) }}" class="inline-flex items-center min-h-[40px] text-gray-700">Edit</a>
                                     @unless ($v->purchase_bills_count)
                                         <x-confirm-form :action="route('vendors.destroy', $v)" method="DELETE" title="Delete {{ $v->name }}?" message="The vendor is removed from your list. This cannot be undone." confirm-label="Delete vendor" confirm-class="bg-danger-600 hover:bg-danger-700" tone="danger">
@@ -92,6 +93,8 @@
                                         <td class="px-4 py-3 text-right font-mono tabular-nums {{ (float) $v->payable > 0 ? 'text-accent-800 font-semibold' : '' }}">₹{{ rupees($v->payable ?? 0) }}</td>
                                         <td class="px-4 py-3 text-right whitespace-nowrap">
                                             <a href="{{ route('purchases.index', ['vendor' => $v->id]) }}" class="text-brand-700 hover:underline">Purchases</a>
+                                            <span class="text-gray-300" aria-hidden="true">·</span>
+                                            <a href="{{ route('vendors.ledger', $v) }}" class="text-gray-700 hover:underline">Ledger</a>
                                             <span class="text-gray-300" aria-hidden="true">·</span>
                                             <a href="{{ route('vendors.edit', $v) }}" class="text-gray-700 hover:underline">Edit</a>
                                             @unless ($v->purchase_bills_count)

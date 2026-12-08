@@ -297,6 +297,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/companies', [CompanyController::class, 'store'])->name('companies.store');
     Route::get('/companies/{company}/edit', [CompanyController::class, 'edit'])->name('companies.edit');
     Route::patch('/companies/{company}', [CompanyController::class, 'update'])->name('companies.update');
+    Route::post('/company/ask-payment-off', [CompanyController::class, 'askPaymentOff'])->name('companies.ask-payment-off');
     Route::delete('/companies/{company}', [CompanyController::class, 'destroy'])->name('companies.destroy');
     Route::post('/companies/{company}/switch', [CompanyController::class, 'switch'])->name('companies.switch');
 
@@ -308,6 +309,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('customers', CustomerController::class)->except(['show']);
     Route::get('customers/{customer}/ledger', [CustomerController::class, 'ledger'])->name('customers.ledger');
+    Route::get('customers/{customer}/ledger/pdf', [CustomerController::class, 'ledgerPdf'])->name('customers.ledger.pdf');
     // JSON endpoint for the inline "+ New customer" modal on invoice/quotation
     // forms — keeps the user from losing their typed work to a page navigation.
     Route::post('customers/quick-create', [CustomerController::class, 'quickStore'])->name('customers.quick-create');
@@ -329,15 +331,40 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('invoices/export/gstr1', [InvoiceController::class, 'gstr1Csv'])->name('invoices.gstr1');
     Route::get('invoices/templates', [InvoiceController::class, 'templates'])->name('invoices.templates');
     Route::get('invoices/templates/{template}/preview', [InvoiceController::class, 'templatePreview'])->name('invoices.templates.preview');
+    // Invoices list, ticked rows: a ZIP of their PDFs, or email reminders.
+    Route::post('invoices/bulk/pdf', [InvoiceController::class, 'bulkPdf'])
+        ->middleware('throttle:10,1,web-invoices-bulk-pdf')->name('invoices.bulk-pdf');
+    Route::post('invoices/bulk/remind', [InvoiceController::class, 'bulkRemind'])
+        ->middleware('throttle:5,1,web-invoices-bulk-remind')->name('invoices.bulk-remind');
     Route::resource('invoices', InvoiceController::class);
     Route::post('invoices/{invoice}/finalize', [InvoiceController::class, 'finalize'])->name('invoices.finalize');
     Route::post('invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment'])->name('invoices.payments');
+    Route::post('invoices/{invoice}/refunds', [InvoiceController::class, 'recordRefund'])->name('invoices.refunds');
+    // Advances received before the invoice: receipt voucher (Rule 50), later
+    // set against an invoice of the same customer.
+    Route::post('invoices/{invoice}/adjust-advance', [\App\Http\Controllers\CustomerAdvanceController::class, 'adjust'])->name('invoices.advances.adjust');
+    Route::get('advances', [\App\Http\Controllers\CustomerAdvanceController::class, 'index'])->name('advances.index');
+    Route::get('advances/create', [\App\Http\Controllers\CustomerAdvanceController::class, 'create'])->name('advances.create');
+    Route::post('advances', [\App\Http\Controllers\CustomerAdvanceController::class, 'store'])->name('advances.store');
+    Route::get('advances/{advance}', [\App\Http\Controllers\CustomerAdvanceController::class, 'show'])->name('advances.show');
+    Route::get('advances/{advance}/pdf', [\App\Http\Controllers\CustomerAdvanceController::class, 'pdf'])->name('advances.pdf');
+    Route::delete('advances/{advance}', [\App\Http\Controllers\CustomerAdvanceController::class, 'destroy'])->name('advances.destroy');
     Route::get('payments/{payment}/receipt', [InvoiceController::class, 'receipt'])->name('payments.receipt');
     Route::delete('payments/{payment}', [InvoiceController::class, 'deletePayment'])->name('payments.destroy');
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
     Route::get('invoices/{invoice}/print', [InvoiceController::class, 'printView'])->name('invoices.print');
     // Duplicate any invoice into a fresh editable draft (repeat-billing convenience).
     Route::post('invoices/{invoice}/duplicate', [InvoiceController::class, 'duplicate'])->name('invoices.duplicate');
+
+    // E-way bill and e-invoice through the free government portals: the JSON
+    // for their bulk upload, and the numbers they return recorded back.
+    Route::get('invoices/{invoice}/eway-bill', [\App\Http\Controllers\EwayBillController::class, 'show'])->name('invoices.eway-bill');
+    Route::post('invoices/{invoice}/eway-bill/json', [\App\Http\Controllers\EwayBillController::class, 'json'])->name('invoices.eway-bill.json');
+    Route::post('invoices/{invoice}/eway-bill', [\App\Http\Controllers\EwayBillController::class, 'store'])->name('invoices.eway-bill.store');
+    Route::get('invoices/{invoice}/e-invoice', [\App\Http\Controllers\EInvoiceController::class, 'show'])->name('invoices.einvoice');
+    Route::post('invoices/{invoice}/e-invoice/json', [\App\Http\Controllers\EInvoiceController::class, 'json'])->name('invoices.einvoice.json');
+    Route::post('invoices/{invoice}/e-invoice', [\App\Http\Controllers\EInvoiceController::class, 'store'])->middleware('throttle:30,1,web-irn')->name('invoices.einvoice.store');
+    Route::post('invoices/{invoice}/e-invoice/remove', [\App\Http\Controllers\EInvoiceController::class, 'destroy'])->name('invoices.einvoice.destroy');
 
     // Share + cancel. Outbound email endpoints are rate-limited to stop a
     // compromised account from blasting customers / burning SES quota.
@@ -364,6 +391,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('quotations/{quotation}/accept', [QuotationController::class, 'accept'])->name('quotations.accept');
     Route::post('quotations/{quotation}/decline', [QuotationController::class, 'decline'])->name('quotations.decline');
     Route::post('quotations/{quotation}/convert', [QuotationController::class, 'convertToInvoice'])->name('quotations.convert');
+    Route::post('quotations/{quotation}/duplicate', [QuotationController::class, 'duplicate'])->name('quotations.duplicate');
     Route::post('quotations/{quotation}/share/email', [QuotationShareController::class, 'email'])
         ->middleware('throttle:10,1,web-quotations-quotation-share-email')
         ->name('quotations.share.email');
@@ -378,12 +406,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Finance — P&L analytics + expense tracking
     Route::get('/finance', [FinanceController::class, 'index'])->name('finance.index');
+    Route::get('/finance/pnl/export/pdf', [FinanceController::class, 'pnlPdf'])->name('finance.pnl.export.pdf');
+    Route::get('/finance/pnl/export/csv', [FinanceController::class, 'pnlCsv'])->name('finance.pnl.export.csv');
     Route::get('/finance/aging', [FinanceController::class, 'aging'])->name('finance.aging');
     Route::get('/finance/aging/export/pdf', [FinanceController::class, 'agingPdf'])->name('finance.aging.export.pdf');
     Route::get('/finance/aging/export/csv', [FinanceController::class, 'agingCsv'])->name('finance.aging.export.csv');
+    Route::get('/finance/gst-returns', [\App\Http\Controllers\GstReturnsController::class, 'index'])->name('finance.returns');
+    Route::get('/finance/gst-returns/annual', [\App\Http\Controllers\GstReturnsController::class, 'annual'])->name('finance.returns.annual');
+    Route::get('/finance/gst-returns/annual/pdf', [\App\Http\Controllers\GstReturnsController::class, 'annualPdf'])->name('finance.returns.annual.pdf');
+    Route::post('/finance/gst-returns/filed', [\App\Http\Controllers\GstReturnsController::class, 'markFiled'])->middleware('throttle:30,1,web-gst-filed')->name('finance.returns.filed');
+    Route::post('/finance/gst-returns/filed/{filing}/remove', [\App\Http\Controllers\GstReturnsController::class, 'unmarkFiled'])->name('finance.returns.unfiled');
     Route::get('/finance/gstr1', [FinanceController::class, 'gstr1'])->name('finance.gstr1');
     Route::get('/finance/gstr1/export/xlsx', [FinanceController::class, 'gstr1Xlsx'])->name('finance.gstr1.export.xlsx');
     Route::get('/finance/gstr1/export/json', [FinanceController::class, 'gstr1Json'])->name('finance.gstr1.export.json');
+    Route::get('/finance/e-invoices', [\App\Http\Controllers\EInvoiceController::class, 'index'])->name('finance.einvoices');
+    Route::get('/finance/e-invoices/json', [\App\Http\Controllers\EInvoiceController::class, 'bulkJson'])->name('finance.einvoices.json');
+    Route::post('/finance/e-invoices/import', [\App\Http\Controllers\EInvoiceController::class, 'bulkImport'])->middleware('throttle:20,1,web-irn-bulk')->name('finance.einvoices.import');
     Route::get('/bank', [\App\Http\Controllers\BankReconciliationController::class, 'index'])->name('bank.index');
     Route::post('/bank', [\App\Http\Controllers\BankReconciliationController::class, 'upload'])->middleware('throttle:20,1,web-bank')->name('bank.upload');
     Route::post('/bank/auto-match', [\App\Http\Controllers\BankReconciliationController::class, 'autoMatch'])->name('bank.auto-match');
@@ -397,6 +435,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/finance/gstr3b', [FinanceController::class, 'gstr3b'])->name('finance.gstr3b');
     Route::get('/finance/gstr3b/export/pdf', [FinanceController::class, 'gstr3bPdf'])->name('finance.gstr3b.export.pdf');
     Route::get('/finance/gstr3b/export/csv', [FinanceController::class, 'gstr3bCsv'])->name('finance.gstr3b.export.csv');
+    // Rule 42 common credit reversal, accepted into GSTR-3B 4(B)(1).
+    Route::post('/finance/gstr3b/rule42', [\App\Http\Controllers\Rule42Controller::class, 'accept'])->middleware('throttle:30,1,web-rule42')->name('finance.gstr3b.rule42.accept');
+    Route::post('/finance/gstr3b/rule42/remove', [\App\Http\Controllers\Rule42Controller::class, 'withdraw'])->middleware('throttle:30,1,web-rule42')->name('finance.gstr3b.rule42.remove');
     Route::get('/finance/expenses', [FinanceController::class, 'expenses'])->name('finance.expenses');
     Route::get('/finance/expenses/export/pdf', [FinanceController::class, 'expensesPdf'])->name('finance.expenses.export.pdf');
     Route::get('/finance/expenses/export/csv', [FinanceController::class, 'expensesCsv'])->name('finance.expenses.export.csv');
@@ -404,6 +445,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/finance/expenses', [FinanceController::class, 'storeExpense'])->name('finance.expenses.store');
     Route::get('/finance/expenses/{expense}/pdf', [FinanceController::class, 'expensePdf'])->name('finance.expenses.pdf');
     Route::get('/finance/expenses/{expense}/edit', [FinanceController::class, 'editExpense'])->name('finance.expenses.edit');
+    Route::get('/finance/expenses/{expense}/duplicate', [FinanceController::class, 'duplicateExpense'])->name('finance.expenses.duplicate');
     Route::patch('/finance/expenses/{expense}', [FinanceController::class, 'updateExpense'])->name('finance.expenses.update');
     Route::delete('/finance/expenses/{expense}', [FinanceController::class, 'destroyExpense'])->name('finance.expenses.destroy');
 
@@ -427,11 +469,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/purchases/create', [\App\Http\Controllers\PurchaseBillController::class, 'create'])->name('purchases.create');
     Route::post('/purchases', [\App\Http\Controllers\PurchaseBillController::class, 'store'])->name('purchases.store');
     Route::get('/purchases/{purchaseBill}', [\App\Http\Controllers\PurchaseBillController::class, 'show'])->name('purchases.show');
+    Route::get('/purchases/{purchaseBill}/pdf', [\App\Http\Controllers\PurchaseBillController::class, 'pdf'])->name('purchases.pdf');
+    Route::get('/purchases/{purchaseBill}/payments/{purchasePayment}/voucher', [\App\Http\Controllers\PurchaseBillController::class, 'paymentVoucher'])->name('purchases.payments.voucher');
     Route::get('/purchases/{purchaseBill}/edit', [\App\Http\Controllers\PurchaseBillController::class, 'edit'])->name('purchases.edit');
     Route::put('/purchases/{purchaseBill}', [\App\Http\Controllers\PurchaseBillController::class, 'update'])->name('purchases.update');
     Route::delete('/purchases/{purchaseBill}', [\App\Http\Controllers\PurchaseBillController::class, 'destroy'])->name('purchases.destroy');
     Route::post('/purchases/{purchaseBill}/payments', [\App\Http\Controllers\PurchaseBillController::class, 'storePayment'])->name('purchases.payments.store');
     Route::delete('/purchases/{purchaseBill}/payments/{purchasePayment}', [\App\Http\Controllers\PurchaseBillController::class, 'destroyPayment'])->name('purchases.payments.destroy');
+    // A new purchase invoice filled in from this one, and the supplier's
+    // credit / debit notes against it (s.34).
+    Route::get('/purchases/{purchaseBill}/duplicate', [\App\Http\Controllers\PurchaseBillController::class, 'duplicate'])->name('purchases.duplicate');
+    Route::get('/purchases/{purchaseBill}/notes/create', [\App\Http\Controllers\SupplierNoteController::class, 'create'])->name('purchases.notes.create');
+    Route::post('/purchases/{purchaseBill}/notes', [\App\Http\Controllers\SupplierNoteController::class, 'store'])->name('purchases.notes.store');
+    Route::delete('/purchases/{purchaseBill}/notes/{supplierNote}', [\App\Http\Controllers\SupplierNoteController::class, 'destroy'])->name('purchases.notes.destroy');
 
     // Vendors — the suppliers behind purchase bills.
     Route::get('/vendors', [\App\Http\Controllers\VendorController::class, 'index'])->name('vendors.index');
@@ -440,6 +490,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/vendors/{vendor}/edit', [\App\Http\Controllers\VendorController::class, 'edit'])->name('vendors.edit');
     Route::put('/vendors/{vendor}', [\App\Http\Controllers\VendorController::class, 'update'])->name('vendors.update');
     Route::delete('/vendors/{vendor}', [\App\Http\Controllers\VendorController::class, 'destroy'])->name('vendors.destroy');
+    Route::get('/vendors/{vendor}/ledger', [\App\Http\Controllers\VendorController::class, 'ledger'])->name('vendors.ledger');
+    Route::get('/vendors/{vendor}/ledger/pdf', [\App\Http\Controllers\VendorController::class, 'ledgerPdf'])->name('vendors.ledger.pdf');
 
     // Cash Memos — self-prepared purchase vouchers for cash purchases
     Route::get('/finance/cash-memos', [CashMemoController::class, 'index'])->name('finance.cash-memos.index');

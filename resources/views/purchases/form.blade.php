@@ -3,6 +3,12 @@
         // Fields are laid out in the order a bill is read: who it is from, the
         // bill's own number and date, the lines, then tax treatment and payment.
         $oldItems = old('items', $items);
+        // Rule 42: ask what a line's credit is used for only where the business
+        // makes nil rated, exempt or non-GST sales (or a line already says).
+        $showItcUse = \App\Support\TaxCategory::columnsReady() && (
+            collect($oldItems)->contains(fn ($i) => ($i['itc_use'] ?? 'common') !== 'common')
+            || \App\Models\InvoiceItem::where('gst_rate', 0)->whereHas('invoice', fn ($q) => $q->where('company_id', $company->id)->where('status', '!=', 'draft'))->exists()
+        );
         if (empty($oldItems)) {
             $oldItems = [['description' => '', 'hsn_sac' => '', 'quantity' => 1, 'unit' => '', 'rate' => 0, 'discount' => 0, 'gst_rate' => 18]];
         }
@@ -28,6 +34,8 @@
             'bookedOn' => $bill->booked_on?->toDateString(),
             'lockedUntil' => $company->books_locked_until?->toDateString(),
             'today' => now()->toDateString(),
+            // Supplier invoice, import of goods / services, ISD invoice.
+            'billType' => (string) old('bill_type', $bill->bill_type ?: 'regular'),
         ];
         $commonRates = [0, 5, 18, 40];
         $rareRates = collect(config('gst.rates'))->whereNotIn('value', $commonRates)->values();
@@ -68,6 +76,11 @@
                 @foreach ($creditNotes ?? [] as $note)
                     <div class="p-3 rounded-lg bg-accent-50 border border-accent-200 text-accent-900 text-sm" role="status">{{ $note }}</div>
                 @endforeach
+                @isset($duplicateOf)
+                    <div class="p-3 rounded-lg bg-brand-50 border border-brand-200 text-brand-900 text-sm" role="status">
+                        Copied from purchase invoice <a href="{{ route('purchases.show', $duplicateOf) }}" class="font-mono font-semibold underline">{{ $duplicateOf->bill_number }}</a>. Enter the supplier's new invoice number and check the date and lines.
+                    </div>
+                @endisset
 
                 {{-- 1. Vendor + bill identity --}}
                 <div class="bg-white p-4 sm:p-6 rounded-xl ring-1 ring-gray-200 shadow-sm">
@@ -286,6 +299,15 @@
                                             @foreach ($rareRates as $r)<option value="{{ $r['value'] }}">{{ rtrim(rtrim(number_format($r['value'], 2), '0'), '.') }}%{{ in_array((float) $r['value'], [12.0, 28.0], true) ? ' (legacy)' : '' }}</option>@endforeach
                                         </select>
                                         <p x-show="lineError(idx, 'gst_rate')" x-text="lineError(idx, 'gst_rate')" class="mt-1 text-xs text-danger-600"></p>
+                                        @if ($showItcUse)
+                                            {{-- Rule 42: credit used for both kinds of sale is common credit. --}}
+                                            <label :for="`line-${item._uid}-itc`" class="sr-only">Credit used for</label>
+                                            <select :id="`line-${item._uid}-itc`" :name="`items[${idx}][itc_use]`" x-model="item.itc_use" title="What this purchase is used for (Rule 42)" class="mt-1 {{ $field }} pr-7 text-xs">
+                                                <option value="common">For all sales</option>
+                                                <option value="taxable">Taxable sales only</option>
+                                                <option value="exempt">Exempt sales only</option>
+                                            </select>
+                                        @endif
                                     </div>
 
                                     <div class="col-span-1 sm:col-span-2 xl:col-span-1 text-right tabular-nums">
@@ -316,6 +338,45 @@
                     <div class="bg-white p-4 sm:p-6 rounded-xl ring-1 ring-gray-200 shadow-sm space-y-4">
                         <h2 class="font-semibold text-gray-900">Tax treatment</h2>
 
+                        @if (! empty($billTypes))
+                            {{-- GSTR-3B 4(A): (1) import of goods, (2) import of services, (4) ISD. --}}
+                            <div>
+                                <x-input-label for="bill_type" value="Invoice type" />
+                                <select id="bill_type" name="bill_type" x-model="billType" @change="billTypeChanged()" class="mt-1 {{ $field }}"
+                                        @if ($hasSupplierNotes ?? false) disabled aria-describedby="bill_type-locked" @endif
+                                        @error('bill_type') aria-invalid="true" @enderror>
+                                    @foreach ($billTypes as $key => $typeLabel)
+                                        <option value="{{ $key }}" @selected($initial['billType'] === $key)>{{ $typeLabel }}</option>
+                                    @endforeach
+                                </select>
+                                @if ($hasSupplierNotes ?? false)
+                                    <input type="hidden" name="bill_type" value="{{ $initial['billType'] }}">
+                                    <p id="bill_type-locked" class="mt-1 text-xs text-gray-500">The supplier has issued notes on this invoice, so its type stays as it is.</p>
+                                @endif
+                                <x-input-error :messages="$errors->get('bill_type')" for="bill_type" class="mt-1" />
+                                <p x-show="billType === 'import_goods'" x-cloak class="mt-1 text-xs text-gray-500">IGST paid at customs. Claimed in GSTR-3B 4(A)(1). Not owed to the supplier.</p>
+                                <p x-show="billType === 'import_services'" x-cloak class="mt-1 text-xs text-gray-500">You pay IGST under reverse charge (3.1(d)) and claim it in 4(A)(2).</p>
+                                <p x-show="billType === 'isd'" x-cloak class="mt-1 text-xs text-gray-500">Credit passed on by an Input Service Distributor. Claimed in 4(A)(4). Nothing is payable.</p>
+                            </div>
+                            <div x-show="billType === 'import_goods'" x-cloak class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <x-input-label for="bill_of_entry_number" value="Bill of entry no. *" />
+                                    <x-text-input id="bill_of_entry_number" name="bill_of_entry_number" type="text" class="mt-1 block w-full font-mono" :value="old('bill_of_entry_number', $bill->bill_of_entry_number)" maxlength="20" x-bind:required="billType === 'import_goods'" />
+                                    <x-input-error :messages="$errors->get('bill_of_entry_number')" for="bill_of_entry_number" class="mt-1" />
+                                </div>
+                                <div>
+                                    <x-input-label for="bill_of_entry_date" value="Bill of entry date *" />
+                                    <x-text-input id="bill_of_entry_date" name="bill_of_entry_date" type="date" class="mt-1 block w-full min-w-0" :value="old('bill_of_entry_date', optional($bill->bill_of_entry_date)->toDateString())" x-bind:required="billType === 'import_goods'" />
+                                    <x-input-error :messages="$errors->get('bill_of_entry_date')" for="bill_of_entry_date" class="mt-1" />
+                                </div>
+                                <div>
+                                    <x-input-label for="port_code" value="Port code *" />
+                                    <x-text-input id="port_code" name="port_code" type="text" class="mt-1 block w-full font-mono uppercase" :value="old('port_code', $bill->port_code)" maxlength="6" placeholder="INNSA1" x-bind:required="billType === 'import_goods'" />
+                                    <x-input-error :messages="$errors->get('port_code')" for="port_code" class="mt-1" />
+                                </div>
+                            </div>
+                        @endif
+
                         <div>
                             <label class="flex items-start gap-2 text-sm">
                                 <input type="hidden" name="is_interstate" :value="isInterstate ? 1 : 0" x-bind:disabled="!interstateOverridden">
@@ -331,7 +392,7 @@
 
                         <div>
                             <label class="flex items-start gap-2 text-sm">
-                                <input type="checkbox" name="reverse_charge" value="1" x-model="reverseCharge" @change="recompute()" class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
+                                <input type="checkbox" name="reverse_charge" value="1" x-model="reverseCharge" @change="recompute()" :disabled="billType !== 'regular'" class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
                                 <span><span class="font-medium text-gray-800">Reverse charge (GST payable by you)</span>
                                     <span class="block text-xs text-gray-500">The vendor charges no GST. You pay it in GSTR-3B.</span></span>
                             </label>
@@ -584,6 +645,14 @@
                 interstateOverridden: initial.interstateOverride !== null && initial.interstateOverride !== undefined,
                 manualInterstate: !!(initial.interstateOverride),
                 reverseCharge: !!initial.reverseCharge,
+                billType: initial.billType || 'regular',
+                // An import is taxed as IGST; import of services under reverse
+                // charge; the server applies the same rule when it saves.
+                billTypeChanged() {
+                    if (this.billType === 'import_services') this.reverseCharge = true;
+                    else if (this.billType !== 'regular') this.reverseCharge = false;
+                    this.recompute();
+                },
                 paidNow: initial.paidNow || 0,
                 quickAdd: { open: !!(initial.prefillVendor && initial.prefillVendor.gstin), saving: false, error: '',
                     name: (initial.prefillVendor && initial.prefillVendor.name) || '', gstin: (initial.prefillVendor && initial.prefillVendor.gstin) || '', state_id: '' },
@@ -597,7 +666,10 @@
                     // as integers from the page, and "26" !== 26 would flip to IGST.
                     return !!(vs && this.companyStateId && Number(vs) !== Number(this.companyStateId));
                 },
-                get isInterstate() { return this.interstateOverridden ? this.manualInterstate : this.autoInterstate; },
+                get isInterstate() {
+                    if (['import_goods', 'import_services'].includes(this.billType)) return true;
+                    return this.interstateOverridden ? this.manualInterstate : this.autoInterstate;
+                },
                 get stateTaxLabel() { return utStateIds.includes(this.companyStateId) ? 'UTGST' : 'SGST'; },
                 get taxModeLabel() { return this.isInterstate ? 'Inter-state (IGST)' : 'Intra-state (CGST + ' + this.stateTaxLabel + ')'; },
                 init() {
@@ -658,7 +730,9 @@
                     // Totals the way the server stores them: each head rounded,
                     // then what is owed to the vendor to the rupee.
                     const tax = r2(r2(cgst) + r2(sgst) + r2(igst));
-                    const owed = this.reverseCharge ? r2(sub) : r2(sub) + tax;
+                    // Tax paid by you (reverse charge) or at customs is not owed
+                    // to the vendor; an ISD invoice owes nothing.
+                    const owed = this.billType === 'isd' ? 0 : ((this.reverseCharge || this.billType === 'import_goods') ? r2(sub) : r2(sub) + tax);
                     const grand = rnd(owed, 0);
                     this.totals = { gross: totalGross, discount: allocated, subtotal: r2(sub), cgst: r2(cgst), sgst: r2(sgst), igst: r2(igst), tax, roundOff: r2(grand - owed), grandTotal: grand };
                 },

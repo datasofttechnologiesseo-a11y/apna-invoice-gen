@@ -73,6 +73,8 @@
                         'b61_90' => (float) ($r['b61_90'] ?? 0),
                         'b90' => (float) ($r['b90'] ?? 0),
                         'total' => (float) ($r['total'] ?? 0),
+                        'refund_due' => (float) ($r['refund_due'] ?? 0),
+                        'net' => (float) ($r['net'] ?? ($r['total'] ?? 0)),
                         'url' => null,
                     ])->all(),
                 ])
@@ -126,7 +128,74 @@
                 </div>
             @endif
 
-            <div class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden">
+            {{-- Phones: one card per row. The first column is the title, the
+                 amounts are label and value pairs, the rest a line of detail. --}}
+            @php
+                $firstCol = $columns[0] ?? null;
+                $moneyCols = array_values(array_filter(array_slice($columns, 1), fn ($c) => $numeric($c)));
+                $textCols = array_values(array_filter(array_slice($columns, 1), fn ($c) => ! $numeric($c)));
+            @endphp
+            <ul class="sm:hidden space-y-2" aria-label="{{ $screenTitle }}">
+                @forelse ($rows as $row)
+                    @php $title = $firstCol ? $cell($firstCol, $row[$firstCol['key']] ?? null) : ''; @endphp
+                    <li class="bg-white rounded-xl ring-1 ring-gray-200 p-4">
+                        <div class="font-semibold text-gray-900 break-words">
+                            @if (! empty($row['_url']))
+                                <a href="{{ $row['_url'] }}" class="text-brand-700 hover:underline">{{ $title }}</a>
+                            @else
+                                {{ $title }}
+                            @endif
+                        </div>
+                        @php
+                            $details = collect($textCols)
+                                ->reject(fn ($c) => $isStock && $c['key'] === 'status')
+                                ->map(fn ($c) => $cell($c, $row[$c['key']] ?? null))
+                                ->filter(fn ($t) => $t !== '' && $t !== '–');
+                        @endphp
+                        @if ($details->isNotEmpty())
+                            <div class="mt-0.5 text-xs text-gray-500 break-words">{{ $details->implode(' · ') }}</div>
+                        @endif
+                        @if ($isStock && ($badge = $stockBadge($row)))
+                            <div class="mt-1"><x-status-badge :status="$badge[0]" :label="$badge[1]" /></div>
+                        @endif
+                        @if ($moneyCols)
+                            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                                @foreach ($moneyCols as $col)
+                                    @php $text = $cell($col, $row[$col['key']] ?? null); @endphp
+                                    <div class="flex items-baseline justify-between gap-2">
+                                        <dt class="text-gray-500">{{ $col['label'] }}</dt>
+                                        <dd class="tabular-nums {{ $text === '–' ? 'text-gray-400' : 'text-gray-900 font-medium' }}">{{ $text }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        @endif
+                    </li>
+                @empty
+                    <li class="bg-white rounded-xl ring-1 ring-gray-200 px-4 py-8 text-center text-sm text-gray-500">
+                        No records for this selection.
+                        @if ($source)
+                            <span class="block mt-1">{{ $source[0] }}</span>
+                        @endif
+                    </li>
+                @endforelse
+                @if ($totals && count($rows))
+                    <li class="bg-gray-50 rounded-xl ring-1 ring-gray-200 p-4">
+                        <div class="font-semibold text-gray-900">Total</div>
+                        <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                            @foreach ($columns as $col)
+                                @if (array_key_exists($col['key'], $totals))
+                                    <div class="flex items-baseline justify-between gap-2">
+                                        <dt class="text-gray-500">{{ $col['label'] }}</dt>
+                                        <dd class="tabular-nums font-semibold text-gray-900">{{ $cell($col, $totals[$col['key']]) }}</dd>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </dl>
+                    </li>
+                @endif
+            </ul>
+
+            <div class="hidden sm:block bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden">
                 <div class="overflow-x-auto max-h-[70vh]">
                     <table class="min-w-full text-sm data-grid">
                         <thead class="bg-gray-50 text-gray-600 text-xs font-semibold uppercase sticky top-0 z-10">

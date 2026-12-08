@@ -271,6 +271,12 @@
                 <span>₹{{ inr((float) $invoice->total_sgst) }}</span>
             </div>
         @endif
+        @if ((float) ($invoice->total_cess ?? 0) > 0)
+            <div class="row small">
+                <span>Cess</span>
+                <span>₹{{ inr((float) $invoice->total_cess) }}</span>
+            </div>
+        @endif
     @endif
 
     @if ((float) ($invoice->round_off ?? 0) !== 0.0)

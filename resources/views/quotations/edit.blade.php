@@ -37,6 +37,7 @@
     <div class="py-6 sm:py-8" x-data='quotationForm(@json($oldItems), {{ $customerStateMap }}, {{ $companyStateId ?? 'null' }}, @json($productIndex), {{ $customerHasGstinMap }}, {{ ! empty($company->gstin) ? 'true' : 'false' }}, {{ $company->composition_dealer ? 'true' : 'false' }})'
          @customer-added.window="addCustomer($event.detail)">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <x-flash />
 
             @if ($errors->any())
                 <div class="p-4 bg-danger-50 border border-danger-200 text-danger-800 rounded">

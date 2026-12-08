@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\CreditNote;
 use App\Models\Invoice;
+use App\Support\TaxCategory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -21,8 +22,11 @@ use Illuminate\Support\Collection;
  *  - B2CL = unregistered, inter-state, invoice value > ₹1,00,000
  *    (Rule 59(4) as amended by Notfn 12/2024-CT, from 1 Aug 2024); other B2C
  *    is aggregated in b2cs by place of supply and rate.
- *  - 0% lines are nil-rated: reported in exemp, not in b2cs, and in GSTR-3B
- *    3.1(c), not 3.1(a).
+ *  - 0% lines are reported in exemp (Table 8), not in b2cs: as nil rated,
+ *    exempt or non-GST by the line's tax category (a taxable 0% line is nil
+ *    rated). Nil rated and exempt go to GSTR-3B 3.1(c), non-GST to 3.1(e).
+ *  - Compensation cess on a line is reported in the cess columns of its
+ *    rate row and of Table 12; credit notes carry none.
  *  - Credit notes are reported in the period of the credit note date. A note
  *    with lines (a return of 1 almirah out of 7) is reported from its own
  *    lines: rate-wise from their tax, HSN-wise by their HSN, and for a sales
@@ -37,6 +41,27 @@ use Illuminate\Support\Collection;
 class Gstr1Builder
 {
     public const B2CL_LIMIT = 100000;
+
+    /** The B2CL limit before 1 August 2024 (Notification 12/2024-CT). */
+    public const B2CL_LIMIT_BEFORE_AUG_2024 = 250000;
+
+    /** B2CL limit for an invoice of this date: ₹2.5 lakh before 1 Aug 2024, ₹1 lakh from then. */
+    public static function b2clLimit($date): int
+    {
+        return $date && Carbon::parse($date)->lt('2024-08-01') ? self::B2CL_LIMIT_BEFORE_AUG_2024 : self::B2CL_LIMIT;
+    }
+
+    /**
+     * An HSN or SAC as the portal takes it: "8471.30" or "8471 30" is code
+     * 847130. A code with letters in it is left as typed, so it shows up as
+     * wrong instead of being silently changed into something else.
+     */
+    public static function hsnCode(?string $raw): string
+    {
+        $code = trim((string) $raw);
+
+        return preg_match('/^[\d.\s\-\/]+$/', $code) ? preg_replace('/\D+/', '', $code) : $code;
+    }
 
     public function build(Company $company, Carbon $from, Carbon $to): array
     {
@@ -61,12 +86,23 @@ class Gstr1Builder
             ->orderBy('credit_note_date')->orderBy('id')
             ->get()
             ->filter(fn ($cn) => $cn->invoice !== null);
+        // Documents issued after their month's GSTR-1 was marked filed are
+        // reported in the next open return, with their own date, and left out
+        // of the filed one (see Gstr1LateDocuments).
+        [$issued, $notes, $late] = app(Gstr1LateDocuments::class)->apply($company, $from, $to, $issued, $notes,
+            ['items', 'placeOfSupply', 'customer.state'],
+            array_merge(CreditNote::linesAvailable() ? ['items'] : [], ['invoice.items', 'invoice.placeOfSupply', 'invoice.customer.state']));
+        $live = $issued->where('status', '!=', 'cancelled');
 
         $b2b = $b2cl = $b2csMap = $cdnr = $cdnur = $exp = $hsn = [];
         $exemp = $this->emptyExemp();
         $summary = [
             'taxable' => 0.0, 'igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0,
             'nil' => 0.0, 'rcm_taxable' => 0.0,
+            // 'nil' is GSTR-3B 3.1(c): nil rated and exempt (of which 'exempt'
+            // is exempt alone). Non-GST supplies are 3.1(e), never in 'nil'.
+            // 'cess' is the compensation cess of 3.1(a), 'zero_cess' of 3.1(b).
+            'exempt' => 0.0, 'non_gst' => 0.0, 'cess' => 0.0, 'zero_cess' => 0.0,
             // Zero-rated (exports + SEZ) for GSTR-3B 3.1(b).
             'zero_taxable' => 0.0, 'zero_igst' => 0.0,
             'invoices' => $live->count(), 'credit_notes' => $notes->count(),
@@ -83,7 +119,7 @@ class Gstr1Builder
                         'number' => $inv->invoice_number, 'date' => $inv->invoice_date, 'value' => (float) $inv->grand_total,
                         'port_code' => $inv->export_port_code, 'shipping_bill_number' => $inv->shipping_bill_number,
                         'shipping_bill_date' => $inv->shipping_bill_date,
-                        'rate' => $rate, 'taxable' => $g['taxable'], 'igst' => $g['igst'], 'cgst' => 0.0, 'sgst' => 0.0, 'cess' => 0.0,
+                        'rate' => $rate, 'taxable' => $g['taxable'], 'igst' => $g['igst'], 'cgst' => 0.0, 'sgst' => 0.0, 'cess' => $g['cess'] ?? 0.0,
                     ];
                     $this->addSummary($summary, $inv, $rate, $g, 1);
 
@@ -97,7 +133,7 @@ class Gstr1Builder
                         'pos' => $pos, 'rcm' => 'N',
                         'type' => $inv->isUnderLut() ? 'SEZ supplies without payment' : 'SEZ supplies with payment',
                         'inv_typ' => $inv->isUnderLut() ? 'SEWOP' : 'SEWP',
-                        'rate' => $rate, 'taxable' => $g['taxable'], 'cess' => 0.0,
+                        'rate' => $rate, 'taxable' => $g['taxable'], 'cess' => $g['cess'] ?? 0.0,
                         'igst' => $g['igst'], 'cgst' => 0.0, 'sgst' => 0.0,
                     ];
                     $this->addSummary($summary, $inv, $rate, $g, 1);
@@ -109,20 +145,25 @@ class Gstr1Builder
                         'gstin' => $inv->billedCustomer()->gstin, 'name' => $inv->billedCustomer()->name,
                         'number' => $inv->invoice_number, 'date' => $inv->invoice_date, 'value' => (float) $inv->grand_total,
                         'pos' => $pos, 'rcm' => $inv->reverse_charge ? 'Y' : 'N', 'type' => 'Regular B2B', 'inv_typ' => 'R',
-                        'rate' => $rate, 'taxable' => $g['taxable'], 'cess' => 0.0,
+                        'rate' => $rate, 'taxable' => $g['taxable'], 'cess' => $g['cess'] ?? 0.0,
                         'igst' => $g['igst'], 'cgst' => $g['cgst'], 'sgst' => $g['sgst'],
                     ];
                 } elseif ($rate > 0 && $kind === 'b2cl') {
                     $b2cl[] = [
                         'number' => $inv->invoice_number, 'date' => $inv->invoice_date, 'value' => (float) $inv->grand_total,
-                        'pos' => $pos, 'rate' => $rate, 'taxable' => $g['taxable'], 'cess' => 0.0,
+                        'pos' => $pos, 'rate' => $rate, 'taxable' => $g['taxable'], 'cess' => $g['cess'] ?? 0.0,
                         'igst' => $g['igst'], 'cgst' => $g['cgst'], 'sgst' => $g['sgst'],
                     ];
                 } elseif ($rate > 0) {
-                    $this->addB2cs($b2csMap, $pos, $rate, $g['taxable'], $g['igst'], $g['cgst'], $g['sgst']);
+                    $this->addB2cs($b2csMap, $pos, $rate, $g['taxable'], $g['igst'], $g['cgst'], $g['sgst'], $g['cess'] ?? 0.0);
                 }
                 if ($rate <= 0) {
-                    $this->addExemp($exemp, $inv, $g['taxable']);
+                    // Table 8 by kind: nil rated, exempt, non-GST.
+                    $split = $this->zeroSplit($inv->items, null, null, $g['taxable']);
+                    $this->addExempSplit($exemp, $inv, $split);
+                    if (! $inv->reverse_charge) {
+                        $this->moveNonGst($summary, $split, 1);
+                    }
                 }
                 $this->addSummary($summary, $inv, $rate, $g, 1);
             }
@@ -170,10 +211,20 @@ class Gstr1Builder
                     $this->addB2cs($b2csMap, $pos, $rate, -$g['taxable'], -$g['igst'], -$g['cgst'], -$g['sgst']);
                 }
                 if ($rate <= 0) {
-                    $this->addExemp($exemp, $inv, -$g['taxable']);
+                    $split = $this->zeroSplit($inv->items, $lines->isEmpty() ? $share : null, $lines->isEmpty() ? null : $lines, $g['taxable']);
+                    $this->addExempSplit($exemp, $inv, array_map(fn ($v) => -$v, $split));
+                    if (! $inv->reverse_charge) {
+                        $noteSplits[] = $split;
+                    }
                 }
             }
             $this->addCreditToSummary($summary, $cn, $inv, $share);
+            // The note's credit on 0% lines came off 'nil'; its non-GST and
+            // exempt parts go to their own heads.
+            foreach ($noteSplits ?? [] as $split) {
+                $this->moveNonGst($summary, $split, -1);
+            }
+            $noteSplits = [];
             $tab = in_array($kind, ['b2b', 'sez'], true) ? 'B2B' : 'B2C';
             if ($lines->isEmpty()) {
                 // Spread over the invoice lines like the rate rows above, then
@@ -211,6 +262,15 @@ class Gstr1Builder
             'docs' => $this->docs($company, $issued, $notes, $from, $to),
             'summary' => $summary,
         ];
+        // Table 11: tax on advances received for services (11A) and its
+        // reversal when adjusted against an invoice (11B). Their net is kept
+        // apart in the summary (adv_*) and added to GSTR-3B 3.1(a).
+        $advances = app(CustomerAdvances::class)->gstr1Tables($company, $from, $to);
+        $out['at'] = $advances['at'];
+        $out['atadj'] = $advances['atadj'];
+        $out['summary'] += $advances['summary'];
+        // Documents moved in from, or held back for, another period.
+        $out['late'] = $late;
         $out['tables'] = $this->tables($out);
 
         return $out;
@@ -238,7 +298,8 @@ class Gstr1Builder
             return $t;
         };
         $hsnTab = fn (string $tab) => array_values(array_filter($d['hsn'], fn ($r) => $r['tab'] === $tab));
-        $nil = array_sum(array_column($d['exemp'], 'nil'));
+        // Table 8 in all: nil rated, exempt and non-GST.
+        $nil = array_sum(array_column($d['exemp'], 'nil')) + array_sum(array_column($d['exemp'], 'exempt')) + array_sum(array_column($d['exemp'], 'non_gst'));
 
         $b2cs = $sum($d['b2cs'], 'pos');
         $b2cs['records'] = count($d['b2cs']);
@@ -250,11 +311,13 @@ class Gstr1Builder
             'exp'     => ['table' => '6A', 'label' => 'Exports'] + $sum($d['exp']),
             'sez'     => ['table' => '6B', 'label' => 'Supplies to SEZ'] + $sum(array_filter($d['b2b'], fn ($r) => in_array($r['inv_typ'], ['SEWP', 'SEWOP'], true))),
             'b2cs'    => ['table' => '7', 'label' => 'B2C others'] + $b2cs,
-            'exemp'   => ['table' => '8', 'label' => 'Nil rated, exempt, non-GST', 'records' => count(array_filter($d['exemp'], fn ($r) => abs($r['nil']) >= 0.005)),
+            'exemp'   => ['table' => '8', 'label' => 'Nil rated, exempt, non-GST', 'records' => count(array_filter($d['exemp'], fn ($r) => abs($r['nil']) >= 0.005 || abs($r['exempt']) >= 0.005 || abs($r['non_gst']) >= 0.005)),
                 'taxable' => round($nil, 2), 'igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0],
             'cdnr'    => ['table' => '9B', 'label' => 'Credit notes (registered)'] + $sum($d['cdnr']),
             'cdnur'   => ['table' => '9B', 'label' => 'Credit notes (unregistered: B2CL, exports)'] + $sum($d['cdnur']),
-            'hsn_b2b' => ['table' => '12', 'label' => 'HSN summary (B2B)'] + $sum($hsnTab('B2B'), 'key'),
+            'at'      => ['table' => '11A', 'label' => 'Advances received (services)'] + $sum($d['at'] ?? [], 'key'),
+            'atadj'   => ['table' => '11B', 'label' => 'Advances adjusted against invoices'] + $sum($d['atadj'] ?? [], 'key'),
+            'hsn_b2b' =>['table' => '12', 'label' => 'HSN summary (B2B)'] + $sum($hsnTab('B2B'), 'key'),
             'hsn_b2c' => ['table' => '12', 'label' => 'HSN summary (B2C)'] + $sum($hsnTab('B2C'), 'key'),
         ];
     }
@@ -274,7 +337,7 @@ class Gstr1Builder
             return 'b2b';
         }
 
-        return ($inv->is_interstate && (float) $inv->grand_total > self::B2CL_LIMIT) ? 'b2cl' : 'b2cs';
+        return ($inv->is_interstate && (float) $inv->grand_total > self::b2clLimit($inv->invoice_date)) ? 'b2cl' : 'b2cs';
     }
 
     /** Place of supply as the portal writes it: "27-Maharashtra". */
@@ -306,6 +369,11 @@ class Gstr1Builder
             $out[$rate]['igst'] += $tax['igst'] * $f;
             $out[$rate]['cgst'] += $tax['cgst'] * $f;
             $out[$rate]['sgst'] += $tax['sgst'] * $f;
+            // Compensation cess, on the invoice itself only: a credit note
+            // carries no cess of its own, so none is credited.
+            if ($share === null) {
+                $out[$rate]['cess'] = ($out[$rate]['cess'] ?? 0.0) + $this->lineCess($item, $rcmInterstate);
+            }
         }
         foreach ($out as $r => $g) {
             $out[$r] = array_map(fn ($v) => round($v, 2), $g);
@@ -450,14 +518,85 @@ class Gstr1Builder
         return $out;
     }
 
-    private function addB2cs(array &$map, string $pos, string $rate, float $taxable, float $igst, float $cgst, float $sgst): void
+    private function addB2cs(array &$map, string $pos, string $rate, float $taxable, float $igst, float $cgst, float $sgst, float $cess = 0.0): void
     {
         $key = $pos . '|' . $rate;
         $map[$key] ??= ['type' => 'OE', 'pos' => $pos, 'rate' => (float) $rate, 'taxable' => 0.0, 'igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'cess' => 0.0];
+        $map[$key]['cess'] += $cess;
         $map[$key]['taxable'] += $taxable;
         $map[$key]['igst'] += $igst;
         $map[$key]['cgst'] += $cgst;
         $map[$key]['sgst'] += $sgst;
+    }
+
+    /**
+     * Compensation cess on an invoice line: as charged, or for a reverse
+     * charge supply the cess the recipient pays (rate x taxable value).
+     */
+    private function lineCess($item, ?bool $rcmInterstate): float
+    {
+        if ($rcmInterstate !== null) {
+            return round((float) $item->amount * (float) ($item->cess_rate ?? 0) / 100, 2);
+        }
+
+        return (float) ($item->cess_amount ?? 0);
+    }
+
+    /**
+     * The 0% part of an invoice (or of a credit note on it) split into nil
+     * rated, exempt and non-GST by each line's tax category. Taxable lines
+     * at 0%, and every line saved before categories existed, are nil rated.
+     * $total is the 0% taxable value already worked out by rate; the split
+     * adds back to it exactly (any rounding stays in nil).
+     *
+     * @param  array<int, float>|null  $share  item id => part credited (a note without lines)
+     * @param  Collection|null  $lines  a note's own lines
+     * @return array{nil: float, exempt: float, non_gst: float}
+     */
+    private function zeroSplit(Collection $items, ?array $share, ?Collection $lines, float $total): array
+    {
+        $out = ['nil' => 0.0, 'exempt' => 0.0, 'non_gst' => 0.0];
+        $byId = $items->keyBy('id');
+        $rows = $lines !== null
+            ? $lines->map(fn ($l) => [(float) $l->gst_rate, (float) $l->taxable_value, $byId->get($l->invoice_item_id)?->tax_category])
+            : $items->map(fn ($i) => [(float) $i->gst_rate, (float) $i->amount * ($share === null ? 1.0 : ($share[$i->id] ?? 0.0)), $i->tax_category ?? null]);
+        foreach ($rows as [$rate, $taxable, $category]) {
+            if ($rate > 0) {
+                continue;
+            }
+            $kind = TaxCategory::effective($category, $rate);
+            if ($kind === TaxCategory::EXEMPT) {
+                $out['exempt'] += $taxable;
+            } elseif ($kind === TaxCategory::NON_GST) {
+                $out['non_gst'] += $taxable;
+            }
+        }
+        $out['exempt'] = round($out['exempt'], 2);
+        $out['non_gst'] = round($out['non_gst'], 2);
+        $out['nil'] = round($total - $out['exempt'] - $out['non_gst'], 2);
+
+        return $out;
+    }
+
+    private function addExempSplit(array &$exemp, Invoice $inv, array $split): void
+    {
+        $registered = ! empty($inv->billedCustomer()?->gstin);
+        $key = ($inv->is_interstate ? 'Inter' : 'Intra') . '-State supplies to ' . ($registered ? 'registered' : 'unregistered') . ' persons';
+        foreach (['nil', 'exempt', 'non_gst'] as $k) {
+            $exemp[$key][$k] = round($exemp[$key][$k] + $split[$k], 2);
+        }
+    }
+
+    /**
+     * addSummary() puts all 0% value in 'nil' (GSTR-3B 3.1(c)). Its non-GST
+     * part belongs in 3.1(e) instead; its exempt part stays in 3.1(c) and is
+     * also counted in 'exempt'.
+     */
+    private function moveNonGst(array &$s, array $split, int $sign): void
+    {
+        $s['nil'] -= $sign * $split['non_gst'];
+        $s['non_gst'] += $sign * $split['non_gst'];
+        $s['exempt'] += $sign * $split['exempt'];
     }
 
     private function emptyExemp(): array
@@ -489,6 +628,7 @@ class Gstr1Builder
         if ($inv->isZeroRated()) {
             $s['zero_taxable'] += $sign * $g['taxable'];
             $s['zero_igst'] += $sign * $g['igst'];
+            $s['zero_cess'] += $sign * ($g['cess'] ?? 0.0);
 
             return;
         }
@@ -497,6 +637,7 @@ class Gstr1Builder
 
             return;
         }
+        $s['cess'] += $sign * ($g['cess'] ?? 0.0);
         $s['taxable'] += $sign * $g['taxable'];
         $s['igst'] += $sign * $g['igst'];
         $s['cgst'] += $sign * $g['cgst'];
@@ -567,7 +708,7 @@ class Gstr1Builder
             return;
         }
         $rate = (float) $item->gst_rate;
-        $code = trim((string) $item->hsn_sac);
+        $code = self::hsnCode($item->hsn_sac);
         $uqc = self::uqc($item->unit, $code);
         $key = $tab . '|' . $code . '|' . $uqc . '|' . $rate;
         $hsn[$key] ??= ['tab' => $tab, 'hsn' => $code, 'description' => $item->description,
@@ -580,6 +721,10 @@ class Gstr1Builder
         }
         $tax = $this->lineTax((string) (0 + $rate), (float) $item->amount, $item->igst_amount, $item->cgst_amount, $item->sgst_amount, $rcmInterstate);
         $hsn[$key]['value'] += $sign * (float) $item->total;
+        if ($sign > 0) {
+            // A credit note carries no cess: only the invoice's own.
+            $hsn[$key]['cess'] += $this->lineCess($item, $rcmInterstate);
+        }
         $hsn[$key]['taxable'] += $sign * (float) $item->amount;
         $hsn[$key]['igst'] += $sign * $tax['igst'];
         $hsn[$key]['cgst'] += $sign * $tax['cgst'];
@@ -594,7 +739,7 @@ class Gstr1Builder
     private function addHsnCreditLine(array &$hsn, string $tab, $line, bool $goodsReturned, ?bool $rcmInterstate = null): void
     {
         $rate = (float) $line->gst_rate;
-        $code = trim((string) $line->hsn_sac);
+        $code = self::hsnCode($line->hsn_sac);
         $uqc = self::uqc($line->unit, $code);
         $key = $tab . '|' . $code . '|' . $uqc . '|' . $rate;
         $hsn[$key] ??= ['tab' => $tab, 'hsn' => $code, 'description' => $line->description,
@@ -677,7 +822,7 @@ class Gstr1Builder
             $rows[] = ['key' => $key] + array_map(fn ($v) => is_float($v) ? round($v, 3) : $v, $r);
         }
         foreach ($rows as &$r) {
-            foreach (['value', 'taxable', 'igst', 'cgst', 'sgst'] as $k) {
+            foreach (['value', 'taxable', 'igst', 'cgst', 'sgst', 'cess'] as $k) {
                 $r[$k] = round($r[$k], 2);
             }
         }
@@ -732,10 +877,15 @@ class Gstr1Builder
      */
     private function creditNoteDocs(Company $company, Collection $notes, Carbon $from, Carbon $to): array
     {
-        // Numbers still held, whatever their date: one used by a note of
-        // another period is not a gap.
+        // Numbers still held by notes of this financial year, whatever their
+        // date: one used by a note of another period is not a gap. The counter
+        // starts again each year, so last year's CRN-0004 says nothing about
+        // this year's.
+        $fyStart = Carbon::create($from->month >= 4 ? $from->year : $from->year - 1, 4, 1)->startOfDay();
         $held = [];
-        foreach (CreditNote::where('company_id', $company->id)->pluck('credit_note_number') as $number) {
+        foreach (CreditNote::where('company_id', $company->id)
+            ->whereBetween('credit_note_date', [$fyStart, $fyStart->copy()->addYear()->subDay()->endOfDay()])
+            ->pluck('credit_note_number') as $number) {
             [$series, $n] = $this->counter((string) $number);
             $held[$series][$n] = true;
         }

@@ -11,7 +11,9 @@
         'Quotations, credit notes, receipts and reminders',
         'Purchases, expenses, cash memos and stock',
         'Bank statement matching',
-        'GSTR-1 JSON, GSTR-2B match and GSTR-3B',
+        'GSTR-1 JSON, GSTR-2B match, GSTR-3B and GSTR-9',
+        'IFF and PMT-06, CMP-08 and GSTR-4',
+        'E-invoice and e-way bill upload files',
         'Profit and loss, aging and ' . count(config('reports.registry', [])) . ' reports in Excel',
         'Several businesses under one login',
         'Team access for your staff and CA',
@@ -26,7 +28,7 @@
         ['Sharing', 'Print, scan or type a message', 'WhatsApp, email or a link, with a UPI QR'],
         ['Who owes you', 'Checked against the bank by hand', 'Balance on every invoice, aging report, reminders'],
         ['GSTR-1', 'Typed into the portal invoice by invoice', 'JSON file to upload, Excel for the offline tool'],
-        ['Input tax credit', 'Totalled from supplier bills', 'From purchase bills, matched with GSTR-2B'],
+        ['Input tax credit', 'Totalled from supplier bills', 'From purchase invoices, matched with GSTR-2B'],
         ['Your CA', 'Gets a folder of files every month', 'Logs in with the Accountant role'],
     ];
 

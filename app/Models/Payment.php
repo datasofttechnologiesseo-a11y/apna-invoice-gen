@@ -45,6 +45,15 @@ class Payment extends Model
         return $this->belongsTo(Invoice::class);
     }
 
+    /**
+     * Money paid back to the customer (a refund voucher): stored as a
+     * negative payment, so every total of money received nets it out.
+     */
+    public function isRefund(): bool
+    {
+        return (float) $this->amount < 0;
+    }
+
     public function methodLabel(): string
     {
         return config('payment_methods.methods.' . $this->method . '.label', ucfirst($this->method));

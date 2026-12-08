@@ -1,4 +1,4 @@
-@props(['show' => false, 'delay' => 0])
+@props(['show' => false, 'delay' => 0, 'waitFor' => null])
 
 {{--
     Google review invite.
@@ -42,7 +42,8 @@
                 this.open = false;
             },
          }"
-         x-init="{{ $delay ? 'setTimeout(() => open = true, ' . (int) $delay . ')' : '' }}"
+         x-init="{{ $waitFor ? '' : ($delay ? 'setTimeout(() => open = true, ' . (int) $delay . ')' : '') }}"
+         @if ($waitFor) x-on:{{ $waitFor }}.window="setTimeout(() => open = true, 600)" @endif
          x-show="open"
          x-cloak
          @keydown.escape.window="open = false"

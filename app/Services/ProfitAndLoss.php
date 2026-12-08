@@ -13,6 +13,9 @@ use Illuminate\Support\Carbon;
  *
  *  - Revenue: issued invoices in the period less credit notes dated in it (s.34).
  *  - Expense: every expense row; GST that cannot be claimed (s.17(5)) is cost.
+ *  - Stock: purchases are expensed when booked, so the profit is corrected
+ *    by the change in stock on hand at cost (opening stock sold is a cost,
+ *    closing stock is not). Profit = sales - expenses + closing - opening.
  *  - Cash out: money actually paid - a purchase invoice counts by its
  *    payments in the period, not in full on the day it was entered.
  *  - Net GST: output tax plus reverse-charge tax on purchases, less input
@@ -82,14 +85,36 @@ class ProfitAndLoss
         // 180 days is reversed in the period day 181 falls in, and taken again
         // when they are paid. Without it the year's GST payable here was less
         // than the twelve returns'.
-        $rule37 = app(Gstr3bBuilder::class)->rule37($company, $from, $to);
-        $rule37Net = array_sum($rule37['reversed']) - array_sum($rule37['reclaimed']);
+        // Summed return by return, as the returns reverse it: one call for a
+        // whole year would treat the year as one return period. Quarterly
+        // when the business files GSTR-3B quarterly (QRMP), going by the last
+        // GSTR-3B marked filed; monthly otherwise.
+        $quarterly = $company->filesGstr3bQuarterly();
+        $rule37Net = 0.0;
+        $first = $quarterly ? \App\Support\ReturnPeriod::for($from->copy(), true)->start->copy() : $from->copy()->startOfMonth();
+        for ($m = $first; $m->lte($to); $m->addMonthsNoOverflow($quarterly ? 3 : 1)) {
+            $mFrom = $m->copy()->max($from->copy()->startOfDay());
+            $mTo = $m->copy()->addMonthsNoOverflow($quarterly ? 2 : 0)->endOfMonth()->min($to->copy()->endOfDay());
+            $r = app(Gstr3bBuilder::class)->rule37($company, $mFrom, $mTo);
+            $rule37Net += array_sum($r['reversed']) - array_sum($r['reclaimed']);
+        }
 
-        $netProfit = $revenue['taxable'] - $expense['taxable'];
+        // Stock on hand at cost before the period and at its end.
+        $valuation = app(StockValuation::class);
+        $stock = [
+            'opening' => $valuation->totalAsOn($company, $from->copy()->subDay()),
+            // Found on a count in the period: was already there, not a profit.
+            'added' => $valuation->addedByCount($company, $from, $to),
+            'closing' => $valuation->totalAsOn($company, $to),
+        ];
+        $stock['change'] = round($stock['closing'] - $stock['opening'] - $stock['added'], 2);
+
+        $netProfit = $revenue['taxable'] - $expense['taxable'] + $stock['change'];
 
         return [
             'revenue' => $revenue,
             'expense' => $expense,
+            'stock' => $stock,
             'netProfit' => round($netProfit, 2),
             'margin' => $revenue['taxable'] > 0 ? round(($netProfit / $revenue['taxable']) * 100, 2) : 0,
             'cashInHand' => round($receivedInBank - $expense['cash_out'], 2),
@@ -97,5 +122,53 @@ class ProfitAndLoss
             'itcReversedRule37' => round($rule37Net, 2),
             'rcmTax' => round($rcmTax, 2),
         ];
+    }
+
+    /**
+     * Revenue and expenses for the 12 months ending with the pivot's month,
+     * on the same basis as summary(). Shared by the web P&L and the app.
+     */
+    public function monthlyTrend(Company $company, Carbon $pivot): array
+    {
+        $start = $pivot->copy()->startOfMonth()->subMonthsNoOverflow(11);
+
+        $invoices = $company->invoices()
+            ->whereIn('status', ['final', 'partially_paid', 'paid'])
+            ->where('invoice_date', '>=', $start)
+            ->get(['invoice_date', 'subtotal']);
+
+        $expenses = $company->expenses()
+            ->where('entry_date', '>=', $start)
+            ->get(['entry_date', 'amount', 'gst_amount', 'itc_eligible']);
+
+        $notes = CreditNote::where('company_id', $company->id)
+            ->where('credit_note_date', '>=', $start)
+            ->get(['credit_note_date', 'taxable_value']);
+        $cnByMonth = $notes->groupBy(fn ($n) => Carbon::parse($n->credit_note_date)->format('Y-m'))
+            ->map(fn ($rows) => (float) $rows->sum('taxable_value'));
+
+        // As summary(): sales less credit notes; expenses with
+        // the GST that cannot be claimed.
+        $revByMonth = $invoices->groupBy(fn ($i) => $i->invoice_date->format('Y-m'))
+            ->map(fn ($rows) => (float) $rows->sum('subtotal'));
+        foreach ($cnByMonth as $ym => $cn) {
+            $revByMonth[$ym] = round(($revByMonth[$ym] ?? 0.0) - $cn, 2);
+        }
+
+        $expByMonth = $expenses->groupBy(fn ($e) => $e->entry_date->format('Y-m'))
+            ->map(fn ($rows) => round((float) $rows->sum('amount') + (float) $rows->where('itc_eligible', false)->sum('gst_amount'), 2));
+
+        $out = [];
+        for ($i = 0; $i < 12; $i++) {
+            $month = $start->copy()->addMonthsNoOverflow($i);
+            $ym = $month->format('Y-m');
+            $out[] = [
+                'label' => $month->format('M y'),
+                'ym' => $ym,
+                'revenue' => $revByMonth[$ym] ?? 0.0,
+                'expenses' => $expByMonth[$ym] ?? 0.0,
+            ];
+        }
+        return $out;
     }
 }

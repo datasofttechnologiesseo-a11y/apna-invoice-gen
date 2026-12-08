@@ -130,6 +130,25 @@
                             </select>
                             <x-input-error :messages="$errors->get('gst_rate')" for="gst_rate" class="mt-1" />
                         </div>
+                        @if (\App\Support\TaxCategory::columnsReady())
+                            {{-- Nil rated, exempt and non-GST are reported apart in GSTR-1 Table 8 and GSTR-3B 3.1(c) and (e). --}}
+                            <div>
+                                <x-input-label for="tax_category" value="Tax type" />
+                                <select id="tax_category" name="tax_category" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-brand-600 focus:ring-brand-600">
+                                    @foreach (\App\Support\TaxCategory::labels() as $value => $label)
+                                        <option value="{{ $value }}" @selected(old('tax_category', $product->tax_category ?? 'taxable') === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1 text-xs text-gray-500">Nil rated, exempt and non-GST items are billed at 0%.</p>
+                                <x-input-error :messages="$errors->get('tax_category')" for="tax_category" class="mt-1" />
+                            </div>
+                            <div>
+                                <x-input-label for="cess_rate" value="Compensation cess %" />
+                                <x-text-input inputmode="decimal" id="cess_rate" name="cess_rate" type="number" step="any" min="0" max="400" class="mt-1 block w-full" :value="old('cess_rate', (float) ($product->cess_rate ?? 0) ?: '')" placeholder="0" />
+                                <p class="mt-1 text-xs text-gray-500">Only for items that still carry cess, such as tobacco. Cess per unit is not supported.</p>
+                                <x-input-error :messages="$errors->get('cess_rate')" for="cess_rate" class="mt-1" />
+                            </div>
+                        @endif
                     </div>
                 </section>
 

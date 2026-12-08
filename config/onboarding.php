@@ -22,7 +22,7 @@ return [
             'heading' => 'Welcome to Apna Invoice',
             'lines' => [
                 'Thank you for registering with Apna Invoice. Your account is ready.',
-                'You can make GST invoices, quotations and credit notes, record purchase bills, payments and stock, and see your GSTR-1 and GSTR-3B figures, all in one place.',
+                'You can make GST invoices, quotations and credit notes, record purchase invoices, payments and stock, and see your GSTR-1 and GSTR-3B figures, all in one place.',
             ],
             'steps_intro' => 'To issue your first invoice:',
             'steps' => [

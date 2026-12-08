@@ -7,7 +7,7 @@
         ['Wholesalers and distributors', 'IGST is charged automatically when goods go to another state. Add the transporter and e-way bill number, and track who still owes you.'],
         ['Service businesses and freelancers', 'Bill with SAC codes, record TDS your client deducts, send the invoice on WhatsApp and get paid by UPI.'],
         ['Traders and manufacturers', 'Enter supplier bills, claim input tax credit, keep stock in and out, and see profit and loss for the month.'],
-        ['CAs and accountants', 'Get your client\'s GSTR-1 JSON, 2B match and GSTR-3B figures, registers in Excel, and your own login with the Accountant role.'],
+        ['CAs and accountants', 'Get your client\'s GSTR-1 JSON, 2B match, GSTR-3B and GSTR-9 figures, registers in Excel, and your own login with the Accountant role.'],
     ];
 
     // Feature areas, each shown with a real screen from a sample business.
@@ -75,13 +75,15 @@
         [
             'id' => 'gst', 'title' => 'GST returns', 'screen' => 'gstr1.webp', 'url' => 'apnainvoice.com/finance/gstr1',
             'alt' => 'GSTR-1 summary for October with B2B, B2C and HSN tables',
-            'intro' => 'Prepared from your own invoices and bills. You or your CA file them on the GST portal.',
+            'intro' => 'Prepared from your own invoices and bills. You or your CA file them on the GST portal with your own login.',
             'features' => [
+                ['Filing centre', 'Each period\'s returns in order, with due dates, the checks a CA runs before filing, and a record of the date and ARN once filed.'],
                 ['GSTR-1', 'Every table, with a JSON file to upload on the portal and an Excel file for the offline tool.'],
                 ['GSTR-2B match', 'Upload the 2B file. Each supplier bill shows as matched, mismatched, missing or not yet in 2B.'],
-                ['GSTR-3B', 'Tables 3.1, 4 and 6.1, with credit set off in the Rule 88A order and unused credit carried to the next month.'],
-                ['HSN summary', 'Table 12, split for B2B and B2C.'],
-                ['Monthly or quarterly', 'For monthly filers and the QRMP scheme, with due dates on the dashboard.'],
+                ['GSTR-3B', 'Tables 3.1, 4, 5 and 6.1, to the paisa, with credit set off in the Rule 88A order and Rule 37 reversals in the right month.'],
+                ['Quarterly (QRMP)', 'IFF file for the first two months, PMT-06 cash for each month, and a quarterly GSTR-1 that leaves out what IFF already sent.'],
+                ['Composition scheme', 'CMP-08 every quarter at your Rule 7 rate, and GSTR-4 for the year.'],
+                ['Annual return', 'GSTR-9 Tables 4 to 9 and 17, from the same figures as the year\'s GSTR-1 and GSTR-3B.'],
             ],
         ],
         [
@@ -120,7 +122,7 @@
         'Amounts in lakh and crore, with the amount in words',
     ];
 
-    $notYet = ['E-invoice (IRN) generation', 'E-way bill generation', 'Filing returns from the app', 'Tally export', 'Hindi screens', 'Recurring invoices'];
+    $notYet = ['Filing returns or getting an IRN without visiting the government portal', 'Tally export', 'Hindi screens', 'Recurring invoices'];
 
     $origin = rtrim(config('app.url'), '/');
     $appSchema = [
@@ -152,8 +154,8 @@
     title="Features: GST billing, stock and returns"
     eyebrow="Features"
     lead="GST invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account. Free during beta."
-    description="GST invoices, quotations, purchases, stock, bank matching, GSTR-1 JSON, GSTR-2B match and GSTR-3B. Free billing software for Indian businesses."
-    keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, bank reconciliation, inventory, free billing software"
+    description="GST invoices, purchases, stock, bank matching, GSTR-1 JSON, GSTR-2B match, GSTR-3B, CMP-08 and GSTR-9, e-invoice and e-way bill files. Free billing software for Indian businesses."
+    keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, GSTR-9, CMP-08, IFF, e-invoice JSON, e-way bill JSON, bank reconciliation, inventory, free billing software"
     :wide="true"
     :json-ld="[$appSchema]">
 
@@ -233,7 +235,7 @@
         <h2 id="not-yet-title" class="font-display text-xl font-bold text-gray-900">Not in {{ $appName }} yet</h2>
         <p class="mt-2 text-gray-600 leading-relaxed">
             {{ implode(' · ', $notYet) }}.
-            Returns are prepared here and filed on the GST portal, and e-way bills are generated on the free government portal, with the number typed on the invoice.
+            Returns, e-invoices and e-way bills are prepared here as upload files. You upload them on the free government portals with your own login, and the ARN, IRN or e-way bill number comes back into {{ $appName }}.
         </p>
     </section>
 

@@ -143,8 +143,21 @@
     <h2 id="month-end">Month-end: GSTR-1, 2B match and GSTR-3B</h2>
     <p>
         Apna Invoice prepares the returns from your invoices and bills. Filing is done on the GST portal, by you or
-        your CA. For monthly filers, GSTR-1 is due by the 11th and GSTR-3B by the 20th. Under QRMP, GSTR-3B is due on
+        your CA, with your own login. For monthly filers, GSTR-1 is due by the 11th and GSTR-3B by the 20th. Under QRMP, GSTR-3B is due on
         the 22nd or 24th, depending on your state. The next due dates are shown on the dashboard.
+    </p>
+
+    <h3>Start in the filing centre</h3>
+    <ol>
+        <li>Go to <strong>GST returns &rsaquo; Filing centre</strong> and pick the month, or the quarter if you file under QRMP.</li>
+        <li>Read <strong>Before you file</strong>. It lists drafts dated in the period, missing or short HSN codes, customer GSTINs that fail the check digit, credit not yet in GSTR-2B and anything else a CA would check first. Each item links to the page that fixes it.</li>
+        <li>File in order: GSTR-1, then GSTR-3B. <strong>Open GST portal</strong> takes you to the login page.</li>
+        <li>After filing, tap <strong>Mark as filed</strong> and enter the date and the ARN from the acknowledgement. If an invoice in that period changes later, the filing centre shows the difference to report.</li>
+    </ol>
+    <p>
+        Quarterly filers also see the first two months of the quarter: the IFF file for B2B invoices (by the 13th) and the
+        PMT-06 cash to pay (by the 25th). Composition dealers see CMP-08 in place of GSTR-1 and GSTR-3B. The
+        <strong>Annual return</strong> page has GSTR-9, or GSTR-4 for composition dealers.
     </p>
 
     <h3>GSTR-1</h3>

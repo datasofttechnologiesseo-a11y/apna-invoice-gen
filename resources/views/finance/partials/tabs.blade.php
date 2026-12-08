@@ -4,11 +4,13 @@
         : (request()->routeIs('finance.aging*') ? 'aging'
         : (request()->routeIs('finance.gstr3b*') ? 'gstr3b'
         : (request()->routeIs('finance.gstr1*') ? 'gstr1'
-        : (request()->routeIs('finance.gstr2b*') ? 'gstr2b' : 'pnl')))));
+        : (request()->routeIs('finance.gstr2b*') ? 'gstr2b'
+        : (request()->routeIs('finance.returns.annual') ? 'annual'
+        : (request()->routeIs('finance.returns') ? 'returns' : 'pnl')))))));
     $returnQs = request()->only(['month', 'frequency']);
     $periodQs = request()->only(['period', 'from', 'to']);
 @endphp
-@php $gstPage = in_array($current, ['gstr1', 'gstr2b', 'gstr3b'], true); @endphp
+@php $gstPage = in_array($current, ['returns', 'gstr1', 'gstr2b', 'gstr3b', 'annual'], true); @endphp
 <nav class="bg-white border border-gray-200 rounded-xl p-1 inline-flex flex-wrap gap-1 print:hidden" aria-label="{{ $gstPage ? 'GST returns' : 'Finance sections' }}">
     @unless ($gstPage)
     <a href="{{ route('finance.index', $periodQs) }}"
@@ -35,6 +37,13 @@
     </a>
     @endunless
     @if ($gstPage)
+    <a href="{{ route('finance.returns', $returnQs) }}"
+       class="inline-flex items-center gap-1.5 h-10 sm:h-9 px-3 rounded-lg text-sm font-semibold transition-colors {{ $current === 'returns' ? 'bg-brand-700 text-white' : 'text-gray-700 hover:bg-gray-100' }}"
+       title="Every return of the period, what to check and how to file it">
+        <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        Filing centre
+    </a>
+    @unless (auth()->user()?->ensureCompany()?->composition_dealer)
     <a href="{{ route('finance.gstr1', $returnQs) }}"
        class="inline-flex items-center gap-1.5 h-10 sm:h-9 px-3 rounded-lg text-sm font-semibold transition-colors {{ $current === 'gstr1' ? 'bg-brand-700 text-white' : 'text-gray-700 hover:bg-gray-100' }}"
        title="Outward supplies, table-wise, with offline-tool Excel">
@@ -52,6 +61,13 @@
        title="GSTR-3B summary computed from your books">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6h13M3 7h13v6m0 0H3"/></svg>
         GSTR-3B
+    </a>
+    @endunless
+    <a href="{{ route('finance.returns.annual') }}"
+       class="inline-flex items-center gap-1.5 h-10 sm:h-9 px-3 rounded-lg text-sm font-semibold transition-colors {{ $current === 'annual' ? 'bg-brand-700 text-white' : 'text-gray-700 hover:bg-gray-100' }}"
+       title="{{ auth()->user()?->ensureCompany()?->composition_dealer ? 'GSTR-4' : 'GSTR-9' }} for a financial year">
+        <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        Annual return
     </a>
     @endif
 </nav>

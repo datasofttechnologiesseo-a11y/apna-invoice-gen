@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\CustomerAdvance;
+use App\Models\Invoice;
+use App\Models\State;
+use App\Services\CustomerAdvances;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
+
+/**
+ * Advances received before the invoice: record one (receipt voucher,
+ * Rule 50 CGST Rules), print the voucher, and set it against an invoice of
+ * the same customer later. The GST side lives in App\Services\CustomerAdvances.
+ */
+class CustomerAdvanceController extends Controller
+{
+    public function __construct(private CustomerAdvances $advances) {}
+
+    public function index(Request $request): View
+    {
+        $company = $request->user()->ensureCompany();
+        abort_unless(CustomerAdvances::available(), 404);
+
+        $list = CustomerAdvance::where('company_id', $company->id)
+            ->with(['customer', 'adjustments'])
+            ->when($request->integer('customer'), fn ($q, $id) => $q->where('customer_id', $id))
+            ->orderByDesc('received_on')->orderByDesc('id')
+            ->paginate(25)
+            ->withQueryString();
+        $open = $this->advances->openByCustomer($company);
+
+        return view('advances.index', [
+            'company' => $company,
+            'advances' => $list,
+            'openTotal' => round((float) $open->sum('remaining'), 2),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        $company = $request->user()->ensureCompany();
+        abort_unless(CustomerAdvances::available(), 404);
+
+        return view('advances.create', [
+            'company' => $company,
+            'customers' => $company->customers()->orderBy('name')->get(['id', 'name', 'state_id', 'gstin']),
+            'states' => State::orderBy('name')->get(['id', 'name', 'gst_code']),
+            'methods' => config('payment_methods.methods'),
+            'rates' => config('gst.allowed_values'),
+            'customerId' => $request->integer('customer') ?: null,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $company = $request->user()->ensureCompany();
+        abort_unless(CustomerAdvances::available(), 404);
+
+        $data = $request->validate($this->advances->rules($company), [
+            'gst_rate.required_if' => 'Choose the GST rate of the service. If it is not known yet, use 18%.',
+        ]);
+        $advance = $this->advances->record($company, $request->user(), $data);
+
+        return redirect()->route('advances.show', $advance)
+            ->with('status', "Advance recorded. Receipt voucher {$advance->voucher_number} is ready.")
+            ->with('status_action', ['label' => 'Download voucher', 'href' => route('advances.pdf', $advance)]);
+    }
+
+    public function show(Request $request, CustomerAdvance $advance): View
+    {
+        $this->authorizeAdvance($request, $advance);
+        $advance->load(['customer', 'placeOfSupply', 'adjustments.invoice']);
+
+        return view('advances.show', [
+            'advance' => $advance,
+            'company' => $advance->company,
+            'deleteProblem' => $this->advances->deleteProblem($advance),
+        ]);
+    }
+
+    public function pdf(Request $request, CustomerAdvance $advance): Response
+    {
+        $this->authorizeAdvance($request, $advance);
+        $advance->load(['company.state', 'customer.state', 'placeOfSupply']);
+
+        $pdf = Pdf::loadView('advances.pdf', ['advance' => $advance])
+            ->setPaper('A4')
+            ->setOption(['isRemoteEnabled' => true]);
+        $name = 'receipt-voucher-' . preg_replace('~[\\\\/\\:\\*\\?"<>\\|\\s]+~', '-', $advance->voucher_number) . '.pdf';
+
+        return $request->boolean('inline') ? $pdf->stream($name) : $pdf->download($name);
+    }
+
+    public function destroy(Request $request, CustomerAdvance $advance): RedirectResponse
+    {
+        $this->authorizeAdvance($request, $advance);
+        if ($problem = $this->advances->deleteProblem($advance)) {
+            return back()->with('error', $problem);
+        }
+        AuditLog::record('advance.deleted',
+            "Advance {$advance->voucher_number} · ₹" . inr($advance->amount) . ' deleted', $advance->customer);
+        $advance->delete();
+
+        return redirect()->route('advances.index')->with('status', 'Advance deleted.');
+    }
+
+    /** Set part or all of an advance against this invoice. */
+    public function adjust(Request $request, Invoice $invoice): RedirectResponse
+    {
+        abort_unless($invoice->user_id === $request->user()->id, 403);
+        abort_unless(CustomerAdvances::available(), 404);
+
+        $data = $request->validate([
+            'customer_advance_id' => ['required', 'integer'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+        ]);
+        $advance = CustomerAdvance::where('company_id', $invoice->company_id)->findOrFail($data['customer_advance_id']);
+        $this->authorizeAdvance($request, $advance);
+
+        try {
+            $this->advances->adjust($invoice, $advance, (float) $data['amount']);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Shown at the top, so it is not mistaken for the payment form's.
+            return redirect()->route('invoices.show', $invoice)->with('error', collect($e->errors())->flatten()->first());
+        }
+
+        return redirect()->route('invoices.show', $invoice)
+            ->with('status', '₹' . inr($data['amount']) . " of advance {$advance->voucher_number} is set against this invoice.");
+    }
+
+    private function authorizeAdvance(Request $request, CustomerAdvance $advance): void
+    {
+        abort_unless((int) $advance->user_id === (int) $request->user()->id
+            && (int) $advance->company_id === (int) $request->user()->ensureCompany()->id, 403);
+    }
+}

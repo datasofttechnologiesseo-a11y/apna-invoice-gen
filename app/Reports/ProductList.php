@@ -47,6 +47,14 @@ class ProductList extends Report
             ->when($this->request->query('kind'), fn ($q, $k) => $q->where('kind', $k))
             ->when($status === 'active', fn ($q) => $q->where('is_active', true))
             ->when($status === 'archived', fn ($q) => $q->where('is_active', false))
+            // The Low stock and Out of stock tiles on the items list.
+            ->when(in_array($this->request->query('stock'), ['low', 'out'], true), function ($q) {
+                $onHand = '(products.opening_stock + COALESCE((SELECT SUM(sm.quantity) FROM stock_movements sm WHERE sm.product_id = products.id), 0))';
+                $q->where('track_stock', true);
+                $this->request->query('stock') === 'out'
+                    ? $q->whereRaw("{$onHand} <= 0")
+                    : $q->whereNotNull('low_stock_level')->whereRaw("{$onHand} > 0")->whereRaw("{$onHand} <= products.low_stock_level");
+            })
             ->orderBy('name');
 
         foreach ($query->cursor() as $p) {

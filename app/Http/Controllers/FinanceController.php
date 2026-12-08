@@ -28,7 +28,7 @@ class FinanceController extends Controller
         // ── Headline figures (shared with the mobile API) ──
         $pnl = app(\App\Services\ProfitAndLoss::class)->summary($company, $periodStart, $periodEnd);
         ['revenue' => $revenue, 'expense' => $expense, 'netProfit' => $netProfit, 'margin' => $margin,
-            'cashInHand' => $cashInHand, 'gstPayable' => $gstPayable] = $pnl;
+            'cashInHand' => $cashInHand, 'gstPayable' => $gstPayable, 'stock' => $stock] = $pnl;
         $expensesInPeriod = $company->expenses()
             ->whereBetween('entry_date', [$periodStart, $periodEnd]);
 
@@ -64,7 +64,7 @@ class FinanceController extends Controller
 
         return view('finance.index', compact(
             'company', 'periodStart', 'periodEnd', 'periodLabel', 'periodKey', 'view',
-            'revenue', 'expense', 'netProfit', 'margin', 'cashInHand', 'gstPayable',
+            'revenue', 'expense', 'netProfit', 'margin', 'cashInHand', 'gstPayable', 'stock',
             'trend', 'byCategory', 'topExpenses'
         ));
     }
@@ -328,6 +328,72 @@ class FinanceController extends Controller
         return $pdf->download('receivables-aging-' . $today->format('Ymd') . '.pdf');
     }
 
+    /**
+     * The P&L statement for the period on screen, as a PDF (?inline=1 to
+     * print) or CSV. The same figures as the screen (ProfitAndLoss).
+     */
+    public function pnlPdf(Request $request): Response
+    {
+        $data = $this->pnlStatement($request);
+        $pdf = Pdf::loadView('finance.pnl-pdf', $data)->setPaper('a4');
+        $name = 'profit-and-loss-' . $data['periodStart']->format('Ymd') . '-' . $data['periodEnd']->format('Ymd') . '.pdf';
+
+        return $request->boolean('inline') ? $pdf->stream($name) : $pdf->download($name);
+    }
+
+    public function pnlCsv(Request $request): StreamedResponse
+    {
+        $d = $this->pnlStatement($request);
+        $name = 'profit-and-loss-' . $d['periodStart']->format('Ymd') . '-' . $d['periodEnd']->format('Ymd') . '.csv';
+
+        return response()->streamDownload(function () use ($d) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            $m = fn ($v) => number_format((float) $v, 2, '.', '');
+            csv_put($out, ['Profit and loss']);
+            csv_put($out, ['Business', $d['company']->name . ($d['company']->gstin ? ' (GSTIN ' . $d['company']->gstin . ')' : '')]);
+            csv_put($out, ['Period', $d['periodStart']->format('d-m-Y') . ' to ' . $d['periodEnd']->format('d-m-Y')]);
+            csv_put($out, []);
+            csv_put($out, ['Particulars', 'Amount (Rs.)']);
+            csv_put($out, ['Sales (taxable value, net of credit notes)', $m($d['revenue']['taxable'])]);
+            csv_put($out, ['Opening stock', $m($d['stock']['opening'])]);
+            if ((float) $d['stock']['added'] > 0) {
+                csv_put($out, ['Stock added by a count', $m($d['stock']['added'])]);
+            }
+            foreach ($d['byCategory'] as $c) {
+                csv_put($out, ['Expense: ' . $c['label'], $m($c['total'])]);
+            }
+            csv_put($out, ['Total expenses', $m($d['expense']['taxable'])]);
+            csv_put($out, ['Closing stock', $m($d['stock']['closing'])]);
+            csv_put($out, [$d['netProfit'] >= 0 ? 'Net profit' : 'Net loss', $m($d['netProfit'])]);
+            csv_put($out, ['Margin (%)', number_format((float) $d['margin'], 2, '.', '')]);
+            csv_put($out, []);
+            csv_put($out, ['GST collected on sales', $m($d['revenue']['gst_collected'])]);
+            csv_put($out, ['Input tax credit on purchases and expenses', $m($d['expense']['gst_itc'])]);
+            csv_put($out, ['Net GST (before set-off)', $m($d['gstPayable'])]);
+            csv_put($out, []);
+            csv_put($out, ['Money received', $m($d['revenue']['received'])]);
+            csv_put($out, ['Money paid out', $m($d['expense']['cash_out'])]);
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function pnlStatement(Request $request): array
+    {
+        $company = $request->user()->ensureCompany();
+        [$periodStart, $periodEnd, $periodLabel] = $this->resolvePeriod($request);
+        $pnl = app(\App\Services\ProfitAndLoss::class)->summary($company, $periodStart, $periodEnd);
+        $byCategory = $company->expenses()->whereBetween('entry_date', [$periodStart, $periodEnd])
+            ->select('category', DB::raw('SUM(amount + CASE WHEN itc_eligible = 0 THEN COALESCE(gst_amount, 0) ELSE 0 END) as total'))
+            ->groupBy('category')->orderByDesc('total')->get()
+            ->map(fn ($row) => [
+                'label' => config('expense_categories.' . $row->category . '.label', ucfirst((string) $row->category)),
+                'total' => (float) $row->total,
+            ]);
+
+        return $pnl + compact('company', 'periodStart', 'periodEnd', 'periodLabel', 'byCategory');
+    }
+
     public function agingCsv(Request $request): StreamedResponse
     {
         $company = $request->user()->ensureCompany();
@@ -438,49 +504,124 @@ class FinanceController extends Controller
      * and the offline-tool Excel workbook. Same build as GSTR-3B 3.1, so the
      * two returns agree to the paisa.
      */
-    public function gstr1(Request $request): View
+    public function gstr1(Request $request): View|RedirectResponse
     {
         $company = $request->user()->ensureCompany();
         $period = \App\Support\ReturnPeriod::fromRequest($request);
+        if ($company->composition_dealer) {
+            return $this->compositionRedirect($period);
+        }
         $data = app(\App\Services\Gstr1Builder::class)->build($company, $period->start, $period->end);
+        $iffMonths = $this->iffFiled($company, $period);
 
         return view('finance.gstr1', $data + [
             'company' => $company,
             'period' => $period,
             'dueDate' => $period->gstr1Due(),
+            'iffMonths' => $iffMonths,
+            'iffValue' => $period->quarterly ? null : $this->iffValue($data),
         ]);
     }
 
-    public function gstr1Xlsx(Request $request): StreamedResponse
+    public function gstr1Xlsx(Request $request): StreamedResponse|RedirectResponse
     {
         $company = $request->user()->ensureCompany();
         $period = \App\Support\ReturnPeriod::fromRequest($request);
-        $data = app(\App\Services\Gstr1Builder::class)->build($company, $period->start, $period->end);
+        if ($company->composition_dealer) {
+            return redirect()->route('finance.returns', $period->query())
+                ->with('error', 'A composition dealer files CMP-08 and GSTR-4, not GSTR-1.');
+        }
+        $data = $this->gstr1ForFile($company, $period, $request->boolean('iff'));
 
         return app(\App\Services\Gstr1Workbook::class)->download($company, $period, $data);
     }
 
-    /** GSTR-1 as the JSON the GST portal takes under Prepare Offline > Upload. */
+    /**
+     * GSTR-1 as the JSON the GST portal takes under Prepare Offline > Upload.
+     * With ?iff=1 (a month, for a QRMP filer) it is the IFF file: B2B
+     * invoices and their credit notes only, as IFF takes nothing else.
+     */
     public function gstr1Json(Request $request)
     {
         $company = $request->user()->ensureCompany();
         $period = \App\Support\ReturnPeriod::fromRequest($request);
+        $iff = $request->boolean('iff') && ! $period->quarterly;
         if (! $company->gstin) {
             return redirect()->route('finance.gstr1', $period->query())
                 ->with('error', 'GSTIN is not set. Add it in Company settings to download the GSTR-1 file.');
         }
-        $data = app(\App\Services\Gstr1Builder::class)->build($company, $period->start, $period->end);
+        if ($company->composition_dealer) {
+            return redirect()->route('finance.returns', $period->query())
+                ->with('error', 'A composition dealer files CMP-08 and GSTR-4, not GSTR-1.');
+        }
+        $data = $this->gstr1ForFile($company, $period, $iff);
         $json = app(\App\Services\Gstr1Json::class)->build($company, $period, $data);
 
         return response()->streamDownload(function () use ($json) {
             echo json_encode($json, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
-        }, 'GSTR1_' . strtoupper($company->gstin) . '_' . $period->end->format('mY') . '.json', ['Content-Type' => 'application/json']);
+        }, ($iff ? 'IFF_' : 'GSTR1_') . strtoupper($company->gstin) . '_' . $period->end->format('mY') . '.json', ['Content-Type' => 'application/json']);
     }
 
-    public function gstr3b(Request $request): View
+    /**
+     * The GSTR-1 build that goes into a file. IFF carries B2B and CDNR only.
+     * A quarterly return leaves out the B2B invoices and notes of the months
+     * already filed through IFF: the portal has them, and a second copy is
+     * rejected as a duplicate.
+     */
+    private function gstr1ForFile($company, \App\Support\ReturnPeriod $period, bool $iff): array
+    {
+        $data = app(\App\Services\Gstr1Builder::class)->build($company, $period->start, $period->end);
+        if ($iff && ! $period->quarterly) {
+            foreach (['b2cl', 'b2cs', 'cdnur', 'exp', 'exemp', 'hsn', 'docs', 'at', 'atadj'] as $key) {
+                $data[$key] = [];
+            }
+
+            return $data;
+        }
+        $months = $this->iffFiled($company, $period);
+        if ($months) {
+            // A document issued after that IFF was filed is not on the portal yet:
+            // it stays in the file (see Gstr1LateDocuments).
+            $late = $data['late']['late_numbers'] ?? [];
+            $inIff = fn (array $r) => isset($r['date']) && in_array($r['date']->format('Y-m'), $months, true)
+                && ! in_array((string) ($r['number'] ?? ''), $late, true);
+            $data['b2b'] = array_values(array_filter($data['b2b'], fn ($r) => ! $inIff($r)));
+            $data['cdnr'] = array_values(array_filter($data['cdnr'], fn ($r) => ! $inIff($r)));
+        }
+
+        return $data;
+    }
+
+    /** Months of a QRMP quarter (Y-m) whose IFF is marked filed. */
+    private function iffFiled($company, \App\Support\ReturnPeriod $period): array
+    {
+        if (! $period->quarterly) {
+            return [];
+        }
+
+        return \App\Models\GstReturnFiling::where('company_id', $company->id)->where('return_type', 'iff')
+            ->whereBetween('period_start', [$period->start->toDateString(), $period->end->toDateString()])
+            ->get()->map(fn ($f) => $f->period_start->format('Y-m'))->all();
+    }
+
+    /** Value of the B2B invoices of a month, for IFF's ₹50 lakh limit. */
+    private function iffValue(array $data): float
+    {
+        $values = [];
+        foreach ($data['b2b'] as $r) {
+            $values[$r['number']] = (float) $r['value'];
+        }
+
+        return round(array_sum($values), 2);
+    }
+
+    public function gstr3b(Request $request): View|RedirectResponse
     {
         $company = $request->user()->ensureCompany();
         [$periodStart, $periodEnd, $periodLabel, $period] = $this->resolveGstr3bPeriod($request);
+        if ($company->composition_dealer) {
+            return $this->compositionRedirect($period);
+        }
 
         $data = $this->buildGstr3b($company, $periodStart, $periodEnd);
 
@@ -543,23 +684,37 @@ class FinanceController extends Controller
             $a = $data['outward'];
             $d = $data['rcm_inward'];
             csv_put($out, ['(a) Outward taxable supplies (other than zero rated, nil rated and exempted)',
-                $n($a['taxable']), $n($a['igst']), $n($a['cgst']), $n($a['sgst']), '0.00']);
-            csv_put($out, ['(b) Outward taxable supplies (zero rated)', $n($data['outward_zero']['taxable']), $n($data['outward_zero']['igst']), '0.00', '0.00', '0.00']);
+                $n($a['taxable']), $n($a['igst']), $n($a['cgst']), $n($a['sgst']), $n($data['outward_cess'] ?? 0)]);
+            csv_put($out, ['(b) Outward taxable supplies (zero rated)', $n($data['outward_zero']['taxable']), $n($data['outward_zero']['igst']), '0.00', '0.00', $n($data['outward_zero_cess'] ?? 0)]);
             csv_put($out, ['(c) Other outward supplies (Nil rated, exempted)', $n($data['outward_nil']), '', '', '', '']);
             csv_put($out, ['(d) Inward supplies (liable to reverse charge)',
                 $n($d['taxable']), $n($d['igst']), $n($d['cgst']), $n($d['sgst']), '0.00']);
-            csv_put($out, ['(e) Non-GST outward supplies', '0.00', '', '', '', '']);
+            csv_put($out, ['(e) Non-GST outward supplies', $n($data['outward_non_gst'] ?? 0), '', '', '', '']);
             csv_put($out, []);
 
             // 4 — ITC
             csv_put($out, ['Section 4 — Eligible ITC']);
             csv_put($out, ['Details', 'IGST (Rs.)', 'CGST (Rs.)', 'SGST (Rs.)', 'Cess (Rs.)']);
+            foreach (['(A)(1) Import of goods' => 'itc_import_goods', '(A)(2) Import of services' => 'itc_import_services'] as $label => $key) {
+                if (array_sum($data[$key] ?? []) != 0) {
+                    csv_put($out, [...$heads($label, $data[$key]), '0.00']);
+                }
+            }
             csv_put($out, [...$heads('(A)(3) Inward supplies liable to reverse charge', $data['itc_rcm']), '0.00']);
+            if (array_sum($data['itc_isd'] ?? []) != 0) {
+                csv_put($out, [...$heads('(A)(4) Inward supplies from ISD', $data['itc_isd']), '0.00']);
+            }
             csv_put($out, [...$heads('(A)(5) All other ITC', $data['itc_other']), '0.00']);
             if (($data['itc_reclaimed']['total'] ?? 0) > 0) {
                 csv_put($out, [...$heads('of which re-claimed under Rule 37 (supplier paid after 180 days)', $data['itc_reclaimed']), '0.00']);
             }
+            if (($data['itc_reversed_rule42']['total'] ?? 0) > 0) {
+                csv_put($out, [...$heads('(B)(1) ITC reversed: Rule 42 (common credit for exempt supplies)', $data['itc_reversed_rule42']), '0.00']);
+            }
             csv_put($out, [...$heads('(B)(2) ITC reversed: Rule 37 (supplier not paid within 180 days)', $data['itc_reversed']), '0.00']);
+            if (($data['itc_reversed_notes']['total'] ?? 0) > 0) {
+                csv_put($out, [...$heads("(B)(2) ITC reversed: suppliers' credit notes above the month's other credit", $data['itc_reversed_notes']), '0.00']);
+            }
             csv_put($out, [...$heads('(C) Net ITC available (A – B)', $data['itc']), '0.00']);
             if (($data['itc_time_barred']['total'] ?? 0) > 0) {
                 csv_put($out, [...$heads('Time-barred (s.16(4)), not claimed', $data['itc_time_barred']), '0.00']);
@@ -592,9 +747,37 @@ class FinanceController extends Controller
             }
             csv_put($out, []);
 
-            csv_put($out, ['Note', 'Computed from your books. Verify against GSTR-1 + ITC ledgers before filing.']);
+            $g2b = $data['itc_2b'] ?? null;
+            if ($g2b && ! $g2b['not_uploaded']) {
+                csv_put($out, ['GSTR-2B confirms', $n($g2b['confirmed']['total'])]);
+                if ((float) $g2b['not_in_2b']['total'] > 0) {
+                    csv_put($out, ['Not in GSTR-2B yet (hold, Section 16(2)(aa))', $n($g2b['not_in_2b']['total'])]);
+                    csv_put($out, ['Cash to deposit claiming only confirmed ITC', $n($g2b['cash_if_2b_only']['total'])]);
+                }
+                if ((float) $g2b['unchecked']['total'] > 0) {
+                    csv_put($out, ['Expenses and cash memos not matched to GSTR-2B', $n($g2b['unchecked']['total'])]);
+                }
+            } else {
+                csv_put($out, ['GSTR-2B', 'Not uploaded for this period. Match Table 4 with GSTR-2B before filing (Section 16(2)(aa)).']);
+            }
+            if ((float) ($data['itc_no_gstin'] ?? 0) > 0) {
+                csv_put($out, ['ITC on bills without a supplier GSTIN', $n($data['itc_no_gstin'])]);
+            }
+            csv_put($out, []);
+            csv_put($out, ['Note', 'Computed from your books. Check it against GSTR-1 and GSTR-2B before filing on the GST portal.']);
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * A composition dealer files CMP-08 and GSTR-4, not GSTR-1 or GSTR-3B,
+     * and takes no input tax credit (Section 10(4)): send it to the filing
+     * centre, which shows its own returns.
+     */
+    private function compositionRedirect(\App\Support\ReturnPeriod $period): RedirectResponse
+    {
+        return redirect()->route('finance.returns', $period->query())
+            ->with('status', 'You are on the composition scheme, so you file CMP-08 every quarter and GSTR-4 every year, not GSTR-1 or GSTR-3B.');
     }
 
     /** The GSTR-3B figures for a period - see App\Services\Gstr3bBuilder. */
@@ -673,6 +856,26 @@ class FinanceController extends Controller
             return $source;
         }
         return view('finance.entry-form', compact('expense'));
+    }
+
+    /**
+     * "Duplicate": the new-expense form filled in from an existing entry and
+     * dated today. Nothing is saved until the user saves the form. Entries
+     * written by a purchase invoice or cash memo are copied from there.
+     */
+    public function duplicateExpense(Request $request, Expense $expense): View|RedirectResponse
+    {
+        abort_unless($expense->user_id === $request->user()->id, 403);
+        if ($source = $this->mirroredSource($expense, 'edit')) {
+            return $source;
+        }
+        $duplicateOf = $expense;
+        $expense = new Expense($expense->only([
+            'category', 'vendor_name', 'description', 'amount', 'gst_amount',
+            'is_interstate', 'itc_eligible', 'payment_method', 'notes',
+        ]) + ['entry_date' => now()->toDateString()]);
+
+        return view('finance.entry-form', compact('expense', 'duplicateOf'));
     }
 
     /**
@@ -847,7 +1050,8 @@ class FinanceController extends Controller
         }
     }
 
-    private function resolvePeriod(Request $request): array
+    /** Public so App\Reports\ExpenseRegister exports exactly the period on screen. */
+    public function resolvePeriod(Request $request): array
     {
         $key = $request->query('period', 'this_month');
         $now = Carbon::now();
@@ -977,34 +1181,6 @@ class FinanceController extends Controller
      */
     private function monthlyTrend($company, Carbon $pivot): array
     {
-        $start = $pivot->copy()->subMonths(11)->startOfMonth();
-
-        $invoices = $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid', 'paid'])
-            ->where('invoice_date', '>=', $start)
-            ->get(['invoice_date', 'subtotal']);
-
-        $expenses = $company->expenses()
-            ->where('entry_date', '>=', $start)
-            ->get(['entry_date', 'amount']);
-
-        $revByMonth = $invoices->groupBy(fn ($i) => $i->invoice_date->format('Y-m'))
-            ->map(fn ($rows) => (float) $rows->sum('subtotal'));
-
-        $expByMonth = $expenses->groupBy(fn ($e) => $e->entry_date->format('Y-m'))
-            ->map(fn ($rows) => (float) $rows->sum('amount'));
-
-        $out = [];
-        for ($i = 0; $i < 12; $i++) {
-            $month = $start->copy()->addMonths($i);
-            $ym = $month->format('Y-m');
-            $out[] = [
-                'label' => $month->format('M y'),
-                'ym' => $ym,
-                'revenue' => $revByMonth[$ym] ?? 0.0,
-                'expenses' => $expByMonth[$ym] ?? 0.0,
-            ];
-        }
-        return $out;
+        return app(\App\Services\ProfitAndLoss::class)->monthlyTrend($company, $pivot);
     }
 }

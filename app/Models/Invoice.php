@@ -29,13 +29,13 @@ class Invoice extends Model
     protected $fillable = [
         'user_id', 'company_id', 'customer_id',
         'invoice_number', 'invoice_date', 'due_date',
-        'place_of_supply_state_id', 'is_interstate', 'reverse_charge',
+        'place_of_supply_state_id', 'place_of_supply_override_id', 'is_interstate', 'reverse_charge',
         'supply_type', 'export_port_code', 'shipping_bill_number', 'shipping_bill_date',
         'transporter_name', 'transporter_id', 'vehicle_number', 'transport_mode', 'eway_bill_number',
         'ship_to_name', 'ship_to_address_line1', 'ship_to_address_line2',
         'ship_to_city', 'ship_to_state_id', 'ship_to_postal_code', 'ship_to_gstin',
         'currency', 'exchange_rate', 'status', 'style',
-        'subtotal', 'total_cgst', 'total_sgst', 'total_igst', 'total_tax',
+        'subtotal', 'total_cgst', 'total_sgst', 'total_igst', 'total_cess', 'total_tax',
         'round_off', 'grand_total', 'paid_amount', 'paid_method', 'paid_reference', 'credited_amount', 'balance',
         'customer_snapshot',
         'notes', 'terms', 'finalized_at',
@@ -48,12 +48,18 @@ class Invoice extends Model
         'finalized_at' => 'datetime',
         'cancelled_at' => 'datetime',
         'shipping_bill_date' => 'date',
+        'irn_ack_date' => 'datetime',
+        'eway_bill_date' => 'datetime',
+        'eway_bill_valid_until' => 'datetime',
+        'transport_doc_date' => 'date',
+        'transport_distance_km' => 'integer',
         'is_interstate' => 'boolean',
         'reverse_charge' => 'boolean',
         'subtotal' => 'decimal:2',
         'total_cgst' => 'decimal:2',
         'total_sgst' => 'decimal:2',
         'total_igst' => 'decimal:2',
+        'total_cess' => 'decimal:2',
         'total_tax' => 'decimal:2',
         'round_off' => 'decimal:2',
         'grand_total' => 'decimal:2',
@@ -202,10 +208,20 @@ class Invoice extends Model
             'draft' => 'Draft',
             'final' => 'Issued',
             'partially_paid' => 'Partly paid',
-            'paid' => 'Paid',
+            'paid' => $this->isCreditedInFull() ? 'Credited' : 'Paid',
             'cancelled' => 'Cancelled',
             default => ucfirst(str_replace('_', ' ', (string) $this->status)),
         };
+    }
+
+    /**
+     * Settled by credit notes with nothing received (goods returned, bill
+     * withdrawn). Stored as "paid" because nothing is owed, but nobody paid,
+     * so it is shown as "Credited" and kept off the Paid tab.
+     */
+    public function isCreditedInFull(): bool
+    {
+        return $this->status === 'paid' && abs((float) $this->paid_amount) < 0.005 && (float) $this->credited_amount > 0;
     }
 
     /**
@@ -214,24 +230,51 @@ class Invoice extends Model
      */
     public function isOverdue(): bool
     {
+        $due = $this->effectiveDueDate();
+
         return in_array($this->status, ['final', 'partially_paid'], true)
             && (float) $this->balance > 0
-            && $this->due_date !== null
-            && $this->due_date->toDateString() < self::todayInIndia();
+            && $due !== null
+            && $due->toDateString() < self::todayInIndia();
+    }
+
+    /**
+     * The date payment falls due: the due date, or the invoice date when none
+     * was set (payment on receipt). Receivables aging and reminders age an
+     * invoice the same way, so every screen agrees on what is overdue.
+     */
+    public function effectiveDueDate(): ?\Illuminate\Support\Carbon
+    {
+        return $this->due_date ?? $this->invoice_date;
+    }
+
+    /** SQL for the same date, for queries. */
+    public const DUE_ON_SQL = 'COALESCE(invoices.due_date, invoices.invoice_date)';
+
+    /** Issued, money owed, and past the date payment was due (see effectiveDueDate). */
+    public function scopeOverdueOn(Builder $query, string $today): Builder
+    {
+        return $query->whereIn('invoices.status', ['final', 'partially_paid'])
+            ->where('invoices.balance', '>', 0)
+            ->whereRaw('DATE(' . self::DUE_ON_SQL . ') < ?', [$today]);
     }
 
     /** Whole days past the due date, or 0. */
     public function overdueDays(): int
     {
         return $this->isOverdue()
-            ? (int) $this->due_date->copy()->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse(self::todayInIndia()))
+            ? (int) $this->effectiveDueDate()->copy()->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse(self::todayInIndia()))
             : 0;
     }
 
     /** The status a list shows: the stored one, or "overdue" when it is. */
     public function displayStatus(): string
     {
-        return $this->isOverdue() ? 'overdue' : (string) $this->status;
+        if ($this->isOverdue()) {
+            return 'overdue';
+        }
+
+        return $this->isCreditedInFull() ? 'credited' : (string) $this->status;
     }
 
     public function displayStatusLabel(): string
@@ -242,7 +285,7 @@ class Invoice extends Model
     /** "Overdue 12 days", "Due today", "Due 18 Nov", or null when nothing is owed. */
     public function dueLabel(): ?string
     {
-        if (! in_array($this->status, ['final', 'partially_paid'], true) || (float) $this->balance <= 0 || ! $this->due_date) {
+        if (! in_array($this->status, ['final', 'partially_paid'], true) || (float) $this->balance <= 0 || ! $this->effectiveDueDate()) {
             return null;
         }
         if ($this->isOverdue()) {
@@ -251,7 +294,9 @@ class Invoice extends Model
             return 'Overdue ' . $d . ' ' . ($d === 1 ? 'day' : 'days');
         }
 
-        return $this->due_date->toDateString() === self::todayInIndia() ? 'Due today' : 'Due ' . $this->due_date->format('d M');
+        $due = $this->effectiveDueDate();
+
+        return $due->toDateString() === self::todayInIndia() ? 'Due today' : 'Due ' . $due->format('d M');
     }
 
     public function payments(): HasMany
@@ -452,11 +497,19 @@ class Invoice extends Model
     {
         $customer = $this->customer;
         $company = $this->company;
+        // A composition dealer issues a bill of supply and cannot collect tax
+        // (s.10(4), s.31(3)(c)): a draft saved with GST before the business
+        // joined the scheme must be worked out again before it is issued.
+        if ($company?->composition_dealer && (float) $this->total_tax > 0) {
+            return true;
+        }
         if (! $customer?->state_id || ! $company?->state_id || (float) $this->total_tax <= 0) {
             return false; // no tax heads to get wrong
         }
+        // A place of supply chosen on the draft decides the split, not the
+        // customer's state (see App\Support\PlaceOfSupply).
         $interstate = $this->isZeroRated()
-            || app(\App\Services\InvoiceCalculator::class)->isInterstate($company->state_id, $customer->state_id);
+            || app(\App\Services\InvoiceCalculator::class)->isInterstate($company->state_id, $this->overriddenPlaceOfSupply() ?? $customer->state_id);
         if ((bool) $this->is_interstate === $interstate) {
             return false;
         }
@@ -477,6 +530,10 @@ class Invoice extends Model
      */
     public function placeOfSupplyForIssue(): ?int
     {
+        // Chosen on the draft: printed and reported as chosen.
+        if ($chosen = $this->overriddenPlaceOfSupply()) {
+            return $chosen;
+        }
         $state = $this->customer?->state_id;
         $companyState = $this->company?->state_id;
         if (! $state || ! $companyState) {
@@ -485,6 +542,17 @@ class Invoice extends Model
         $interstate = $this->isZeroRated() || app(\App\Services\InvoiceCalculator::class)->isInterstate($companyState, $state);
 
         return (bool) $this->is_interstate === $interstate ? $state : $this->place_of_supply_state_id;
+    }
+
+    /**
+     * The place of supply chosen on the draft instead of the customer's
+     * state, or null when it is automatic. Never for an export (always 96).
+     */
+    public function overriddenPlaceOfSupply(): ?int
+    {
+        $id = (int) ($this->attributes['place_of_supply_override_id'] ?? 0);
+
+        return $id > 0 && ! $this->isExport() ? $id : null;
     }
 
     public function stateTaxLabel(): string
@@ -504,7 +572,18 @@ class Invoice extends Model
         return ! $this->isDraft()
             && ! $this->isCancelled()
             && (float) $this->paid_amount <= 0
-            && (float) $this->credited_amount <= 0;
+            && (float) $this->credited_amount <= 0
+            && ! $this->irnCancelWindowClosed();
+    }
+
+    /**
+     * Rule 48(4): an e-invoice can be cancelled on the IRP only within 24
+     * hours of its IRN. After that the IRP keeps it and fills it into
+     * GSTR-1, so the books must keep it too; the correction is a credit note.
+     */
+    public function irnCancelWindowClosed(): bool
+    {
+        return $this->irn && $this->irn_ack_date && $this->irn_ack_date->lt(now()->subDay());
     }
 
     /**
@@ -518,6 +597,11 @@ class Invoice extends Model
     {
         if (! $this->invoice_date || $this->isDraft()) {
             return null;
+        }
+        if ($this->irn && $this->irn_ack_date && ! $this->irnCancelWindowClosed()) {
+            return 'This is an e-invoice. Cancel its IRN on the e-invoice portal too, by '
+                . $this->irn_ack_date->copy()->addDay()->timezone('Asia/Kolkata')->format('d M Y, h:i A')
+                . '. After 24 hours the IRP cannot cancel it.';
         }
         $period = \App\Support\ReturnPeriod::for($this->invoice_date->copy());
         $due = $period->gstr1Due();
@@ -785,8 +869,22 @@ class Invoice extends Model
         if ($company->composition_dealer ?? false) {
             return 'Bill of Supply';
         }
+        // Rule 49: only nil-rated or exempt goods or services, so no tax at
+        // all, is a bill of supply, as the GSTR-1 export calls it. Not a
+        // reverse-charge invoice (the buyer pays the tax) or a zero-rated
+        // export or SEZ supply. Invoices issued before this rule came in keep
+        // the title they were issued with.
+        $issuedBefore = $this->finalized_at && $this->finalized_at->lt(self::NIL_BILL_OF_SUPPLY_FROM);
+        if (! $issuedBefore && $this->exists && (float) $this->total_tax == 0.0 && ! $this->reverse_charge && ! $this->isZeroRated()
+            && ($this->relationLoaded('items') ? $this->items->where('gst_rate', '>', 0)->isEmpty() : $this->items()->where('gst_rate', '>', 0)->doesntExist())) {
+            return 'Bill of Supply';
+        }
+
         return 'Tax Invoice';
     }
+
+    /** From when an all-nil invoice is titled "Bill of Supply" (see documentTitle). */
+    public const NIL_BILL_OF_SUPPLY_FROM = '2026-12-08 00:00:00';
 
     /**
      * CGST Rule 48(1): when goods are supplied, three copies of the invoice

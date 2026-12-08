@@ -72,8 +72,8 @@ class QuotationController extends Controller
                 'reference' => $data['reference'] ?? null,
                 'delivery_period' => $data['delivery_period'] ?? null,
                 'is_interstate' => $isInterstate,
-                'currency' => $data['currency'] ?? 'INR',
-                'exchange_rate' => 1,
+                // In rupees at rate 1, as the website stores it (see DocumentCurrency).
+                ...\App\Support\DocumentCurrency::attributes(),
                 'status' => 'draft',
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
@@ -145,7 +145,7 @@ class QuotationController extends Controller
                 'reference' => $data['reference'] ?? null,
                 'delivery_period' => $data['delivery_period'] ?? null,
                 'is_interstate' => $isInterstate,
-                'currency' => $data['currency'] ?? 'INR',
+                ...\App\Support\DocumentCurrency::attributes(),
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
                 'style' => $data['style'] ?? 'classic',
@@ -256,7 +256,7 @@ class QuotationController extends Controller
                 'rate' => $qi->rate,
                 'discount' => $qi->discount,
                 'gst_rate' => $qi->gst_rate,
-            ])->all(), $isInterstate, false);
+            ])->all(), $isInterstate, (bool) $quotation->company?->composition_dealer);
             $t = $calc['totals'];
 
             $invoice = Invoice::create([

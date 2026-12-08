@@ -171,7 +171,10 @@ class ReportExporter
                 'money' => $style->setFormat(self::INR_FORMAT),
                 'qty' => $style->setFormat(self::QTY_FORMAT),
                 'number' => $style->setFormat('0'),
-                'percent' => $style->setFormat('0.##"%"'),
+                // General keeps 18 as "18%" and 2.5 as "2.5%" ("0.##" left "18.%").
+                'percent' => $style->setFormat('General"%"'),
+                // A real date: sorts by date and filters by month in Excel.
+                'date' => $style->setFormat('dd-mm-yyyy'),
                 default => $style,
             };
         }, $columns);
@@ -197,7 +200,7 @@ class ReportExporter
         return match ($col['type'] ?? 'text') {
             'money', 'qty', 'percent' => (float) $value,
             'number' => (int) $value,
-            'date' => $value instanceof \DateTimeInterface ? $value->format('d-m-Y') : (string) $value,
+            'date' => $value instanceof \DateTimeInterface ? new \DateTimeImmutable($value->format('Y-m-d')) : (string) $value,
             default => (string) $value,
         };
     }

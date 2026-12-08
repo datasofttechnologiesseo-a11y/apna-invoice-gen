@@ -34,7 +34,12 @@
 
             @include('partials.sales-tabs', ['active' => 'invoices', 'stats' => $salesStats ?? []])
 
-            <div class="bg-white rounded-2xl shadow-card ring-1 ring-gray-100 overflow-hidden">
+            {{-- Ticked rows go to one form (checkboxes use form="invoice-bulk"),
+                 so the per-row delete and cancel forms stay as they are. --}}
+            <div class="bg-white rounded-2xl shadow-card ring-1 ring-gray-100 overflow-hidden"
+                 x-data="{ selected: [], pageIds: @js($invoices->pluck('id')->map(fn ($id) => (string) $id)->values()),
+                           get allOn() { return this.pageIds.length > 0 && this.pageIds.every(id => this.selected.includes(id)); },
+                           toggleAll(on) { this.selected = on ? [...this.pageIds] : []; } }">
                 {{-- Nothing to filter until there is something in the list. Showing an
                      empty search bar to a new user is noise in front of the one thing
                      they actually came here to do. --}}
@@ -95,6 +100,37 @@
                 @endif
                 @endif
 
+                @if (! $invoices->isEmpty())
+                    <form id="invoice-bulk" method="POST" action="{{ route('invoices.bulk-pdf') }}"
+                          class="px-4 py-2.5 border-b border-gray-100 flex flex-wrap items-center gap-2 text-sm">
+                        @csrf
+                        <label class="inline-flex items-center gap-2 min-h-[40px] text-gray-700 md:hidden">
+                            <input type="checkbox" class="rounded border-gray-300 text-brand-700 focus:ring-brand-600"
+                                   :checked="allOn" @change="toggleAll($event.target.checked)" aria-label="Select all invoices on this page">
+                            Select all
+                        </label>
+                        <span class="text-gray-600" x-show="selected.length === 0">Tick invoices to download their PDFs or email reminders.</span>
+                        <span class="font-semibold text-gray-900" x-show="selected.length > 0" x-cloak>
+                            <span x-text="selected.length"></span> selected
+                        </span>
+                        <div class="flex flex-wrap items-center gap-2 sm:ml-auto" x-show="selected.length > 0" x-cloak>
+                            <button type="submit" formaction="{{ route('invoices.bulk-pdf') }}"
+                                    class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50"
+                                    title="One ZIP file with a PDF of each issued invoice">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                                Download PDFs
+                            </button>
+                            <button type="submit" formaction="{{ route('invoices.bulk-remind') }}"
+                                    class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50"
+                                    title="Email a payment reminder to each customer who still owes money">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                Email reminders
+                            </button>
+                            <button type="button" @click="selected = []" class="inline-flex items-center min-h-[40px] px-2 text-gray-600 hover:text-gray-900 hover:underline">Clear</button>
+                        </div>
+                    </form>
+                @endif
+
                 @if ($invoices->isEmpty())
                     <x-empty-state
                         icon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
@@ -111,6 +147,9 @@
                         @foreach ($invoices as $inv)
                             <li class="p-4 flex flex-col gap-2">
                                 <div class="flex items-start justify-between gap-3">
+                                    <input type="checkbox" name="ids[]" value="{{ $inv->id }}" form="invoice-bulk" x-model="selected"
+                                           class="mt-1 shrink-0 w-5 h-5 rounded border-gray-300 text-brand-700 focus:ring-brand-600"
+                                           aria-label="Select {{ $inv->isDraft() ? 'draft ' . $inv->id : 'invoice ' . $inv->invoice_number }}">
                                     <div class="min-w-0 flex-1">
                                         <div class="font-mono text-sm">
                                             @if ($inv->isDraft())
@@ -172,6 +211,10 @@
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase sticky top-0 z-[1] shadow-sm">
                             <tr>
+                                <th class="pl-4 pr-1 py-3 w-8">
+                                    <input type="checkbox" class="rounded border-gray-300 text-brand-700 focus:ring-brand-600"
+                                           :checked="allOn" @change="toggleAll($event.target.checked)" aria-label="Select all invoices on this page">
+                                </th>
                                 <th class="px-4 py-3">Number</th>
                                 <th class="px-4 py-3">Date</th>
                                 <th class="px-4 py-3">Customer</th>
@@ -183,7 +226,12 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($invoices as $inv)
-                                <tr>
+                                <tr :class="selected.includes('{{ $inv->id }}') && 'bg-brand-50/50'">
+                                    <td class="pl-4 pr-1 py-3">
+                                        <input type="checkbox" name="ids[]" value="{{ $inv->id }}" form="invoice-bulk" x-model="selected"
+                                               class="rounded border-gray-300 text-brand-700 focus:ring-brand-600"
+                                               aria-label="Select {{ $inv->isDraft() ? 'draft ' . $inv->id : 'invoice ' . $inv->invoice_number }}">
+                                    </td>
                                     <td class="px-4 py-3 font-mono text-sm">
                                         @if ($inv->isDraft())
                                             <span class="text-gray-500 italic">Draft #{{ $inv->id }}</span>

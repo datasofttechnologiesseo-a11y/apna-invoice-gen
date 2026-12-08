@@ -1,16 +1,23 @@
 <x-app-layout title="Bank reconciliation">
     <x-slot name="header">
+        <x-breadcrumbs :items="[['label' => 'Bank reconciliation']]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Bank reconciliation</h1>
                 <p class="text-sm text-gray-500 mt-1">Match bank statement lines with payments received, payments made and expenses.</p>
             </div>
-            @if ($counts['unmatched'])
-                <form method="POST" action="{{ route('bank.auto-match') }}" class="self-start sm:self-auto">
-                    @csrf
-                    <button class="inline-flex items-center justify-center h-10 px-4 bg-white ring-1 ring-inset ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">Match automatically</button>
-                </form>
-            @endif
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                @if ($counts['unmatched'] + $counts['matched'] + $counts['ignored'] > 0)
+                    {{-- The lines of the tab in view, with what each is matched to. --}}
+                    <x-export-toolbar report="bank-lines" />
+                @endif
+                @if ($counts['unmatched'])
+                    <form method="POST" action="{{ route('bank.auto-match') }}">
+                        @csrf
+                        <button class="inline-flex items-center justify-center h-10 px-4 bg-white ring-1 ring-inset ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">Match automatically</button>
+                    </form>
+                @endif
+            </div>
         </div>
     </x-slot>
 

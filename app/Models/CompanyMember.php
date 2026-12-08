@@ -38,8 +38,9 @@ class CompanyMember extends Model
         'staff' => [
             'allow' => ['invoices.*', 'quotations.*', 'customers.*', 'products.index', 'products.search', 'products.quick-create',
                 'products.create', 'products.store', 'products.edit', 'products.update', 'payments.receipt', 'credit-notes.pdf',
-                'help', 'notifications.*', 'review-invite.*', 'search.suggest', 'settings.index'],
-            'deny' => ['invoices.destroy', 'invoices.cancel', 'invoices.gstr1', 'quotations.destroy', 'customers.destroy'],
+                'help', 'notifications.*', 'review-invite.*', 'search.suggest', 'settings.index', 'advances.*'],
+            'deny' => ['invoices.destroy', 'invoices.cancel', 'invoices.gstr1', 'invoices.einvoice.destroy', 'quotations.destroy', 'customers.destroy',
+                'advances.destroy'],
         ],
     ];
 

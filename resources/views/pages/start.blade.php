@@ -29,7 +29,7 @@
         ],
         'ca' => [
             'h1' => 'Free GST billing for your clients, with GSTR-1 ready for you',
-            'sub' => 'Your clients issue invoices and enter purchase bills. You log in as their accountant and download the GSTR-1 JSON, the 2B match and GSTR-3B figures. Free during beta.',
+            'sub' => 'Your clients issue invoices and enter purchase invoices. You log in as their accountant and download the GSTR-1 JSON, the 2B match and GSTR-3B figures. Free during beta.',
             'audience' => 'ca',
         ],
         'gst-invoice' => [
@@ -38,7 +38,7 @@
         ],
         'billing-software' => [
             'h1' => 'Free billing software with GST, purchases and stock',
-            'sub' => 'Invoices, purchase bills, stock and bank matching in one account, on your phone or computer. Free during beta, no card needed.',
+            'sub' => 'Invoices, purchase invoices, stock and bank matching in one account, on your phone or computer. Free during beta, no card needed.',
         ],
         'gstr1' => [
             'h1' => 'GSTR-1 JSON straight from your invoices',

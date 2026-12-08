@@ -31,7 +31,7 @@
         ['q' => 'How is billing software different from an invoice generator?',
          'a' => 'An invoice generator makes one document at a time. Billing software runs the workflow around it: saved customers and products, payment and dues tracking, counter bills for walk-in customers, credit notes for returns, and GSTR-1/GSTR-3B reports at filing time. ' . $appName . ' does both.'],
         ['q' => 'Can my accountant use the data at filing time?',
-         'a' => 'Yes. Export GSTR-1 as JSON for the portal or Excel for the offline tool, view a GSTR-3B summary, download a receivables aging report, and take a full ZIP backup of your books, in the formats a CA expects.'],
+         'a' => 'Yes. Export GSTR-1 as JSON for the portal or Excel for the offline tool, get the GSTR-3B and GSTR-9 figures, download a receivables aging report, and take a full ZIP backup of your books, in the formats a CA expects.'],
     ];
 
     // The sample counter bill is dated today and numbered in the current
@@ -76,8 +76,8 @@
             message, and payment reminders for overdue bills.</li>
         <li><strong>Know your dues.</strong> Every bill tracks paid, partially paid and outstanding amounts, and the
             receivables aging report shows who owes you and for how long.</li>
-        <li><strong>Filing-ready books.</strong> GSTR-1 JSON and Excel export, GSTR-3B summary, expense tracking with input
-            tax credit, and a full ZIP backup your accountant can open.</li>
+        <li><strong>Filing-ready books.</strong> GSTR-1 JSON and Excel export, GSTR-3B and GSTR-9 figures, the checks to run
+            before filing, expense tracking with input tax credit, and a full ZIP backup your accountant can open.</li>
     </ul>
 
     {{-- A counter bill as the 80 mm thermal print lays it out

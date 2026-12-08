@@ -60,35 +60,18 @@
                     $hasFilter = ! empty($exportQuery);
                     $rangeLabel = $hasFilter
                         ? (request('from') && request('to')
-                            ? \Carbon\Carbon::parse(request('from'))->format('d M Y') . ' → ' . \Carbon\Carbon::parse(request('to'))->format('d M Y')
+                            ? \Carbon\Carbon::parse(request('from'))->format('d M Y') . ' to ' . \Carbon\Carbon::parse(request('to'))->format('d M Y')
                             : 'Filtered')
-                        : now()->format('F Y') . ' (current month; set From and To for another range)';
+                        : 'All cash memos';
                 @endphp
                 <div class="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
                     <div class="text-sm">
                         <span class="text-gray-600">Export range:</span>
                         <strong class="text-gray-900 ml-1">{{ $rangeLabel }}</strong>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <a href="{{ route('finance.cash-memos.export.pdf', $exportQuery) }}"
-                           class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50"
-                           title="Summary PDF of all cash memos in this range">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            Download PDF
-                        </a>
-                        <a href="{{ route('finance.cash-memos.export.csv', $exportQuery) }}"
-                           class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50"
-                           title="CSV for Excel or your accounting software">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6h13M3 7h13v6m0 0H3"/></svg>
-                            CSV
-                        </a>
-                        <button type="button" onclick="window.print()"
-                                class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50"
-                                title="Print the list on this page">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                            Print
-                        </button>
-                    </div>
+                    {{-- Excel, CSV, PDF and Print of the list as filtered here. --}}
+                    <x-export-toolbar report="cash-memos"
+                        :items="[['label' => 'Cash memo statement (PDF)', 'hint' => $hasFilter ? 'With totals by payment mode' : 'This month, with totals by payment mode', 'href' => route('finance.cash-memos.export.pdf', $exportQuery)]]" />
                 </div>
             </div>
 

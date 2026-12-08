@@ -49,12 +49,22 @@ class ProfitAndLossTest extends TestCase
         // Amounts before GST: bills 5,53,233.33 + expenses 1,48,000 + cash memos 1,499.99 = 7,02,733.32.
         // Blocked GST (cost): B4 500 + B12 3,600 + B18 9,000 + E4 150 + CM2 25 = 13,275.
         // Expenses 7,16,008.32; claimable GST 82,730 (= GSTR-3B 4(A) for the year, before Rule 37).
-        // Net profit (12,42,365.66 - cnF1) - 7,16,008.32 = 5,26,266.62 at 90.72; margin 42.36%.
+        // Stock at weighted average cost: opening (31-03-2026) brackets 98 x 600 + tea
+        // 50 x 300 = 73,800; closing (31-03-2027) brackets 103 x 600 + tea 272 x
+        // 300.9091 = 1,43,647.28 (the generator has no cost). Purchases are expensed
+        // when booked, so profit adds the 69,847.28 still on the shelf, less the
+        // 2 kg of tea found on the 31-03-2027 count (2 x 300.9091 = 601.82: it was
+        // already there, so it is not a profit of the year).
+        // Net profit (12,42,365.66 - cnF1) - 7,16,008.32 + 69,847.28 - 601.82.
         $e = $this->pnl['expense'];
         $this->assertEqualsWithDelta(716008.32, (float) $e['taxable'], 0.001);
         $this->assertEqualsWithDelta(82730.00, (float) $e['gst_itc'], 0.001);
-        $this->assertEqualsWithDelta(round(1242365.66 - $this->cnF1Taxable() - 716008.32, 2), (float) $this->pnl['netProfit'], 0.001);
-        $this->assertEqualsWithDelta(42.36, (float) $this->pnl['margin'], 0.001);
+        $this->assertEqualsWithDelta(73800.00, (float) $this->pnl['stock']['opening'], 0.001);
+        $this->assertEqualsWithDelta(143647.28, (float) $this->pnl['stock']['closing'], 0.001);
+        $this->assertEqualsWithDelta(601.82, (float) $this->pnl['stock']['added'], 0.001);
+        $profit = round(1242365.66 - $this->cnF1Taxable() - 716008.32 + 69847.28 - 601.82, 2);
+        $this->assertEqualsWithDelta($profit, (float) $this->pnl['netProfit'], 0.001);
+        $this->assertEqualsWithDelta(round($profit / (1242365.66 - $this->cnF1Taxable()) * 100, 2), (float) $this->pnl['margin'], 0.001);
 
         // The Expenses screen for the year: before-GST total + GST not claimable = the P&L cost.
         $s = $this->actingAs($this->user)->get(route('finance.expenses', ['period' => 'custom', 'from' => '2026-04-01', 'to' => '2027-03-31']))->viewData('summary');
@@ -91,10 +101,26 @@ class ProfitAndLossTest extends TestCase
 
     public function test_gst_payable_is_what_gstr3b_works_out_for_the_year(): void
     {
+        // A monthly filer (no quarterly GSTR-3B marked filed): the P&L adds up the
+        // twelve monthly returns, Rule 37 reversals included.
+        $m = ['liability' => 0.0, 'rcm' => 0.0, 'itc' => 0.0];
+        foreach ($this->months() as $ym) {
+            $d = $this->gstr3bPage($ym);
+            $m['liability'] += $d['liability']['igst'] + $d['liability']['cgst'] + $d['liability']['sgst'];
+            $m['rcm'] += $d['rcm_inward']['igst'] + $d['rcm_inward']['cgst'] + $d['rcm_inward']['sgst'];
+            $m['itc'] += $d['itc']['total'];
+        }
+        $this->assertEqualsWithDelta(round($m['liability'] + $m['rcm'] - $m['itc'], 2), (float) $this->pnl['gstPayable'], 0.001);
+
+        // A quarterly (QRMP) filer, known from a quarterly GSTR-3B marked filed.
         // Output tax 1,35,372.77 + reverse charge on purchases 8,400 - ITC 82,730 + Rule 37 reversals
-        // 5,349.16 (B2, B8 and B9 unpaid after 180 days) = 66,391.93, the year's 3B (four quarters):
-        // liability less net credit plus reverse charge in cash.
-        $this->assertEqualsWithDelta(66391.93, (float) $this->pnl['gstPayable'], 0.001);
+        // 3,000 (B2 and B8, reversed in Q4; B9's 180th day falls in Q4, so it is reversed in the
+        // next year's Q1) = 64,042.77, the year's 3B (four quarters): liability less net credit plus
+        // reverse charge in cash.
+        \App\Models\GstReturnFiling::create(['company_id' => $this->company->id, 'return_type' => 'gstr3b',
+            'period_start' => '2026-04-01', 'quarterly' => true, 'filed_on' => '2026-07-22', 'user_id' => $this->user->id]);
+        $this->pnl = $this->actingAs($this->user)->get(route('finance.index', ['period' => 'custom', 'from' => '2026-04-01', 'to' => '2027-03-31']))->original->getData();
+        $this->assertEqualsWithDelta(64042.77, (float) $this->pnl['gstPayable'], 0.001);
         $y = ['liability' => 0.0, 'rcm' => 0.0, 'itc' => 0.0];
         foreach ($this->quarters() as $first) {
             $d = $this->gstr3bPage($first, true);

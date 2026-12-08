@@ -36,7 +36,7 @@ class FinanceController extends Controller
         $expensesInPeriod = $company->expenses()->whereBetween('entry_date', [$start, $end]);
 
         $byCategory = (clone $expensesInPeriod)
-            ->select('category', DB::raw('SUM(amount) as total'), DB::raw('COUNT(*) as count'))
+            ->select('category', DB::raw('SUM(amount + CASE WHEN itc_eligible = 0 THEN COALESCE(gst_amount, 0) ELSE 0 END) as total'), DB::raw('COUNT(*) as count'))
             ->groupBy('category')
             ->orderByDesc('total')
             ->get()
@@ -60,6 +60,7 @@ class FinanceController extends Controller
             'margin' => round($margin, 2),
             'cash_in_hand' => round($cashInHand, 2),
             'gst_payable' => round($gstPayable, 2),
+            'stock' => $pnl['stock'],
             'by_category' => $byCategory,
             'trend' => $this->monthlyTrend($company, $end),
         ]);
@@ -255,6 +256,12 @@ class FinanceController extends Controller
             'itc' => $d['itc'],
             'itc_rcm' => $d['itc_rcm'],
             'itc_other' => $d['itc_other'],
+            // 4(A)(1) import of goods, 4(A)(2) import of services, 4(A)(4) ISD;
+            // suppliers' credit notes above the month's 4(A)(5), in 4(B)(2).
+            'itc_import_goods' => $d['itc_import_goods'] ?? null,
+            'itc_import_services' => $d['itc_import_services'] ?? null,
+            'itc_isd' => $d['itc_isd'] ?? null,
+            'itc_reversed_notes' => $d['itc_reversed_notes'] ?? null,
             'itc_used' => $d['itc_used'],
             'net_cash' => $d['netCash'],
             'itc_carried' => $d['itc_carried'],
@@ -274,35 +281,7 @@ class FinanceController extends Controller
 
     private function monthlyTrend(Company $company, Carbon $pivot): array
     {
-        $start = $pivot->copy()->subMonths(11)->startOfMonth();
-
-        $invoices = $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid', 'paid'])
-            ->where('invoice_date', '>=', $start)
-            ->get(['invoice_date', 'subtotal']);
-
-        $expenses = $company->expenses()
-            ->where('entry_date', '>=', $start)
-            ->get(['entry_date', 'amount']);
-
-        $revByMonth = $invoices->groupBy(fn ($i) => $i->invoice_date->format('Y-m'))
-            ->map(fn ($rows) => (float) $rows->sum('subtotal'));
-        $expByMonth = $expenses->groupBy(fn ($e) => $e->entry_date->format('Y-m'))
-            ->map(fn ($rows) => (float) $rows->sum('amount'));
-
-        $out = [];
-        for ($i = 0; $i < 12; $i++) {
-            $month = $start->copy()->addMonths($i);
-            $ym = $month->format('Y-m');
-            $out[] = [
-                'label' => $month->format('M y'),
-                'ym' => $ym,
-                'revenue' => $revByMonth[$ym] ?? 0.0,
-                'expenses' => $expByMonth[$ym] ?? 0.0,
-            ];
-        }
-
-        return $out;
+        return app(\App\Services\ProfitAndLoss::class)->monthlyTrend($company, $pivot);
     }
 
     /**

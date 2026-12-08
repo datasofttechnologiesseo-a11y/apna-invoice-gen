@@ -13,7 +13,7 @@ class Company extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id', 'name', 'gstin', 'composition_dealer', 'pan',
+        'user_id', 'name', 'gstin', 'composition_dealer', 'composition_scheme', 'pan',
         'address_line1', 'address_line2', 'city', 'state_id', 'postal_code', 'country',
         'phone', 'email', 'website',
         'logo_path', 'signature_path',
@@ -27,15 +27,41 @@ class Company extends Model
         'cash_memo_prefix', 'cash_memo_counter', 'cash_memo_number_padding', 'cash_memo_counter_fy',
         'quote_prefix', 'quote_counter', 'quote_number_format', 'quote_counter_fy',
         'books_locked_until',
-        'lut_number',
+        'lut_number', 'einvoice_enabled',
+        'default_due_days', 'ask_payment_on_issue',
         'onboarded_at',
     ];
 
     protected $casts = [
         'onboarded_at' => 'datetime',
         'composition_dealer' => 'boolean',
+        'einvoice_enabled' => 'boolean',
         'books_locked_until' => 'date',
+        'default_due_days' => 'integer',
+        'ask_payment_on_issue' => 'boolean',
     ];
+
+    /** Choices offered for payment terms, in days (0 = due on receipt). */
+    public const PAYMENT_TERM_CHOICES = [0, 7, 15, 30, 45, 60, 90];
+
+    /**
+     * Days a customer gets to pay: the customer's own credit period when it
+     * has one, else the business's default (15 unless changed).
+     */
+    public function creditDaysFor(?Customer $customer = null): int
+    {
+        if ($customer && $customer->credit_days !== null) {
+            return (int) $customer->credit_days;
+        }
+
+        return (int) ($this->default_due_days ?? 15);
+    }
+
+    /** Label for a number of days: "Due on receipt", "15 days". */
+    public static function paymentTermLabel(int $days): string
+    {
+        return $days === 0 ? 'Due on receipt' : $days . ' ' . ($days === 1 ? 'day' : 'days');
+    }
 
     // GSTIN and PAN are statutory identifiers whose canonical form is upper
     // case. Normalise on write and on read so every document (invoice, PDF,
@@ -223,12 +249,7 @@ class Company extends Model
         }
         [$fyS, $fyE] = self::financialYearFor($ref);
 
-        return strtr($format, [
-            '{FY}' => sprintf('%04d-%02d', $fyS, $fyE % 100),
-            '{FY_SHORT}' => sprintf('%02d-%02d', $fyS % 100, $fyE % 100),
-            '{YYYY}' => $ref->format('Y'),
-            '{N}' => $padded,
-        ]);
+        return strtr($format, self::numberTokens($fyS, $fyE) + ['{N}' => $padded]);
     }
 
     private function quoteNumberTaken(string $number): bool
@@ -295,7 +316,9 @@ class Company extends Model
         [$fyStartYear, $fyEndYear] = self::financialYearFor($ref);
 
         // If the stored counter is from an older FY we're about to roll over.
-        $counter = ($this->invoice_counter_fy && $this->invoice_counter_fy < $fyStartYear)
+        // Only a series with the year in it restarts: "INV-0001" cannot be
+        // used again next year, so a year-less series carries on.
+        $counter = ($this->invoice_counter_fy && $this->invoice_counter_fy < $fyStartYear && $this->numberingRestartsEachYear())
             ? 0
             : ($this->invoice_counter ?? 0);
 
@@ -314,23 +337,39 @@ class Company extends Model
      * An invoice number from the format. Rule 46(b) allows 16 characters: a
      * format that fits at its normal length ("INV/2026-27/0001") but outgrows
      * it once the count needs another digit (the 10,000th bill of the year)
-     * takes the short year instead ("INV/26-27/10000"). A format that is too
-     * long even at its normal length is left as chosen; settings warn about it.
+     * takes the short year instead ("INV/26-27/10000"), and if that is still
+     * too long, the short year without its hyphen ("SHARM/2627/10000"). A
+     * format that is too long even at its normal length is left as chosen;
+     * settings warn about it.
+     *
+     * {YYYY} is the year the financial year starts in, so January to March
+     * continue the year's series ("INV/2026/0150") instead of starting a
+     * second "INV/2027/..." run that April's restart would then collide with.
      */
     private function renderNumber(string $format, int $fyS, int $fyE, \Illuminate\Support\Carbon $ref, string $padded): string
     {
-        $tokens = [
-            '{FY}' => sprintf('%04d-%02d', $fyS, $fyE % 100),
-            '{FY_SHORT}' => sprintf('%02d-%02d', $fyS % 100, $fyE % 100),
-            '{YYYY}' => $ref->format('Y'),
-        ];
+        $tokens = self::numberTokens($fyS, $fyE);
         $number = strtr($format, $tokens + ['{N}' => $padded]);
         $normal = strtr($format, $tokens + ['{N}' => str_repeat('0', $this->invoice_number_padding ?: 4)]);
         if (mb_strlen($number) > 16 && mb_strlen($normal) <= 16 && str_contains($format, '{FY}')) {
             $number = strtr(str_replace('{FY}', '{FY_SHORT}', $format), $tokens + ['{N}' => $padded]);
         }
+        if (mb_strlen($number) > 16 && mb_strlen($normal) <= 16 && (str_contains($format, '{FY}') || str_contains($format, '{FY_SHORT}'))) {
+            $number = strtr(str_replace(['{FY}', '{FY_SHORT}'], '{FY_COMPACT}', $format), $tokens + ['{N}' => $padded]);
+        }
 
         return $number;
+    }
+
+    /** What the year tokens print for a financial year. */
+    public static function numberTokens(int $fyS, int $fyE): array
+    {
+        return [
+            '{FY}' => sprintf('%04d-%02d', $fyS, $fyE % 100),
+            '{FY_SHORT}' => sprintf('%02d-%02d', $fyS % 100, $fyE % 100),
+            '{FY_COMPACT}' => sprintf('%02d%02d', $fyS % 100, $fyE % 100),
+            '{YYYY}' => sprintf('%04d', $fyS),
+        ];
     }
 
     /**
@@ -412,7 +451,11 @@ class Company extends Model
             return $this->nextNumberInEarlierYear($ref);
         }
 
-        if ($this->invoice_counter_fy !== null && $this->invoice_counter_fy < $fyStartYear) {
+        // A new financial year restarts the count only for a series with the
+        // year in it. A year-less series ("INV-0001") carries on: restarting
+        // it meant every number of last year had to be skipped one by one,
+        // and the preview showed a number already used.
+        if ($this->invoice_counter_fy !== null && $this->invoice_counter_fy < $fyStartYear && $this->numberingRestartsEachYear()) {
             $this->invoice_counter = 0;
         }
         $this->invoice_counter = ($this->invoice_counter ?? 0) + 1;
@@ -436,7 +479,7 @@ class Company extends Model
     {
         $format = (string) $this->invoice_number_format;
 
-        return str_contains($format, '{FY}') || str_contains($format, '{FY_SHORT}') || str_contains($format, '{YYYY}');
+        return str_contains($format, '{FY}') || str_contains($format, '{FY_SHORT}') || str_contains($format, '{FY_COMPACT}') || str_contains($format, '{YYYY}');
     }
 
     /**
@@ -447,15 +490,16 @@ class Company extends Model
     private function nextNumberInEarlierYear(\Illuminate\Support\Carbon $ref): string
     {
         [$fyS, $fyE] = self::financialYearFor($ref);
-        $tokens = [
-            '{FY}' => sprintf('%04d-%02d', $fyS, $fyE % 100),
-            '{FY_SHORT}' => sprintf('%02d-%02d', $fyS % 100, $fyE % 100),
-            '{YYYY}' => $ref->format('Y'),
-        ];
+        $tokens = self::numberTokens($fyS, $fyE);
+        // Numbers issued in Jan-Mar before {YYYY} meant the financial year
+        // carried the calendar year; they still count in that year's series.
+        $calendar = ['{YYYY}' => sprintf('%04d', $fyE)] + $tokens;
         $format = (string) $this->invoice_number_format;
         $patterns = array_unique([
             '/^' . str_replace('\{N\}', '(\d+)', preg_quote(strtr($format, $tokens), '/')) . '$/',
             '/^' . str_replace('\{N\}', '(\d+)', preg_quote(strtr(str_replace('{FY}', '{FY_SHORT}', $format), $tokens), '/')) . '$/',
+            '/^' . str_replace('\{N\}', '(\d+)', preg_quote(strtr(str_replace(['{FY}', '{FY_SHORT}'], '{FY_COMPACT}', $format), $tokens), '/')) . '$/',
+            '/^' . str_replace('\{N\}', '(\d+)', preg_quote(strtr($format, $calendar), '/')) . '$/',
         ]);
 
         $highest = 0;
@@ -486,6 +530,24 @@ class Company extends Model
      *
      * @return array{0:int,1:int}
      */
+    /**
+     * Whether this business files GSTR-3B quarterly (QRMP), going by the
+     * last GSTR-3B marked filed in the filing centre. Monthly when none is.
+     * Reports that follow the returns (P&L Rule 37, purchase register ITC)
+     * use it to match the returns actually filed.
+     */
+    public function filesGstr3bQuarterly(): bool
+    {
+        return (bool) GstReturnFiling::where('company_id', $this->id)
+            ->where('return_type', 'gstr3b')->orderByDesc('period_start')->value('quarterly');
+    }
+
+    /** The last day of the GSTR-3B period a date falls in (month or quarter). */
+    public function returnPeriodEnd(\Carbon\CarbonInterface $day, ?bool $quarterly = null): \Illuminate\Support\Carbon
+    {
+        return \App\Support\ReturnPeriod::for(\Illuminate\Support\Carbon::parse($day), $quarterly ?? $this->filesGstr3bQuarterly())->end->copy()->endOfDay();
+    }
+
     public static function financialYearFor(\Illuminate\Support\Carbon $date): array
     {
         $year = (int) $date->format('Y');

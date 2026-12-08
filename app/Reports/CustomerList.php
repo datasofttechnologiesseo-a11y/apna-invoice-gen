@@ -48,6 +48,8 @@ class CustomerList extends Report
             ->withCount(['invoices as issued_count' => fn ($q) => $q->whereNotIn('status', ['draft', 'cancelled'])])
             ->withSum(['invoices as outstanding' => fn ($q) => $q->whereIn('status', ['final', 'partially_paid'])->where('balance', '>', 0)], 'balance')
             ->when($this->request->query('search'), fn ($q, $s) => $q->search($s))
+            // "Owing" on the customers list: only those with money owed.
+            ->when($this->request->boolean('owing'), fn ($q) => $q->whereHas('invoices', fn ($i) => $i->whereIn('status', ['final', 'partially_paid'])->where('balance', '>', 0)))
             ->orderBy('name')
             ->orderBy('id'); // unique tie-break: lazy() pages by offset
 

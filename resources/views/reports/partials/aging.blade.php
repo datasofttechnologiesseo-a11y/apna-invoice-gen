@@ -3,7 +3,8 @@
     buckets, labels, zero display and ₹ on every amount, so a CA reading one
     can read the other.
 
-    $parties:    list of ['name', 'gstin', 'count', 'oldest', 'b0_30', 'b31_60', 'b61_90', 'b90', 'total', 'url' => ?string]
+    $parties:    list of ['name', 'gstin', 'count', 'oldest', 'b0_30', 'b31_60', 'b61_90', 'b90', 'total', 'url' => ?string,
+                 optional 'refund_due' (negative: owed back after a credit note) and 'net' (the ledger closing)]
     $partyLabel: 'Customer' or 'Vendor'
     $docLabel:   'invoice' or 'purchase invoice'
 --}}
@@ -14,7 +15,12 @@
     foreach (array_keys($buckets) as $b) {
         $summary[$b] = round((float) $parties->sum($b), 2);
     }
-    $money = fn ($v) => (float) $v != 0.0 ? '₹' . rupees($v) : '–';
+    // Money owed back to a customer (a credit note larger than what was left
+    // to pay). Shown, with the net, whenever there is any, as the export has it.
+    $summary['refund_due'] = round((float) $parties->sum(fn ($p) => (float) ($p['refund_due'] ?? 0)), 2);
+    $summary['net'] = round($summary['total'] + $summary['refund_due'], 2);
+    $hasRefund = abs($summary['refund_due']) >= 0.005;
+    $money = fn ($v) => (float) $v != 0.0 ? ((float) $v < 0 ? '-₹' . rupees(abs($v)) : '₹' . rupees($v)) : '–';
     $pct = fn ($v) => $summary['total'] > 0 ? round((float) $v / $summary['total'] * 100) : 0;
     $th = 'px-4 py-3 text-xs font-semibold text-gray-600 uppercase';
 @endphp
@@ -42,6 +48,13 @@
             </div>
         @endforeach
     </div>
+    @if ($hasRefund)
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 bg-white rounded-xl ring-1 ring-gray-200 text-sm text-gray-700">
+            <span>Refund due to customers <strong class="tabular-nums">{{ $money($summary['refund_due']) }}</strong></span>
+            <span>Net (ledger) <strong class="tabular-nums">₹{{ rupees($summary['net']) }}</strong></span>
+            <span class="text-xs text-gray-500">A credit note larger than what was left to pay leaves money owed back to the customer.</span>
+        </div>
+    @endif
 
     {{-- Desktop table --}}
     <div class="hidden md:block bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden printable">
@@ -56,6 +69,10 @@
                             <th class="{{ $th }} text-right whitespace-nowrap">{{ $label }}</th>
                         @endforeach
                         <th class="{{ $th }} text-right">Total</th>
+                        @if ($hasRefund)
+                            <th class="{{ $th }} text-right whitespace-nowrap">Refund due</th>
+                            <th class="{{ $th }} text-right whitespace-nowrap">Net (ledger)</th>
+                        @endif
                         @if ($parties->contains(fn ($p) => ! empty($p['url'])))
                             <th class="{{ $th }} print:hidden"><span class="sr-only">Ledger</span></th>
                         @endif
@@ -76,8 +93,16 @@
                                 <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) $p[$key] == 0.0 ? 'text-gray-400' : ($key === 'b90' ? 'text-danger-700 font-semibold' : 'text-gray-900') }}">{{ $money($p[$key]) }}</td>
                             @endforeach
                             <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">₹{{ rupees($p['total']) }}</td>
+                            @if ($hasRefund)
+                                <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) ($p['refund_due'] ?? 0) == 0.0 ? 'text-gray-400' : 'text-gray-900' }}">{{ $money($p['refund_due'] ?? 0) }}</td>
+                                <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{{ $money($p['net'] ?? $p['total']) }}</td>
+                            @endif
                             @if ($parties->contains(fn ($p) => ! empty($p['url'])))
                                 <td class="px-4 py-3 text-right whitespace-nowrap print:hidden">
+                                    @if (! empty($p['remind']))
+                                        <a href="{{ $p['remind'] }}" target="_blank" rel="noopener" class="text-money-700 hover:underline text-sm font-semibold mr-3"
+                                           aria-label="Remind {{ $p['name'] }} on WhatsApp" title="Send a payment reminder on WhatsApp">Remind</a>
+                                    @endif
                                     @if (! empty($p['url']))
                                         <a href="{{ $p['url'] }}" class="text-brand-700 hover:underline text-sm font-semibold">Ledger</a>
                                     @endif
@@ -93,6 +118,10 @@
                             <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $money($summary[$key]) }}</td>
                         @endforeach
                         <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">₹{{ rupees($summary['total']) }}</td>
+                        @if ($hasRefund)
+                            <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $money($summary['refund_due']) }}</td>
+                            <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">₹{{ rupees($summary['net']) }}</td>
+                        @endif
                         @if ($parties->contains(fn ($p) => ! empty($p['url'])))
                             <td class="print:hidden"></td>
                         @endif
@@ -115,6 +144,9 @@
                     </div>
                     <div class="text-right shrink-0">
                         <div class="font-semibold text-gray-900 tabular-nums">₹{{ rupees($p['total']) }}</div>
+                        @if ((float) ($p['refund_due'] ?? 0) != 0.0)
+                            <div class="text-xs text-gray-700 tabular-nums">Refund due {{ $money($p['refund_due']) }}</div>
+                        @endif
                         <div class="text-xs text-gray-500">{{ $p['count'] }} {{ \Illuminate\Support\Str::plural($docLabel, $p['count']) }} · oldest {{ $p['oldest'] }} {{ \Illuminate\Support\Str::plural('day', $p['oldest']) }}</div>
                     </div>
                 </div>
@@ -126,8 +158,16 @@
                         </div>
                     @endforeach
                 </dl>
-                @if (! empty($p['url']))
-                    <a href="{{ $p['url'] }}" class="mt-2 inline-flex items-center min-h-[40px] text-sm text-brand-700 font-semibold">View ledger</a>
+                @if (! empty($p['url']) || ! empty($p['remind']))
+                    <div class="mt-2 flex flex-wrap items-center gap-x-4">
+                        @if (! empty($p['url']))
+                            <a href="{{ $p['url'] }}" class="inline-flex items-center min-h-[40px] text-sm text-brand-700 font-semibold">View ledger</a>
+                        @endif
+                        @if (! empty($p['remind']))
+                            <a href="{{ $p['remind'] }}" target="_blank" rel="noopener" class="inline-flex items-center min-h-[40px] text-sm text-money-700 font-semibold"
+                               aria-label="Remind {{ $p['name'] }} on WhatsApp">Remind on WhatsApp</a>
+                        @endif
+                    </div>
                 @endif
             </li>
         @endforeach

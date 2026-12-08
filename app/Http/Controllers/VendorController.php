@@ -65,7 +65,8 @@ class VendorController extends Controller
             ], 201);
         }
 
-        return redirect()->route('vendors.index')->with('status', "Vendor {$vendor->name} added.");
+        return redirect()->route('vendors.index')->with('status', "Vendor {$vendor->name} added.")
+            ->with('status_action', ['label' => 'Enter a purchase invoice from ' . $vendor->name, 'href' => route('purchases.create', ['vendor_id' => $vendor->id])]);
     }
 
     public function edit(Request $request, Vendor $vendor): View
@@ -100,6 +101,142 @@ class VendorController extends Controller
         $vendor->delete();
 
         return redirect()->route('vendors.index')->with('status', "Vendor {$name} deleted.");
+    }
+
+    /**
+     * The vendor's account in your books: their invoices, your payments and
+     * their credit and debit notes, with a running balance. Mirrors the
+     * customer ledger (CustomerController::ledger).
+     */
+    public function ledger(Request $request, Vendor $vendor): View
+    {
+        $this->authorizeVendor($request, $vendor);
+
+        return view('vendors.ledger', $this->ledgerData($request, $vendor));
+    }
+
+    /** The ledger as a PDF; ?inline=1 opens it in the browser to print. */
+    public function ledgerPdf(Request $request, Vendor $vendor): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->authorizeVendor($request, $vendor);
+
+        $data = $this->ledgerData($request, $vendor);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('vendors.ledger-pdf', $data)->setPaper('a4');
+        $name = 'vendor-ledger-' . (\Illuminate\Support\Str::slug($vendor->name) ?: $vendor->id)
+            . ($data['from'] ? '-' . $data['from']->format('Ymd') . '-' . $data['to']->format('Ymd') : '') . '.pdf';
+
+        return $request->boolean('inline') ? $pdf->stream($name) : $pdf->download($name);
+    }
+
+    /**
+     * Ledger entries for a vendor, optionally for a period (?from, ?to).
+     * Everything before the period is carried in as the opening balance, so
+     * the closing balance is the same whatever period is picked.
+     *
+     * The vendor's side of the account: their invoice and debit notes are
+     * credits (you owe them more), your payments and their credit notes are
+     * debits. A balance in credit (Cr) is what you owe the vendor.
+     */
+    private function ledgerData(Request $request, Vendor $vendor): array
+    {
+        $vendor->load('state');
+        $company = $vendor->company;
+        $parse = function ($v) {
+            if (! is_string($v) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) {
+                return null;
+            }
+            try {
+                return \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $v)->startOfDay();
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+        $from = $parse($request->query('from'));
+        $to = $parse($request->query('to'));
+        if ($from && ! $to) {
+            $to = now('Asia/Kolkata')->startOfDay();
+        }
+        if ($to && ! $from) {
+            $from = \Illuminate\Support\Carbon::create(2017, 7, 1);
+        }
+        if ($from && $to && $from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
+
+        $notesAvailable = \App\Models\SupplierNote::available();
+        $bills = $vendor->purchaseBills()
+            ->with($notesAvailable ? ['payments', 'supplierNotes'] : ['payments'])
+            ->orderBy('bill_date')
+            ->orderBy('id')
+            ->get();
+
+        $entries = collect();
+        foreach ($bills as $bill) {
+            $entries->push([
+                'date' => $bill->bill_date,
+                'type' => 'bill',
+                'ref' => $bill->bill_number,
+                'particulars' => 'Purchase invoice' . ($bill->isRegularType() ? '' : ' · ' . $bill->typeLabel()),
+                'debit' => 0.0,
+                'credit' => (float) $bill->grand_total,
+                'bill' => $bill,
+            ]);
+            foreach ($bill->payments as $p) {
+                $entries->push([
+                    'date' => $p->paid_on,
+                    'type' => 'payment',
+                    'ref' => $p->reference_number ?: 'PV-' . str_pad((string) $p->id, 5, '0', STR_PAD_LEFT),
+                    'particulars' => 'Payment made · ' . (config('payment_methods.methods.' . $p->method . '.label') ?? strtoupper((string) $p->method))
+                        . ' · against ' . $bill->bill_number,
+                    'debit' => (float) $p->amount,
+                    'credit' => 0.0,
+                    'bill' => $bill,
+                ]);
+            }
+            foreach ($notesAvailable ? $bill->supplierNotes : [] as $n) {
+                $entries->push([
+                    'date' => $n->note_date,
+                    'type' => $n->isCredit() ? 'credit_note' : 'debit_note',
+                    'ref' => $n->note_number,
+                    'particulars' => $n->kindLabel() . ' · ' . $n->reasonLabel() . ' · against ' . $bill->bill_number,
+                    'debit' => $n->isCredit() ? (float) $n->amount : 0.0,
+                    'credit' => $n->isCredit() ? 0.0 : (float) $n->amount,
+                    'bill' => $bill,
+                ]);
+            }
+        }
+        // Same day: the invoice first, then the notes on it, then payments.
+        $typeOrder = ['bill' => 0, 'debit_note' => 1, 'credit_note' => 2, 'payment' => 3];
+        $day = fn ($d) => $d instanceof \DateTimeInterface ? $d->format('Y-m-d') : substr((string) $d, 0, 10);
+        $entries = $entries->sortBy([
+            fn ($a, $b) => strcmp($day($a['date']), $day($b['date'])),
+            fn ($a, $b) => ($typeOrder[$a['type']] ?? 9) <=> ($typeOrder[$b['type']] ?? 9),
+        ])->values();
+
+        $opening = 0.0;
+        if ($from) {
+            $before = $entries->filter(fn ($e) => $day($e['date']) < $from->toDateString());
+            $opening = round($before->sum(fn ($e) => $e['credit'] - $e['debit']), 2);
+            $entries = $entries->filter(fn ($e) => $day($e['date']) >= $from->toDateString() && $day($e['date']) <= $to->toDateString())->values();
+        }
+        $totals = [
+            'opening' => $opening,
+            'billed' => round($entries->where('type', 'bill')->sum('credit'), 2),
+            'paid' => round($entries->where('type', 'payment')->sum('debit'), 2),
+            'credit_notes' => round($entries->where('type', 'credit_note')->sum('debit'), 2),
+            'debit_notes' => round($entries->where('type', 'debit_note')->sum('credit'), 2),
+        ];
+        $totals['debits'] = round($totals['paid'] + $totals['credit_notes'], 2);
+        $totals['credits'] = round($totals['billed'] + $totals['debit_notes'], 2);
+        $totals['closing'] = round($opening + $totals['credits'] - $totals['debits'], 2);
+
+        $running = $opening;
+        foreach ($entries as $i => $e) {
+            $running = round($running + $e['credit'] - $e['debit'], 2);
+            $entries[$i] = array_merge($e, ['balance' => $running]);
+        }
+
+        return compact('vendor', 'company', 'entries', 'totals', 'from', 'to');
     }
 
     private function authorizeVendor(Request $request, Vendor $vendor): void

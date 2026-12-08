@@ -38,7 +38,7 @@ class Gstr1Json
             'iamt' => $money($r['igst'] ?? 0),
             'camt' => $heads ? $money($r['cgst'] ?? 0) : null,
             'samt' => $heads ? $money($r['sgst'] ?? 0) : null,
-            'csamt' => 0.0,
+            'csamt' => $money($r['cess'] ?? 0),
         ], fn ($v) => $v !== null);
 
         $out = [
@@ -91,7 +91,7 @@ class Gstr1Json
                     'iamt' => $intra ? null : $money($r['igst']),
                     'camt' => $intra ? $money($r['cgst']) : null,
                     'samt' => $intra ? $money($r['sgst']) : null,
-                    'csamt' => 0.0,
+                    'csamt' => $money($r['cess'] ?? 0),
                 ], fn ($v) => $v !== null);
             }, $d['b2cs']);
         }
@@ -138,11 +138,34 @@ class Gstr1Json
                 'sbpcode' => $r['port_code'] ?: null, 'sbnum' => $r['shipping_bill_number'] ?: null,
                 'sbdt' => $date($r['shipping_bill_date'] ?? null),
             ], fn ($v) => $v !== null) + ['itms' => []];
-            $inv['itms'][] = ['txval' => $money($r['taxable']), 'rt' => $rate($r['rate']), 'iamt' => $money($r['igst']), 'csamt' => 0.0];
+            $inv['itms'][] = ['txval' => $money($r['taxable']), 'rt' => $rate($r['rate']), 'iamt' => $money($r['igst']), 'csamt' => $money($r['cess'] ?? 0)];
             unset($inv);
         }
         if ($exp) {
             $out['exp'] = array_map(fn ($t) => ['exp_typ' => $t, 'inv' => array_values($exp[$t])], array_keys($exp));
+        }
+
+        // 11A / 11B - advances received and adjusted, by place of supply.
+        foreach (['at' => 'at', 'atadj' => 'txpd'] as $from => $section) {
+            $groups = [];
+            foreach ($d[$from] ?? [] as $r) {
+                $p = $pos($r['pos']);
+                $intra = ($r['sply_ty'] ?? null) === 'INTRA';
+                $g = &$groups[$p . '|' . ($intra ? 'INTRA' : 'INTER')];
+                $g ??= ['pos' => (string) $p, 'sply_ty' => $intra ? 'INTRA' : 'INTER', 'itms' => []];
+                $g['itms'][] = array_filter([
+                    'rt' => $rate($r['rate']),
+                    'ad_amt' => $money($r['taxable']),
+                    'iamt' => $intra ? null : $money($r['igst']),
+                    'camt' => $intra ? $money($r['cgst']) : null,
+                    'samt' => $intra ? $money($r['sgst']) : null,
+                    'csamt' => 0.0,
+                ], fn ($v) => $v !== null);
+                unset($g);
+            }
+            if ($groups) {
+                $out[$section] = array_values($groups);
+            }
         }
 
         // 8 - nil rated, exempt and non-GST.
@@ -184,7 +207,7 @@ class Gstr1Json
                 'iamt' => $money($r['igst']),
                 'camt' => $money($r['cgst']),
                 'samt' => $money($r['sgst']),
-                'csamt' => 0.0,
+                'csamt' => $money($r['cess'] ?? 0),
             ];
         }
         $hsn = array_filter($hsn);

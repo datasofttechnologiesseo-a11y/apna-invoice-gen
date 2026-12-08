@@ -68,6 +68,11 @@ trait SweepsRecordRoutes
             'vendor' => str_contains($name, 'destroy') ? $b['vendorUnused']->id : $b['vendor']->id,
             'line' => $b['bankLine']->id,
             'statement' => $b['statement']->id,
+            // A GST return the target business marked filed.
+            'filing' => \App\Models\GstReturnFiling::firstOrCreate(
+                ['company_id' => $b['company']->id, 'return_type' => 'gstr1', 'period_start' => '2026-08-01', 'quarterly' => false],
+                ['filed_on' => '2026-09-11', 'arn' => 'AA2708260012345'],
+            )->id,
             'company' => $b['company']->id,
             'member' => $b['memberPending']->id,
             'user', 'id' => $b['owner']->id,

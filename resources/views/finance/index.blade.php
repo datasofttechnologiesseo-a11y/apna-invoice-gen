@@ -9,6 +9,11 @@
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Profit &amp; loss</h1>
                 <p class="text-sm text-gray-500 mt-1 truncate">{{ $company->name }} · {{ $periodLabel }}</p>
             </div>
+            @php $pnlQuery = array_filter(['period' => $periodKey, 'from' => request('from'), 'to' => request('to')]); @endphp
+            <x-export-toolbar class="self-start sm:self-auto print:hidden"
+                :pdf="route('finance.pnl.export.pdf', $pnlQuery)"
+                :csv="route('finance.pnl.export.csv', $pnlQuery)"
+                :print="route('finance.pnl.export.pdf', $pnlQuery + ['inline' => 1])" />
         </div>
     </x-slot>
 
@@ -71,6 +76,21 @@
                         <div class="mt-1 text-xs text-gray-500">Margin: <strong class="{{ $netProfit >= 0 ? 'text-money-700' : 'text-danger-700' }}">{{ number_format($margin, 1) }}%</strong></div>
                     </div>
                 </div>
+                {{-- Purchases are expensed when booked; the stock still on the
+                     shelf is not a cost yet. Shown whenever it moves the profit. --}}
+                @if (abs((float) $stock['change']) >= 0.01 || (float) $stock['closing'] > 0)
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-700">
+                        <span class="font-semibold text-gray-900">Stock at cost</span>
+                        <span>Opening <strong class="tabular-nums">₹{{ rupees($stock['opening']) }}</strong></span>
+                        @if ((float) $stock['added'] > 0)
+                            <span>Added by stock count <strong class="tabular-nums">₹{{ rupees($stock['added']) }}</strong></span>
+                        @endif
+                        <span>Closing <strong class="tabular-nums">₹{{ rupees($stock['closing']) }}</strong></span>
+                        <span>{{ $stock['change'] >= 0 ? 'Added to profit' : 'Taken from profit' }} <strong class="tabular-nums">₹{{ rupees(abs($stock['change'])) }}</strong></span>
+                        <a href="{{ route('reports.show', ['report' => 'stock-summary', 'to' => $periodEnd->toDateString()]) }}" class="ml-auto font-semibold text-brand-700 hover:underline">Stock summary</a>
+                    </div>
+                    <p class="-mt-2 text-xs text-gray-500">Net profit is revenue less expenses, plus closing stock, less opening stock and stock added by a count. Stock is valued at weighted average purchase cost.</p>
+                @endif
                 {{-- Working-capital cue on the main P&L view too - profit on paper
                      means little if it's stuck in unpaid invoices. --}}
                 @if ((float) $revenue['outstanding'] > 0)

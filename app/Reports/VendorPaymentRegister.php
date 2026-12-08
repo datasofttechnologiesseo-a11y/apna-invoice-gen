@@ -33,6 +33,11 @@ class VendorPaymentRegister extends Report
             ->with('purchaseBill.vendor')
             ->when($from, fn ($q, $d) => $q->whereDate('paid_on', '>=', $d))
             ->when($to, fn ($q, $d) => $q->whereDate('paid_on', '<=', $d))
+            // Vendor, their invoice number, or the payment reference.
+            ->when($this->request->query('search'), fn ($q, $s) => $q->where(fn ($w) => $w
+                ->whereLiteralLike('reference_number', $s)
+                ->orWhereHas('purchaseBill', fn ($b) => $b->whereLiteralLike('bill_number', $s)
+                    ->orWhereHas('vendor', fn ($v) => $v->whereLiteralLike('name', $s)->orWhereLiteralLike('gstin', strtoupper($s))))))
             ->orderBy('paid_on')
             ->orderBy('id');
 

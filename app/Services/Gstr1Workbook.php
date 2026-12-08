@@ -66,11 +66,11 @@ class Gstr1Workbook
             return [
                 'title' => $title,
                 'summary' => [['No. of HSN', '', '', '', '', 'Total Taxable Value', 'Total Integrated Tax', 'Total Central Tax', 'Total State/UT Tax', 'Total Cess'],
-                    [$distinct($rows, 'hsn'), '', '', '', '', $sum($rows, 'taxable'), $sum($rows, 'igst'), $sum($rows, 'cgst'), $sum($rows, 'sgst'), 0.0]],
+                    [$distinct($rows, 'hsn'), '', '', '', '', $sum($rows, 'taxable'), $sum($rows, 'igst'), $sum($rows, 'cgst'), $sum($rows, 'sgst'), $sum($rows, 'cess')]],
                 'headings' => ['HSN', 'Description', 'UQC', 'Total Quantity', 'Rate', 'Taxable Value', 'Integrated Tax Amount', 'Central Tax Amount', 'State/UT Tax Amount', 'Cess Amount'],
                 'rows' => array_map(fn ($r) => [$r['hsn'], $this->hsnDescription($r['description']), $this->uqc($r['uqc']),
                     $r['uqc'] === 'NA' ? 0 : $r['qty'],
-                    $rate($r['rate']), $r['taxable'], $r['igst'], $r['cgst'], $r['sgst'], 0.0], $rows),
+                    $rate($r['rate']), $r['taxable'], $r['igst'], $r['cgst'], $r['sgst'], (float) ($r['cess'] ?? 0)], $rows),
                 'money' => [5, 6, 7, 8, 9],
             ];
         };
@@ -79,27 +79,27 @@ class Gstr1Workbook
             'b2b' => [
                 'title' => 'Summary For B2B, SEZ, DE (4A, 4B, 6B, 6C)',
                 'summary' => [['No. of Recipients', '', 'No. of Invoices', '', 'Total Invoice Value', '', '', '', '', '', '', 'Total Taxable Value', 'Total Cess'],
-                    [$distinct($d['b2b'], 'gstin'), '', $distinct($d['b2b'], 'number'), '', $invoiceValue($d['b2b']), '', '', '', '', '', '', $sum($d['b2b'], 'taxable'), 0.0]],
+                    [$distinct($d['b2b'], 'gstin'), '', $distinct($d['b2b'], 'number'), '', $invoiceValue($d['b2b']), '', '', '', '', '', '', $sum($d['b2b'], 'taxable'), $sum($d['b2b'], 'cess')]],
                 'headings' => ['GSTIN/UIN of Recipient', 'Receiver Name', 'Invoice Number', 'Invoice date', 'Invoice Value', 'Place Of Supply',
                     'Reverse Charge', 'Applicable % of Tax Rate', 'Invoice Type', 'E-Commerce GSTIN', 'Rate', 'Taxable Value', 'Cess Amount'],
                 'rows' => array_map(fn ($r) => [$r['gstin'], $r['name'], $r['number'], $date($r['date']), $r['value'], $r['pos'],
-                    $r['rcm'], '', $r['type'], '', $rate($r['rate']), $r['taxable'], 0.0], $d['b2b']),
+                    $r['rcm'], '', $r['type'], '', $rate($r['rate']), $r['taxable'], (float) ($r['cess'] ?? 0)], $d['b2b']),
                 'money' => [4, 11, 12],
             ],
             'b2cl' => [
                 'title' => 'Summary For B2CL(5)',
                 'summary' => [['No. of Invoices', '', 'Total Inv Value', '', '', '', 'Total Taxable Value', 'Total Cess', ''],
-                    [$distinct($d['b2cl'], 'number'), '', $invoiceValue($d['b2cl']), '', '', '', $sum($d['b2cl'], 'taxable'), 0.0, '']],
+                    [$distinct($d['b2cl'], 'number'), '', $invoiceValue($d['b2cl']), '', '', '', $sum($d['b2cl'], 'taxable'), $sum($d['b2cl'], 'cess'), '']],
                 'headings' => ['Invoice Number', 'Invoice date', 'Invoice Value', 'Place Of Supply', 'Applicable % of Tax Rate', 'Rate', 'Taxable Value', 'Cess Amount', 'E-Commerce GSTIN'],
-                'rows' => array_map(fn ($r) => [$r['number'], $date($r['date']), $r['value'], $r['pos'], '', $rate($r['rate']), $r['taxable'], 0.0, ''], $d['b2cl']),
+                'rows' => array_map(fn ($r) => [$r['number'], $date($r['date']), $r['value'], $r['pos'], '', $rate($r['rate']), $r['taxable'], (float) ($r['cess'] ?? 0), ''], $d['b2cl']),
                 'money' => [2, 6, 7],
             ],
             'b2cs' => [
                 'title' => 'Summary For B2CS(7)',
                 'summary' => [['', '', '', '', 'Total Taxable Value', 'Total Cess', ''],
-                    ['', '', '', '', $sum($d['b2cs'], 'taxable'), 0.0, '']],
+                    ['', '', '', '', $sum($d['b2cs'], 'taxable'), $sum($d['b2cs'], 'cess'), '']],
                 'headings' => ['Type', 'Place Of Supply', 'Applicable % of Tax Rate', 'Rate', 'Taxable Value', 'Cess Amount', 'E-Commerce GSTIN'],
-                'rows' => array_map(fn ($r) => [$r['type'], $r['pos'], '', $rate($r['rate']), $r['taxable'], 0.0, ''], $d['b2cs']),
+                'rows' => array_map(fn ($r) => [$r['type'], $r['pos'], '', $rate($r['rate']), $r['taxable'], (float) ($r['cess'] ?? 0), ''], $d['b2cs']),
                 'money' => [4, 5],
             ],
             'cdnr' => [
@@ -124,10 +124,10 @@ class Gstr1Workbook
                 'title' => 'Summary For EXP(6)',
                 'summary' => [['', 'No. of Invoices', '', 'Total Invoice Value', '', 'No. of Shipping Bill', '', '', 'Total Taxable Value', 'Total Cess'],
                     ['', $distinct($d['exp'] ?? [], 'number'), '', $invoiceValue($d['exp'] ?? []), '',
-                        count(array_unique(array_filter(array_column($d['exp'] ?? [], 'shipping_bill_number')))), '', '', $sum($d['exp'] ?? [], 'taxable'), 0.0]],
+                        count(array_unique(array_filter(array_column($d['exp'] ?? [], 'shipping_bill_number')))), '', '', $sum($d['exp'] ?? [], 'taxable'), $sum($d['exp'] ?? [], 'cess')]],
                 'headings' => ['Export Type', 'Invoice Number', 'Invoice date', 'Invoice Value', 'Port Code', 'Shipping Bill Number', 'Shipping Bill Date', 'Rate', 'Taxable Value', 'Cess Amount'],
                 'rows' => array_map(fn ($r) => [$r['exp_typ'], $r['number'], $date($r['date']), $r['value'], (string) ($r['port_code'] ?? ''),
-                    (string) ($r['shipping_bill_number'] ?? ''), $date($r['shipping_bill_date'] ?? null), $rate($r['rate']), $r['taxable'], 0.0], $d['exp'] ?? []),
+                    (string) ($r['shipping_bill_number'] ?? ''), $date($r['shipping_bill_date'] ?? null), $rate($r['rate']), $r['taxable'], (float) ($r['cess'] ?? 0)], $d['exp'] ?? []),
                 'money' => [3, 8, 9],
             ],
             'exemp' => [
@@ -138,6 +138,8 @@ class Gstr1Workbook
                 'rows' => array_map(fn ($r) => [$r['description'], $r['nil'], $r['exempt'], $r['non_gst']], $d['exemp']),
                 'money' => [1, 2, 3],
             ],
+            // 11A / 11B: advances received and adjusted (services only).
+            ...$this->advanceSheets($d),
             'hsn(b2b)' => $hsnSheet('B2B', 'Summary For HSN(12) - B2B'),
             'hsn(b2c)' => $hsnSheet('B2C', 'Summary For HSN(12) - B2C'),
             'docs' => [
@@ -208,14 +210,43 @@ class Gstr1Workbook
         $writer->addRow(SafeExport::row([]));
         $s = $d['summary'];
         $writer->addRow(SafeExport::row(['', 'Ties to GSTR-3B for the same period'], $bold));
-        $writer->addRow(new Row([SafeExport::cell('3.1(a)'), SafeExport::cell('Outward taxable supplies, net of credit notes'), SafeExport::cell(''),
-            SafeExport::cell($s['taxable'], $money), SafeExport::cell($s['igst'], $money), SafeExport::cell($s['cgst'], $money), SafeExport::cell($s['sgst'], $money)]));
+        // With the net tax on advances (11A less 11B), as GSTR-3B 3.1(a) has it.
+        $adv = fn (string $k) => round((float) $s[$k] + (float) ($s['adv_' . $k] ?? 0), 2);
+        $writer->addRow(new Row([SafeExport::cell('3.1(a)'), SafeExport::cell('Outward taxable supplies and advances, net of credit notes and adjustments'), SafeExport::cell(''),
+            SafeExport::cell($adv('taxable'), $money), SafeExport::cell($adv('igst'), $money), SafeExport::cell($adv('cgst'), $money), SafeExport::cell($adv('sgst'), $money)]));
         $writer->addRow(new Row([SafeExport::cell('3.1(b)'), SafeExport::cell('Zero rated (exports, SEZ), net of credit notes'), SafeExport::cell(''),
             SafeExport::cell($s['zero_taxable'], $money), SafeExport::cell($s['zero_igst'], $money)]));
-        $writer->addRow(new Row([SafeExport::cell('3.1(c)'), SafeExport::cell('Nil rated, net of credit notes'), SafeExport::cell(''), SafeExport::cell($s['nil'], $money)]));
+        $writer->addRow(new Row([SafeExport::cell('3.1(c)'), SafeExport::cell('Nil rated and exempt, net of credit notes'), SafeExport::cell(''), SafeExport::cell($s['nil'], $money)]));
+        if (abs((float) ($s['non_gst'] ?? 0)) >= 0.005) {
+            $writer->addRow(new Row([SafeExport::cell('3.1(e)'), SafeExport::cell('Non-GST supplies, net of credit notes'), SafeExport::cell(''), SafeExport::cell((float) $s['non_gst'], $money)]));
+        }
         $writer->addRow(new Row([SafeExport::cell('-'), SafeExport::cell('Reverse-charge sales (tax paid by recipient, not in 3B)'), SafeExport::cell(''), SafeExport::cell($s['rcm_taxable'], $money)]));
         $writer->addRow(SafeExport::row([]));
-        $writer->addRow(SafeExport::row(['', 'Not covered (fill on the portal if you have them): deemed exports (6C), advances (11), e-commerce (14/15), amendments (9A/9C/10).']));
+        $writer->addRow(SafeExport::row(['', 'Not covered (fill on the portal if you have them): deemed exports (6C), e-commerce (14/15), amendments (9A/9C/10).']));
+    }
+
+    /**
+     * Sheets "at" (11A) and "atadj" (11B) of the offline tool template:
+     * place of supply, rate and the advance excluding tax.
+     */
+    private function advanceSheets(array $d): array
+    {
+        $sheet = function (array $rows, string $title, string $amountHeading) {
+            $total = round(array_sum(array_map(fn ($r) => (float) $r['taxable'], $rows)), 2);
+
+            return [
+                'title' => $title,
+                'summary' => [['', '', '', $amountHeading, 'Total Cess'], ['', '', '', $total, 0.0]],
+                'headings' => ['Place Of Supply', 'Applicable % of Tax Rate', 'Rate', $amountHeading, 'Cess Amount'],
+                'rows' => array_map(fn ($r) => [$r['pos'], '', 0 + (float) $r['rate'], (float) $r['taxable'], 0.0], $rows),
+                'money' => [3, 4],
+            ];
+        };
+
+        return [
+            'at' => $sheet($d['at'] ?? [], 'Summary For Advance Received (11A)', 'Gross Advance Received'),
+            'atadj' => $sheet($d['atadj'] ?? [], 'Summary For Advance Adjusted (11B)', 'Gross Advance Adjusted'),
+        ];
     }
 
     /** The offline tool rejects special characters in the HSN description. */

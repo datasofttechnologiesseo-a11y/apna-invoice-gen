@@ -14,14 +14,11 @@
     // 1. ACTION NEEDED - overdue, unpaid invoices.
     $overdue = Invoice::query()
         ->where('user_id', $user->id)->where('company_id', $bellCompanyId)
-        ->whereNotIn('status', ['cancelled', 'draft'])
-        ->whereNotNull('due_date')
-        ->whereDate('due_date', '<', now())
-        ->where('balance', '>', 0)
+        ->overdueOn(Invoice::todayInIndia())
         ->with('customer:id,name')
-        ->orderBy('due_date')
+        ->orderByRaw(Invoice::DUE_ON_SQL)
         ->limit(5)
-        ->get(['id', 'invoice_number', 'customer_id', 'due_date', 'balance']);
+        ->get(['id', 'invoice_number', 'customer_id', 'invoice_date', 'due_date', 'balance', 'status']);
 
     // 2. RECENT - payments received in the last 7 days.
     $recentPayments = Payment::query()
@@ -124,7 +121,7 @@
                             </div>
                             <div class="flex items-baseline justify-between gap-2 mt-0.5">
                                 <div class="text-xs text-gray-500 truncate">{{ $inv->customer?->name ?? 'No customer' }}</div>
-                                <div class="text-xs text-danger-700 font-medium whitespace-nowrap">{{ $inv->due_date?->diffForHumans() }}</div>
+                                <div class="text-xs text-danger-700 font-medium whitespace-nowrap">{{ $inv->effectiveDueDate()?->diffForHumans() }}</div>
                             </div>
                         </a>
                     @endforeach

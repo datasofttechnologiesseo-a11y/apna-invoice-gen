@@ -1,5 +1,8 @@
 <x-app-layout title="Expenses">
     <x-slot name="header">
+        <div class="print:hidden">
+            <x-breadcrumbs :items="[['label' => 'Expenses']]" />
+        </div>
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Expenses</h1>
@@ -37,15 +40,7 @@
 
     <div class="py-8 print:py-0">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 print:max-w-none print:px-0">
-            @if (session('status'))
-                <div class="p-3 bg-money-50 border border-money-200 text-money-800 rounded-lg text-sm print:hidden" role="status">{{ session('status') }}</div>
-            @endif
-            @if (session('error'))
-                <div class="p-3 bg-danger-50 border border-danger-200 text-danger-800 rounded-lg text-sm flex items-start gap-2 print:hidden" role="alert">
-                    <svg class="w-4 h-4 mt-0.5 shrink-0 text-danger-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m0-6V8m0 13a9 9 0 110-18 9 9 0 010 18z"/></svg>
-                    <span>{{ session('error') }}</span>
-                </div>
-            @endif
+            <div class="print:hidden"><x-flash /></div>
 
             @include('finance.partials.tabs')
 
@@ -92,20 +87,9 @@
                         <strong class="text-gray-900">{{ $periodLabel }}</strong>
                         <span class="text-gray-500 ml-2">({{ $periodStart->format('d M Y') }} → {{ $periodEnd->format('d M Y') }})</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <a href="{{ route('finance.expenses.export.pdf', $exportQuery) }}" class="{{ $btnSecondary }}">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            Download PDF
-                        </a>
-                        <a href="{{ route('finance.expenses.export.csv', $exportQuery) }}" class="{{ $btnSecondary }}">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6h13M3 7h13v6m0 0H3"/></svg>
-                            CSV
-                        </a>
-                        <button type="button" onclick="window.print()" class="{{ $btnSecondary }}">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                            Print
-                        </button>
-                    </div>
+                    {{-- Excel, CSV, PDF and Print of exactly this period, category and search. --}}
+                    <x-export-toolbar report="expenses"
+                        :items="[['label' => 'Expense statement (PDF)', 'hint' => 'With a category summary, for your CA', 'href' => route('finance.expenses.export.pdf', $exportQuery)]]" />
                 </div>
             </div>
 
@@ -240,6 +224,7 @@
                                 <a href="{{ route('finance.cash-memos.show', $e->cash_memo_id) }}" class="inline-flex items-center min-h-[40px] text-brand-700 hover:underline font-medium">Open cash memo</a>
                             @else
                             <a href="{{ route('finance.expenses.edit', $e) }}" class="inline-flex items-center min-h-[40px] text-brand-700 hover:underline font-medium">Edit</a>
+                            <a href="{{ route('finance.expenses.duplicate', $e) }}" class="inline-flex items-center min-h-[40px] text-gray-700 hover:text-brand-700 hover:underline font-medium" title="New expense with the same details">Duplicate</a>
                             <span class="ml-auto">
                                 <x-confirm-form
                                     :action="route('finance.expenses.destroy', $e)"
@@ -316,6 +301,8 @@
                                             <a href="{{ route('finance.cash-memos.show', $e->cash_memo_id) }}" class="text-brand-700 hover:underline font-medium" title="Edit or delete from the cash memo">Open cash memo</a>
                                         @else
                                         <a href="{{ route('finance.expenses.edit', $e) }}" class="inline-flex items-center min-h-[36px] text-brand-700 hover:underline font-medium">Edit</a>
+                                        <span class="text-gray-400 mx-1" aria-hidden="true">·</span>
+                                        <a href="{{ route('finance.expenses.duplicate', $e) }}" class="text-gray-700 hover:text-brand-700 hover:underline font-medium" title="New expense with the same details">Duplicate</a>
                                         <span class="text-gray-400 mx-1" aria-hidden="true">·</span>
                                         <x-confirm-form
                                             :action="route('finance.expenses.destroy', $e)"

@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Stock summary for items that track stock: opening, in, out and closing for
- * the period, and the closing value (at purchase price when one is set, else
- * at sale price). With no dates it is simply stock on hand today.
+ * the period, and the closing value at weighted average cost
+ * (StockValuation), or at sale price for an item whose cost is not known.
+ * With no dates it is simply stock on hand today.
  */
 class StockSummary extends Report
 {
@@ -86,6 +87,7 @@ class StockSummary extends Report
                 DB::raw('SUM(CASE WHEN quantity < 0 THEN -quantity ELSE 0 END) as qty_out'))
             ->get()->keyBy('product_id');
 
+        $costs = app(\App\Services\StockValuation::class)->asOn($this->company, $to ?? now('Asia/Kolkata'), $products->pluck('id')->all());
         $lowOnly = $this->request->query('status') === 'low';
         foreach ($products as $p) {
             $opening = round((float) $p->opening_stock + (float) ($before[$p->id] ?? 0), 3);
@@ -96,7 +98,7 @@ class StockSummary extends Report
             if ($lowOnly && ! $low) {
                 continue;
             }
-            $price = (float) ($p->purchase_rate ?? $p->rate);
+            $price = (float) ($costs[$p->id]['cost'] ?? $p->rate);
             yield [
                 '_url' => route('products.stock', $p),
                 'name' => $p->name,

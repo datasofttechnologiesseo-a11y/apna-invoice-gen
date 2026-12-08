@@ -16,6 +16,7 @@ class Product extends Model
         'name', 'sku', 'kind',
         'hsn_sac', 'unit',
         'rate', 'gst_rate', 'purchase_rate',
+        'tax_category', 'cess_rate',
         'is_active', 'description',
         'track_stock', 'opening_stock', 'low_stock_level',
     ];
@@ -28,7 +29,20 @@ class Product extends Model
         'opening_stock' => 'decimal:3',
         'low_stock_level' => 'decimal:3',
         'purchase_rate' => 'decimal:2',
+        'cess_rate' => 'decimal:3',
     ];
+
+    /** Taxable, nil rated, exempt or non-GST (see App\Support\TaxCategory). */
+    public function setTaxCategoryAttribute($value): void
+    {
+        $this->attributes['tax_category'] = \App\Support\TaxCategory::normalise($value);
+    }
+
+    /** Compensation cess %, ad valorem; blank is none. */
+    public function setCessRateAttribute($value): void
+    {
+        $this->attributes['cess_rate'] = \App\Support\TaxCategory::cessRate($value);
+    }
 
     public function user(): BelongsTo
     {

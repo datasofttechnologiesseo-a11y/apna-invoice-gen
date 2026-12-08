@@ -21,13 +21,14 @@
         [
             'id' => 'lp-gst', 'eyebrow' => 'GST returns',
             'title' => 'GST returns prepared from your own books',
-            'lead' => 'Every invoice and purchase bill you enter feeds the return. Nothing is typed in twice.',
+            'lead' => 'Every invoice and purchase invoice you enter feeds the return. Nothing is typed in twice.',
             'points' => [
                 'GSTR-1 with every table, a JSON file for the GST portal and Excel for the offline tool.',
                 'Upload the GSTR-2B file and see each supplier bill as matched, mismatched or missing.',
-                'GSTR-3B tables 3.1, 4 and 6.1, with credit set off in the Rule 88A order.',
+                'GSTR-3B tables 3.1, 4, 5 and 6.1, with credit set off in the Rule 88A order.',
+                'IFF and PMT-06 for quarterly filers, CMP-08 for composition dealers, GSTR-9 for the year.',
             ],
-            'note' => 'You or your CA file the return on the GST portal.',
+            'note' => 'You or your CA file the return on the GST portal with your own login, then mark it filed here with the ARN.',
             'screen' => ['gstr1.webp', false, 'apnainvoice.com/finance/gstr1', 'GSTR-1 summary for October with B2B, B2C and HSN tables'],
         ],
         [

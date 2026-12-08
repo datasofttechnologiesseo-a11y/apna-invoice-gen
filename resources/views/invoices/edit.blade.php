@@ -34,6 +34,8 @@
             'rate' => (float) $i->rate,
             'discount' => (float) $i->discount,
             'gst_rate' => (float) $i->gst_rate,
+            'tax_category' => $i->tax_category ?? 'taxable',
+            'cess_rate' => (float) ($i->cess_rate ?? 0),
         ])->toArray();
         $oldItems = old('items', $existingItems);
         if (empty($oldItems)) {
@@ -66,6 +68,26 @@
             $keepLineDiscounts = $asTyped->zip($spread)->contains(fn ($p) => abs($p[0] - $p[1]) > 0.004);
         }
         $customerStateMap = $customers->mapWithKeys(fn ($c) => [$c->id => $c->state_id])->toJson();
+        // Payment terms: the due date follows the invoice date and the
+        // customer's credit period (else the business's), until the user
+        // picks terms or types a due date of their own.
+        $termChoices = \App\Models\Company::PAYMENT_TERM_CHOICES;
+        $customerTermsMap = $customers->mapWithKeys(fn ($c) => [$c->id => $c->credit_days])->all();
+        $companyTermDays = (int) ($company->default_due_days ?? 15);
+        $initialInvoiceDate = (string) old('invoice_date', $invoice->invoice_date?->toDateString() ?? now()->toDateString());
+        $initialDueDate = (string) old('due_date', $invoice->due_date?->toDateString() ?? '');
+        $initialTerm = 'custom';
+        if ($initialDueDate !== '' && $initialInvoiceDate !== '') {
+            try {
+                $gap = (int) \Illuminate\Support\Carbon::parse($initialInvoiceDate)->diffInDays(\Illuminate\Support\Carbon::parse($initialDueDate), false);
+                if (in_array($gap, $termChoices, true)) {
+                    $initialTerm = (string) $gap;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+        // A saved draft or a form sent back with errors keeps its due date.
+        $termsTouched = $invoice->exists || old('due_date') !== null;
         // Map customer id → bool "has GSTIN", used for the B2C > ₹2.5L warning.
         $customerHasGstinMap = $customers->mapWithKeys(fn ($c) => [$c->id => ! empty($c->gstin)])->toJson();
         $companyStateId = $company->state_id;
@@ -101,6 +123,7 @@
                 ->map(fn ($p) => [
                     'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'hsn_sac' => $p->hsn_sac, 'unit' => $p->unit,
                     'rate' => $p->rate, 'gst_rate' => $p->gst_rate,
+                    'tax_category' => $p->tax_category ?? 'taxable', 'cess_rate' => (float) ($p->cess_rate ?? 0),
                     'stock' => $p->track_stock ? $p->stockOnHand() : null,
                 ])->values();
 
@@ -137,6 +160,10 @@
             || (bool) old('reverse_charge', $invoice->reverse_charge ?? false)
             || old('style', $invoice->style ?: 'classic') !== 'classic'
             || $errors->hasAny($moreFields);
+        // Place of supply chosen instead of the customer's state ('' = automatic).
+        $posOverride = (string) old('place_of_supply_override_id', $invoice->exists ? ($invoice->overriddenPlaceOfSupply() ?? '') : '');
+        $moreOpen = $moreOpen || $posOverride !== '' || $errors->has('place_of_supply_override_id');
+        $stateNames = $states->mapWithKeys(fn ($s) => [$s->id => $s->name . ($s->gst_code ? ' (' . $s->gst_code . ')' : '')]);
 
         $lblClass = 'block text-sm font-medium text-gray-700';
         $field = 'mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600';
@@ -274,6 +301,9 @@
                                 <span x-text="selectedCustomerLabel"></span>
                                 <span class="text-gray-500" aria-hidden="true"> · </span>
                                 <span class="font-medium text-gray-800" x-text="taxModeLabel"></span>
+                                <template x-if="posOverride && !isExport">
+                                    <span> · Place of supply <span class="font-medium text-gray-800" x-text="stateNames[posOverride]"></span></span>
+                                </template>
                             </p>
                             <p x-show="customerAbroad" x-cloak class="mt-1 text-xs text-accent-800">Customer is outside India, so this is billed as an export. Change it under More options.</p>
                         </div>
@@ -303,6 +333,7 @@
                             <input id="invoice_date" name="invoice_date" type="date" required @disabled($restricted)
                                    value="{{ old('invoice_date', $invoice->invoice_date?->toDateString() ?? now()->toDateString()) }}"
                                    x-model="date"
+                                   @input="onInvoiceDate($event.target.value)"
                                    aria-describedby="invoice_date-error invoice_date-future"
                                    class="{{ $field }} {{ $restricted ? 'bg-gray-100 cursor-not-allowed' : '' }}">
                             @unless ($restricted)
@@ -314,11 +345,25 @@
                         </div>
 
                         <div>
-                            <label for="due_date" class="{{ $lblClass }}">Due date</label>
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="due_date" class="{{ $lblClass }}">Due date</label>
+                                <label for="payment_terms" class="sr-only">Payment terms</label>
+                                <select id="payment_terms" x-model="termDays" @change="onTermsPicked()"
+                                        class="h-7 py-0 pl-2 pr-7 border-gray-300 rounded-md text-xs text-gray-700 focus:border-brand-600 focus:ring-brand-600">
+                                    @foreach ($termChoices as $d)
+                                        <option value="{{ $d }}">{{ \App\Models\Company::paymentTermLabel($d) }}</option>
+                                    @endforeach
+                                    <option value="custom">Custom date</option>
+                                </select>
+                            </div>
                             <input id="due_date" name="due_date" type="date"
-                                   value="{{ old('due_date', $invoice->due_date?->toDateString()) }}"
-                                   aria-describedby="due_date-error"
+                                   value="{{ $initialDueDate }}"
+                                   x-model="dueDate"
+                                   @input="onDueDateTyped()"
+                                   :min="invoiceDate || null"
+                                   aria-describedby="due_date-error due_date-hint"
                                    class="{{ $field }}">
+                            <p id="due_date-hint" class="mt-1 text-xs text-gray-500" x-text="dueHint" x-show="dueHint" x-cloak></p>
                             <x-input-error :messages="$errors->get('due_date')" for="due_date" class="mt-1" />
                         </div>
                     </div>
@@ -471,6 +516,7 @@
                                             @endforeach
                                         </select>
                                     </div>
+                                    @include('invoices.partials.line-tax-extras', ['mobile' => true])
                                 </div>
                                 </div>
                                 <div class="flex justify-between pt-2 border-t text-sm">
@@ -580,6 +626,7 @@
                                                     <option value="{{ $r['value'] }}" title="{{ $r['label'] . ' · ' . $r['note'] }}">{{ (float) $r['value'] }}%</option>
                                                 @endforeach
                                             </select>
+                                            @include('invoices.partials.line-tax-extras', ['mobile' => false])
                                         </td>
                                         <td class="px-3 py-2 xl:min-w-[8.5rem] text-right font-mono text-sm whitespace-nowrap tabular-nums">
                                             <div class="font-medium leading-9" x-text="fmt(item.total)"></div>
@@ -641,6 +688,10 @@
                                 <input type="hidden" name="invoice_discount" :value="keepLines ? 0 : totals.discount">
                                 <template x-for="(item, idx) in items" :key="'disc-' + item._uid">
                                     <input type="hidden" :name="`items[${idx}][discount]`" :value="keepLines ? item.discount : 0">
+                                    @if (\App\Support\TaxCategory::columnsReady())
+                                        <input type="hidden" :name="`items[${idx}][tax_category]`" :value="item.tax_category || 'taxable'">
+                                        <input type="hidden" :name="`items[${idx}][cess_rate]`" :value="parseFloat(item.cess_rate) || 0">
+                                    @endif
                                 </template>
                             </div>
                             <p x-show="keepLines" x-cloak class="text-xs text-gray-600 text-right -mt-1">Each line keeps its own discount. Change the discount here to spread one amount over all lines.</p>
@@ -659,6 +710,7 @@
                             <div class="flex justify-between" x-show="!isInterstate"><span>CGST</span><span class="font-mono tabular-nums" x-text="fmt(totals.cgst)"></span></div>
                             <div class="flex justify-between" x-show="!isInterstate"><span x-text="stateTaxLabel"></span><span class="font-mono tabular-nums" x-text="fmt(totals.sgst)"></span></div>
                             <div class="flex justify-between" x-show="isInterstate"><span>IGST</span><span class="font-mono tabular-nums" x-text="fmt(totals.igst)"></span></div>
+                            <div class="flex justify-between" x-show="totals.cess > 0" x-cloak><span>Compensation cess</span><span class="font-mono tabular-nums" x-text="fmt(totals.cess)"></span></div>
                             <div class="flex justify-between border-t pt-2 text-lg font-bold"><span>Grand total</span><span class="font-mono tabular-nums" x-text="'₹' + fmt(totals.grandTotal)"></span></div>
                             <div class="flex justify-between items-center">
                                 <label for="paid_amount">Paid amount</label>
@@ -772,6 +824,34 @@
                             </div>
                         </section>
 
+                        {{-- Place of supply: the customer's state unless chosen here
+                             (s.10 / s.12 IGST Act). Decides CGST+SGST or IGST. --}}
+                        <section x-show="!isExport" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="place_of_supply_override_id" class="{{ $lblClass }}">Place of supply</label>
+                                <select id="place_of_supply_override_id" name="place_of_supply_override_id" x-model="posOverride" @change="recompute()" @disabled($restricted)
+                                        aria-describedby="pos-hint place_of_supply_override_id-error" class="{{ $field }}">
+                                    <option value="" x-text="'Automatic: ' + posAutoLabel">Automatic</option>
+                                    @foreach ($states as $s)
+                                        @continue($s->gst_code === '96')
+                                        <option value="{{ $s->id }}">{{ $s->name }} ({{ $s->gst_code }})</option>
+                                    @endforeach
+                                </select>
+                                <x-input-error :messages="$errors->get('place_of_supply_override_id')" for="place_of_supply_override_id" class="mt-1" />
+                                <p id="pos-hint" class="mt-1 text-xs text-gray-600">
+                                    <span x-text="posReason"></span>.
+                                    Change it only when the law puts it elsewhere, for example goods delivered to the buyer in another state, or work on a property or an event in another state.
+                                </p>
+                            </div>
+                            <div x-show="shipToSuggestion" x-cloak class="md:mt-6 p-3 rounded-lg bg-accent-50 border border-accent-200 text-xs text-accent-900">
+                                Goods delivered to <strong x-text="stateNames[shipToStateId]"></strong>?
+                                If the buyer takes delivery there, the place of supply is that state (Section 10(1)(a)).
+                                If you deliver to someone else on the buyer's instructions, keep the buyer's state (Section 10(1)(b)).
+                                <button type="button" @click="posOverride = String(shipToStateId); recompute()" @disabled($restricted)
+                                        class="mt-2 block font-semibold underline underline-offset-2">Use <span x-text="stateNames[shipToStateId]"></span></button>
+                            </div>
+                        </section>
+
                         <section>
                             <label for="style" class="{{ $lblClass }}">PDF style</label>
                             <select id="style" name="style" @disabled($restricted) aria-describedby="style-hint style-error"
@@ -823,7 +903,7 @@
 
                         <section>
                             <h3 class="font-semibold text-gray-900">Ship-to address</h3>
-                            <p class="text-xs text-gray-600">For delivery to a different address. Place of supply stays the bill-to customer's state.</p>
+                            <p class="text-xs text-gray-600">For delivery to a different address. The place of supply stays the customer's state unless you change it above.</p>
                             <fieldset @disabled($restricted) class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="md:col-span-2">
                                     <label for="ship_to_name" class="{{ $lblClass }}">Consignee name</label>
@@ -847,7 +927,7 @@
                                 </div>
                                 <div>
                                     <label for="ship_to_state_id" class="{{ $lblClass }}">State</label>
-                                    <select id="ship_to_state_id" name="ship_to_state_id" aria-describedby="ship_to_state_id-error" class="{{ $field }}">
+                                    <select id="ship_to_state_id" name="ship_to_state_id" @change="shipToStateId = $event.target.value ? Number($event.target.value) : null" aria-describedby="ship_to_state_id-error" class="{{ $field }}">
                                         <option value="">Select</option>
                                         @foreach ($states as $s)
                                             <option value="{{ $s->id }}" @selected(old('ship_to_state_id', $invoice->ship_to_state_id) == $s->id)>{{ $s->name }} ({{ $s->gst_code }})</option>
@@ -994,7 +1074,7 @@
             const newUid = () => (window.crypto?.randomUUID?.() || ('row-' + Math.random().toString(36).slice(2) + '-' + Date.now()));
             return {
                 // _open: phone card unfolded (new and blank lines start open).
-                items: initialItems.map(i => ({product_id: null, _uid: newUid(), _prevProductName: null, _open: ! i.description, _descOpen: false, ...i,
+                items: initialItems.map(i => ({product_id: null, tax_category: 'taxable', cess_rate: 0, _uid: newUid(), _prevProductName: null, _open: ! i.description, _descOpen: false, ...i,
                     _stock: (i.product_id && productMap[i.product_id]) ? (productMap[i.product_id].stock ?? null) : null,
                     _lineDisc: parseFloat(i.discount) || 0,
                     amount: 0, tax: 0, total: 0})),
@@ -1003,6 +1083,13 @@
                 stockShort(item) {
                     return item._stock !== null && item._stock !== undefined && (parseFloat(item.quantity) || 0) > +item._stock;
                 },
+                // A 0% line says whether it is nil rated, exempt or non-GST
+                // (GSTR-1 Table 8, GSTR-3B 3.1(c) and (e)).
+                atZeroRate(item) { return (parseFloat(item.gst_rate) || 0) === 0; },
+                // Cess shows for the 28% and 40% slabs, or where a rate is set.
+                showCess(item) { return (parseFloat(item.cess_rate) || 0) > 0 || [28, 40].includes(parseFloat(item.gst_rate)); },
+                // GST 2.0 (22 Sep 2025) retired 12% and 28% for most goods: warn, never block.
+                retiredSlab(item) { return [12, 28].includes(parseFloat(item.gst_rate)) && (this.invoiceDate || '') >= '2025-09-22'; },
                 _newUid: newUid,
                 rowHasContent(item) {
                     return !! ((item.description || '').toString().trim() || item.product_id);
@@ -1052,6 +1139,60 @@
                     if (this.itemErrors[idx]) this.itemErrors = { ...this.itemErrors, [idx]: {} };
                 },
                 customerId: @json((string) old('customer_id', $invoice->customer_id ?? '')),
+                // Payment terms (days, or 'custom') and the due date they give.
+                invoiceDate: @json($initialInvoiceDate),
+                dueDate: @json($initialDueDate),
+                termDays: @json($initialTerm),
+                termsTouched: @json($termsTouched),
+                customerTerms: @json((object) $customerTermsMap),
+                companyTermDays: @json($companyTermDays),
+                addDaysIso(iso, days) {
+                    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+                    if (!m) return '';
+                    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + days));
+                    return d.toISOString().slice(0, 10);
+                },
+                daysBetween(fromIso, toIso) {
+                    const a = Date.parse(fromIso + 'T00:00:00Z'), b = Date.parse(toIso + 'T00:00:00Z');
+                    return (isNaN(a) || isNaN(b)) ? null : Math.round((b - a) / 86400000);
+                },
+                applyTerms() {
+                    if (this.termDays === 'custom' || !this.invoiceDate) return;
+                    this.dueDate = this.addDaysIso(this.invoiceDate, parseInt(this.termDays, 10));
+                },
+                onInvoiceDate(v) {
+                    this.invoiceDate = v;
+                    this.applyTerms();
+                },
+                onTermsPicked() {
+                    this.termsTouched = true;
+                    if (this.termDays === 'custom') {
+                        this.$nextTick(() => document.getElementById('due_date')?.focus());
+                        return;
+                    }
+                    this.applyTerms();
+                },
+                onDueDateTyped() {
+                    this.termsTouched = true;
+                    const gap = this.daysBetween(this.invoiceDate, this.dueDate);
+                    this.termDays = (gap !== null && @json($termChoices).includes(gap)) ? String(gap) : 'custom';
+                },
+                // The customer's own credit period, else the business's.
+                termsForCustomer() {
+                    if (this.termsTouched) return;
+                    const own = this.customerId ? this.customerTerms[this.customerId] : null;
+                    this.termDays = String(own === null || own === undefined ? this.companyTermDays : own);
+                    this.applyTerms();
+                },
+                get dueHint() {
+                    if (!this.dueDate) return 'No due date: payment is due on the invoice date.';
+                    const gap = this.daysBetween(this.invoiceDate, this.dueDate);
+                    if (gap === null || gap < 0) return '';
+                    if (gap === 0) return 'Due on the invoice date.';
+                    const own = this.customerId ? this.customerTerms[this.customerId] : null;
+                    const why = (!this.termsTouched && own !== null && own !== undefined) ? " (this customer's credit period)" : '';
+                    return gap + (gap === 1 ? ' day' : ' days') + ' after the invoice date' + why + '.';
+                },
                 customerStates,
                 customerHasGstin: customerHasGstin || {},
                 companyStateId,
@@ -1071,7 +1212,7 @@
                 get customerAbroad() {
                     return !!this.customerId && !!FOREIGN_STATE_ID && this.customerStates[this.customerId] == FOREIGN_STATE_ID;
                 },
-                totals: {gross: 0, discount: 0, subtotal: 0, cgst: 0, sgst: 0, igst: 0, totalTax: 0, grandTotal: 0},
+                totals: {gross: 0, discount: 0, subtotal: 0, cgst: 0, sgst: 0, igst: 0, totalTax: 0, cess: 0, grandTotal: 0},
                 // Invoice-level discount: typed as ₹ or %, stored as ₹. An existing
                 // draft opens with the sum of its saved line discounts.
                 discountMode: 'amount',
@@ -1083,16 +1224,36 @@
                 // Composition dealers issue a bill of supply with no GST.
                 compositionNoTax: !! compositionNoTax,
                 balance: 0,
+                // Place of supply chosen on the form ('' = the customer's state),
+                // and the ship-to state, which may suggest one (s.10(1)(a)).
+                posOverride: @json($posOverride),
+                shipToStateId: @json(old('ship_to_state_id', $invoice->ship_to_state_id) ? (int) old('ship_to_state_id', $invoice->ship_to_state_id) : null),
+                stateNames: @json($stateNames),
+                get posStateId() {
+                    if (this.posOverride && !this.isExport) return Number(this.posOverride);
+                    return this.customerId ? this.customerStates[this.customerId] : null;
+                },
+                get posAutoLabel() {
+                    const cs = this.customerId ? this.customerStates[this.customerId] : null;
+                    return cs && this.stateNames[cs] ? this.stateNames[cs] : "customer's state";
+                },
+                get posReason() {
+                    return this.posOverride ? 'Chosen here instead of the customer\'s state' : "Automatic: the customer's state";
+                },
+                get shipToSuggestion() {
+                    return !!this.shipToStateId && !this.posOverride && !!this.customerId
+                        && this.shipToStateId !== this.customerStates[this.customerId] && !!this.stateNames[this.shipToStateId];
+                },
                 get isInterstate() {
                     // Exports and SEZ supplies are inter-state by law (s.7(5) IGST Act).
                     if (this.supplyType !== 'regular') return true;
                     if (!this.customerId || !this.companyStateId) return false;
-                    const cs = this.customerStates[this.customerId];
+                    const cs = this.posStateId;
                     return cs && cs !== this.companyStateId;
                 },
                 // "SGST" or "UTGST" for the state share (mirrors Invoice::stateTaxLabel).
                 get stateTaxLabel() {
-                    const cs = this.customerId ? this.customerStates[this.customerId] : this.companyStateId;
+                    const cs = this.customerId ? this.posStateId : this.companyStateId;
                     return UT_STATE_IDS.includes(cs) ? 'UTGST' : 'SGST';
                 },
                 // One line under the customer: how this invoice is taxed.
@@ -1216,12 +1377,14 @@
                     this.customerId = String(c.id);
                     this.customerCombo.search = c.name;
                     this.customerCombo.open = false;
+                    this.termsForCustomer();
                     this.recompute();
                 },
                 clearCustomer() {
                     this.customerId = '';
                     this.customerCombo.search = '';
                     this.customerCombo.open = false;
+                    this.termsForCustomer();
                     this.recompute();
                 },
                 /**
@@ -1254,6 +1417,7 @@
                     this.customerId = id;
                     this.customerCombo.search = c.name;
                     this.customerCombo.open = false;
+                    this.termsForCustomer();
                     this.recompute();
                 },
                 addRow() {
@@ -1261,7 +1425,7 @@
                     // Fold the lines already filled in so the new one is in view on a phone.
                     // A line with a field still to fill (HSN, quantity) stays open.
                     this.items.forEach((r, i) => { if (this.rowHasContent(r) && this.rowValid(i)) r._open = false; });
-                    this.items.push({_uid: this._newUid(), _prevProductName: null, _open: true, _descOpen: false, product_id: null, description: '', hsn_sac: '', quantity: 1, unit: '', rate: 0, discount: 0, gst_rate: 18, amount: 0, tax: 0, total: 0});
+                    this.items.push({_uid: this._newUid(), _prevProductName: null, _open: true, _descOpen: false, product_id: null, description: '', hsn_sac: '', quantity: 1, unit: '', rate: 0, discount: 0, gst_rate: 18, tax_category: 'taxable', cess_rate: 0, amount: 0, tax: 0, total: 0});
                 },
 
                 /**
@@ -1362,14 +1526,16 @@
                     row._stock = (p.stock ?? null);
                     row.unit = p.unit;
                     row.rate = parseFloat(p.rate) || 0;
-                    row.gst_rate = parseFloat(p.gst_rate) || 0;
+                    row.tax_category = p.tax_category || 'taxable';
+                    row.gst_rate = ['nil', 'exempt', 'non_gst'].includes(row.tax_category) ? 0 : (parseFloat(p.gst_rate) || 0);
+                    row.cess_rate = parseFloat(p.cess_rate) || 0;
                     this.recompute();
                 },
                 recompute() {
                     const inter = this.isInterstate;
                     // Reverse charge, or zero-rated under a LUT: no tax collected.
                     const rcm = this.reverseCharge || this.supplyType.endsWith('_lut') || this.compositionNoTax;
-                    let sub = 0, cgst = 0, sgst = 0, igst = 0;
+                    let sub = 0, cgst = 0, sgst = 0, igst = 0, cess = 0;
 
                     // Invoice-level discount, spread across the lines pro rata to
                     // their value before tax - the same split as
@@ -1417,6 +1583,9 @@
 
                     this.items.forEach(item => {
                         const gst = parseFloat(item.gst_rate) || 0;
+                        // Taxable at a rate; at 0% nil rated unless marked exempt or non-GST.
+                        if (gst > 0) item.tax_category = 'taxable';
+                        else if (! ['nil', 'exempt', 'non_gst'].includes(item.tax_category)) item.tax_category = 'nil';
                         const gross = grossOf(item);
                         const disc = Math.max(0, Math.min(parseFloat(item.discount) || 0, gross));
                         const amount = r2(gross - disc);
@@ -1432,15 +1601,19 @@
                                 s = c;
                             }
                         }
+                        // Compensation cess on the taxable value (mirrors InvoiceCalculator).
+                        const cessRate = gst > 0 ? Math.max(0, parseFloat(item.cess_rate) || 0) : 0;
+                        const ce = (cessRate > 0 && !rcm) ? r2(amount * cessRate / 100) : 0;
                         item.amount = amount;
                         item.tax = r2(c + s + ig);
-                        item.total = r2(amount + item.tax);
-                        sub += amount; cgst += c; sgst += s; igst += ig;
+                        item.cess = ce;
+                        item.total = r2(amount + item.tax + ce);
+                        sub += amount; cgst += c; sgst += s; igst += ig; cess += ce;
                     });
                     // Totals the way InvoiceCalculator stores them: each head
                     // rounded, then the grand total to the rupee.
                     const totalTax = r2(r2(cgst) + r2(sgst) + r2(igst));
-                    const raw = r2(sub) + totalTax;
+                    const raw = r2(sub) + totalTax + r2(cess);
                     const grand = rnd(raw, 0);
                     this.totals = {
                         gross: totalGross,
@@ -1450,6 +1623,7 @@
                         sgst: r2(sgst),
                         igst: r2(igst),
                         totalTax,
+                        cess: r2(cess),
                         grandTotal: grand,
                     };
                     const paid = parseFloat(this.$refs.paidInput?.value || 0) || 0;

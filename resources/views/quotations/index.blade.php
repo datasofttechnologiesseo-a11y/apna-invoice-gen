@@ -31,6 +31,16 @@
                         aria-label="Dismiss tip">×</button>
             </div>
 
+            @php
+                // Date bounds count as a filter: a month with no quotes must not
+                // look like an empty account.
+                $hasFilters = request()->anyFilled(['search', 'status', 'from', 'to']);
+                $fyStartYear = now()->month >= 4 ? now()->year : now()->year - 1;
+                $datePresets = [
+                    ['label' => 'This month', 'from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()],
+                    ['label' => 'This FY', 'from' => \Illuminate\Support\Carbon::create($fyStartYear, 4, 1)->toDateString(), 'to' => \Illuminate\Support\Carbon::create($fyStartYear + 1, 3, 31)->toDateString()],
+                ];
+            @endphp
             <div class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden">
                 <form method="GET" class="p-4 border-b flex flex-wrap gap-3 items-center">
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by quote number or customer" class="h-10 border-gray-300 rounded-md shadow-sm w-full sm:w-80" aria-label="Search by quote number or customer">
@@ -40,19 +50,37 @@
                             <option value="{{ $s }}" @selected(request('status') === $s)>{{ ucfirst($s) }}</option>
                         @endforeach
                     </select>
-                    <button class="inline-flex items-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">Apply</button>
-                    @if (request('search') || request('status'))
+                    <div class="grid grid-cols-2 gap-3 w-full sm:w-auto sm:flex sm:items-center">
+                        <label class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-gray-600">
+                            <span>From</span>
+                            <input type="date" name="from" value="{{ request('from') }}" class="w-full sm:w-auto h-10 border-gray-300 rounded-md shadow-sm text-sm" aria-label="Quotations dated from">
+                        </label>
+                        <label class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-gray-600">
+                            <span>To</span>
+                            <input type="date" name="to" value="{{ request('to') }}" class="w-full sm:w-auto h-10 border-gray-300 rounded-md shadow-sm text-sm" aria-label="Quotations dated up to">
+                        </label>
+                    </div>
+                    <button class="inline-flex items-center justify-center w-full sm:w-auto h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">Apply</button>
+                    @if ($hasFilters)
                         <a href="{{ route('quotations.index') }}" class="inline-flex items-center min-h-[40px] text-sm text-gray-600 hover:text-gray-900 hover:underline">Clear</a>
                     @endif
+                    <div class="w-full flex flex-wrap gap-2" role="group" aria-label="Date presets">
+                        @foreach ($datePresets as $p)
+                            @php $on = request('from') === $p['from'] && request('to') === $p['to']; @endphp
+                            <a href="{{ route('quotations.index', array_filter(['search' => request('search'), 'status' => request('status'), 'from' => $p['from'], 'to' => $p['to']])) }}"
+                               @if ($on) aria-current="true" @endif
+                               class="inline-flex items-center h-9 px-3.5 rounded-full text-sm font-semibold ring-1 transition {{ $on ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50' }}">{{ $p['label'] }}</a>
+                        @endforeach
+                    </div>
                 </form>
 
                 @if ($quotations->isEmpty())
                     <x-empty-state
                         icon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        :title="request('search') || request('status') ? 'No quotations match that filter' : 'No quotations yet'"
-                        :description="request('search') || request('status') ? 'Change the search or clear the filters.' : 'Send a quotation by email or WhatsApp. Once accepted, convert it to a tax invoice without retyping.'"
-                        :actionHref="request('search') || request('status') ? route('quotations.index') : route('quotations.create')"
-                        :actionLabel="request('search') || request('status') ? 'Clear filters' : 'New quotation'"
+                        :title="$hasFilters ? 'No quotations match that filter' : 'No quotations yet'"
+                        :description="$hasFilters ? 'Change the search or clear the filters.' : 'Send a quotation by email or WhatsApp. Once accepted, convert it to a tax invoice without retyping.'"
+                        :actionHref="$hasFilters ? route('quotations.index') : route('quotations.create')"
+                        :actionLabel="$hasFilters ? 'Clear filters' : 'New quotation'"
                     />
                 @else
                     {{-- Mobile cards --}}
@@ -94,6 +122,10 @@
                                 <div class="flex items-center gap-3 pt-1 text-sm">
                                     <a href="{{ route('quotations.show', $q) }}" class="inline-flex items-center min-h-[40px] text-brand-700 font-semibold">View</a>
                                     <a href="{{ route('quotations.pdf', $q) }}" class="inline-flex items-center min-h-[40px] text-gray-700">PDF</a>
+                                    <form method="POST" action="{{ route('quotations.duplicate', $q) }}" class="inline">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center min-h-[40px] text-gray-700">Duplicate</button>
+                                    </form>
                                     @if ($q->isDraft())
                                         <x-confirm-form
                                             :action="route('quotations.destroy', $q)"
@@ -164,6 +196,11 @@
                                             <a href="{{ route('quotations.show', $q) }}" class="text-brand-700 hover:underline">View</a>
                                             <span class="text-gray-400 mx-1" aria-hidden="true">·</span>
                                             <a href="{{ route('quotations.pdf', $q) }}" class="text-gray-600 hover:underline">PDF</a>
+                                            <span class="text-gray-400 mx-1" aria-hidden="true">·</span>
+                                            <form method="POST" action="{{ route('quotations.duplicate', $q) }}" class="inline">
+                                                @csrf
+                                                <button type="submit" class="text-gray-600 hover:underline" title="New draft with the same customer and items">Duplicate</button>
+                                            </form>
                                             @if ($q->isDraft())
                                                 <span class="text-gray-400 mx-1" aria-hidden="true">·</span>
                                                 <x-confirm-form

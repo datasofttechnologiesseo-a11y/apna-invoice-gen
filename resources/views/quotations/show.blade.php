@@ -72,6 +72,17 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
                     Download PDF
                 </a>
+                <a href="{{ route('quotations.pdf', ['quotation' => $quotation, 'inline' => 1]) }}" target="_blank" rel="noopener" class="{{ $btnSecondary }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    Print<span class="sr-only"> (opens in a new tab)</span>
+                </a>
+                <form method="POST" action="{{ route('quotations.duplicate', $quotation) }}" class="contents">
+                    @csrf
+                    <button type="submit" class="{{ $btnSecondary }}" title="Start a new draft with the same customer and items">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        Duplicate
+                    </button>
+                </form>
 
                 @if ($quotation->isSent())
                     <button type="button" onclick="document.getElementById('decline-quote-modal').showModal()" class="{{ $btnDangerOutline }}">Decline</button>

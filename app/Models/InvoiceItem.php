@@ -16,6 +16,7 @@ class InvoiceItem extends Model
         'quantity', 'unit', 'rate', 'discount', 'amount',
         'gst_rate', 'cgst_amount', 'sgst_amount', 'igst_amount',
         'total', 'sort_order',
+        'tax_category', 'cess_rate', 'cess_amount',
     ];
 
     protected $casts = [
@@ -28,7 +29,18 @@ class InvoiceItem extends Model
         'sgst_amount' => 'decimal:2',
         'igst_amount' => 'decimal:2',
         'total' => 'decimal:2',
+        'cess_rate' => 'decimal:3',
+        'cess_amount' => 'decimal:2',
     ];
+
+    /**
+     * Taxable, nil rated, exempt or non-GST, as reported (a taxable line at
+     * 0% is nil rated). See App\Support\TaxCategory.
+     */
+    public function taxCategory(): string
+    {
+        return \App\Support\TaxCategory::effective($this->tax_category ?? null, $this->gst_rate);
+    }
 
     public function invoice(): BelongsTo
     {

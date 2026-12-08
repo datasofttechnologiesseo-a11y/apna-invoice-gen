@@ -52,12 +52,93 @@ class QuotationController extends Controller
                     ->orWhereHas('customer', fn ($c) => $c->whereLiteralLike('name', $s)
                         ->orWhereLiteralLike('gstin', strtoupper($s)));
             }))
+            // ?from / ?to bound the list by quote date, as on the invoice list.
+            ->when($this->filterDate($request->query('from')), fn ($q, $d) => $q->whereDate('quote_date', '>=', $d->toDateString()))
+            ->when($this->filterDate($request->query('to')), fn ($q, $d) => $q->whereDate('quote_date', '<=', $d->toDateString()))
             ->orderByDesc('quote_date')
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
         return view('quotations.index', compact('company', 'quotations'));
+    }
+
+    /** A ?from / ?to value as a date; anything unreadable widens the list instead of failing. */
+    private function filterDate(mixed $value): ?\Illuminate\Support\Carbon
+    {
+        if (blank($value) || ! is_string($value)) {
+            return null;
+        }
+        try {
+            return \Illuminate\Support\Carbon::parse($value)->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Copy any quotation into a new draft: same customer and lines, dated
+     * today with the same validity gap. Taxes are worked out again as a new
+     * quote would be (the customer may have moved state since). The original
+     * is not touched.
+     */
+    public function duplicate(Request $request, Quotation $quotation): RedirectResponse
+    {
+        abort_unless($quotation->user_id === $request->user()->id, 403);
+        $quotation->load(['items', 'customer', 'company']);
+        $company = $quotation->company;
+        $customer = $quotation->customer;
+
+        $validDays = ($quotation->quote_date && $quotation->valid_until)
+            ? max(0, (int) $quotation->quote_date->diffInDays($quotation->valid_until))
+            : 30;
+        $isInterstate = $this->calculator->isInterstate($company->state_id, $customer?->state_id);
+        $result = $this->calculator->recalculate(new Invoice(), $quotation->items->map(fn ($qi) => [
+            'product_id' => $qi->product_id,
+            'description' => $qi->description,
+            'hsn_sac' => $qi->hsn_sac,
+            'quantity' => $qi->quantity,
+            'unit' => $qi->unit,
+            'rate' => $qi->rate,
+            'discount' => $qi->discount,
+            'gst_rate' => $qi->gst_rate,
+        ])->all(), $isInterstate, (bool) $company->composition_dealer);
+
+        $copy = DB::transaction(function () use ($request, $quotation, $validDays, $isInterstate, $result) {
+            $new = Quotation::create([
+                'user_id' => $request->user()->id,
+                'company_id' => $quotation->company_id,
+                'customer_id' => $quotation->customer_id,
+                // Blank: the next number in the series is given when it is sent.
+                'quote_number' => null,
+                'quote_date' => now()->toDateString(),
+                'valid_until' => now()->addDays($validDays)->toDateString(),
+                'subject' => $quotation->subject,
+                'reference' => $quotation->reference,
+                'delivery_period' => $quotation->delivery_period,
+                'is_interstate' => $isInterstate,
+                'currency' => $quotation->currency ?: 'INR',
+                'exchange_rate' => $quotation->exchange_rate ?: 1,
+                'status' => 'draft',
+                'notes' => $quotation->notes,
+                'terms' => $quotation->terms,
+                'style' => $quotation->style ?: 'classic',
+                ...$result['totals'],
+            ]);
+            foreach ($result['items'] as $row) {
+                $new->items()->create($row);
+            }
+
+            return $new;
+        });
+
+        AuditLog::record('quotation.duplicated',
+            "Draft quotation #{$copy->id} created by copying " . $quotation->displayNumber(),
+            $copy
+        );
+
+        return redirect()->route('quotations.edit', $copy)
+            ->with('status', 'Quotation copied to a new draft. Check the date and items, then save.');
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -126,8 +207,8 @@ class QuotationController extends Controller
                 'reference' => $data['reference'] ?? null,
                 'delivery_period' => $data['delivery_period'] ?? null,
                 'is_interstate' => $isInterstate,
-                'currency' => $data['currency'] ?? 'INR',
-                'exchange_rate' => 1,
+                // In rupees, as on the API (see DocumentCurrency).
+                ...\App\Support\DocumentCurrency::attributes(),
                 'status' => 'draft',
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
@@ -207,7 +288,7 @@ class QuotationController extends Controller
                 'reference' => $data['reference'] ?? null,
                 'delivery_period' => $data['delivery_period'] ?? null,
                 'is_interstate' => $isInterstate,
-                'currency' => $data['currency'] ?? 'INR',
+                ...\App\Support\DocumentCurrency::attributes(),
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
                 'style' => $data['style'] ?? 'classic',
@@ -346,7 +427,7 @@ class QuotationController extends Controller
                 'company_id' => $quotation->company_id,
                 'customer_id' => $quotation->customer_id,
                 'invoice_date' => now()->toDateString(),
-                'due_date' => now()->addDays(30)->toDateString(),
+                'due_date' => now()->addDays($quotation->company->creditDaysFor($quotation->customer))->toDateString(),
                 'place_of_supply_state_id' => $quotation->customer?->state_id,
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => false,
@@ -404,7 +485,7 @@ class QuotationController extends Controller
             ->setPaper('a4');
 
         $filename = ($quotation->quote_number ?: 'quotation-draft-' . $quotation->id) . '.pdf';
-        return $pdf->download($filename);
+        return $request->boolean('inline') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     /**

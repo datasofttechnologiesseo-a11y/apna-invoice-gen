@@ -5,8 +5,10 @@
 @php
     $included = [
         ['Unlimited invoices', 'Also quotations, credit notes, customers and items.'],
-        ['GSTR-1 JSON and Excel', 'JSON for the GST portal, Excel for the offline tool.'],
+        ['GST returns', 'GSTR-1 JSON, GSTR-3B, IFF, CMP-08 and GSTR-9, with a filing record.'],
         ['GSTR-2B match', 'Each supplier bill checked against your 2B.'],
+        ['E-invoice and e-way bill', 'Upload files for the free government portals.'],
+        ['Purchases and stock', 'Supplier bills with input tax credit, and stock in and out.'],
         ['Bank matching', 'Statement lines matched to receipts and payments.'],
         ['Team access', 'Logins for billing staff and your CA, each with its own role.'],
         ['Backups', 'Download all your data any time, or get it by email every week.'],

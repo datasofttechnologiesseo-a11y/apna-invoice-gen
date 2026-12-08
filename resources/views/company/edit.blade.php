@@ -76,17 +76,29 @@
                             <x-text-input id="pan" name="pan" type="text" class="mt-1 block w-full uppercase font-mono" :value="old('pan', $company->pan)" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="AABCU9603R" />
                             <x-input-error :messages="$errors->get('pan')" for="pan" class="mt-2" />
                         </div>
-                        <div class="md:col-span-2">
+                        <div class="md:col-span-2" x-data="{ comp: {{ old('composition_dealer', $company->composition_dealer) ? 'true' : 'false' }} }">
                             <label class="inline-flex items-start gap-2 cursor-pointer">
                                 <input type="hidden" name="composition_dealer" value="0">
                                 <input type="checkbox" id="composition_dealer" name="composition_dealer" value="1" aria-describedby="composition_dealer-hint"
-                                       class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600"
+                                       class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600" x-model="comp"
                                        @checked(old('composition_dealer', $company->composition_dealer))>
                                 <span class="text-sm">
                                     <span class="font-semibold text-gray-900">Registered under the composition scheme</span>
                                     <span id="composition_dealer-hint" class="block text-xs text-gray-500 mt-0.5">Section 10, CGST Act. Invoices print as "Bill of Supply" with the required composition declaration.</span>
                                 </span>
                             </label>
+                            <div x-show="comp" x-cloak class="mt-3 max-w-md pl-6">
+                                <x-input-label for="composition_scheme" value="Composition category" />
+                                <select id="composition_scheme" name="composition_scheme" aria-describedby="composition_scheme-hint"
+                                        class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
+                                    <option value="">Choose your category</option>
+                                    @foreach (\App\Services\CompositionReturns::SCHEMES as $key => $scheme)
+                                        <option value="{{ $key }}" @selected(old('composition_scheme', $company->composition_scheme) === $key)>{{ $scheme['label'] }}</option>
+                                    @endforeach
+                                </select>
+                                <p id="composition_scheme-hint" class="mt-1 text-xs text-gray-500">Sets the tax rate on the CMP-08 statement (Rule 7).</p>
+                                <x-input-error :messages="$errors->get('composition_scheme')" for="composition_scheme" class="mt-2" />
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -249,7 +261,7 @@
                             <p id="invoice_number_format-hint" class="text-xs text-gray-500 mt-1">
                                 Tokens: <code class="bg-gray-100 text-gray-700 px-1 rounded">{FY}</code> → {{ $fyStart }}-{{ substr($fyStart + 1, 2) }} ·
                                 <code class="bg-gray-100 text-gray-700 px-1 rounded">{FY_SHORT}</code> → {{ substr($fyStart, 2) }}-{{ substr($fyStart + 1, 2) }} ·
-                                <code class="bg-gray-100 text-gray-700 px-1 rounded">{YYYY}</code> → {{ now()->year }} ·
+                                <code class="bg-gray-100 text-gray-700 px-1 rounded">{YYYY}</code> → {{ $fyStart }} (the year the financial year starts) ·
                                 <code class="bg-gray-100 text-gray-700 px-1 rounded">{N}</code> → 0001 (running number).
                                 Numbering restarts on 1 April. Leave blank to use <code class="bg-gray-100 text-gray-700 px-1 rounded">prefix-0001</code>.
                             </p>
@@ -283,8 +295,29 @@
                 {{-- Invoice defaults --}}
                 <section class="{{ $section }}">
                     <h2 class="text-base font-semibold text-gray-900">Invoice defaults</h2>
-                    <p class="text-sm text-gray-500 mt-0.5">Printed at the foot of every invoice.</p>
+                    <p class="text-sm text-gray-500 mt-0.5">Payment terms, and what is printed at the foot of every invoice.</p>
                     <div class="mt-5 space-y-5">
+                        @php $dueDays = (int) old('default_due_days', $company->default_due_days ?? 15); @endphp
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <x-input-label for="default_due_days" value="Payment terms" />
+                                <select id="default_due_days" name="default_due_days" class="mt-1 block w-full h-10 border-gray-300 focus:border-brand-600 focus:ring-brand-600 rounded-md shadow-sm text-sm" aria-describedby="default_due_days-hint">
+                                    @foreach (array_unique(array_merge(\App\Models\Company::PAYMENT_TERM_CHOICES, [$dueDays])) as $d)
+                                        <option value="{{ $d }}" @selected($dueDays === (int) $d)>{{ \App\Models\Company::paymentTermLabel((int) $d) }}</option>
+                                    @endforeach
+                                </select>
+                                <p id="default_due_days-hint" class="mt-1 text-xs text-gray-500">Sets the due date on new invoices. A customer can have its own credit period.</p>
+                                <x-input-error :messages="$errors->get('default_due_days')" for="default_due_days" class="mt-2" />
+                            </div>
+                            <div>
+                                <span class="block text-sm font-medium text-gray-700">After issuing an invoice</span>
+                                <input type="hidden" name="ask_payment_on_issue" value="0">
+                                <label class="mt-2 flex items-start gap-2 text-sm text-gray-700">
+                                    <input type="checkbox" name="ask_payment_on_issue" value="1" @checked(old('ask_payment_on_issue', $company->ask_payment_on_issue ?? true)) class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
+                                    <span>Ask whether the customer has paid, and record the payment there and then</span>
+                                </label>
+                            </div>
+                        </div>
                         <div>
                             <x-input-label for="default_terms" value="Default terms and conditions" />
                             <textarea id="default_terms" name="default_terms" rows="4" class="mt-1 block w-full border-gray-300 focus:border-brand-600 focus:ring-brand-600 rounded-md shadow-sm" placeholder="1. Payment due within 30 days.&#10;2. Late payment attracts 2% monthly interest." @if ($err('default_terms')) aria-invalid="true" aria-describedby="default_terms-error" @endif>{{ old('default_terms', $company->default_terms) }}</textarea>
@@ -346,6 +379,24 @@
                             <p id="upi_id-hint" class="mt-1 text-xs text-gray-500">Invoice PDFs show a UPI QR code for payment.</p>
                             <x-input-error :messages="$errors->get('upi_id')" for="upi_id" class="mt-2" />
                         </div>
+                    </div>
+                </section>
+
+                {{-- E-invoicing (Rule 48(4)) --}}
+                <section id="einvoicing" class="p-5 sm:p-8 scroll-mt-24">
+                    <h2 class="text-base font-semibold text-gray-900">E-invoicing</h2>
+                    <p class="text-sm text-gray-500 mt-0.5">For businesses whose aggregate turnover crossed ₹5 crore in any year since 2017-18.</p>
+                    <div class="mt-5">
+                        <label class="inline-flex items-start gap-2 cursor-pointer">
+                            <input type="hidden" name="einvoice_enabled" value="0">
+                            <input type="checkbox" id="einvoice_enabled" name="einvoice_enabled" value="1" aria-describedby="einvoice_enabled-hint"
+                                   class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600"
+                                   @checked(old('einvoice_enabled', $company->einvoice_enabled))>
+                            <span class="text-sm">
+                                <span class="font-semibold text-gray-900">E-invoicing applies to this business</span>
+                                <span id="einvoice_enabled-hint" class="block text-xs text-gray-500 mt-0.5">B2B, SEZ and export invoices get an e-invoice step: download the JSON for the free IRP portal and record the IRN, which prints with its QR code.</span>
+                            </span>
+                        </label>
                     </div>
                 </section>
 
