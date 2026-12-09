@@ -54,6 +54,23 @@ class CustomerAdvance extends Model
         return $this->hasMany(AdvanceAdjustment::class)->orderBy('adjusted_on')->orderBy('id');
     }
 
+    /** Parts paid back to the customer (Rule 51 refund vouchers). */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(AdvanceRefund::class)->orderBy('refunded_on')->orderBy('id');
+    }
+
+    public function refundedAmount(): float
+    {
+        if (! \App\Services\CustomerAdvances::refundsAvailable()) {
+            return 0.0;
+        }
+
+        return round((float) ($this->relationLoaded('refunds')
+            ? $this->refunds->sum('amount')
+            : $this->refunds()->sum('amount')), 2);
+    }
+
     public function isServices(): bool
     {
         return $this->supply_kind !== 'goods';
@@ -71,10 +88,10 @@ class CustomerAdvance extends Model
             : $this->adjustments()->sum('amount')), 2);
     }
 
-    /** What is left to adjust against invoices. */
+    /** What is left to adjust against invoices or pay back. */
     public function remaining(): float
     {
-        return max(0.0, round((float) $this->amount - $this->adjustedAmount(), 2));
+        return max(0.0, round((float) $this->amount - $this->adjustedAmount() - $this->refundedAmount(), 2));
     }
 
     public function methodLabel(): string

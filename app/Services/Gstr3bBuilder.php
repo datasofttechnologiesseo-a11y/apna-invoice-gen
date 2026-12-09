@@ -144,6 +144,12 @@ class Gstr3bBuilder
         // accepts it for the period (stored, so later edits do not move it).
         $rule42 = app(Rule42Reversal::class)->forPeriod($company, $from, $to, $s);
         $itcReversed42 = $rule42['accepted'] ?? ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
+        // Rule 43: the exempt share of this period's slice of credit on
+        // common capital goods. Also 4(B)(1), also only once accepted.
+        $rule43 = app(Rule43Reversal::class)->forPeriod($company, $from, $to, (float) $rule42['ratio'], $rule42['turnover']);
+        foreach (['igst', 'cgst', 'sgst'] as $head) {
+            $itcReversed42[$head] = round($itcReversed42[$head] + (float) ($rule43['accepted'][$head] ?? 0), 2);
+        }
         $itcReversedAll = [];
         foreach (['igst', 'cgst', 'sgst'] as $head) {
             $itcReversedAll[$head] = round($itcReversed[$head] + $itcReversed42[$head], 2);
@@ -289,7 +295,10 @@ class Gstr3bBuilder
             'cess_cash' => round($outwardCess + $outwardZeroCess, 2),
             // 4(B)(1): Rule 42 working, and the reversal accepted for the period.
             'rule42' => $rule42,
+            'rule43' => $rule43,
             'itc_reversed_rule42' => $itcReversed42 + ['total' => round($itcReversed42['igst'] + $itcReversed42['cgst'] + $itcReversed42['sgst'], 2)],
+            // The Rule 43 part of the row above, for GSTR-9 Table 7D.
+            'itc_reversed_rule43' => array_map(fn ($h) => round((float) ($rule43['accepted'][$h] ?? 0), 2), ['igst' => 'igst', 'cgst' => 'cgst', 'sgst' => 'sgst']),
             'outward_zero' => $outwardZero,
             'liability' => $liability,
             'rcm_inward' => $rcm_inward,

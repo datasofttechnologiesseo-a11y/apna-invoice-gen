@@ -114,6 +114,16 @@
         <li>If the customer deducted TDS, open <strong>TDS deducted by customer</strong> on the same form and enter it. Each payment gets a numbered receipt, and <strong>Receipt PDF</strong> downloads it.</li>
     </ol>
     <p>
+        Paid at the counter? Right after you issue a bill, the app asks whether the customer has paid. Tap
+        <strong>Yes, paid in full</strong> or <strong>Part payment</strong>, pick Cash or UPI, and the receipt is made there and then.
+        Bills are due 15 days after the invoice date unless you set other terms in <strong>Company settings</strong> or on the customer.
+    </p>
+    <p>
+        A customer paid before the invoice? Record it under <strong>Advances received</strong>. You get a receipt voucher, and
+        you set the advance against the invoice when you issue it. When a credit note leaves money owed to the customer,
+        the invoice shows <strong>Refund to customer</strong>; record what you pay back and a refund voucher is made.
+    </p>
+    <p>
         Add your UPI ID in <strong>Company settings</strong> and a UPI QR prints on every invoice. The customer scans it
         with any UPI app and pays the balance.
     </p>
@@ -133,6 +143,8 @@
         <li>Enter the supplier's bill number and date, then the items and GST as printed on their bill. Tap <strong>Record purchase invoice</strong>.</li>
         <li>For rent, electricity, transport and other running costs, go to <strong>Expenses</strong> and tap <strong>New expense</strong>.</li>
         <li>For a cash purchase where the seller gave no bill, go to <strong>Cash memos</strong> and tap <strong>New cash memo</strong>.</li>
+        <li>Goods returned to a supplier, or a rate changed? Open the purchase invoice and add the supplier's credit or debit note there.</li>
+        <li>For imports, pick <strong>Import of goods</strong> (with the bill of entry) or <strong>Import of services</strong> as the invoice type. ISD invoices have their own type too.</li>
     </ol>
     <p>
         Credit blocked under Section 17(5) is kept out of GSTR-3B. If a supplier bill stays unpaid for 180 days, its
@@ -166,8 +178,15 @@
         <li>Check the summary by table: B2B, B2C, exports, credit notes, HSN and documents issued. Drafts are left out. Cancelled invoices appear only in Table 13.</li>
         <li>Tap <strong>JSON for the portal</strong> and upload the file in GSTR-1 on the GST portal. If your CA uses the offline tool, send the Excel file from <strong>Export</strong> instead.</li>
     </ol>
+    <p>
+        Above ₹5 crore turnover, B2B invoices need an e-invoice. Turn it on in <strong>Company settings</strong>, then on an
+        issued invoice download the e-invoice file, upload it on the free e-invoice portal with your own login, and record
+        the IRN and signed QR it gives back; the QR then prints on the invoice. <strong>GST returns &rsaquo; E-invoices</strong>
+        does the same for a whole month at once. The <strong>E-way bill</strong> box on the invoice works the same way for
+        the e-way bill portal.
+    </p>
     <x-screen src="gstr1.webp" url="apnainvoice.com/finance/gstr1" class="mt-6"
-              alt="GSTR-1 summary for October 2026 with invoices issued, credit notes and the B2B and B2C tables"
+              alt="GSTR-1 summary for November 2026 with invoices issued, credit notes and the B2B and B2C tables"
               caption="GSTR-1 summary, with the JSON download at the top right" />
 
     <h3>GSTR-2B match</h3>
@@ -254,7 +273,7 @@
             </p>
         </div>
         <x-screen src="m-dashboard.webp" :mobile="true"
-                  alt="The dashboard on a phone with sales this month, amounts due, and GSTR-1 for October due on 11 Nov"
+                  alt="The dashboard on a phone with sales this month, amounts due, and GSTR-1 for November due on 11 Dec"
                   caption="Dashboard on a phone" />
     </div>
 
@@ -305,7 +324,7 @@
             [
                 'href'  => route('pages.manuals.handbook'),
                 'name'  => 'Apna Invoice Handbook',
-                'meta'  => 'PDF · 12 chapters',
+                'meta'  => 'PDF · 13 chapters',
                 'blurb' => 'The full manual, from your first bill to your GST returns, with a glossary.',
             ],
             [

@@ -39,6 +39,10 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:255'],
             // A friend's referral code, as on the website (?ref=CODE).
             'referral_code' => ['nullable', 'string', 'max:32'],
+            // Consent taken on the app's own sign-up screen. Optional so app
+            // versions already in use keep working; recorded when sent.
+            'terms_accepted' => ['sometimes', 'accepted'],
+            'marketing_opt_in' => ['nullable', 'boolean'],
         ], [
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
@@ -51,6 +55,12 @@ class AuthController extends Controller
             'phone' => '+91' . substr(preg_replace('/\D/', '', $data['phone']), -10),
             'password' => $data['password'], // hashed via cast
         ]);
+
+        if ($request->has('terms_accepted')) {
+            \App\Models\UserConsent::record($user->id, 'terms', true, 'signup_app', $request);
+            \App\Models\UserConsent::record($user->id, 'privacy', true, 'signup_app', $request);
+            \App\Models\UserConsent::record($user->id, 'marketing', $request->boolean('marketing_opt_in'), 'signup_app', $request);
+        }
 
         // App sign-ups can be referred too: same rule as the website.
         $code = strtoupper(trim((string) ($data['referral_code'] ?? '')));

@@ -74,7 +74,7 @@
         </div>
         <p class="mt-2 text-xs">
             All credit is treated as common unless a purchase line is marked as used only for taxable or only for exempt sales.
-            GST on expenses and cash memos is common. Credit on capital goods (Rule 43) is not worked out here; check it with your CA.
+            GST on expenses and cash memos is common. Capital goods marked "for all sales" are worked out under Rule 43 below.
         </p>
         @if ($trueUpMonths)
             <div class="mt-3 text-xs">

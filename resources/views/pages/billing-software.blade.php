@@ -23,11 +23,11 @@
 
     $faqs = [
         ['q' => 'Is this billing software really free?',
-         'a' => 'Yes. ' . $appName . ' is free to use: unlimited bills, customers and products, with no card required. It runs in your browser, so there is nothing to install and no licence to buy.'],
+         'a' => 'Yes. ' . $appName . ' is free during beta: unlimited bills, customers and products, with no card required, and everyone who joins during beta keeps the free plan. It runs in your browser, so there is nothing to install and no licence to buy.'],
         ['q' => 'Can I use it for a small shop without a computer?',
          'a' => 'Yes. It works on any phone in the browser and can be installed like an app from Chrome. Retail counters can print 80mm thermal receipts directly, and every bill can be shared on WhatsApp.'],
         ['q' => 'Does it make GST bills?',
-         'a' => 'Yes. Bills are GST-compliant per CGST Rule 46: GSTIN, HSN/SAC codes, automatic CGST + SGST for same-state sales and IGST for inter-state, amount in words, and multi-copy printing for goods. If you are not GST-registered, it produces simple bills without tax fields.'],
+         'a' => 'Yes. Bills are GST-compliant per CGST Rule 46: GSTIN, HSN/SAC codes, automatic CGST + SGST for same-state sales and IGST for inter-state, amount in words, and multi-copy printing for goods. Not registered for GST yet? You can still make bills; leave your GSTIN blank and the form reminds you that only registered businesses may charge GST.'],
         ['q' => 'How is billing software different from an invoice generator?',
          'a' => 'An invoice generator makes one document at a time. Billing software runs the workflow around it: saved customers and products, payment and dues tracking, counter bills for walk-in customers, credit notes for returns, and GSTR-1/GSTR-3B reports at filing time. ' . $appName . ' does both.'],
         ['q' => 'Can my accountant use the data at filing time?',
@@ -51,7 +51,7 @@
 @endphp
 
 <x-layouts.marketing
-    title="Free billing software for India"
+    title="Free GST billing software for India"
     eyebrow="Free tool"
     lead="Run your billing on any phone or computer: GST bills with auto CGST/SGST/IGST, counter bills on thermal receipts, UPI QR and WhatsApp share. Free, with nothing to install."
     description="Free billing software for Indian shops and MSMEs. Make GST bills with automatic CGST, SGST and IGST, print counter bills and track dues online."

@@ -69,7 +69,7 @@ class OpenGraphCardTest extends TestCase
     {
         // The fallback is what makes the convention safe: a missing card must
         // give a generic image, never a broken one.
-        foreach (['/partners', '/press', '/security'] as $uri) {
+        foreach (['/press', '/security'] as $uri) {
             $this->assertStringContainsString('og-card.png', $this->ogImage($uri),
                 "{$uri} should fall back to the default card");
         }
@@ -79,7 +79,7 @@ class OpenGraphCardTest extends TestCase
     {
         $uris = ['/', '/features', '/pricing', '/how-to-use', '/faq', '/about', '/contact',
             '/gst-calculator', '/free-gst-invoice-format', '/free-billing-software',
-            '/cash-memo-format', '/gst-credit-note-format', '/blog', '/partners'];
+            '/cash-memo-format', '/gst-credit-note-format', '/blog'];
 
         foreach ($uris as $uri) {
             $img = $this->ogImage($uri);

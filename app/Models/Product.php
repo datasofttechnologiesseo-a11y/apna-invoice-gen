@@ -16,7 +16,7 @@ class Product extends Model
         'name', 'sku', 'kind',
         'hsn_sac', 'unit',
         'rate', 'gst_rate', 'purchase_rate',
-        'tax_category', 'cess_rate',
+        'tax_category', 'cess_rate', 'cess_per_unit',
         'is_active', 'description',
         'track_stock', 'opening_stock', 'low_stock_level',
     ];
@@ -30,6 +30,7 @@ class Product extends Model
         'low_stock_level' => 'decimal:3',
         'purchase_rate' => 'decimal:2',
         'cess_rate' => 'decimal:3',
+        'cess_per_unit' => 'decimal:4',
     ];
 
     /** Taxable, nil rated, exempt or non-GST (see App\Support\TaxCategory). */
@@ -42,6 +43,12 @@ class Product extends Model
     public function setCessRateAttribute($value): void
     {
         $this->attributes['cess_rate'] = \App\Support\TaxCategory::cessRate($value);
+    }
+
+    /** Compensation cess in rupees per unit; blank is none. */
+    public function setCessPerUnitAttribute($value): void
+    {
+        $this->attributes['cess_per_unit'] = \App\Support\TaxCategory::cessPerUnit($value);
     }
 
     public function user(): BelongsTo

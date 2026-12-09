@@ -16,7 +16,7 @@ class InvoiceItem extends Model
         'quantity', 'unit', 'rate', 'discount', 'amount',
         'gst_rate', 'cgst_amount', 'sgst_amount', 'igst_amount',
         'total', 'sort_order',
-        'tax_category', 'cess_rate', 'cess_amount',
+        'tax_category', 'cess_rate', 'cess_amount', 'cess_per_unit',
     ];
 
     protected $casts = [
@@ -31,6 +31,7 @@ class InvoiceItem extends Model
         'total' => 'decimal:2',
         'cess_rate' => 'decimal:3',
         'cess_amount' => 'decimal:2',
+        'cess_per_unit' => 'decimal:4',
     ];
 
     /**

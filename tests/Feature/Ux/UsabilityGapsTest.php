@@ -102,7 +102,7 @@ class UsabilityGapsTest extends TestCase
         $this->assertSame('sent', $original->fresh()->status, 'the original is untouched');
         $this->assertNotNull($original->fresh()->quote_number);
 
-        $this->actingAs($this->user)->get(route('quotations.edit', $copy))->assertOk()->assertSee('Quotation copied to a new draft');
+        $this->actingAs($this->user)->get(route('quotations.edit', $copy))->assertOk()->assertSee('Copied to a new draft');
         $this->actingAs($this->user)->get(route('quotations.show', $original))->assertOk()->assertSee(route('quotations.duplicate', $original), false);
         $this->actingAs($this->user)->get(route('quotations.index'))->assertOk()->assertSee('Duplicate');
     }

@@ -1,4 +1,4 @@
-<x-app-layout title="Invoice">
+<x-app-layout :title="ucfirst($invoice->docWord())">
     @php
         $payments = $invoice->payments;
         $isDraft = $invoice->isDraft();
@@ -35,13 +35,13 @@
                     <x-confirm-form
                         :action="route('invoices.finalize', $invoice)"
                         method="POST"
-                        title="Issue this invoice?"
-                        message="This assigns the next invoice number and locks the amounts, line items and customer. Notes, terms, due date and transporter details stay editable."
-                        confirm-label="Issue invoice"
+                        :title="'Issue this ' . $invoice->docWord() . '?'"
+                        :message="'This assigns the next ' . $invoice->docWord() . ' number and locks the amounts, line items and customer. Notes, terms, due date and transporter details stay editable.'"
+                        :confirm-label="'Issue ' . $invoice->docWord()"
                         confirm-class="bg-brand-700 hover:bg-brand-800"
                         tone="default"
                         :auto-open="request()->boolean('issue') && ! $errors->any() && ! session('error')">
-                        <button type="button" id="issue-invoice-button" class="{{ $btnPrimary }}">Issue invoice</button>
+                        <button type="button" id="issue-invoice-button" class="{{ $btnPrimary }}">Issue {{ $invoice->docWord() }}</button>
                     </x-confirm-form>
                 @elseif ($hasBalance)
                     <a href="#record-payment"
@@ -128,6 +128,9 @@
                                 </a>
                             @endif
                         @endif
+                        @if (\App\Models\Invoice::documentTypesReady() && ! $invoice->isDraft() && ! $invoice->isCancelled() && ! $invoice->isDebitNote() && \App\Support\Team::can('invoices.create'))
+                            <a href="{{ route('invoices.debit-note', $invoice) }}" class="{{ $menuItem }}" title="When the price was higher than billed, or a charge was left out (Section 34(3))">Issue debit note</a>
+                        @endif
                         @if ($invoice->canBeCancelled() && \App\Support\Team::can('invoices.cancel'))
                             <div class="my-1 border-t border-gray-100"></div>
                             <button type="button" @click="open = false; document.getElementById('cancel-invoice-modal').showModal()"
@@ -192,7 +195,7 @@
                             @if ((float) $invoice->balance > 0.004)
                                 ₹{{ inr($invoice->balance) }} is still due on this invoice.
                             @else
-                                This invoice is now fully paid.
+                                This {{ $invoice->docWord() }} is now fully paid.
                             @endif
                             Send the receipt to the customer.
                         </p>
@@ -225,7 +228,7 @@
 
             @if ($isCancelled)
                 <div class="bg-danger-50 border border-danger-200 rounded-xl p-4 text-sm">
-                    <div class="font-semibold text-danger-800">This invoice is cancelled. It is not payable.</div>
+                    <div class="font-semibold text-danger-800">This {{ $invoice->docWord() }} is cancelled. It is not payable.</div>
                     <div class="text-danger-700 mt-1">
                         Cancelled on {{ $invoice->cancelled_at?->format('d M Y, h:i A') }}.
                         @if ($invoice->cancellation_reason)
@@ -247,7 +250,7 @@
                     @if ($isDraft)
                         <div class="{{ $card }} p-4 text-sm">
                             <h2 class="font-semibold text-gray-900">Not issued yet</h2>
-                            <p class="mt-1 text-gray-600">Issue it to assign the invoice number and lock the amounts. Until then you can still change anything.</p>
+                            <p class="mt-1 text-gray-600">Issue it to assign the {{ $invoice->docWord() }} number and lock the amounts. Until then you can still change anything.</p>
                             <a href="{{ route('invoices.edit', $invoice) }}" class="mt-3 w-full {{ $btnSecondary }}">Edit draft</a>
                         </div>
                     @endif
@@ -456,7 +459,13 @@
                             @include('invoices.partials.reminder-panel', ['invoice' => $invoice])
                         @endif
                         @include('invoices.partials.credit-notes', ['invoice' => $invoice])
+                        @if (\App\Models\RecurringInvoice::available() && ! $invoice->isDraft() && ! $invoice->isCancelled() && ! $invoice->isDebitNote() && \App\Support\Team::can('invoices.create'))
+                            @include('invoices.partials.recurring-panel', ['invoice' => $invoice])
+                        @endif
                     @endif
+                    @unless ($isDraft)
+                        @include('invoices.partials.gstr1-amendment-panel', ['invoice' => $invoice, 'card' => $card, 'btnSecondary' => $btnSecondary])
+                    @endunless
 
                     @if ($payments->isNotEmpty())
                         <div class="{{ $card }} overflow-hidden">
@@ -536,7 +545,7 @@
                         <a href="{{ route('invoices.edit', $invoice) }}" class="{{ $barSecondary }}">Edit draft</a>
                     @endif
                     {{-- Opens the same confirmation as the Issue button at the top. --}}
-                    <button type="button" @click="document.getElementById('issue-invoice-button')?.click()" class="{{ $barPrimary }}">Issue invoice</button>
+                    <button type="button" @click="document.getElementById('issue-invoice-button')?.click()" class="{{ $barPrimary }}">Issue {{ $invoice->docWord() }}</button>
                 @else
                     @if ($waLink)
                         <a href="{{ $waLink }}" target="_blank" rel="noopener" class="{{ $barSecondary }}" aria-label="Send on WhatsApp">

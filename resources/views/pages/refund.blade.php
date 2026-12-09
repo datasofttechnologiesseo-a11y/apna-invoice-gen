@@ -3,7 +3,7 @@
     title="Refund policy"
     eyebrow="Legal"
     lead="How cancellations and refunds work. The Service is free during beta, so this policy applies once paid plans launch."
-    description="Our refund policy: 14-day money-back on annual plans, rules for monthly cancellations and duplicate charges, GST credit notes, and how long refunds take."
+    description="Refund policy for Apna Invoice. The service is free during beta; this is how refunds and cancellations will work once paid plans start."
     keywords="Apna Invoice refund policy, SaaS refund India, invoice software money-back, GST credit note, Datasoft Technologies billing"
     type="article"
     :legal="true">

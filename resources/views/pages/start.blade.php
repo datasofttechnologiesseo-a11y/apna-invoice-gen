@@ -65,7 +65,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-seo
         :title="$h1"
-        description="Free GST billing software for Indian businesses. GST invoices, WhatsApp share with UPI QR, GSTR-1 JSON, purchases, stock and bank matching. Free during beta, no card needed."
+        description="Free GST billing software for Indian businesses. Invoices with UPI QR and WhatsApp share, GSTR-1 file, purchases and stock. Free during beta, no card needed."
         :url="rtrim(config('app.url'), '/') . '/'"
         :noindex="true" />
 

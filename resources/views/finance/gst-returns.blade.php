@@ -34,8 +34,7 @@
     <x-slot name="header">
         <div class="print:hidden">
             <x-breadcrumbs :items="[
-                ['label' => 'Reports', 'href' => route('reports.index')],
-                ['label' => 'GST filing centre'],
+                ['label' => 'GST returns'],
             ]" />
         </div>
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -325,11 +324,11 @@
                                             <h3 class="font-semibold text-gray-900">IFF for {{ $m['period']->start->format('F Y') }}</h3>
                                             <span class="inline-flex items-center h-6 px-2 rounded-full text-xs font-semibold ring-1 whitespace-nowrap {{ $pillIClass }}">{{ $pillI }}</span>
                                         </div>
-                                        <p class="text-sm text-gray-600 tabular-nums">{{ $m['b2b'] }} B2B {{ \Illuminate\Support\Str::plural('invoice', $m['b2b']) }} worth ₹{{ $money($m['iff_value']) }}, {{ $m['cdnr'] }} {{ \Illuminate\Support\Str::plural('credit note', $m['cdnr']) }}. Due {{ $m['iff_due']->format('d M Y') }}.</p>
+                                        <p class="text-sm text-gray-600 tabular-nums">{{ $m['b2b'] }} B2B {{ \Illuminate\Support\Str::plural('invoice', $m['b2b']) }} worth ₹{{ $money($m['iff_value']) }}, {{ $m['cdnr'] }} {{ \Illuminate\Support\Str::plural('credit note', $m['cdnr']) }}@if (($m['dnr'] ?? 0) > 0), {{ $m['dnr'] }} {{ \Illuminate\Support\Str::plural('debit note', $m['dnr']) }}@endif. Due {{ $m['iff_due']->format('d M Y') }}.</p>
                                         @if ($overLimit)
                                             <p class="text-xs text-accent-900 bg-accent-50 ring-1 ring-accent-200 rounded-md px-2.5 py-2">IFF takes up to ₹50 lakh of invoices in a month. Report the rest in the quarterly GSTR-1.</p>
                                         @endif
-                                        @if ($m['b2b'] + $m['cdnr'] > 0 && $company->gstin)
+                                        @if ($m['b2b'] + $m['cdnr'] + ($m['dnr'] ?? 0) > 0 && $company->gstin)
                                             <a href="{{ route('finance.gstr1.export.json', ['month' => $m['period']->month(), 'iff' => 1]) }}" class="{{ $btnSecondary }} h-9 px-3">Download IFF JSON</a>
                                         @endif
                                         @include('finance.partials.mark-filed', ['type' => 'iff', 'month' => $m['period']->month(), 'frequency' => 'monthly', 'filing' => $fi, 'minDate' => $m['period']->end->copy()->addDay()->toDateString()])

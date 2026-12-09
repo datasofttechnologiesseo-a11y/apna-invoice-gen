@@ -1,7 +1,11 @@
 {{--
-    What it does, four areas, each beside a real screen from the sample
-    business. Sides alternate on desktop. Images load lazily: none of them is
-    in the first screen.
+    What it does, four areas, each beside real screens from the sample
+    business: the computer screen with the same area on a phone over its
+    corner (billing shows two phone screens). Sides alternate on desktop.
+    Images load lazily: none of them is in the first screen.
+
+    'screen' is [file, is it a phone, address bar, alt]; 'phone' is the
+    second screen, always a phone: [file, alt].
 
     "Start free" links scroll to the sign-up form in the hero (#signup).
 --}}
@@ -17,19 +21,21 @@
                 'Add your UPI ID once. The QR on the bill lets the customer scan and pay the balance.',
             ],
             'screen' => ['m-invoice-view.webp', true, null, 'An issued invoice on a phone with WhatsApp, email and UPI payment options'],
+            'phone' => ['m-invoice-form.webp', 'New invoice on a phone with the customer chosen and Save and issue at the bottom'],
         ],
         [
             'id' => 'lp-gst', 'eyebrow' => 'GST returns',
             'title' => 'GST returns prepared from your own books',
             'lead' => 'Every invoice and purchase invoice you enter feeds the return. Nothing is typed in twice.',
             'points' => [
-                'GSTR-1 with every table, a JSON file for the GST portal and Excel for the offline tool.',
+                'GSTR-1 tables from your books, a JSON file for the GST portal and Excel for the offline tool.',
                 'Upload the GSTR-2B file and see each supplier bill as matched, mismatched or missing.',
                 'GSTR-3B tables 3.1, 4, 5 and 6.1, with credit set off in the Rule 88A order.',
                 'IFF and PMT-06 for quarterly filers, CMP-08 for composition dealers, GSTR-9 for the year.',
             ],
             'note' => 'You or your CA file the return on the GST portal with your own login, then mark it filed here with the ARN.',
-            'screen' => ['gstr1.webp', false, 'apnainvoice.com/finance/gstr1', 'GSTR-1 summary for October with B2B, B2C and HSN tables'],
+            'screen' => ['gstr1.webp', false, 'apnainvoice.com/finance/gstr1', 'GSTR-1 summary for November with B2B, B2C and HSN tables'],
+            'phone' => ['m-gst.webp', 'GST filing centre on a phone with the GSTR-1 due date, value of supplies and tax'],
         ],
         [
             'id' => 'lp-money', 'eyebrow' => 'Money in and out',
@@ -41,6 +47,7 @@
                 'Part payments, TDS deducted by the customer and aging of what is due, by 30, 60 and 90 days.',
             ],
             'screen' => ['bank.webp', false, 'apnainvoice.com/bank', 'Bank statement lines matched to receipts and payments, with one line left to review'],
+            'phone' => ['m-parties.webp', 'Customers on a phone with the amount each one owes and the days overdue'],
         ],
         [
             'id' => 'lp-stock', 'eyebrow' => 'Stock and reports',
@@ -52,12 +59,13 @@
                 'Profit and loss, sales and purchase registers and the stock summary in Excel, PDF or print.',
             ],
             'screen' => ['stock.webp', false, 'apnainvoice.com/reports/stock-summary', 'Stock summary with opening, in, out and closing quantity for each item'],
+            'phone' => ['m-stock.webp', 'Stock summary on a phone with opening, in, out and closing quantity of an item'],
         ],
     ];
 @endphp
 <div id="features">
     @foreach ($usps as $i => $u)
-        @php [$src, $mobile, $addr, $alt] = $u['screen']; $flip = $i % 2 === 1; @endphp
+        @php [$src, $mobile, $addr, $alt] = $u['screen']; [$phoneSrc, $phoneAlt] = $u['phone']; $flip = $i % 2 === 1; @endphp
         <section id="{{ $u['id'] }}" aria-labelledby="{{ $u['id'] }}-title"
                  @class(['scroll-mt-20', 'border-y border-gray-200 bg-gray-50' => $flip, 'bg-white' => ! $flip])>
             <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-14 lg:px-8">
@@ -85,9 +93,18 @@
                 </div>
                 <div @class(['lg:col-span-7', 'lg:order-1' => $flip])>
                     @if ($mobile)
-                        <x-screen :src="$src" :mobile="true" :alt="$alt" class="!max-w-[260px]" />
+                        {{-- Two phone screens: making the bill, then the issued bill. --}}
+                        <div class="mx-auto flex max-w-[520px] items-start justify-center gap-[5%]">
+                            <x-screen :src="$phoneSrc" :mobile="true" :alt="$phoneAlt" sizes="(min-width: 640px) 240px, 42vw" class="!mx-0 mt-[9%] !w-[44%] !max-w-[240px]" />
+                            <x-screen :src="$src" :mobile="true" :alt="$alt" sizes="(min-width: 640px) 240px, 42vw" class="!mx-0 !w-[44%] !max-w-[240px]" />
+                        </div>
                     @else
-                        <x-screen :src="$src" :url="$addr" :alt="$alt" />
+                        {{-- The computer screen, with the same area on a phone over its corner. --}}
+                        <div class="relative pb-[9%] pr-[8%]">
+                            <x-screen :src="$src" :url="$addr" :alt="$alt" sizes="(min-width: 1024px) 620px, 92vw" />
+                            <x-screen :src="$phoneSrc" :mobile="true" :alt="$phoneAlt" sizes="(min-width: 640px) 170px, 25vw"
+                                      class="absolute bottom-0 right-0 !w-[25%] !max-w-[170px]" />
+                        </div>
                     @endif
                 </div>
             </div>

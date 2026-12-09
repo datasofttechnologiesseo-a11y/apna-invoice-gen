@@ -438,8 +438,15 @@ class PaymentRemindersJourneyTest extends TestCase
     {
         $html = $this->actingAs($this->owner)->get(route('invoices.show', $invoice))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#href="https://wa\.me/(\d+)\?text=([^"]+)"#', $html, 'the invoice page offers a WhatsApp link');
-        preg_match('#href="https://wa\.me/(\d+)\?text=([^"]+)"#', $html, $m);
-
-        return [$m[1], rawurldecode(html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5))];
+        preg_match_all('#href="https://wa\.me/(\d+)\?text=([^"]+)"#', $html, $all, PREG_SET_ORDER);
+        // Right after a payment the page also offers to share the receipt;
+        // the reminder is the other link.
+        foreach ($all as $m) {
+            $text = rawurldecode(html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5));
+            if (! str_starts_with($text, 'Received with thanks')) {
+                return [$m[1], $text];
+            }
+        }
+        $this->fail('no reminder link on the invoice page');
     }
 }

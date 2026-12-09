@@ -13,7 +13,7 @@ return [
 
     // Kept under ~160 chars - Google truncates around there, so the value
     // proposition and CTA must fit inside the visible snippet.
-    'description' => 'Free GST invoice generator for India. Auto CGST/SGST/IGST, HSN/SAC, UPI QR & WhatsApp share in 60 seconds. Unlimited invoices, no card needed.',
+    'description' => 'Free GST invoice generator for India. CGST, SGST and IGST worked out, HSN/SAC, UPI QR and WhatsApp share. Unlimited invoices, no card needed.',
 
     // Fallback meta keywords for indexable pages that pass none. Google
     // ignores the tag and Bing reads a long one as a spam signal, so this is

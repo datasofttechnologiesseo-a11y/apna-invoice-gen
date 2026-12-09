@@ -29,7 +29,7 @@
         <div>
             <label for="adv-amount" class="block text-sm font-medium text-gray-700">Amount to adjust (₹)</label>
             <input id="adv-amount" type="number" name="amount" step="any" min="0.01" x-model="amount" required class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-right font-mono">
-            <p class="mt-1 text-xs text-gray-500">Booked as a receipt on this invoice, dated today. Any GST paid on the advance is taken back in this month's GSTR-1 (Table 11B).</p>
+            <p class="mt-1 text-xs text-gray-500">Booked as a receipt on this invoice, dated the invoice date (or today, if that month's GSTR-1 is already filed). Any GST paid on the advance is taken back in that month's GSTR-1 (Table 11B).</p>
         </div>
         <button type="submit" class="w-full {{ $btnSecondary }}">Adjust advance</button>
     </form>

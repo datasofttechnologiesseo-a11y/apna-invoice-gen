@@ -83,7 +83,7 @@
     </div>
 
     <div class="mt-2 text-center">
-        <a href="{{ url('/gst-calculator') }}?utm_source=embed&utm_medium=widget&utm_campaign=powered_by"
+        <a href="{{ rtrim(config('app.url'), '/') }}/gst-calculator?utm_source=embed&utm_medium=widget&utm_campaign=powered_by"
            target="_blank" rel="noopener"
            class="text-xs text-gray-500 hover:text-brand-700">Powered by <strong>Apna Invoice</strong> · free GST calculator &amp; invoicing</a>
     </div>

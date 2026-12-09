@@ -112,6 +112,34 @@ class GstFilingChecks
                 ['Items', route('products.index')]);
         }
 
+        // Cancelled in this period, but already reported in an earlier GSTR-1
+        // that was filed: the portal still has it at full value.
+        $cancelledAfterFiling = $company->invoices()->where('status', 'cancelled')
+            ->whereBetween('cancelled_at', [$from, $to . ' 23:59:59'])
+            ->where('invoice_date', '<', $from)
+            ->get()
+            ->filter(fn ($inv) => ($f = $inv->filedGstr1()) && $f->filed_on->copy()->endOfDay()->lt($inv->cancelled_at))
+            // Already amended to nil (Gstr1Amendments): nothing left to do.
+            ->reject(fn ($inv) => \App\Services\Gstr1Amendments::available()
+                && \App\Models\Gstr1Amendment::where('invoice_id', $inv->id)->whereNull('credit_note_id')->where('kind', 'nil')->exists());
+        if ($cancelledAfterFiling->isNotEmpty()) {
+            $add('check', 'gstr1', $cancelledAfterFiling->count() . ' ' . ($cancelledAfterFiling->count() === 1 ? 'invoice was' : 'invoices were') . ' cancelled after being filed',
+                'An earlier GSTR-1 reported them, and cancelling here does not change the portal. Open each invoice and record a nil amendment (Table 9A), or issue a credit note. ' . $this->sample($cancelledAfterFiling->pluck('invoice_number')->all()) . '.');
+        }
+
+        // Goods shipped to another state while the place of supply stayed with
+        // the buyer's state. Right when delivered to a third person on the
+        // buyer's instructions (s.10(1)(b) IGST Act); wrong when the buyer
+        // takes delivery there (s.10(1)(a)), and then the tax type is wrong.
+        $shipElsewhere = $live->filter(fn ($inv) => ! $inv->isExport()
+            && $inv->ship_to_state_id && $inv->place_of_supply_state_id
+            && (int) $inv->ship_to_state_id !== (int) $inv->place_of_supply_state_id
+            && $inv->items->contains(fn ($i) => ! str_starts_with(preg_replace('/\D+/', '', (string) $i->hsn_sac), '99')));
+        if ($shipElsewhere->isNotEmpty()) {
+            $add('check', 'gstr1', 'Goods shipped to another state on ' . $shipElsewhere->count() . ' ' . ($shipElsewhere->count() === 1 ? 'invoice' : 'invoices'),
+                'The place of supply is the buyer\'s state, but the goods went to another state. That is right when you delivered to someone else on the buyer\'s instructions (Section 10(1)(b) of the IGST Act). If the buyer took delivery there, the place of supply is that state and the tax type may be wrong; issue a credit note and a fresh invoice. ' . $this->sample($shipElsewhere->pluck('invoice_number')->all()) . '.');
+        }
+
         // An invoice dated in a month whose GSTR-1 was already filed, but
         // issued after that, is not on the portal. It goes in the next GSTR-1
         // filed, which is this one if it is still open.

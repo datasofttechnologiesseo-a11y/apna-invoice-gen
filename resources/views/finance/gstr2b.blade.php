@@ -1,7 +1,7 @@
 <x-app-layout title="GSTR-2B match">
     <x-slot name="header">
         <x-breadcrumbs :items="[
-            ['label' => 'Reports', 'href' => route('reports.index')],
+            ['label' => 'GST returns', 'href' => route('finance.returns')],
             ['label' => 'GSTR-2B match'],
         ]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

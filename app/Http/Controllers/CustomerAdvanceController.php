@@ -75,12 +75,14 @@ class CustomerAdvanceController extends Controller
     public function show(Request $request, CustomerAdvance $advance): View
     {
         $this->authorizeAdvance($request, $advance);
-        $advance->load(['customer', 'placeOfSupply', 'adjustments.invoice']);
+        $advance->load(array_merge(['customer', 'placeOfSupply', 'adjustments.invoice'], CustomerAdvances::refundsAvailable() ? ['refunds'] : []));
 
         return view('advances.show', [
             'advance' => $advance,
             'company' => $advance->company,
             'deleteProblem' => $this->advances->deleteProblem($advance),
+            'refundsOn' => CustomerAdvances::refundsAvailable(),
+            'methods' => config('payment_methods.methods'),
         ]);
     }
 
@@ -108,6 +110,45 @@ class CustomerAdvanceController extends Controller
         $advance->delete();
 
         return redirect()->route('advances.index')->with('status', 'Advance deleted.');
+    }
+
+    /** Pay back part or all of an advance (refund voucher, Rule 51). */
+    public function refund(Request $request, CustomerAdvance $advance): RedirectResponse
+    {
+        $this->authorizeAdvance($request, $advance);
+        abort_unless(CustomerAdvances::refundsAvailable(), 404);
+        $data = $request->validate($this->advances->refundRules());
+        $refund = $this->advances->refund($advance, $data);
+
+        return redirect()->route('advances.show', $advance)
+            ->with('status', '₹' . inr($refund->amount) . " refunded. Refund voucher {$refund->voucher_number} is ready.")
+            ->with('status_action', ['label' => 'Download refund voucher', 'href' => route('advances.refunds.pdf', [$advance, $refund])]);
+    }
+
+    public function refundPdf(Request $request, CustomerAdvance $advance, \App\Models\AdvanceRefund $refund): Response
+    {
+        $this->authorizeAdvance($request, $advance);
+        abort_unless((int) $refund->customer_advance_id === (int) $advance->id, 404);
+        $advance->load(['company.state', 'customer.state', 'placeOfSupply']);
+
+        $pdf = Pdf::loadView('advances.refund-pdf', ['advance' => $advance, 'refund' => $refund])->setPaper('A4');
+        $name = 'refund-voucher-' . preg_replace('~[\\\\/\\:\\*\\?"<>\\|\\s]+~', '-', $refund->voucher_number) . '.pdf';
+
+        return $request->boolean('inline') ? $pdf->stream($name) : $pdf->download($name);
+    }
+
+    public function destroyRefund(Request $request, CustomerAdvance $advance, \App\Models\AdvanceRefund $refund): RedirectResponse
+    {
+        $this->authorizeAdvance($request, $advance);
+        abort_unless((int) $refund->customer_advance_id === (int) $advance->id, 404);
+        if ($problem = $this->advances->refundDeleteProblem($refund)) {
+            return back()->with('error', $problem);
+        }
+        AuditLog::record('advance.refund_removed',
+            "Refund {$refund->voucher_number} · ₹" . inr($refund->amount) . " on advance {$advance->voucher_number} removed", $advance->customer);
+        $refund->delete();
+
+        return redirect()->route('advances.show', $advance)->with('status', 'Refund removed. The amount is back on the advance.');
     }
 
     /** Set part or all of an advance against this invoice. */

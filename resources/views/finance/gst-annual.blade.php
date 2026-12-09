@@ -17,7 +17,7 @@
     <x-slot name="header">
         <div class="print:hidden">
             <x-breadcrumbs :items="[
-                ['label' => 'Reports', 'href' => route('reports.index')],
+                ['label' => 'GST returns', 'href' => route('finance.returns')],
                 ['label' => 'GST filing centre', 'href' => route('finance.returns')],
                 ['label' => 'Annual return'],
             ]" />
@@ -150,7 +150,8 @@
                                 'F' => 'Non-GST supplies',
                                 'G' => 'Sub-total (A to F)',
                                 'H' => 'Credit notes issued (A to F)',
-                                'N' => 'Supplies on which tax is not payable (G − H)',
+                                'I' => 'Debit notes issued (A to F)',
+                                'N' => 'Supplies on which tax is not payable (G − H + I)',
                                 'O' => 'Total turnover (4N + 5N − 4G)',
                             ] as $k => $label)
                                 <tr class="{{ in_array($k, ['G', 'N', 'O'], true) ? 'bg-gray-50 font-semibold text-gray-900' : '' }}">
@@ -187,8 +188,9 @@
                                     ...(array_sum($itc['G'] ?? []) != 0 ? [['6G', 'Received from ISD', $itc['G'], false]] : []),
                                     ['7A', 'Reversed under Rule 37 (supplier not paid in 180 days)', $t7['A'], false],
                                     ...(array_sum($t7['C'] ?? []) != 0 ? [['7C', 'Reversed under Rule 42 (common credit, exempt supplies)', $t7['C'], false]] : []),
+                                    ...(array_sum($t7['D'] ?? []) != 0 ? [['7D', 'Reversed under Rule 43 (capital goods, exempt supplies)', $t7['D'], false]] : []),
                                     ...(array_sum($t7['H'] ?? []) != 0 ? [['7H', "Other reversals (suppliers' credit notes above the month's credit)", $t7['H'], false]] : []),
-                                    ['7J', 'Net ITC available (6A − 7A' . (array_sum($t7['C'] ?? []) != 0 ? ' − 7C' : '') . (array_sum($t7['H'] ?? []) != 0 ? ' − 7H' : '') . ')', $t7['net'], true],
+                                    ['7J', 'Net ITC available (6A − 7A' . (array_sum($t7['C'] ?? []) != 0 ? ' − 7C' : '') . (array_sum($t7['D'] ?? []) != 0 ? ' − 7D' : '') . (array_sum($t7['H'] ?? []) != 0 ? ' − 7H' : '') . ')', $t7['net'], true],
                                 ] as [$code, $label, $row, $bold])
                                     <tr class="{{ $bold ? 'bg-gray-50 font-semibold text-gray-900' : '' }}">
                                         <td class="{{ $tdLabel }}"><strong>{{ $code }}</strong> {{ $label }}</td>

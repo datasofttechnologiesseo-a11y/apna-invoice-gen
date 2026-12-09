@@ -247,4 +247,37 @@ class SupplierNotesTest extends TestCase
         $this->assertSame(-2360.0, (float) $purchases['PB-1']['notes']);
         $this->assertSame(590.0, (float) $purchases['MM-1']['notes']);
     }
+
+    public function test_goods_returned_on_a_credit_note_come_out_of_stock(): void
+    {
+        $vendor = $this->vendor($this->mh, '27PQRST1234U1Z1', 'Pune Cables');
+        $wire = $this->company->products()->create([
+            'user_id' => $this->user->id, 'name' => 'Copper wire', 'kind' => 'goods', 'hsn_sac' => '85444999',
+            'unit' => 'NOS', 'rate' => 2500, 'gst_rate' => 18, 'track_stock' => true, 'opening_stock' => 0,
+        ]);
+        $bill = $this->bill($vendor, ['items' => [
+            ['product_id' => $wire->id, 'description' => 'Copper wire', 'hsn_sac' => '85444999', 'quantity' => 10, 'unit' => 'NOS', 'rate' => 2000, 'gst_rate' => 18],
+        ]]);
+        $ledger = app(\App\Services\StockLedger::class);
+        $this->assertEqualsWithDelta(10.0, $ledger->onHand($wire), 0.001);
+        $itemId = $bill->items()->first()->id;
+
+        // The form offers the line; more than was bought is refused.
+        $this->actingAs($this->user)->get(route('purchases.notes.create', $bill))->assertOk()->assertSee('Quantity sent back');
+        $this->note($bill, ['taxable_value' => 22000, 'returned' => [$itemId => 11]])->assertSessionHasErrors("returned.$itemId");
+
+        $this->note($bill, ['taxable_value' => 6000, 'returned' => [$itemId => 3]])->assertSessionHasNoErrors();
+        $this->assertEqualsWithDelta(7.0, $ledger->onHand($wire), 0.001);
+        $this->assertEqualsWithDelta(7.0, $ledger->returnableLines($bill->fresh())[$itemId]['left'], 0.001);
+
+        // A price reduction moves no stock, whatever is sent.
+        $this->note($bill, ['note_number' => 'CN-2', 'reason' => 'rate_difference', 'taxable_value' => 1000, 'returned' => [$itemId => 2]])
+            ->assertSessionHasNoErrors();
+        $this->assertEqualsWithDelta(7.0, $ledger->onHand($wire), 0.001);
+
+        // Removing the return puts the goods back.
+        $note = SupplierNote::where('note_number', 'CN-1')->firstOrFail();
+        $this->actingAs($this->user)->delete(route('purchases.notes.destroy', [$bill, $note]))->assertSessionHas('status');
+        $this->assertEqualsWithDelta(10.0, $ledger->onHand($wire), 0.001);
+    }
 }

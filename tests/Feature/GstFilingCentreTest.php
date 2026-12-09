@@ -175,6 +175,46 @@ class GstFilingCentreTest extends TestCase
             ->assertDontSee('12% or 28% GST');
     }
 
+    public function test_goods_shipped_to_another_state_with_the_buyers_place_of_supply_are_flagged(): void
+    {
+        $gj = State::factory()->create(['gst_code' => '24', 'name' => 'Gujarat']);
+        $shipped = $this->issue($this->buyer, '2026-10-06');
+        $shipped->forceFill(['ship_to_state_id' => $gj->id, 'ship_to_city' => 'Surat'])->save();
+        // Services billed with a ship-to elsewhere are not goods movement.
+        $service = $this->issue($this->buyer, '2026-10-07', 1000, 18, '998719');
+        $service->forceFill(['ship_to_state_id' => $gj->id])->save();
+        // Ship-to in the buyer's own state: nothing to check.
+        $local = $this->issue($this->buyer, '2026-10-08');
+        $local->forceFill(['ship_to_state_id' => $this->mh->id])->save();
+
+        $page = $this->actingAs($this->user)->get(route('finance.returns', ['month' => '2026-10']))->assertOk();
+        $page->assertSee('Goods shipped to another state on 1 invoice')->assertSee($shipped->invoice_number)
+            ->assertSee('Section 10(1)(b)');
+    }
+
+    public function test_cancelling_an_invoice_already_in_a_filed_gstr1_warns_and_is_flagged_next_month(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-05 11:00:00'));
+        $inv = $this->issue($this->buyer, '2026-10-05');
+        // Before October's GSTR-1 is due or filed: no warning.
+        $this->assertNull($inv->gstr1CancelWarning());
+
+        $this->travelTo(Carbon::parse('2026-11-12 11:00:00'));
+        $this->markFiled(['return_type' => 'gstr1', 'month' => '2026-10', 'filed_on' => '2026-11-10'])->assertSessionHasNoErrors();
+        $warning = $inv->fresh()->gstr1CancelWarning();
+        $this->assertStringContainsString('was filed on 10 Nov 2026 with this invoice in it', $warning);
+        $this->actingAs($this->user)->get(route('invoices.show', $inv))->assertOk()->assertSee('with this invoice in it');
+
+        // It is a warning, not a block: the cancel goes through.
+        $this->actingAs($this->user)->post(route('invoices.cancel', $inv), ['cancellation_reason' => 'Order called off'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('cancelled', $inv->fresh()->status);
+
+        $this->travelTo(Carbon::parse('2026-12-05 11:00:00'));
+        $this->actingAs($this->user)->get(route('finance.returns', ['month' => '2026-11']))->assertOk()
+            ->assertSee('1 invoice was cancelled after being filed')->assertSee($inv->invoice_number);
+    }
+
     public function test_a_filing_record_is_validated(): void
     {
         $this->markFiled(['return_type' => 'gstr3b', 'month' => '2026-10', 'filed_on' => '2026-11-25'])

@@ -37,6 +37,7 @@ class Invoice extends Model
         'currency', 'exchange_rate', 'status', 'style',
         'subtotal', 'total_cgst', 'total_sgst', 'total_igst', 'total_cess', 'total_tax',
         'round_off', 'grand_total', 'paid_amount', 'paid_method', 'paid_reference', 'credited_amount', 'balance',
+        'document_type', 'original_invoice_id',
         'customer_snapshot',
         'notes', 'terms', 'finalized_at',
         'cancelled_at', 'cancellation_reason',
@@ -598,12 +599,24 @@ class Invoice extends Model
         if (! $this->invoice_date || $this->isDraft()) {
             return null;
         }
+        // Debit notes issued against it stay valid on their own: say so.
+        if (self::documentTypesReady() && ! $this->isDebitNote()) {
+            $notes = self::where('original_invoice_id', $this->id)->whereNotNull('finalized_at')->where('status', '!=', 'cancelled')->pluck('invoice_number');
+            if ($notes->isNotEmpty()) {
+                return 'Debit note ' . $notes->implode(', ') . ' was issued against this invoice and stays in your returns. Cancel or adjust it as well if it no longer applies.';
+            }
+        }
         if ($this->irn && $this->irn_ack_date && ! $this->irnCancelWindowClosed()) {
             return 'This is an e-invoice. Cancel its IRN on the e-invoice portal too, by '
                 . $this->irn_ack_date->copy()->addDay()->timezone('Asia/Kolkata')->format('d M Y, h:i A')
                 . '. After 24 hours the IRP cannot cancel it.';
         }
         $period = \App\Support\ReturnPeriod::for($this->invoice_date->copy());
+        // Marked filed here, after this invoice was issued: it is on the portal.
+        if ($filed = $this->filedGstr1()) {
+            return "GSTR-1 for {$period->label()} was filed on {$filed->filed_on->format('d M Y')} with this invoice in it. "
+                . 'Cancelling here does not take it off the portal. Issue a credit note instead (Section 34), or amend it in Table 9A of your next GSTR-1.';
+        }
         $due = $period->gstr1Due();
         $today ??= \Carbon\Carbon::parse(self::todayInIndia());
         if ($today->lte($due)) {
@@ -612,6 +625,26 @@ class Invoice extends Model
 
         return "GSTR-1 for {$period->label()} was due on {$due->format('d M Y')}, so this invoice may already be reported. "
             . 'If it is, issue a credit note instead (Section 34).';
+    }
+
+    /**
+     * The GSTR-1 (or IFF) marked filed for this invoice's month that already
+     * carried it: filed after the invoice was issued. Null when none.
+     */
+    public function filedGstr1(): ?GstReturnFiling
+    {
+        if (! $this->invoice_date || $this->isDraft() || ! $this->company_id) {
+            return null;
+        }
+        $month = $this->invoice_date->copy()->startOfMonth();
+        $issued = ($this->finalized_at ?? $this->created_at)?->copy()->startOfDay();
+
+        return GstReturnFiling::where('company_id', $this->company_id)->whereIn('return_type', ['gstr1', 'iff'])
+            ->whereDate('period_start', '<=', $month->toDateString())->get()
+            ->first(fn ($f) => ($f->quarterly && $f->return_type === 'gstr1'
+                    ? $f->period_start->copy()->addMonthsNoOverflow(2)->endOfMonth()
+                    : $f->period_start->copy()->endOfMonth())->gte($month)
+                && (! $issued || $f->filed_on->copy()->endOfDay()->gte($issued)));
     }
 
     /** An issued invoice with value left to credit (the Section 34(2) window is checked separately). */
@@ -843,6 +876,59 @@ class Invoice extends Model
         return (int) ($on ?? now())->startOfDay()->diffInDays($deadline->copy()->startOfDay(), false);
     }
 
+    /** Whether the document-type columns exist (their migration has run). */
+    public static function documentTypesReady(): bool
+    {
+        static $ready = null;
+
+        return $ready ??= \Illuminate\Support\Facades\Schema::hasColumn('invoices', 'document_type');
+    }
+
+    /** A debit note (Section 34(3)): more value or tax on an invoice already issued. */
+    public function isDebitNote(): bool
+    {
+        return ($this->document_type ?? 'invoice') === 'debit_note';
+    }
+
+    /** The invoice a debit note adds to. */
+    public function originalInvoice(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'original_invoice_id');
+    }
+
+    /**
+     * Next debit note number of the business for the date's financial year,
+     * its own series as Rule 53 asks: DN/26-27/0001.
+     */
+    public static function nextDebitNoteNumber(int $companyId, $date): string
+    {
+        $d = \Illuminate\Support\Carbon::parse($date ?? now());
+        $fy = $d->month >= 4 ? $d->year : $d->year - 1;
+        $prefix = 'DN/' . substr((string) $fy, 2) . '-' . substr((string) ($fy + 1), 2) . '/';
+        $n = self::where('company_id', $companyId)->where('invoice_number', 'like', $prefix . '%')->count();
+        do {
+            $number = $prefix . str_pad((string) ++$n, 4, '0', STR_PAD_LEFT);
+        } while (self::where('company_id', $companyId)->where('invoice_number', $number)->exists());
+
+        return $number;
+    }
+
+    /** The number this draft would get if issued now: its own series for a debit note. */
+    public function nextNumberPreview(): ?string
+    {
+        if ($this->isDebitNote()) {
+            return self::nextDebitNoteNumber((int) $this->company_id, now());
+        }
+
+        return $this->company?->nextInvoiceNumber();
+    }
+
+    /** "invoice" or "debit note", for sentences. */
+    public function docWord(): string
+    {
+        return $this->isDebitNote() ? 'debit note' : 'invoice';
+    }
+
     /**
      * Decide what title goes on the invoice (heading + PDF + print + email).
      *
@@ -862,6 +948,9 @@ class Invoice extends Model
      */
     public function documentTitle(): string
     {
+        if ($this->isDebitNote()) {
+            return 'Debit Note';
+        }
         $company = $this->company;
         if (! $company || ! $company->gstin) {
             return 'Invoice';

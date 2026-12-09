@@ -20,8 +20,8 @@
  */
 return [
 
-    'version' => '1.0',
-    'updated' => '2026-08-31',
+    'version' => '1.1',
+    'updated' => '2026-12-09',
 
     'quick_start' => [
         'title' => 'Quick Start',
@@ -61,12 +61,13 @@ return [
                 ['type' => 'list', 'items' => [
                     'Tax invoices: the normal GST bill for a sale.',
                     'Quotations: a price offer, which can become an invoice later.',
-                    'Credit notes: when a sale is returned or reduced.',
-                    'Cash memos: a simple bill for a cash sale.',
+                    'Credit notes: when a sale is returned or reduced. Debit notes: when you billed too little.',
+                    'Purchase invoices, expenses and cash memos: what you buy, so your input tax credit and profit are right.',
                     'Payment receipts: proof that money came in.',
-                    'GST reports: GSTR-1 and GSTR-3B summaries for filing.',
+                    'GST returns: GSTR-1 files for the portal, the GSTR-2B match and the GSTR-3B summary.',
+                    'E-invoice and e-way bill files, for businesses that need them.',
                 ]],
-                ['type' => 'note', 'label' => 'Good to know', 'text' => 'You do not need a GST number to use Apna Invoice. If you are not registered, leave the GSTIN field empty and the software makes a simple bill of supply instead of a tax invoice.'],
+                ['type' => 'note', 'label' => 'Good to know', 'text' => 'You can start before you have a GST number. Leave the GSTIN field empty and add it when it comes. Only registered businesses may charge GST, so the form reminds you of this. Composition dealers get a bill of supply instead of a tax invoice.'],
             ],
         ],
 
@@ -169,7 +170,10 @@ return [
                 ['type' => 'p', 'text' => 'A quotation is a price offer, not a bill. No GST is due on it and it does not appear in your returns. Make one the same way as an invoice. If the customer accepts, open it and click Convert to invoice. All the line items carry across into a new draft invoice. A quotation can be converted only once, which prevents the same job being billed twice.'],
                 ['type' => 'p', 'text' => 'A credit note reduces or cancels a sale you have already billed. Use one when goods come back, when you overcharged, or when a bill is cancelled after being issued. Open the invoice and choose Create credit note. You can credit the whole invoice or part of it, and the tax is reversed in the same proportion.'],
                 ['type' => 'note', 'label' => 'GST rule', 'text' => 'Under Section 34 of the CGST Act, a credit note affecting your tax liability must be issued by 30 November following the end of the financial year of the original invoice, or the date of filing the annual return, whichever is earlier. After that you can still give a commercial credit, but the tax cannot be reversed.'],
-                ['type' => 'p', 'text' => 'A cash memo is a simple bill for an over-the-counter cash sale, common in shops. It has its own number series and can be printed on a normal or thermal printer. Find it under Finance, then Cash memos.'],
+                ['type' => 'p', 'text' => 'If you billed too little, open the invoice and choose Issue debit note under More. Enter only the extra amount. It gets its own DN number and goes to GSTR-1 Table 9B against that invoice, or into Table 7 if it was a small B2C sale.'],
+                ['type' => 'p', 'text' => 'Under Quotations you can also make a proforma invoice, to ask for payment before you supply, and a delivery challan, for goods that move without a sale such as job work or supply on approval. Each has its own number series, neither is taxed in your returns (list challan numbers in GSTR-1 Table 13 on the portal), and both can be converted to an invoice.'],
+                ['type' => 'p', 'text' => 'For a bill you raise every month, such as rent or a retainer, open the issued invoice and use Repeat this invoice. A draft copy is made on each date. Check it and issue it; nothing is issued or sent on its own.'],
+                ['type' => 'p', 'text' => 'For an over-the-counter sale, make a normal invoice and print it on a thermal printer if you like. A cash memo is different: it records a cash purchase where the seller gave you no bill. Find it under Purchases, then Cash memos.'],
             ],
         ],
 
@@ -178,7 +182,7 @@ return [
             'blocks' => [
                 ['type' => 'p', 'text' => 'Recording what you spend lets the software show your real profit and your input tax credit.'],
                 ['type' => 'steps', 'items' => [
-                    'Go to Finance, then Expenses, and click add.',
+                    'Go to Purchases, then Expenses, and click New expense.',
                     'Enter the date, category, description and amount.',
                     'Enter the GST amount separately if the bill had GST on it.',
                     'Tick ITC eligible only if you can legally claim that credit.',
@@ -188,9 +192,26 @@ return [
         ],
 
         [
+            'title' => 'Purchases, bank and GST returns',
+            'blocks' => [
+                ['type' => 'p', 'text' => 'Enter supplier bills under Purchases, then Purchase invoices. Pick the vendor, type their bill number and date, and the items and GST as printed. The credit goes to GSTR-3B. If a supplier sends a credit or debit note, add it on that purchase invoice. When you pay a supplier, record it there too, and the vendor ledger stays right.'],
+                ['type' => 'p', 'text' => 'Under Banking, upload your bank statement as Excel or CSV. Each line is matched to a payment, a bill or an expense. Lines with no match wait for you to add or ignore them.'],
+                ['type' => 'steps', 'items' => [
+                    'Open GST returns, then Filing centre, and pick the month or quarter.',
+                    'Read Before you file. It lists drafts, missing HSN codes and anything else to fix first.',
+                    'Open GSTR-1 and download the JSON file. Upload it on the GST portal and file.',
+                    'Open GSTR-2B match and upload the 2B file from the portal. It shows which supplier bills the portal has.',
+                    'Open GSTR-3B. It shows the tax to pay in the layout of the portal form. Fill the portal form from it and pay.',
+                    'Back in the Filing centre, mark each return as filed with its ARN.',
+                ]],
+                ['type' => 'note', 'label' => 'E-invoice', 'text' => 'Above 5 crore turnover, B2B invoices need an IRN. Turn on e-invoicing in Company settings. On an issued invoice, download the e-invoice file, upload it on the free e-invoice portal, and record the IRN and signed QR it gives back. E-way bills work the same way on the e-way bill portal.'],
+            ],
+        ],
+
+        [
             'title' => 'Reports for your CA',
             'blocks' => [
-                ['type' => 'p', 'text' => 'Everything your accountant needs sits under Finance and on the dashboard. All reports download as CSV, which opens in Excel and can be uploaded to the GST portal.'],
+                ['type' => 'p', 'text' => 'Everything your accountant needs sits under Reports and GST returns in the menu. Every report downloads as Excel, CSV or PDF. GSTR-1 also downloads as a JSON file you upload on the GST portal.'],
                 ['type' => 'table', 'head' => ['Report', 'What it shows', 'When to use it'], 'rows' => [
                     ['GSTR-1', 'Every issued invoice for a period, split into B2B and B2C, with place of supply and an HSN summary.', 'Monthly or quarterly filing of outward supplies.'],
                     ['GSTR-3B', 'Outward supplies net of credit notes, input tax credit, and net GST payable.', 'Monthly summary return.'],
@@ -206,7 +227,7 @@ return [
             'title' => 'More than one business, and backups',
             'blocks' => [
                 ['type' => 'p', 'text' => 'If you run several firms, each with its own GSTIN, you can keep them all in one login. Add each one under Companies. The business you are working in is shown at the top of the screen under Active company. Click it to switch. Every invoice, customer, product and report belongs to the active business only, so figures never mix between firms.'],
-                ['type' => 'p', 'text' => 'Under Backup you can download a ZIP file containing CSV copies of your invoices, customers, products and payments. You can also have a backup emailed to you.'],
+                ['type' => 'p', 'text' => 'Under Settings, then Backups, you can download a ZIP file containing CSV copies of your invoices, customers, products and payments. A backup can also come to your email every week.'],
                 ['type' => 'note', 'label' => 'Tip', 'text' => 'Take a backup at the end of every financial year and keep the ZIP somewhere safe. It is a plain CSV file that any accountant or spreadsheet can read, even years later.'],
             ],
         ],
@@ -216,10 +237,15 @@ return [
             'blocks' => [
                 ['type' => 'table', 'head' => ['Your situation', 'Make this'], 'rows' => [
                     ['Normal sale, you are GST-registered', 'Tax invoice'],
-                    ['Normal sale, you are not GST-registered', 'Invoice (bill of supply)'],
+                    ['You are a composition dealer', 'Bill of supply'],
                     ['Customer wants a price first', 'Quotation'],
                     ['Goods returned or you overcharged', 'Credit note'],
-                    ['Cash sale across the counter', 'Cash memo'],
+                    ['You billed too little', 'Debit note'],
+                    ['Customer pays before you supply', 'Proforma invoice'],
+                    ['Goods go out without a sale', 'Delivery challan'],
+                    ['Customer paid before the invoice', 'Advance received, which creates a receipt voucher'],
+                    ['You bought something and got a bill', 'Purchase invoice'],
+                    ['You paid cash and the seller gave no bill', 'Cash memo'],
                     ['Money received against a bill', 'Record payment, which creates a receipt'],
                 ]],
                 ['type' => 'table', 'head' => ['Word', 'Plain meaning'], 'rows' => [

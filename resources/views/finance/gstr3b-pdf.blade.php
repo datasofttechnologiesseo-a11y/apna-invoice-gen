@@ -72,7 +72,7 @@
     {{-- Section 3.1 --}}
     <div class="section">
         <div class="section-head">
-            <span class="num">Section 3.1</span><br>
+            <span class="num">Table 3.1</span><br>
             <span class="title">Details of Outward Supplies and Inward Supplies Liable to Reverse Charge</span>
         </div>
         <table class="gstr">
@@ -96,7 +96,7 @@
                     <td class="r {{ (float) ($outward_cess ?? 0) ? '' : 'muted' }}">{{ inr($outward_cess ?? 0) }}</td>
                 </tr>
                 <tr>
-                    <td><strong>(b)</strong> Outward taxable supplies <span class="label-sub">(zero rated - exports, SEZ)</span></td>
+                    <td><strong>(b)</strong> Outward taxable supplies <span class="label-sub">(zero rated: exports, SEZ)</span></td>
                     <td class="r {{ $outward_zero['taxable'] ? '' : 'muted' }}">{{ inr($outward_zero['taxable']) }}</td>
                     <td class="r {{ $outward_zero['igst'] ? '' : 'muted' }}">{{ inr($outward_zero['igst']) }}</td>
                     <td class="r muted">0</td>
@@ -137,7 +137,7 @@
     {{-- Section 4 --}}
     <div class="section">
         <div class="section-head">
-            <span class="num">Section 4</span><br>
+            <span class="num">Table 4</span><br>
             <span class="title">Eligible ITC</span>
         </div>
         <table class="gstr">
@@ -251,7 +251,7 @@
     {{-- Section 6.1 --}}
     <div class="section">
         <div class="section-head">
-            <span class="num">Section 6.1</span><br>
+            <span class="num">Table 6.1</span><br>
             <span class="title">Payment of Tax</span>
         </div>
         <table class="gstr">

@@ -1,13 +1,14 @@
-<x-app-layout :title="$invoice->exists ? 'Edit invoice' : 'New invoice'">
+@php $docWord = $invoice->isDebitNote() ? 'debit note' : 'invoice'; @endphp
+<x-app-layout :title="$invoice->exists ? 'Edit ' . $docWord : 'New ' . $docWord">
     @php $restricted = $restricted ?? false; $isSample = ! $invoice->exists && request()->boolean('sample'); @endphp
     <x-slot name="header">
         <x-breadcrumbs :items="[
             ['label' => 'Invoices', 'href' => route('invoices.index')],
-            ['label' => $invoice->exists ? $invoice->displayNumber() : 'New invoice'],
+            ['label' => $invoice->exists ? $invoice->displayNumber() : 'New ' . $docWord],
         ]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight flex flex-wrap items-center gap-2">
-                {{ $invoice->exists ? 'Edit ' . $invoice->displayNumber() : 'New invoice' }}
+                {{ $invoice->exists ? 'Edit ' . $invoice->displayNumber() : 'New ' . $docWord }}
                 @if ($restricted)
                     <span class="text-xs px-2.5 py-0.5 rounded-full bg-accent-50 text-accent-800 ring-1 ring-inset ring-accent-200 font-medium">Limited edit</span>
                 @elseif ($isSample)
@@ -16,7 +17,7 @@
                     <span class="text-xs px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-200 font-medium">Template: {{ $templateLabel }}</span>
                 @endif
             </h1>
-            @unless ($invoice->exists || $restricted)
+            @unless ($invoice->exists || $restricted || $invoice->isDebitNote())
                 <a href="{{ route('invoices.templates') }}" class="inline-flex items-center gap-1 min-h-[40px] text-sm text-brand-700 hover:text-brand-800 hover:underline self-start sm:self-auto">
                     Browse templates
                 </a>
@@ -36,6 +37,7 @@
             'gst_rate' => (float) $i->gst_rate,
             'tax_category' => $i->tax_category ?? 'taxable',
             'cess_rate' => (float) ($i->cess_rate ?? 0),
+            'cess_per_unit' => (float) ($i->cess_per_unit ?? 0),
         ])->toArray();
         $oldItems = old('items', $existingItems);
         if (empty($oldItems)) {
@@ -124,6 +126,7 @@
                     'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'hsn_sac' => $p->hsn_sac, 'unit' => $p->unit,
                     'rate' => $p->rate, 'gst_rate' => $p->gst_rate,
                     'tax_category' => $p->tax_category ?? 'taxable', 'cess_rate' => (float) ($p->cess_rate ?? 0),
+                    'cess_per_unit' => (float) ($p->cess_per_unit ?? 0),
                     'stock' => $p->track_stock ? $p->stockOnHand() : null,
                 ])->values();
 
@@ -200,7 +203,7 @@
             @unless ($invoice->exists)
                 <div x-data="{ show: !localStorage.getItem('hideFirstInvoiceTip') }" x-show="show" x-cloak
                      class="px-4 py-2 bg-brand-50 border border-brand-200 text-brand-900 rounded-xl flex items-center gap-3 text-sm">
-                    <p class="flex-1">Pick the customer, add the items, then save the draft. Issuing it assigns the invoice number and locks the amounts.</p>
+                    <p class="flex-1">Pick the customer, add the items, then save the draft. Issuing it assigns the {{ $docWord }} number and locks the amounts.</p>
                     <button type="button" @click="localStorage.setItem('hideFirstInvoiceTip','1'); show=false" class="shrink-0 inline-flex items-center justify-center w-10 h-10 -my-1 -mr-2 text-brand-800 hover:bg-brand-100 rounded-md text-xl leading-none" aria-label="Dismiss tip">×</button>
                 </div>
             @endunless
@@ -223,6 +226,15 @@
                 @csrf
                 @if ($invoice->exists) @method('PATCH') @endif
                 <input type="hidden" name="currency" value="INR">
+                @if (! $invoice->exists && $invoice->isDebitNote())
+                    <input type="hidden" name="document_type" value="debit_note">
+                    <input type="hidden" name="original_invoice_id" value="{{ $invoice->original_invoice_id }}">
+                    <div class="rounded-xl bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900">
+                        Debit note against invoice <strong>{{ $invoice->originalInvoice?->invoice_number }}</strong>
+                        of {{ $invoice->originalInvoice?->invoice_date?->format('d M Y') }}. Enter only the extra amount: a higher price, a charge left out, or tax charged short.
+                        It is numbered in its own DN series and goes to GSTR-1 Table 9B (Table 7 for a small B2C sale).
+                    </div>
+                @endif
 
                 {{-- Who and when. Everything rarely used is under More options. --}}
                 <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 sm:p-6">
@@ -315,7 +327,7 @@
                             @else
                                 {{-- Blank = numbered at issue; a number typed here continues
                                      the series (a firm moving over mid-year). Duplicates are refused. --}}
-                                <label for="invoice_number" class="{{ $lblClass }}">Invoice no.</label>
+                                <label for="invoice_number" class="{{ $lblClass }}">{{ $invoice->isDebitNote() ? 'Debit note no.' : 'Invoice no.' }}</label>
                                 <input id="invoice_number" name="invoice_number" type="text" maxlength="40"
                                        value="{{ old('invoice_number', $invoice->invoice_number) }}"
                                        placeholder="{{ $previewNumber ?? $company->nextInvoiceNumber() }}"
@@ -329,7 +341,7 @@
                         {{-- A future date can be saved as a draft but issued only on that
                              day (s.31), so say so here rather than at Issue. --}}
                         <div x-data="{ date: @js(old('invoice_date', $invoice->invoice_date?->toDateString() ?? now()->toDateString())), today: @js(\App\Models\Invoice::todayInIndia()) }">
-                            <label for="invoice_date" class="{{ $lblClass }}">Invoice date *</label>
+                            <label for="invoice_date" class="{{ $lblClass }}">{{ $invoice->isDebitNote() ? 'Date' : 'Invoice date' }} *</label>
                             <input id="invoice_date" name="invoice_date" type="date" required @disabled($restricted)
                                    value="{{ old('invoice_date', $invoice->invoice_date?->toDateString() ?? now()->toDateString()) }}"
                                    x-model="date"
@@ -345,17 +357,7 @@
                         </div>
 
                         <div>
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="due_date" class="{{ $lblClass }}">Due date</label>
-                                <label for="payment_terms" class="sr-only">Payment terms</label>
-                                <select id="payment_terms" x-model="termDays" @change="onTermsPicked()"
-                                        class="h-7 py-0 pl-2 pr-7 border-gray-300 rounded-md text-xs text-gray-700 focus:border-brand-600 focus:ring-brand-600">
-                                    @foreach ($termChoices as $d)
-                                        <option value="{{ $d }}">{{ \App\Models\Company::paymentTermLabel($d) }}</option>
-                                    @endforeach
-                                    <option value="custom">Custom date</option>
-                                </select>
-                            </div>
+                            <label for="due_date" class="{{ $lblClass }}">Due date</label>
                             <input id="due_date" name="due_date" type="date"
                                    value="{{ $initialDueDate }}"
                                    x-model="dueDate"
@@ -363,6 +365,14 @@
                                    :min="invoiceDate || null"
                                    aria-describedby="due_date-error due_date-hint"
                                    class="{{ $field }}">
+                            <label for="payment_terms" class="sr-only">Payment terms</label>
+                            <select id="payment_terms" x-model="termDays" @change="onTermsPicked()"
+                                    class="mt-1.5 h-8 w-full py-0 pl-2 pr-7 border-gray-300 rounded-md text-xs text-gray-700 focus:border-brand-600 focus:ring-brand-600">
+                                @foreach ($termChoices as $d)
+                                    <option value="{{ $d }}">Terms: {{ \App\Models\Company::paymentTermLabel($d) }}</option>
+                                @endforeach
+                                <option value="custom">Terms: custom date</option>
+                            </select>
                             <p id="due_date-hint" class="mt-1 text-xs text-gray-500" x-text="dueHint" x-show="dueHint" x-cloak></p>
                             <x-input-error :messages="$errors->get('due_date')" for="due_date" class="mt-1" />
                         </div>
@@ -676,8 +686,8 @@
                                 <label for="invoice_discount_input" class="flex items-center gap-1.5">
                                     Discount
                                     <span class="inline-flex rounded-md border border-gray-300 overflow-hidden text-xs font-semibold">
-                                        <button type="button" @click="discountMode = 'amount'; keepLines = false; recompute()" :class="discountMode === 'amount' ? 'bg-brand-700 text-white' : 'bg-white text-gray-700'" :aria-pressed="(discountMode === 'amount').toString()" aria-label="Discount in rupees" class="px-3 py-2">₹</button>
-                                        <button type="button" @click="discountMode = 'percent'; keepLines = false; recompute()" :class="discountMode === 'percent' ? 'bg-brand-700 text-white' : 'bg-white text-gray-700'" :aria-pressed="(discountMode === 'percent').toString()" aria-label="Discount in percent" class="px-3 py-2">%</button>
+                                        <button type="button" @click="discountMode = 'amount'; keepLines = false; recompute()" :class="discountMode === 'amount' ? 'bg-brand-700 text-white' : 'bg-white text-gray-700'" :aria-pressed="(discountMode === 'amount').toString()" aria-label="Discount in rupees" class="px-4 py-3 sm:px-3 sm:py-2">₹</button>
+                                        <button type="button" @click="discountMode = 'percent'; keepLines = false; recompute()" :class="discountMode === 'percent' ? 'bg-brand-700 text-white' : 'bg-white text-gray-700'" :aria-pressed="(discountMode === 'percent').toString()" aria-label="Discount in percent" class="px-4 py-3 sm:px-3 sm:py-2">%</button>
                                     </span>
                                 </label>
                                 <input id="invoice_discount_input" type="number" step="any" min="0" inputmode="decimal"
@@ -691,6 +701,9 @@
                                     @if (\App\Support\TaxCategory::columnsReady())
                                         <input type="hidden" :name="`items[${idx}][tax_category]`" :value="item.tax_category || 'taxable'">
                                         <input type="hidden" :name="`items[${idx}][cess_rate]`" :value="parseFloat(item.cess_rate) || 0">
+                                    @endif
+                                    @if (\App\Support\TaxCategory::perUnitCessReady())
+                                        <input type="hidden" :name="`items[${idx}][cess_per_unit]`" :value="parseFloat(item.cess_per_unit) || 0">
                                     @endif
                                 </template>
                             </div>
@@ -1074,7 +1087,7 @@
             const newUid = () => (window.crypto?.randomUUID?.() || ('row-' + Math.random().toString(36).slice(2) + '-' + Date.now()));
             return {
                 // _open: phone card unfolded (new and blank lines start open).
-                items: initialItems.map(i => ({product_id: null, tax_category: 'taxable', cess_rate: 0, _uid: newUid(), _prevProductName: null, _open: ! i.description, _descOpen: false, ...i,
+                items: initialItems.map(i => ({product_id: null, tax_category: 'taxable', cess_rate: 0, cess_per_unit: 0, _uid: newUid(), _prevProductName: null, _open: ! i.description, _descOpen: false, ...i,
                     _stock: (i.product_id && productMap[i.product_id]) ? (productMap[i.product_id].stock ?? null) : null,
                     _lineDisc: parseFloat(i.discount) || 0,
                     amount: 0, tax: 0, total: 0})),
@@ -1425,7 +1438,7 @@
                     // Fold the lines already filled in so the new one is in view on a phone.
                     // A line with a field still to fill (HSN, quantity) stays open.
                     this.items.forEach((r, i) => { if (this.rowHasContent(r) && this.rowValid(i)) r._open = false; });
-                    this.items.push({_uid: this._newUid(), _prevProductName: null, _open: true, _descOpen: false, product_id: null, description: '', hsn_sac: '', quantity: 1, unit: '', rate: 0, discount: 0, gst_rate: 18, tax_category: 'taxable', cess_rate: 0, amount: 0, tax: 0, total: 0});
+                    this.items.push({_uid: this._newUid(), _prevProductName: null, _open: true, _descOpen: false, product_id: null, description: '', hsn_sac: '', quantity: 1, unit: '', rate: 0, discount: 0, gst_rate: 18, tax_category: 'taxable', cess_rate: 0, cess_per_unit: 0, amount: 0, tax: 0, total: 0});
                 },
 
                 /**
@@ -1529,6 +1542,7 @@
                     row.tax_category = p.tax_category || 'taxable';
                     row.gst_rate = ['nil', 'exempt', 'non_gst'].includes(row.tax_category) ? 0 : (parseFloat(p.gst_rate) || 0);
                     row.cess_rate = parseFloat(p.cess_rate) || 0;
+                    row.cess_per_unit = parseFloat(p.cess_per_unit) || 0;
                     this.recompute();
                 },
                 recompute() {
@@ -1603,7 +1617,8 @@
                         }
                         // Compensation cess on the taxable value (mirrors InvoiceCalculator).
                         const cessRate = gst > 0 ? Math.max(0, parseFloat(item.cess_rate) || 0) : 0;
-                        const ce = (cessRate > 0 && !rcm) ? r2(amount * cessRate / 100) : 0;
+                        const cessUnit = gst > 0 ? Math.max(0, parseFloat(item.cess_per_unit) || 0) : 0;
+                        const ce = ((cessRate > 0 || cessUnit > 0) && !rcm) ? r2(amount * cessRate / 100 + (parseFloat(item.quantity) || 0) * cessUnit) : 0;
                         item.amount = amount;
                         item.tax = r2(c + s + ig);
                         item.cess = ce;

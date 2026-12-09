@@ -76,7 +76,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Quotation {{ $number }}</title>
+    <title>{{ $quotation->docTitle() }} {{ $number }}</title>
     <style>
         @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
@@ -164,8 +164,13 @@
                 </div>
             </td>
             <td style="width: 40%; text-align: right;">
-                <div class="title">Quotation</div>
-                <div class="small muted" style="margin-top: 4px;">Price proposal · Not a tax invoice</div>
+                <div class="title">{{ $quotation->docTitle() }}</div>
+                <div class="small muted" style="margin-top: 4px;">
+                    @if ($quotation->docType() === 'proforma') Payment requested before supply · Not a tax invoice
+                    @elseif ($quotation->docType() === 'challan') Goods sent without sale (Rule 55) · Not a tax invoice
+                    @else Price proposal · Not a tax invoice
+                    @endif
+                </div>
             </td>
         </tr>
     </table>
@@ -173,14 +178,19 @@
     {{-- ─── Quote meta ─────────────────────────────────────────────────── --}}
     <table class="meta">
         <tr>
-            <td class="lbl">Quote no.</td>
+            <td class="lbl">{{ $quotation->isQuote() ? 'Quote no.' : ($quotation->docType() === 'challan' ? 'Challan no.' : 'Proforma no.') }}</td>
             <td class="mono bold">{{ $number }}</td>
             <td class="lbl">Date</td>
             <td>{{ $quotation->quote_date?->format('d M Y') }}</td>
         </tr>
         <tr>
-            <td class="lbl">Valid until</td>
-            <td>{{ $quotation->valid_until?->format('d M Y') ?? '-' }}</td>
+            @if ($quotation->docType() === 'challan')
+                <td class="lbl">Purpose</td>
+                <td>{{ $quotation->challanPurposeLabel() ?? '-' }}</td>
+            @else
+                <td class="lbl">Valid until</td>
+                <td>{{ $quotation->valid_until?->format('d M Y') ?? '-' }}</td>
+            @endif
             <td class="lbl">Tax mode</td>
             <td>{{ $quotation->is_interstate ? 'Inter-state (IGST)' : 'Intra-state (CGST + ' . $quotation->stateTaxLabel() . ')' }}</td>
         </tr>
@@ -202,7 +212,7 @@
     <table class="parties">
         <tr>
             <td>
-                <div class="label">Quoted to</div>
+                <div class="label">{{ $quotation->isQuote() ? 'Quoted to' : ($quotation->docType() === 'challan' ? 'Consignee' : 'Bill to') }}</div>
                 <div class="bold">{{ $custNameDisplay }}</div>
                 <div class="small muted">
                     @if ($cust?->billing_address_line1){{ $cust->billing_address_line1 }}@endif
@@ -217,7 +227,7 @@
                 <div class="label">Place of supply</div>
                 <div class="bold">{{ $cust?->state?->name ?? '-' }}</div>
                 <div class="small muted" style="margin-top: 4px;">
-                    Tax determined by your state ({{ $c->state?->name ?? '-' }}) vs the customer's state. Place of supply is informational on this quotation; the formal tax invoice will record it on GSTR-1.
+                    Tax determined by your state ({{ $c->state?->name ?? '-' }}) vs the customer's state. Place of supply is informational on this {{ $quotation->docWord() }}; the tax invoice records it on GSTR-1.
                 </div>
             </td>
         </tr>
@@ -230,14 +240,21 @@
         </div>
     @endif
 
-    <div class="intro">
-        Dear Sir / Madam,<br>
-        @if ($quotation->reference)
-            With reference to your enquiry ({{ $quotation->reference }}), we are pleased to submit our best quotation as below:
-        @else
-            We are pleased to submit our best quotation for the items / services listed below:
-        @endif
-    </div>
+    @if ($quotation->isQuote())
+        <div class="intro">
+            Dear Sir / Madam,<br>
+            @if ($quotation->reference)
+                With reference to your enquiry ({{ $quotation->reference }}), we are pleased to submit our best quotation as below:
+            @else
+                We are pleased to submit our best quotation for the items / services listed below:
+            @endif
+        </div>
+    @elseif ($quotation->docType() === 'proforma')
+        <div class="intro">
+            Dear Sir / Madam,<br>
+            Please find our proforma invoice for the items / services listed below{{ $quotation->reference ? ', against your reference ' . $quotation->reference : '' }}.
+        </div>
+    @endif
 
     {{-- ─── Line items ─────────────────────────────────────────────────── --}}
     <table class="items">
@@ -364,8 +381,12 @@
 
     {{-- ─── Disclaimer ─────────────────────────────────────────────────── --}}
     <div class="disclaimer">
-        <strong>This is a quotation, not a tax invoice.</strong>
-        GST is shown at the rates that will apply. It is charged on the tax invoice issued when the order is confirmed.
+        <strong>This is a {{ $quotation->docWord() }}, not a tax invoice.</strong>
+        @if ($quotation->docType() === 'challan')
+            GST is shown for the value of the goods. If they are sold, it is charged on the tax invoice.
+        @else
+            GST is shown at the rates that will apply. It is charged on the tax invoice issued {{ $quotation->isQuote() ? 'when the order is confirmed' : 'at the time of supply' }}.
+        @endif
     </div>
 
     {{-- ─── Closing & signatory ────────────────────────────────────────── --}}
@@ -382,10 +403,11 @@
     </div>
 
     {{-- ─── Acceptance block (sign-back) ───────────────────────────────── --}}
+    @if ($quotation->isQuote() || $quotation->docType() === 'challan')
     <div class="acceptance">
-        <div class="head">Acceptance: to confirm this order, please sign &amp; return</div>
+        <div class="head">{{ $quotation->isQuote() ? 'Acceptance: to confirm this order, please sign & return' : 'Received by' }}</div>
         <div class="body">
-            <div>I/We accept this quotation and request you to proceed with the order on the terms set out above.</div>
+            <div>{{ $quotation->isQuote() ? 'I/We accept this quotation and request you to proceed with the order on the terms set out above.' : 'Received the goods listed above in good condition.' }}</div>
             <table class="signrow">
                 <tr>
                     <td>
@@ -398,6 +420,7 @@
             </table>
         </div>
     </div>
+    @endif
 
     {{-- Viral loop: quotations reach prospects while they're comparing vendors -
          a high-attention reader. One tasteful, clickable byline (DomPDF renders

@@ -38,7 +38,7 @@
     $cust = $invoice->billedCustomer();
     $currencySymbol = '₹';
     $invoiceNumber = $invoice->isDraft()
-        ? 'DRAFT · ' . ($invoice->company->nextInvoiceNumber() ?? 'preview')
+        ? 'DRAFT · ' . ($invoice->nextNumberPreview() ?? 'preview')
         : $invoice->invoice_number;
 
     $hasTransporter = $invoice->transporter_name || $invoice->vehicle_number || $invoice->eway_bill_number || $invoice->transporter_id || $invoice->transport_mode;
@@ -376,6 +376,9 @@
                 <div class="x-small muted" style="margin-top: 6px; line-height: 1.6;">
                     <strong>Date:</strong> {{ $invoice->invoice_date?->format('d M Y') }}
                     @if ($invoice->due_date) · <strong>Due:</strong> {{ $invoice->due_date->format('d M Y') }}@endif
+                    @if ($invoice->isDebitNote() && $invoice->originalInvoice)
+                        <br><strong>Against invoice:</strong> {{ $invoice->originalInvoice->invoice_number }} dated {{ $invoice->originalInvoice->invoice_date?->format('d M Y') }}
+                    @endif
                     @if ($invoice->placeOfSupply?->name)
                         <br><strong>Place of supply:</strong> {{ $invoice->placeOfSupply->name }}@if ($invoice->placeOfSupply->gst_code) ({{ $invoice->placeOfSupply->gst_code }})@endif
                     @endif
@@ -793,7 +796,7 @@
     {{-- One footer line. The byline is the free-tier trade (every invoice
          reaches another business owner); dompdf renders the link as a real
          clickable annotation, attributable via UTM. --}}
-    <div class="foot">This is a computer-generated invoice.@if (! $invoice->company->signature_path) It does not require a physical signature.@endif
+    <div class="foot">This is a computer-generated {{ $invoice->docWord() }}.@if (! $invoice->company->signature_path) It does not require a physical signature.@endif
         <a href="https://apnainvoice.com/?utm_source=invoice_pdf&utm_medium=pdf&utm_campaign=byline" style="color: #9ca3af; text-decoration: none;">· Made free with Apna Invoice · apnainvoice.com</a></div>
 </div>
 @endforeach

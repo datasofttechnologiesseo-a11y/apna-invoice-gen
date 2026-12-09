@@ -72,11 +72,13 @@ class InvoiceCalculator
                 }
             }
 
-            // Compensation cess (ad valorem only) on the taxable value. Like
-            // the GST, none is collected under reverse charge or a LUT; the
-            // rate stays on the line.
+            // Compensation cess on the taxable value, plus any fixed amount
+            // per unit (coal, cigarettes). Like the GST, none is collected
+            // under reverse charge or a LUT; the rates stay on the line.
             $cessRate = $gstRate > 0 ? TaxCategory::cessRate($item['cess_rate'] ?? 0) : 0.0;
-            $cess = ($cessRate > 0 && ! $reverseCharge) ? round($amount * $cessRate / 100, 2) : 0.0;
+            $cessPerUnit = $gstRate > 0 ? TaxCategory::cessPerUnit($item['cess_per_unit'] ?? 0) : 0.0;
+            $cess = (($cessRate > 0 || $cessPerUnit > 0) && ! $reverseCharge)
+                ? round($amount * $cessRate / 100 + $qty * $cessPerUnit, 2) : 0.0;
 
             $total = round($amount + $cgst + $sgst + $igst + $cess, 2);
 
@@ -110,6 +112,9 @@ class InvoiceCalculator
                     'cess_rate' => $cessRate,
                     'cess_amount' => $cess,
                 ];
+                if (TaxCategory::perUnitCessReady()) {
+                    $computed[array_key_last($computed)]['cess_per_unit'] = $cessPerUnit;
+                }
             }
         }
 

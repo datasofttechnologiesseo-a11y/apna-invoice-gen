@@ -254,7 +254,7 @@
     </div>
 
     @if ($reverseCharge)
-        <div class="xs" style="margin-top:2px;">Reverse charge - GST payable by recipient (Sec 9(3)/9(4))</div>
+        <div class="xs" style="margin-top:2px;">Reverse charge: GST payable by recipient (Sec 9(3)/9(4))</div>
     @else
         @if ($invoice->is_interstate)
             <div class="row small">
@@ -334,7 +334,7 @@
 
     @if ($invoice->isDraft())
         <div class="center xs" style="margin-top:4px; border:1px dashed #000; padding:2px;">
-            *** DRAFT - not a tax invoice ***
+            *** DRAFT, not a tax invoice ***
         </div>
     @endif
 </div>

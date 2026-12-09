@@ -1,6 +1,7 @@
 {{--
     Landing hero, shared by the home page and the ads page (/start): the
-    headline, the sign-up form itself, and real screens below.
+    headline, the sign-up form itself, and real screens below (a laptop and
+    a phone, HD copies picked by the browser on sharp displays).
 
     Takes: $h1, $sub (message-matched on /start), $formPrefix (id prefix for
     the form fields, unique per page copy).
@@ -106,12 +107,13 @@
 
     {{-- Real screens, below the form so the form stays on the first screen. --}}
     <div class="relative mx-auto max-w-5xl px-4 pb-14 sm:px-6 md:pb-20 lg:px-8">
-        <div class="relative sm:pb-10 sm:pr-[16%] lg:pr-[12%]">
-            <x-screen src="invoice-view.webp" :eager="true" url="apnainvoice.com/invoices/SE-26-27-0001"
-                      alt="An issued GST tax invoice with CGST and SGST, the amount received and share buttons" />
-            <x-screen src="m-invoice-form.webp" :mobile="true"
+        {{-- The same business on a laptop and on a phone, on every screen size. --}}
+        <div class="relative pb-6 pr-[7%] sm:pb-10 sm:pr-[14%] lg:pr-[11%]">
+            <x-screen src="invoice-view.webp" frame="laptop" :eager="true" sizes="(min-width: 1024px) 800px, 90vw"
+                      alt="An issued GST tax invoice on a laptop with CGST and SGST, the amount received and share buttons" />
+            <x-screen src="m-invoice-form.webp" :mobile="true" sizes="(min-width: 640px) 220px, 27vw"
                       alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
-                      class="absolute bottom-0 right-0 hidden sm:block !w-[30%] !max-w-[220px]" />
+                      class="absolute bottom-0 right-0 !w-[27%] sm:!w-[28%] !max-w-[220px]" />
 
             {{-- What happened to this sample bill. Decorative: the alt text above carries it. --}}
             <div class="pointer-events-none absolute -left-3 top-[18%] hidden md:block motion-safe:animate-float" aria-hidden="true">
@@ -140,7 +142,7 @@
                         <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     </span>
                     <span class="text-left">
-                        <span class="block text-xs text-gray-500">GSTR-1 for September</span>
+                        <span class="block text-xs text-gray-500">GSTR-1 for November</span>
                         <span class="block text-sm font-semibold text-gray-900">JSON ready for the portal</span>
                     </span>
                 </div>

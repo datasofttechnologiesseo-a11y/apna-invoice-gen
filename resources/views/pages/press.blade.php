@@ -1,7 +1,7 @@
 <x-layouts.marketing
     title="Press kit and brand assets"
     eyebrow="Media"
-    lead="Logo, boilerplate, quick facts and press contact for journalists, partners and reviewers covering Apna Invoice."
+    lead="Logo, boilerplate, quick facts and press contact for journalists and reviewers covering Apna Invoice."
     description="Apna Invoice press kit: logos, company boilerplate and media contact for journalists covering Indian SaaS, GST tools, MSMEs, and startups."
     keywords="Apna Invoice press kit, Apna Invoice media, Indian SaaS press, GST software press coverage, MSME SaaS India journalist, Datasoft Technologies brand assets">
 
@@ -9,7 +9,7 @@
     <blockquote class="mt-4 rounded-xl bg-gray-50 ring-1 ring-gray-200 px-5 py-4 sm:px-6 sm:py-5 text-gray-700">
         <p>
             <strong>Apna Invoice</strong> is a free GST-compliant invoicing product built in India for MSMEs, SMEs, startups,
-            freelancers and CAs operating below ₹5 crore turnover. Made by <strong>Datasoft Technologies</strong>, the product
+            freelancers and CAs. Made by <strong>Datasoft Technologies</strong>, the product
             offers unlimited invoices and customers free during beta, with automatic CGST/SGST/IGST split,
             HSN/SAC codes, FY-reset numbering, UPI QR on every invoice, WhatsApp share, and Section&nbsp;34 credit notes.
             Amounts print in lakhs and crores, place of supply follows the customer's state, and tax invoices follow CGST Rule 46.

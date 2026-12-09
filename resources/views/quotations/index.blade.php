@@ -8,6 +8,8 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     New quotation
                 </a>
+                <a href="{{ route('quotations.create', ['type' => 'proforma']) }}" class="inline-flex items-center gap-1 px-4 py-2 bg-white ring-1 ring-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold rounded-md shadow-sm transition">New proforma</a>
+                <a href="{{ route('quotations.create', ['type' => 'challan']) }}" class="inline-flex items-center gap-1 px-4 py-2 bg-white ring-1 ring-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold rounded-md shadow-sm transition">New delivery challan</a>
             </div>
         </div>
     </x-slot>
@@ -95,6 +97,7 @@
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0 flex-1">
                                         <div class="font-mono text-sm">
+                                            @if (! $q->isQuote())<span class="mr-1 font-sans text-xs text-gray-500">{{ $q->docTitle() }}</span>@endif
                                             @if ($q->quote_number)
                                                 <span class="font-semibold text-gray-900">{{ $q->quote_number }}</span>
                                             @else
@@ -166,6 +169,7 @@
                                     @endphp
                                     <tr>
                                         <td class="px-4 py-3 font-mono text-sm">
+                                            @if (! $q->isQuote())<span class="mr-1 font-sans text-xs text-gray-500">{{ $q->docTitle() }}</span>@endif
                                             @if ($q->quote_number)
                                                 <span class="font-semibold text-gray-900">{{ $q->quote_number }}</span>
                                             @else

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class GstItcReversal extends Model
 {
     public const RULE_42 = 'rule42';
+    public const RULE_43 = 'rule43';
 
     protected $fillable = [
         'company_id', 'user_id', 'rule', 'period_start', 'period_end',

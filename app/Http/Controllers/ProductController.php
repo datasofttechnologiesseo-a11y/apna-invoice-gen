@@ -272,6 +272,7 @@ class ProductController extends Controller
                 'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'hsn_sac' => $p->hsn_sac, 'unit' => $p->unit,
                 'rate' => $p->rate, 'gst_rate' => $p->gst_rate, 'purchase_rate' => $p->purchase_rate,
                 'tax_category' => $p->tax_category ?? 'taxable', 'cess_rate' => (float) ($p->cess_rate ?? 0),
+                'cess_per_unit' => (float) ($p->cess_per_unit ?? 0),
                 'stock' => $p->track_stock ? $p->stockOnHand() : null,
             ]);
 
@@ -369,6 +370,9 @@ class ProductController extends Controller
             ...(\App\Support\TaxCategory::columnsReady() ? [
                 'tax_category' => ['nullable', 'string', Rule::in(\App\Support\TaxCategory::ALL)],
                 'cess_rate' => ['nullable', 'numeric', 'min:0', 'max:400'],
+            ] : []),
+            ...(\App\Support\TaxCategory::perUnitCessReady() ? [
+                'cess_per_unit' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             ] : []),
             'is_active' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:1000'],

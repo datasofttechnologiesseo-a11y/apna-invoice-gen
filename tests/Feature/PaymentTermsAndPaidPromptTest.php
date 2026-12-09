@@ -107,7 +107,7 @@ class PaymentTermsAndPaidPromptTest extends SalesAuditCase
         $quote->items()->create(['description' => 'Pipes', 'hsn_sac' => '7306', 'quantity' => 1, 'rate' => 500, 'gst_rate' => 18, 'amount' => 500, 'tax' => 90, 'total' => 590]);
 
         $this->actingAs($this->user)->post(route('quotations.convert', $quote));
-        $invoice = Invoice::where('quotation_id', $quote->id)->first() ?? Invoice::latest('id')->first();
+        $invoice = Invoice::findOrFail($quote->fresh()->converted_to_invoice_id);
         $this->assertSame(now()->addDays(45)->toDateString(), $invoice->due_date->toDateString());
     }
 

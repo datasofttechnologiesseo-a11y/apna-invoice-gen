@@ -6,7 +6,7 @@
 @php
     $carried = collect($late['carried_in'] ?? []);
     $held = collect($late['held_back'] ?? []);
-    $docName = fn ($r) => ($r['kind'] === 'credit_note' ? 'Credit note ' : 'Invoice ') . $r['number'] . ' of ' . $r['date']->format('d M Y');
+    $docName = fn ($r) => (['credit_note' => 'Credit note ', 'debit_note' => 'Debit note '][$r['kind']] ?? 'Invoice ') . $r['number'] . ' of ' . $r['date']->format('d M Y');
 @endphp
 @if ($carried->isNotEmpty())
     <div class="p-4 rounded-xl bg-accent-50 border border-accent-200 text-sm text-accent-900" role="note">

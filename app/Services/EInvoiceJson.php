@@ -40,7 +40,27 @@ class EInvoiceJson
 
     public static function covers(Invoice $invoice): bool
     {
-        return self::supplyCode($invoice) !== null;
+        return self::supplyCode($invoice) !== null && ! self::onlyNonGst($invoice);
+    }
+
+    /**
+     * A line outside GST altogether (alcohol for human use, petrol, diesel
+     * and the like, s.9(1) and (2)). Not a supply the IRP registers: such
+     * lines stay off the item list and their value goes in "other charges",
+     * so the e-invoice total still matches the invoice.
+     */
+    public static function isNonGstLine($item): bool
+    {
+        return \App\Support\TaxCategory::columnsReady()
+            && ($item->tax_category ?? null) === \App\Support\TaxCategory::NON_GST;
+    }
+
+    /** Every line is non-GST: no e-invoice is needed at all. */
+    public static function onlyNonGst(Invoice $invoice): bool
+    {
+        $items = $invoice->relationLoaded('items') ? $invoice->items : $invoice->items()->get();
+
+        return $items->isNotEmpty() && $items->every(fn ($i) => self::isNonGstLine($i));
     }
 
     /**
@@ -68,8 +88,10 @@ class EInvoiceJson
         if ($company?->composition_dealer) {
             $errors[] = 'A composition dealer does not issue e-invoices.';
         }
-        if (! self::covers($invoice)) {
+        if (self::supplyCode($invoice) === null) {
             $errors[] = 'E-invoicing covers B2B, SEZ and export invoices. This customer has no GSTIN.';
+        } elseif (self::onlyNonGst($invoice)) {
+            $errors[] = 'Every line on this invoice is outside GST, so no e-invoice is needed.';
         }
         if ($invoice->invoice_number && ! preg_match(self::DOC_NO, $invoice->invoice_number)) {
             $errors[] = 'The IRP accepts invoice numbers of up to 16 letters, digits, "/" and "-", not starting with 0, "/" or "-". This number is "' . $invoice->invoice_number . '".';
@@ -148,6 +170,10 @@ class EInvoiceJson
         if ($invoice->reverse_charge) {
             $warnings[] = 'Reverse charge invoice: the file carries the tax at each line rate. Check the values on the portal before you generate the IRN.';
         }
+        $nonGst = $invoice->items->filter(fn ($i) => self::isNonGstLine($i))->count();
+        if ($nonGst > 0 && ! self::onlyNonGst($invoice)) {
+            $warnings[] = $nonGst . ' non-GST ' . ($nonGst === 1 ? 'line is' : 'lines are') . ' left off the item list and shown as other charges, so the total matches the invoice.';
+        }
         if ($invoice->invoice_date && $invoice->invoice_date->lt(now('Asia/Kolkata')->startOfDay()->subDays(30))) {
             $warnings[] = 'This invoice is more than 30 days old. The IRP does not accept it from businesses with turnover of ₹10 crore or more.';
         }
@@ -184,7 +210,7 @@ class EInvoiceJson
                 'IgstOnIntra' => 'N',
             ],
             'DocDtls' => [
-                'Typ' => 'INV',
+                'Typ' => $invoice->isDebitNote() ? 'DBN' : 'INV',
                 'No' => (string) $invoice->invoice_number,
                 'Dt' => $invoice->invoice_date?->format('d/m/Y'),
             ],
@@ -235,8 +261,12 @@ class EInvoiceJson
         $lut = $invoice->isUnderLut();
         $interstate = (bool) $invoice->is_interstate;
         $items = [];
-        $sum = ['ass' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0, 'cess' => 0.0];
-        foreach ($invoice->items->values() as $i => $item) {
+        $sum = ['ass' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'igst' => 0.0, 'cess' => 0.0, 'other' => 0.0];
+        $lines = $invoice->items->values();
+        foreach ($lines->filter(fn ($i) => self::isNonGstLine($i)) as $item) {
+            $sum['other'] += NicText::money($item->amount);
+        }
+        foreach ($lines->reject(fn ($i) => self::isNonGstLine($i))->values() as $i => $item) {
             $hsn = (string) NicText::digits($item->hsn_sac);
             $service = str_starts_with($hsn, '99');
             $rate = (float) $item->gst_rate;
@@ -254,11 +284,16 @@ class EInvoiceJson
             // Compensation cess (ad valorem): as charged, or under reverse
             // charge at the line's cess rate (the recipient pays it).
             $cesRate = $rate > 0 ? (float) ($item->cess_rate ?? 0) : 0.0;
-            $cesAmt = NicText::money($item->cess_amount ?? 0);
-            if ($rcm && ! $lut && $cesRate > 0) {
-                $cesAmt = round($ass * $cesRate / 100, 2);
+            // Cess per unit is the "non ad valorem" cess of the schema; the
+            // rest of the line's cess is ad valorem.
+            $cesUnit = $rate > 0 ? (float) ($item->cess_per_unit ?? 0) : 0.0;
+            $cesTotal = NicText::money($item->cess_amount ?? 0);
+            if ($rcm && ! $lut && ($cesRate > 0 || $cesUnit > 0)) {
+                $cesTotal = round($ass * $cesRate / 100 + (float) $item->quantity * $cesUnit, 2);
             }
-            $total = round($ass + $cgst + $sgst + $igst + $cesAmt, 2);
+            $cesNonAdvl = $cesTotal > 0 ? min($cesTotal, round((float) $item->quantity * $cesUnit, 2)) : 0.0;
+            $cesAmt = round($cesTotal - $cesNonAdvl, 2);
+            $total = round($ass + $cgst + $sgst + $igst + $cesTotal, 2);
 
             $items[] = array_filter([
                 'SlNo' => (string) ($i + 1),
@@ -278,7 +313,7 @@ class EInvoiceJson
                 'SgstAmt' => $sgst,
                 'CesRt' => $cesRate > 0 ? NicText::rate($cesRate) : 0,
                 'CesAmt' => $cesAmt > 0 ? $cesAmt : 0,
-                'CesNonAdvlAmt' => 0,
+                'CesNonAdvlAmt' => $cesNonAdvl,
                 'StateCesRt' => 0,
                 'StateCesAmt' => 0,
                 'StateCesNonAdvlAmt' => 0,
@@ -290,7 +325,7 @@ class EInvoiceJson
             $sum['cgst'] += $cgst;
             $sum['sgst'] += $sgst;
             $sum['igst'] += $igst;
-            $sum['cess'] += $cesAmt;
+            $sum['cess'] += $cesTotal;
         }
         $out['ItemList'] = $items;
 
@@ -304,9 +339,9 @@ class EInvoiceJson
             'CesVal' => $sum['cess'] > 0 ? $sum['cess'] : 0,
             'StCesVal' => 0,
             'Discount' => 0,
-            'OthChrg' => 0,
+            'OthChrg' => $sum['other'],
             'RndOffAmt' => $roundOff,
-            'TotInvVal' => round($sum['ass'] + $sum['cgst'] + $sum['sgst'] + $sum['igst'] + $sum['cess'] + $roundOff, 2),
+            'TotInvVal' => round($sum['ass'] + $sum['cgst'] + $sum['sgst'] + $sum['igst'] + $sum['cess'] + $sum['other'] + $roundOff, 2),
         ];
 
         if ($export && ($invoice->shipping_bill_number || $invoice->export_port_code)) {
@@ -315,6 +350,14 @@ class EInvoiceJson
                 'ShipBDt' => $invoice->shipping_bill_date?->format('d/m/Y'),
                 'Port' => $invoice->export_port_code ? strtoupper(NicText::line($invoice->export_port_code, 10)) : null,
             ], fn ($v) => $v !== null);
+        }
+
+        // A debit note names the invoice it adds to.
+        if ($invoice->isDebitNote() && $invoice->originalInvoice) {
+            $out['RefDtls'] = ['PrecDocDtls' => [[
+                'InvNo' => (string) $invoice->originalInvoice->invoice_number,
+                'InvDt' => $invoice->originalInvoice->invoice_date?->format('d/m/Y'),
+            ]]];
         }
 
         // The schema lists EcmGstin as optional: leave it out rather than null.

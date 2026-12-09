@@ -145,9 +145,17 @@
                             <div>
                                 <x-input-label for="cess_rate" value="Compensation cess %" />
                                 <x-text-input inputmode="decimal" id="cess_rate" name="cess_rate" type="number" step="any" min="0" max="400" class="mt-1 block w-full" :value="old('cess_rate', (float) ($product->cess_rate ?? 0) ?: '')" placeholder="0" />
-                                <p class="mt-1 text-xs text-gray-500">Only for items that still carry cess, such as tobacco. Cess per unit is not supported.</p>
+                                <p class="mt-1 text-xs text-gray-500">Only for items that still carry cess, such as tobacco.</p>
                                 <x-input-error :messages="$errors->get('cess_rate')" for="cess_rate" class="mt-1" />
                             </div>
+                            @if (\App\Support\TaxCategory::perUnitCessReady())
+                                <div>
+                                    <x-input-label for="cess_per_unit" value="Cess per unit (₹)" />
+                                    <x-text-input inputmode="decimal" id="cess_per_unit" name="cess_per_unit" type="number" step="any" min="0" class="mt-1 block w-full" :value="old('cess_per_unit', (float) ($product->cess_per_unit ?? 0) ?: '')" placeholder="0" />
+                                    <p class="mt-1 text-xs text-gray-500">A fixed cess for each unit sold, such as ₹400 a tonne on coal. Added to the cess % if both are set.</p>
+                                    <x-input-error :messages="$errors->get('cess_per_unit')" for="cess_per_unit" class="mt-1" />
+                                </div>
+                            @endif
                         @endif
                     </div>
                 </section>

@@ -1,7 +1,7 @@
 <x-app-layout title="GSTR-1 summary">
     <x-slot name="header">
         <x-breadcrumbs :items="[
-            ['label' => 'Reports', 'href' => route('reports.index')],
+            ['label' => 'GST returns', 'href' => route('finance.returns')],
             ['label' => 'GSTR-1 summary'],
         ]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -160,7 +160,7 @@
                 </ul>
                 <div class="px-4 sm:px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
                     4B (reverse charge): the tax shown is what your customer pays; it is not your liability in GSTR-3B. Credit notes on B2C invoices are netted in Table 7, except those on B2C large invoices and exports, which go in 9B.
-                    Not included (enter on the portal if they apply): deemed exports (6C), amendments (9A, 9C, 10), refund vouchers on advances. Every 0% line is reported as nil rated in Table 8.
+                    Not included (enter on the portal if they apply): deemed exports (6C), refund vouchers on advances, and delivery challans in Table 13. Amendments recorded on an invoice are in 9A, 9C and 10 above. Every 0% line is reported as nil rated in Table 8.
                 </div>
             </section>
 

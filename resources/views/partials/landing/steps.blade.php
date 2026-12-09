@@ -44,7 +44,7 @@
 
         <p class="mx-auto mt-10 max-w-3xl rounded-lg bg-gray-50 p-4 text-sm leading-relaxed text-gray-700 ring-1 ring-gray-200">
             <strong class="font-semibold text-gray-900">Not yet in Apna Invoice:</strong>
-            e-invoice (IRN) generation, Tally export and Hindi screens. E-way bills are made on the free government portal and the number is typed on the invoice.
+            Hindi screens and purchases in the Tally export. E-invoice and e-way bill files are made here and uploaded on the free government portals; the IRN or e-way bill number then prints on the invoice.
         </p>
     </div>
 </section>

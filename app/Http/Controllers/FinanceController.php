@@ -679,7 +679,7 @@ class FinanceController extends Controller
             $heads = fn (string $label, array $h) => [$label, $n($h['igst']), $n($h['cgst']), $n($h['sgst'])];
 
             // 3.1 — Outward + reverse-charge supplies
-            csv_put($out, ['Section 3.1 — Details of Outward Supplies & Inward Supplies Liable to Reverse Charge']);
+            csv_put($out, ['Table 3.1: Outward supplies and inward supplies liable to reverse charge']);
             csv_put($out, ['Nature of supplies', 'Taxable value (Rs.)', 'IGST (Rs.)', 'CGST (Rs.)', 'SGST (Rs.)', 'Cess (Rs.)']);
             $a = $data['outward'];
             $d = $data['rcm_inward'];
@@ -693,7 +693,7 @@ class FinanceController extends Controller
             csv_put($out, []);
 
             // 4 — ITC
-            csv_put($out, ['Section 4 — Eligible ITC']);
+            csv_put($out, ['Table 4: Eligible ITC']);
             csv_put($out, ['Details', 'IGST (Rs.)', 'CGST (Rs.)', 'SGST (Rs.)', 'Cess (Rs.)']);
             foreach (['(A)(1) Import of goods' => 'itc_import_goods', '(A)(2) Import of services' => 'itc_import_services'] as $label => $key) {
                 if (array_sum($data[$key] ?? []) != 0) {
@@ -709,7 +709,7 @@ class FinanceController extends Controller
                 csv_put($out, [...$heads('of which re-claimed under Rule 37 (supplier paid after 180 days)', $data['itc_reclaimed']), '0.00']);
             }
             if (($data['itc_reversed_rule42']['total'] ?? 0) > 0) {
-                csv_put($out, [...$heads('(B)(1) ITC reversed: Rule 42 (common credit for exempt supplies)', $data['itc_reversed_rule42']), '0.00']);
+                csv_put($out, [...$heads('(B)(1) ITC reversed: Rules 42 and 43 (credit used for exempt supplies)', $data['itc_reversed_rule42']), '0.00']);
             }
             csv_put($out, [...$heads('(B)(2) ITC reversed: Rule 37 (supplier not paid within 180 days)', $data['itc_reversed']), '0.00']);
             if (($data['itc_reversed_notes']['total'] ?? 0) > 0) {
@@ -722,7 +722,7 @@ class FinanceController extends Controller
             csv_put($out, []);
 
             // 6.1 — Payment of tax
-            csv_put($out, ['Section 6.1 — Payment of Tax']);
+            csv_put($out, ['Table 6.1: Payment of tax']);
             csv_put($out, ['Description', 'IGST (Rs.)', 'CGST (Rs.)', 'SGST (Rs.)']);
             csv_put($out, $heads('Tax on outward supplies [3.1(a) + (b)]', $data['liability']));
             if (array_sum($data['negative_carry_in']) < 0) {

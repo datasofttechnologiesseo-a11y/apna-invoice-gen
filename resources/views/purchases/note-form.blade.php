@@ -26,7 +26,7 @@
                 <a href="{{ route('purchases.notes.create', [$bill, 'kind' => 'debit']) }}" class="px-4 min-h-[40px] inline-flex items-center {{ ! $isCredit ? 'bg-brand-700 text-white' : 'bg-white text-gray-700 hover:bg-gray-50' }}" @unless ($isCredit) aria-current="page" @endunless>Debit note</a>
             </div>
 
-            <form method="POST" action="{{ route('purchases.notes.store', $bill) }}" class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm p-4 sm:p-6 space-y-4">
+            <form method="POST" action="{{ route('purchases.notes.store', $bill) }}" x-data="{ reason: @js(old('reason', array_key_first($reasons))) }" class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm p-4 sm:p-6 space-y-4">
                 @csrf
                 <input type="hidden" name="kind" value="{{ $kind }}">
                 <p class="text-sm text-gray-600">
@@ -51,7 +51,7 @@
                     </div>
                     <div class="sm:col-span-2">
                         <x-input-label for="reason" value="Reason *" />
-                        <select id="reason" name="reason" class="{{ $field }}" required>
+                        <select id="reason" name="reason" class="{{ $field }}" required x-model="reason">
                             @foreach ($reasons as $key => $label)
                                 <option value="{{ $key }}" @selected(old('reason') === $key)>{{ $label }}</option>
                             @endforeach
@@ -76,6 +76,26 @@
                         <x-input-error :messages="$errors->get('tax')" for="tax" class="mt-1" />
                         <p class="mt-1 text-xs text-gray-500">Leave blank to work it out at the invoice's rate.@if ($isCredit) Left: ₹{{ inr($leftTax) }}.@endif</p>
                     </div>
+                    @if ($returnable)
+                        <fieldset class="sm:col-span-2" x-show="reason === 'purchase_return'" x-cloak>
+                            <legend class="text-sm font-medium text-gray-700">Quantity sent back</legend>
+                            <p class="text-xs text-gray-500">Leave blank for items that did not go back. Stock comes down on the note date.</p>
+                            <x-input-error :messages="$errors->get('returned')" for="returned" class="mt-1" />
+                            <div class="mt-2 divide-y divide-gray-100 rounded-md ring-1 ring-gray-200">
+                                @foreach ($returnable as $itemId => $r)
+                                    <div class="flex items-center justify-between gap-3 px-3 py-2">
+                                        <label for="returned_{{ $itemId }}" class="text-sm text-gray-800">
+                                            {{ $r['item']->description }}
+                                            <span class="block text-xs text-gray-500">Bought {{ 0 + (float) $r['item']->quantity }} {{ $r['item']->unit }} · up to {{ 0 + $r['left'] }} can go back</span>
+                                        </label>
+                                        <input id="returned_{{ $itemId }}" name="returned[{{ $itemId }}]" type="number" step="any" min="0" max="{{ $r['left'] }}" inputmode="decimal"
+                                               value="{{ old('returned.' . $itemId) }}" class="w-24 border-gray-300 rounded-md text-sm text-right tabular-nums" @disabled($r['left'] <= 0)>
+                                    </div>
+                                    <x-input-error :messages="$errors->get('returned.' . $itemId)" class="px-3 pb-2" />
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    @endif
                     <div class="sm:col-span-2">
                         <x-input-label for="notes" value="Notes" />
                         <textarea id="notes" name="notes" rows="2" maxlength="1000" class="{{ $field }}">{{ old('notes') }}</textarea>

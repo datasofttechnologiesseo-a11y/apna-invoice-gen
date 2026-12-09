@@ -46,6 +46,7 @@ class VendorController extends Controller
         $user = $request->user();
         $company = $user->ensureCompany();
         $data = $this->validated($request);
+        $data = array_merge($data, app(\App\Services\OpeningBalances::class)->fieldsFor(null, $request->only('opening_balance', 'opening_balance_on')));
 
         $vendor = $company->vendors()->create(array_merge($data, ['user_id' => $user->id]));
 
@@ -84,7 +85,8 @@ class VendorController extends Controller
     public function update(Request $request, Vendor $vendor): RedirectResponse
     {
         $this->authorizeVendor($request, $vendor);
-        $vendor->update($this->validated($request));
+        $data = $this->validated($request);
+        $vendor->update(array_merge($data, app(\App\Services\OpeningBalances::class)->fieldsFor($vendor, $request->only('opening_balance', 'opening_balance_on'))));
 
         return redirect()->route('vendors.index')->with('status', "Vendor {$vendor->name} updated.");
     }
@@ -171,6 +173,31 @@ class VendorController extends Controller
             ->get();
 
         $entries = collect();
+        // Opening balance: what was owed to the vendor when the books started here.
+        $openingBalance = null;
+        if (\App\Services\OpeningBalances::available() && (float) $vendor->opening_balance > 0) {
+            $service = app(\App\Services\OpeningBalances::class);
+            $obPayments = $service->payments($vendor);
+            $entries->push([
+                'date' => $vendor->opening_balance_on ?? $vendor->created_at,
+                'type' => 'opening',
+                'ref' => 'Opening',
+                'particulars' => 'Opening balance (owed when the books started here)',
+                'debit' => 0.0,
+                'credit' => (float) $vendor->opening_balance,
+            ]);
+            foreach ($obPayments as $p) {
+                $entries->push([
+                    'date' => $p->paid_on,
+                    'type' => 'payment',
+                    'ref' => $p->reference_number ?: 'Payment',
+                    'particulars' => 'Payment made · ' . (config('payment_methods.methods.' . $p->method . '.label') ?? strtoupper((string) $p->method)) . ' · against opening balance',
+                    'debit' => (float) $p->amount,
+                    'credit' => 0.0,
+                ]);
+            }
+            $openingBalance = ['due' => $service->due($vendor), 'payments' => $obPayments, 'amount' => (float) $vendor->opening_balance];
+        }
         foreach ($bills as $bill) {
             $entries->push([
                 'date' => $bill->bill_date,
@@ -206,7 +233,7 @@ class VendorController extends Controller
             }
         }
         // Same day: the invoice first, then the notes on it, then payments.
-        $typeOrder = ['bill' => 0, 'debit_note' => 1, 'credit_note' => 2, 'payment' => 3];
+        $typeOrder = ['opening' => -1, 'bill' => 0, 'debit_note' => 1, 'credit_note' => 2, 'payment' => 3];
         $day = fn ($d) => $d instanceof \DateTimeInterface ? $d->format('Y-m-d') : substr((string) $d, 0, 10);
         $entries = $entries->sortBy([
             fn ($a, $b) => strcmp($day($a['date']), $day($b['date'])),
@@ -221,7 +248,7 @@ class VendorController extends Controller
         }
         $totals = [
             'opening' => $opening,
-            'billed' => round($entries->where('type', 'bill')->sum('credit'), 2),
+            'billed' => round($entries->whereIn('type', ['bill', 'opening'])->sum('credit'), 2),
             'paid' => round($entries->where('type', 'payment')->sum('debit'), 2),
             'credit_notes' => round($entries->where('type', 'credit_note')->sum('debit'), 2),
             'debit_notes' => round($entries->where('type', 'debit_note')->sum('credit'), 2),
@@ -236,7 +263,7 @@ class VendorController extends Controller
             $entries[$i] = array_merge($e, ['balance' => $running]);
         }
 
-        return compact('vendor', 'company', 'entries', 'totals', 'from', 'to');
+        return compact('vendor', 'company', 'entries', 'totals', 'from', 'to', 'openingBalance');
     }
 
     private function authorizeVendor(Request $request, Vendor $vendor): void
@@ -258,7 +285,8 @@ class VendorController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        ] + \App\Services\OpeningBalances::rules());
+        unset($data['opening_balance'], $data['opening_balance_on']);
 
         $data['country'] = $data['country'] ?? 'India';
         // State left blank but a GSTIN given: the GSTIN says where they are,

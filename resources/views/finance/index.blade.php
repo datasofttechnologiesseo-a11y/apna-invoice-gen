@@ -10,10 +10,14 @@
                 <p class="text-sm text-gray-500 mt-1 truncate">{{ $company->name }} · {{ $periodLabel }}</p>
             </div>
             @php $pnlQuery = array_filter(['period' => $periodKey, 'from' => request('from'), 'to' => request('to')]); @endphp
-            <x-export-toolbar class="self-start sm:self-auto print:hidden"
+            <div class="self-start sm:self-auto flex flex-wrap items-center gap-2 print:hidden">
+            <x-export-toolbar
                 :pdf="route('finance.pnl.export.pdf', $pnlQuery)"
                 :csv="route('finance.pnl.export.csv', $pnlQuery)"
                 :print="route('finance.pnl.export.pdf', $pnlQuery + ['inline' => 1])" />
+            <a href="{{ route('finance.export.tally', $pnlQuery) }}" class="inline-flex items-center min-h-[40px] px-3 rounded-md bg-white ring-1 ring-gray-300 text-sm font-semibold text-gray-800 hover:bg-gray-50 print:hidden"
+               title="Sales, debit and credit notes and receipts of this period as a Tally XML file. In Tally: Import, Transactions.">Tally XML</a>
+            </div>
         </div>
     </x-slot>
 

@@ -166,4 +166,46 @@ class LandingPageTest extends TestCase
     {
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('/start<', false);
     }
+
+    public function test_the_home_page_shows_the_product_on_a_computer_and_a_phone(): void
+    {
+        $html = $this->get('/')->assertOk()
+            ->assertSee('One account, on your computer and your phone')
+            ->assertSee('Web software')
+            ->assertSee('Mobile app')
+            // No store listing exists, so the page must not promise one.
+            ->assertDontSee('Download on the')
+            ->assertDontSee('Get it on Google Play')
+            ->getContent();
+
+        // Every screen used on the page exists, with an HD copy the browser can pick.
+        preg_match_all('~brand/screens/([a-z0-9-]+\.webp)~', $html, $m);
+        $files = array_unique($m[1]);
+        $this->assertNotEmpty($files);
+        foreach ($files as $file) {
+            $this->assertFileExists(public_path('brand/screens/' . $file));
+        }
+        foreach (['invoice-view', 'dashboard', 'm-dashboard', 'm-invoice-form', 'gstr1', 'bank', 'stock'] as $name) {
+            $this->assertContains($name . '-2x.webp', $files, "No HD copy of {$name} on the home page.");
+        }
+        $this->assertStringContainsString('2560w', $html);
+        $this->assertStringContainsString('1170w', $html);
+    }
+
+    public function test_each_kind_of_business_has_its_photograph(): void
+    {
+        $response = $this->get('/')->assertOk()
+            // The people in the photographs are not customers, and the page says so.
+            ->assertSee('Photographs are illustrations, not customers.');
+
+        foreach (['shop', 'wholesale', 'services', 'traders', 'ca'] as $key) {
+            $this->assertFileExists(public_path("brand/photos/{$key}.webp"));
+            $this->assertFileExists(public_path("brand/photos/{$key}-2x.webp"));
+            $response->assertSee("brand/photos/{$key}.webp", false)
+                ->assertSee("brand/photos/{$key}-2x.webp", false);
+        }
+
+        // The ads page uses the same panels.
+        $this->get('/start?for=ca')->assertOk()->assertSee('brand/photos/ca.webp', false);
+    }
 }

@@ -38,7 +38,7 @@
                 <img src="{{ $logo['url'] }}" alt="{{ $c->name }} logo" width="{{ $logo['w'] }}" height="{{ $logo['h'] }}" class="block shrink-0 {{ $logoBeside ? '' : 'mb-3' }}" style="width: {{ $logo['w'] }}px; height: {{ $logo['h'] }}px;">
             @endif
             <div>
-            <h1 style="font-size: 22px; font-weight: 700; margin: 0; line-height: 1.2;">{{ $c->name }}</h1>
+            <div role="heading" aria-level="2" style="font-size: 22px; font-weight: 700; margin: 0; line-height: 1.2;">{{ $c->name }}</div>
             <div class="text-sm text-gray-600 mt-2">
                 {{ $c->address_line1 }}@if ($c->address_line2), {{ $c->address_line2 }}@endif<br>
                 {{ $c->city }}{{ $c->city && $c->state?->name ? ', ' : '' }}{{ $c->state?->name }}@if ($c->state?->gst_code) ({{ $c->state->gst_code }})@endif {{ $c->postal_code }}<br>
@@ -73,8 +73,12 @@
                 <div class="mt-2 text-xs italic text-gray-500">Issued under Section 31(3)(c) · exempt supply</div>
             @endif
             <div class="text-sm mt-2">
-                <div><strong>{{ $documentTitle }} #:</strong> {{ $invoice->isDraft() ? 'Not yet issued (preview: ' . $invoice->company->nextInvoiceNumber() . ')' : $invoice->invoice_number }}</div>
+                <div><strong>{{ $documentTitle }} #:</strong> {{ $invoice->isDraft() ? 'Not yet issued (preview: ' . $invoice->nextNumberPreview() . ')' : $invoice->invoice_number }}</div>
                 <div><strong>Date:</strong> {{ $invoice->invoice_date?->format('d M Y') }}</div>
+                @if ($invoice->isDebitNote() && $invoice->originalInvoice)
+                    {{-- Rule 53(1A): the note names the invoice it adds to. --}}
+                    <div><strong>Against invoice:</strong> {{ $invoice->originalInvoice->invoice_number }} dated {{ $invoice->originalInvoice->invoice_date?->format('d M Y') }}</div>
+                @endif
                 @if ($invoice->due_date)
                     <div><strong>Due:</strong> {{ $invoice->due_date->format('d M Y') }}</div>
                 @endif
@@ -381,7 +385,7 @@
         <div class="text-xs text-gray-500">
             <div><strong>E. &amp; O.E.</strong> (Errors &amp; Omissions Excepted)</div>
             <div class="mt-0.5">Subject to <strong>{{ $c->city ?: 'India' }}</strong> jurisdiction</div>
-            <div class="mt-2">This is a computer-generated invoice.</div>
+            <div class="mt-2">This is a computer-generated {{ $invoice->docWord() }}.</div>
         </div>
         {{-- "For <business>", the signature (or room to sign), then the signatory line. --}}
         @php $sig = \App\Support\BrandImage::fit($c->signature_path, 180, 56); @endphp

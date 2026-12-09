@@ -21,6 +21,8 @@
         </div>
         <x-input-error :messages="$errors->get('phone')" for="phone" class="mt-2" />
 
+        <x-signup-consent />
+
         <x-primary-button class="w-full mt-6 min-h-[48px] !rounded-lg !text-base">
             {{ __('Create account') }}
         </x-primary-button>

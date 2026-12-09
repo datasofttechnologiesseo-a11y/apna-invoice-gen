@@ -46,6 +46,12 @@
 
     <div class="py-6 print:py-0">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 print:max-w-none">
+            <x-flash />
+            @if ($openingBalance)
+                <x-opening-balance-panel :balance="$openingBalance" kind="customer"
+                    :store="route('customers.opening-payments.store', $customer)"
+                    :destroy="fn ($p) => route('customers.opening-payments.destroy', [$customer, $p])" />
+            @endif
 
             {{-- Print header (only when printing) --}}
             <div class="hidden print:block mb-3">

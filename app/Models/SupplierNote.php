@@ -53,6 +53,12 @@ class SupplierNote extends Model
         'total_igst' => 'decimal:2',
     ];
 
+    /** Goods sent back to the supplier on this note (purchase return). */
+    public function stockMovements(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(StockMovement::class, 'source');
+    }
+
     /**
      * Whether the supplier_notes table exists yet. Until the migration has run
      * on a database, every return and report reads as it always did.

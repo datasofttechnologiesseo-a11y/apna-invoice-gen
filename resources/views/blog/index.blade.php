@@ -51,7 +51,7 @@
              own on the next. Every filtered page now points at /blog and is
              noindex, follow: kept out of the index, still walked through to the
              posts. Unfiltered pagination is unaffected and stands on its own. --}}
-        :url="$filtered ? $blogUrl : $pageUrl"
+        :url="$pageUrl"
         :noindex="$filtered"
         :follow="true"
         {{-- Page 2+ stand on their own canonicals, so each needs its own

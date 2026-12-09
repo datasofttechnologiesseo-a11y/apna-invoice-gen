@@ -63,7 +63,8 @@ class GstReturnsController extends Controller
                 $months[] = [
                     'period' => $month,
                     'b2b' => count(array_unique(array_column($m1['b2b'], 'number'))),
-                    'cdnr' => count(array_unique(array_column($m1['cdnr'], 'number'))),
+                    'cdnr' => count(array_unique(array_column(array_filter($m1['cdnr'], fn ($r) => ($r['type'] ?? 'C') !== 'D'), 'number'))),
+                    'dnr' => count(array_unique(array_column(array_filter($m1['cdnr'], fn ($r) => ($r['type'] ?? 'C') === 'D'), 'number'))),
                     'iff_value' => $iffValue,
                     'iff_due' => $month->end->copy()->addDay()->startOfDay()->day(13),
                     'pmt06' => (float) $m3b['netCash']['total'],

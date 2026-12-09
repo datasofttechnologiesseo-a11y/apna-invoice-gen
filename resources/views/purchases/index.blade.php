@@ -134,6 +134,8 @@
                                     <span class="text-gray-500">Total <span class="ml-1 font-mono font-semibold tabular-nums text-gray-900">₹{{ rupees($bill->grand_total) }}</span></span>
                                     @if ((float) $bill->balance > 0)
                                         <span class="text-gray-500">Balance <span class="ml-1 font-mono font-semibold tabular-nums text-gray-900">₹{{ rupees($bill->balance) }}</span></span>
+                                    @elseif ($bill->refundDue() > 0)
+                                        <span class="text-gray-500">Owed back <span class="ml-1 font-mono font-semibold tabular-nums text-money-700">₹{{ rupees($bill->refundDue()) }}</span></span>
                                     @endif
                                 </div>
                                 <div class="mt-1 flex items-center gap-5 text-sm">
@@ -185,7 +187,13 @@
                                         <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap hidden xl:table-cell">₹{{ rupees($bill->subtotal) }}</td>
                                         <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap hidden xl:table-cell {{ $bill->itc_eligible ? '' : 'text-gray-500' }}" title="{{ $bill->itc_eligible ? 'ITC claimable' : 'Blocked credit under Section 17(5), not claimable' }}">₹{{ rupees($bill->total_tax) }}</td>
                                         <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap font-semibold">₹{{ rupees($bill->grand_total) }}</td>
-                                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees($bill->balance) }}</td>
+                                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                                            @if ($bill->refundDue() > 0)
+                                                <span class="text-money-700" title="A credit note came after the bill was paid. Set it off against your next payment to this supplier, or ask them for a refund.">₹{{ rupees($bill->refundDue()) }} back</span>
+                                            @else
+                                                ₹{{ rupees($bill->balance) }}
+                                            @endif
+                                        </td>
                                         <td class="px-3 py-3"><x-status-badge :status="$badge($bill)" :label="$bill->statusLabel()" /></td>
                                         <td class="px-3 py-3 text-right whitespace-nowrap">
                                             <a href="{{ route('purchases.show', $bill) }}" class="text-brand-700 hover:underline">View</a>

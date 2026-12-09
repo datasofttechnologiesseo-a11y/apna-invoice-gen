@@ -131,10 +131,14 @@ class CustomerController extends Controller
         // receipt booked on the invoice when one is adjusted is not new money.
         $advances = $this->advanceLedger($customer, $invoices);
         $totals['received'] += $advances['open'];
+        // Opening balance: what the customer owed when the books started here.
+        $ob = $this->openingLedger($customer);
+        $totals['invoiced'] += $ob['amount'];
+        $totals['received'] += $ob['paid'];
         $totals['outstanding'] = $totals['invoiced'] - $totals['received'] - $totals['credited'];
 
         // Build a chronological ledger of debits (invoices) and credits (payments + credit notes)
-        $entries = collect($advances['entries']);
+        $entries = collect($advances['entries'])->concat($ob['entries']);
         foreach ($invoices as $inv) {
             $entries->push([
                 'date' => $inv->invoice_date,
@@ -173,7 +177,7 @@ class CustomerController extends Controller
         // Same day: the invoice first, then what settles it (credit note,
         // then payment). Sorting the type names alphabetically put a credit
         // note before its own invoice and the running balance went negative.
-        $typeOrder = ['invoice' => 0, 'credit_note' => 1, 'payment' => 2, 'advance' => 2, 'refund' => 3];
+        $typeOrder = ['opening' => -1, 'invoice' => 0, 'credit_note' => 1, 'payment' => 2, 'advance' => 2, 'refund' => 3];
         $day = fn ($d) => $d instanceof \DateTimeInterface ? $d->format('Y-m-d') : substr((string) $d, 0, 10);
         $entries = $entries->sortBy([
             fn ($a, $b) => strcmp($day($a['date']), $day($b['date'])),
@@ -204,8 +208,49 @@ class CustomerController extends Controller
         }
 
         $openAdvances = $advances['list'];
+        $openingBalance = $ob['panel'];
 
-        return compact('customer', 'company', 'entries', 'totals', 'from', 'to', 'openAdvances');
+        return compact('customer', 'company', 'entries', 'totals', 'from', 'to', 'openAdvances', 'openingBalance');
+    }
+
+    /**
+     * Ledger lines for the customer's opening balance and money received
+     * against it, and what the ledger page shows to record more.
+     *
+     * @return array{entries: list<array>, amount: float, paid: float, panel: ?array}
+     */
+    private function openingLedger(Customer $customer): array
+    {
+        if (! \App\Services\OpeningBalances::available() || (float) $customer->opening_balance <= 0) {
+            return ['entries' => [], 'amount' => 0.0, 'paid' => 0.0, 'panel' => null];
+        }
+        $service = app(\App\Services\OpeningBalances::class);
+        $payments = $service->payments($customer);
+        $entries = [[
+            'date' => $customer->opening_balance_on ?? $customer->created_at,
+            'type' => 'opening',
+            'ref' => 'Opening',
+            'particulars' => 'Opening balance (owed when the books started here)',
+            'debit' => (float) $customer->opening_balance,
+            'credit' => 0.0,
+        ]];
+        foreach ($payments as $p) {
+            $entries[] = [
+                'date' => $p->paid_on,
+                'type' => 'payment',
+                'ref' => $p->reference_number ?: 'Receipt',
+                'particulars' => 'Payment received · ' . strtoupper((string) $p->method) . ' · against opening balance',
+                'debit' => 0.0,
+                'credit' => (float) $p->amount,
+            ];
+        }
+
+        return [
+            'entries' => $entries,
+            'amount' => (float) $customer->opening_balance,
+            'paid' => (float) $payments->sum('amount'),
+            'panel' => ['due' => $service->due($customer), 'payments' => $payments, 'amount' => (float) $customer->opening_balance],
+        ];
     }
 
     /**
@@ -222,7 +267,8 @@ class CustomerController extends Controller
             return $none;
         }
         $all = \App\Models\CustomerAdvance::where('company_id', $customer->company_id)
-            ->where('customer_id', $customer->id)->with('adjustments')
+            ->where('customer_id', $customer->id)
+            ->with(\App\Services\CustomerAdvances::refundsAvailable() ? ['adjustments', 'refunds'] : ['adjustments'])
             ->orderBy('received_on')->orderBy('id')->get();
         if ($all->isEmpty()) {
             return $none;
@@ -235,6 +281,20 @@ class CustomerController extends Controller
             'debit' => 0.0,
             'credit' => (float) $a->amount,
         ])->all();
+        $refunded = 0.0;
+        if (\App\Services\CustomerAdvances::refundsAvailable()) {
+            foreach ($all->flatMap(fn ($a) => $a->refunds) as $r) {
+                $entries[] = [
+                    'date' => $r->refunded_on,
+                    'type' => 'refund',
+                    'ref' => $r->voucher_number,
+                    'particulars' => 'Advance refunded · ' . strtoupper((string) $r->method),
+                    'debit' => (float) $r->amount,
+                    'credit' => 0.0,
+                ];
+                $refunded += (float) $r->amount;
+            }
+        }
         // Only receipts on the invoices listed here (issued ones); an advance
         // adjusted against an invoice later cancelled stays a credit as booked.
         $paymentIds = $invoices->flatMap(fn ($inv) => $inv->payments->pluck('id'))->all();
@@ -247,7 +307,7 @@ class CustomerController extends Controller
             'entries' => $entries,
             'skip' => $skip,
             // Advance money not already inside the invoices' paid amounts.
-            'open' => round((float) $all->sum('amount') - (float) $adjustedHere, 2),
+            'open' => round((float) $all->sum('amount') - (float) $adjustedHere - $refunded, 2),
             'list' => $all->filter(fn ($a) => $a->remaining() > 0.004)->values(),
         ];
     }
@@ -259,6 +319,7 @@ class CustomerController extends Controller
 
         $data = $this->validated($request);
         $data['company_id'] = $company->id;
+        $data = array_merge($data, app(\App\Services\OpeningBalances::class)->fieldsFor(null, $request->only('opening_balance', 'opening_balance_on')));
         $customer = $user->customers()->create($data);
         return redirect()->route('customers.index')->with('status', "Customer '{$customer->name}' added to {$company->name}.")
             ->with('status_action', ['label' => 'Create an invoice for ' . $customer->name, 'href' => route('invoices.create', ['customer_id' => $customer->id])]);
@@ -320,7 +381,9 @@ class CustomerController extends Controller
     {
         abort_unless($customer->user_id === $request->user()->id, 403);
 
-        $customer->update($this->validated($request));
+        $data = $this->validated($request);
+        $data = array_merge($data, app(\App\Services\OpeningBalances::class)->fieldsFor($customer, $request->only('opening_balance', 'opening_balance_on')));
+        $customer->update($data);
         return redirect()->route('customers.index')->with('status', "Customer '{$customer->name}' updated.");
     }
 
@@ -338,7 +401,7 @@ class CustomerController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'gstin' => ['nullable', 'string', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null)],
             'address_line1' => ['nullable', 'string', 'max:255'],
@@ -351,6 +414,9 @@ class CustomerController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             // Blank = the business's usual payment terms.
             'credit_days' => ['nullable', 'integer', 'min:0', 'max:365'],
-        ]);
+        ] + \App\Services\OpeningBalances::rules());
+        unset($data['opening_balance'], $data['opening_balance_on']);
+
+        return $data;
     }
 }

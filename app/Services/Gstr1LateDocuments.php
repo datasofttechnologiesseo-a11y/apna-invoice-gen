@@ -25,8 +25,8 @@ use Illuminate\Support\Collection;
  * month is closed once a GSTR-1 or IFF covering it is marked filed. Only
  * businesses that mark returns filed in the app are affected at all.
  *
- * Amendments (9A/9C/10) are not handled: an issued invoice cannot be
- * edited here, a correction is a credit note, which is a new document.
+ * Amendments (9A/9C/10) are separate records (Gstr1Amendments): the
+ * document itself never changes.
  */
 class Gstr1LateDocuments
 {
@@ -60,7 +60,7 @@ class Gstr1LateDocuments
             if ($this->monthIn($month, $from, $to)) {
                 return true; // late, but reported in this same (quarterly) period
             }
-            $info['held_back'][] = $this->row($kind, $number, $date, $month);
+            $info['held_back'][] = $this->row($kind === 'invoice' && method_exists($doc, 'isDebitNote') && $doc->isDebitNote() ? 'debit_note' : $kind, $number, $date, $month);
 
             return false;
         };
@@ -88,7 +88,7 @@ class Gstr1LateDocuments
                     if ($month === $inv->invoice_date->format('Y-m') || ! $this->monthIn($month, $from, $to)) {
                         return false;
                     }
-                    $info['carried_in'][] = $this->row('invoice', (string) $inv->invoice_number, $inv->invoice_date, $month);
+                    $info['carried_in'][] = $this->row($inv->isDebitNote() ? 'debit_note' : 'invoice', (string) $inv->invoice_number, $inv->invoice_date, $month);
                     $info['late_numbers'][] = (string) $inv->invoice_number;
 
                     return true;

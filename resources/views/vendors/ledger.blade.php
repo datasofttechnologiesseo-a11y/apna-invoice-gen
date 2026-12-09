@@ -40,6 +40,11 @@
     <div class="py-6">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
             <x-flash />
+            @if ($openingBalance)
+                <x-opening-balance-panel :balance="$openingBalance" kind="vendor"
+                    :store="route('vendors.opening-payments.store', $vendor)"
+                    :destroy="fn ($p) => route('vendors.opening-payments.destroy', [$vendor, $p])" />
+            @endif
 
             {{-- Period: everything before it is carried in as the opening balance. --}}
             <form method="GET" class="bg-white rounded-xl ring-1 ring-gray-200 p-3 sm:p-4 flex flex-wrap items-end gap-3 text-sm">
@@ -120,7 +125,11 @@
                                 <tr class="hover:bg-gray-50">
                                     <td class="px-4 py-2 whitespace-nowrap text-gray-700">{{ \Illuminate\Support\Carbon::parse($e['date'])->format('d M Y') }}</td>
                                     <td class="px-4 py-2 font-mono text-xs">
-                                        <a href="{{ route('purchases.show', $e['bill']) }}" class="text-brand-700 hover:underline">{{ $e['ref'] }}</a>
+                                        @if (isset($e['bill']))
+                                            <a href="{{ route('purchases.show', $e['bill']) }}" class="text-brand-700 hover:underline">{{ $e['ref'] }}</a>
+                                        @else
+                                            <span class="text-gray-700">{{ $e['ref'] }}</span>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-2 text-gray-700">{{ $e['particulars'] }}</td>
                                     <td class="px-4 py-2 text-right font-mono tabular-nums {{ $e['debit'] > 0 ? 'text-money-700' : 'text-gray-500' }}">{{ $e['debit'] > 0 ? rupees($e['debit']) : '–' }}</td>

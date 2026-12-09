@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AdvanceAdjustment;
+use App\Models\AdvanceRefund;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Customer;
@@ -41,6 +42,121 @@ class CustomerAdvances
     public static function available(): bool
     {
         return self::$available ??= Schema::hasTable('customer_advances') && Schema::hasTable('advance_adjustments');
+    }
+
+    private static ?bool $refundsAvailable = null;
+
+    /** The refund table exists (false until its migration has run). */
+    public static function refundsAvailable(): bool
+    {
+        return self::$refundsAvailable ??= self::available() && Schema::hasTable('advance_refunds');
+    }
+
+    /** Validation for a refund of part or all of an advance. */
+    public function refundRules(): array
+    {
+        return [
+            'refunded_on' => ['required', 'date', 'before_or_equal:today'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'method' => ['required', 'in:' . implode(',', array_keys(config('payment_methods.methods')))],
+            'reference_number' => ['nullable', 'string', 'max:80'],
+            'reason' => ['nullable', 'string', 'max:200'],
+        ];
+    }
+
+    /**
+     * Pay back part or all of an advance when no invoice follows, with a
+     * refund voucher (Rule 51). For services the tax on the part refunded
+     * comes off GSTR-1 Table 11: netted in 11A when refunded in the month the
+     * advance came in, else in 11B of the month of the refund, the same way
+     * Tally and the portal treat a refund voucher.
+     *
+     * @throws ValidationException
+     */
+    public function refund(CustomerAdvance $advance, array $data): AdvanceRefund
+    {
+        $company = $advance->company;
+        $on = Carbon::parse($data['refunded_on']);
+        if ($on->lt($advance->received_on)) {
+            throw ValidationException::withMessages(['refunded_on' => 'A refund cannot be dated before the advance came in (' . $advance->received_on->format('d M Y') . ').']);
+        }
+        if ($company->isBooksLockedOn($on)) {
+            throw ValidationException::withMessages(['refunded_on' => "Books are locked up to {$company->books_locked_until->format('d M Y')}. Date the refund after that."]);
+        }
+        if ($advance->isServices() && ($problem = $this->filedProblem($company, $on))) {
+            throw ValidationException::withMessages(['refunded_on' => $problem . ' Date the refund in an open month.']);
+        }
+
+        $refund = DB::transaction(function () use ($company, $advance, $data, $on) {
+            $locked = $company->newQuery()->lockForUpdate()->findOrFail($company->id);
+            $advance->refresh();
+            $left = $advance->remaining();
+            $amount = round((float) $data['amount'], 2);
+            if ($amount > $left + 0.001) {
+                throw ValidationException::withMessages(['amount' => 'Only ₹' . inr($left) . ' of this advance is left to refund.']);
+            }
+            // Tax share in proportion; the refund that empties the advance
+            // takes what is left, so all the parts add back to the voucher.
+            $last = abs($left - $amount) < 0.005;
+            $used = $advance->adjustments()->get()->concat($advance->refunds()->get());
+            $share = function (string $head) use ($advance, $amount, $last, $used) {
+                $total = (float) $advance->{$head};
+
+                return $last ? round($total - (float) $used->sum($head), 2) : round($total * $amount / (float) $advance->amount, 2);
+            };
+            $igst = $share('igst');
+            $cgst = $share('cgst');
+            $sgst = $share('sgst');
+
+            return AdvanceRefund::create([
+                'company_id' => $company->id,
+                'customer_advance_id' => $advance->id,
+                'voucher_number' => $this->nextRefundNumber($locked, $on),
+                'refunded_on' => $on->toDateString(),
+                'amount' => $amount,
+                'method' => $data['method'],
+                'reference_number' => $data['reference_number'] ?? null,
+                'taxable_value' => round($amount - $igst - $cgst - $sgst, 2),
+                'igst' => $igst,
+                'cgst' => $cgst,
+                'sgst' => $sgst,
+                'reason' => $data['reason'] ?? null,
+            ]);
+        });
+
+        AuditLog::record('advance.refunded',
+            "Advance {$advance->voucher_number} · ₹" . inr($refund->amount) . " refunded · voucher {$refund->voucher_number}",
+            $advance->customer, ['customer_advance_id' => $advance->id, 'amount' => (float) $refund->amount]);
+
+        return $refund;
+    }
+
+    /** Why a refund cannot be removed, or null. */
+    public function refundDeleteProblem(AdvanceRefund $refund): ?string
+    {
+        $company = $refund->advance->company;
+        if ($company->isBooksLockedOn($refund->refunded_on)) {
+            return "Books are locked up to {$company->books_locked_until->format('d M Y')}.";
+        }
+        if ($refund->advance->isServices() && ($problem = $this->filedProblem($company, $refund->refunded_on))) {
+            return $problem . ' The refund is in it.';
+        }
+
+        return null;
+    }
+
+    /** RFV/26-27/0001: the refund voucher series of the financial year. */
+    public function nextRefundNumber(Company $company, Carbon $date): string
+    {
+        $fy = $date->month >= 4 ? $date->year : $date->year - 1;
+        $prefix = 'RFV/' . substr((string) $fy, -2) . '-' . substr((string) ($fy + 1), -2) . '/';
+        $last = AdvanceRefund::where('company_id', $company->id)
+            ->where('voucher_number', 'like', $prefix . '%')
+            ->pluck('voucher_number')
+            ->map(fn ($n) => (int) substr((string) $n, strlen($prefix)))
+            ->max() ?? 0;
+
+        return $prefix . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
     }
 
     /** Validation rules for a new advance. */
@@ -177,8 +293,8 @@ class CustomerAdvances
      */
     public function adjust(Invoice $invoice, CustomerAdvance $advance, float $amount): AdvanceAdjustment
     {
-        $today = Invoice::todayInIndia();
         $company = $invoice->company;
+        $today = $this->adjustmentDate($invoice, $advance);
         if ($company->isBooksLockedOn($today)) {
             throw ValidationException::withMessages(['amount' => "Books are locked up to {$company->books_locked_until->format('d M Y')}."]);
         }
@@ -264,11 +380,37 @@ class CustomerAdvances
         return $adjustment;
     }
 
+    /**
+     * The date an adjustment is booked on. GSTR-1 Table 11B reports the
+     * advance's tax as adjusted in the period of the invoice that settles it,
+     * so the adjustment takes the later of the invoice date and the date the
+     * advance came in (as Zoho Books dates an applied advance). When that
+     * date's books are locked or its GSTR-1 is already filed, it moves to
+     * today, the first period still open.
+     */
+    public function adjustmentDate(Invoice $invoice, CustomerAdvance $advance): string
+    {
+        $today = Invoice::todayInIndia();
+        $on = max($invoice->invoice_date->toDateString(), $advance->received_on->toDateString());
+        if ($on > $today) {
+            return $today;
+        }
+        $company = $invoice->company;
+        if ($company->isBooksLockedOn($on) || $this->filedProblem($company, Carbon::parse($on))) {
+            return $today;
+        }
+
+        return $on;
+    }
+
     /** Why an unadjusted advance cannot be deleted, or null. */
     public function deleteProblem(CustomerAdvance $advance): ?string
     {
         if ($advance->adjustments()->exists()) {
             return 'This advance is adjusted against an invoice. Reverse that receipt on the invoice first.';
+        }
+        if (self::refundsAvailable() && $advance->refunds()->exists()) {
+            return 'Part of this advance was refunded. Remove the refund first.';
         }
         $company = $advance->company;
         if ($company->isBooksLockedOn($advance->received_on)) {
@@ -298,13 +440,16 @@ class CustomerAdvances
         $received = CustomerAdvance::where('company_id', $company->id)
             ->where('supply_kind', 'services')
             ->whereBetween('received_on', [$fromDay, $toDay . ' 23:59:59'])
-            ->with(['adjustments', 'placeOfSupply'])
+            ->with(array_merge(['adjustments', 'placeOfSupply'], self::refundsAvailable() ? ['refunds'] : []))
             ->get();
         $at = [];
         foreach ($received as $adv) {
-            // Adjusted in the same period: the invoice carries the tax, so only
-            // the rest of the advance is reported.
+            // Adjusted (or refunded) in the same period: the invoice carries
+            // the tax, or none is due, so only the rest is reported.
             $same = $adv->adjustments->filter(fn ($j) => $j->adjusted_on->toDateString() >= $fromDay && $j->adjusted_on->toDateString() <= $toDay);
+            if (self::refundsAvailable()) {
+                $same = $same->concat($adv->refunds->filter(fn ($r) => $r->refunded_on->toDateString() >= $fromDay && $r->refunded_on->toDateString() <= $toDay));
+            }
             $this->addRow($at, $adv, [
                 'taxable' => (float) $adv->taxable_value - (float) $same->sum('taxable_value'),
                 'igst' => (float) $adv->igst - (float) $same->sum('igst'),
@@ -318,6 +463,13 @@ class CustomerAdvances
             ->whereHas('advance', fn ($q) => $q->where('supply_kind', 'services')->whereDate('received_on', '<', $fromDay))
             ->with('advance.placeOfSupply')
             ->get();
+        if (self::refundsAvailable()) {
+            $adjusted = $adjusted->concat(AdvanceRefund::where('company_id', $company->id)
+                ->whereBetween('refunded_on', [$fromDay, $toDay . ' 23:59:59'])
+                ->whereHas('advance', fn ($q) => $q->where('supply_kind', 'services')->whereDate('received_on', '<', $fromDay))
+                ->with('advance.placeOfSupply')
+                ->get());
+        }
         $atadj = [];
         foreach ($adjusted as $j) {
             $this->addRow($atadj, $j->advance, [

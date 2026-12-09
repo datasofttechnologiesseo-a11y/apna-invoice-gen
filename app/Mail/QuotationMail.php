@@ -73,7 +73,7 @@ class QuotationMail extends Mailable
             ->setPaper('A4')
             ->setOption(['isRemoteEnabled' => true]);
 
-        $filename = ($quotation->quote_number ?: 'quotation-draft-' . $quotation->id) . '.pdf';
+        $filename = $quotation->pdfFilename();
 
         return [
             Attachment::fromData(fn () => $pdf->output(), $filename)

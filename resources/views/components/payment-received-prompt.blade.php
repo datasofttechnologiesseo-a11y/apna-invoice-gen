@@ -9,7 +9,7 @@
     invoice unpaid and offers the next step: send it to the customer.
 
     Owners and admins can stop the question for the business; it is turned
-    back on in Business settings > Invoice defaults.
+    back on in Company settings > Invoice defaults.
 --}}
 @php
     $balance = round((float) $invoice->balance, 2);
@@ -71,7 +71,7 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                 </span>
                 <div class="min-w-0">
-                    <p class="text-sm text-gray-500">Invoice {{ $invoice->invoice_number }} issued</p>
+                    <p class="text-sm text-gray-500">{{ ucfirst($invoice->docWord()) }} {{ $invoice->invoice_number }} issued</p>
                     <h2 id="paid-prompt-title" class="text-lg font-semibold text-gray-900 leading-snug">
                         {{ $alreadyPaid ? 'Has ' . $customerName . ' paid the balance?' : 'Has ' . $customerName . ' paid?' }}
                     </h2>

@@ -87,7 +87,7 @@ $groups = [
             ],
             'quotation' => [
                 'q' => 'Can I send a quotation first?',
-                'a' => 'Yes. Quotations have their own number series, and once the customer agrees you turn the quotation into an invoice in one click.',
+                'a' => 'Yes. Quotations have their own number series, and once the customer agrees you convert it to a draft invoice without retyping. Proforma invoices and delivery challans work the same way.',
             ],
         ],
     ],
@@ -169,7 +169,7 @@ $groups = [
         'items' => [
             'gstr1' => [
                 'q' => 'Can I file GSTR-1 from Apna Invoice?',
-                'a' => 'Filing is done on the GST portal by you or your CA, with your own login. Apna Invoice prepares all GSTR-1 tables from your invoices and gives you a JSON file to upload on the portal, plus an Excel file for the offline tool. The filing centre lists what to check first and links to the portal.',
+                'a' => 'Filing is done on the GST portal by you or your CA, with your own login. Apna Invoice prepares the GSTR-1 tables from your invoices (a few rare ones, such as deemed exports, are entered on the portal) and gives you a JSON file to upload on the portal, plus an Excel file for the offline tool. The filing centre lists what to check first and links to the portal.',
             ],
             'gstr3b' => [
                 'q' => 'Does it work out GSTR-3B?',
@@ -201,7 +201,7 @@ $groups = [
             ],
             'tally' => [
                 'q' => 'Can I export to Tally?',
-                'a' => 'No, there is no Tally export. Sales and purchase registers, customer ledgers, the HSN summary and other reports download in Excel, CSV or PDF for your CA to work from.',
+                'a' => 'Yes, for sales. Under Reports, Profit and loss, pick the period and download Tally XML: it has your customers and sales ledgers, and the invoices, credit and debit notes and receipts. In Tally use Import, Transactions. Purchases are not in it yet; the purchase register downloads in Excel for your CA.',
             ],
         ],
     ],
@@ -235,7 +235,7 @@ $groups = [
             ],
             'recurring' => [
                 'q' => 'Can I set up recurring invoices?',
-                'a' => 'Not automatically. For a monthly bill, open last month\'s invoice and use Duplicate under More: it copies the customer and items into a new draft dated today.',
+                'a' => 'Yes. Open an issued invoice and use Repeat this invoice: pick every week, month, quarter or year and the first date. A draft copy is made on each date for you to check and issue; nothing is issued or sent on its own. All schedules are under Invoices, Recurring.',
             ],
             'help' => [
                 'q' => 'Where can I get help?',

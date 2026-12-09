@@ -20,6 +20,9 @@
                     GSTR-1 (this month)
                 </a>
                 @endif
+                @if (\App\Models\RecurringInvoice::available())
+                <a href="{{ route('recurring-invoices.index') }}" class="inline-flex items-center min-h-[40px] px-3 text-sm font-semibold text-gray-700 hover:text-gray-900 hover:underline">Recurring</a>
+                @endif
                 <a href="{{ route('invoices.create') }}" class="inline-flex items-center gap-1 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     New invoice

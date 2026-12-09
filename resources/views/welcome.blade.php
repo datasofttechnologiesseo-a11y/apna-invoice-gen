@@ -119,10 +119,15 @@
             'featureList' => [
                 'Free online GST invoice generator (no signup for the calculator)',
                 'Bill generator for goods and services with auto CGST/SGST/IGST',
-                'Quotation → Invoice in one click with separate FY-aware numbering',
+                'Quotation to invoice without retyping',
                 'Credit notes per Section 34 of the CGST Act',
                 'Counter bills on 80 mm thermal paper',
-                'GSTR-1 + GSTR-3B export · Receivables aging report',
+                'GSTR-1 JSON for the GST portal, GSTR-2B match and GSTR-3B summary',
+                'E-invoice and e-way bill files for the government portals',
+                'Purchase invoices, expenses and input tax credit',
+                'Bank statement matching',
+                'Stock summary and low-stock alerts',
+                'Receivables and payables aging reports',
                 'WhatsApp + email + 30-day signed public-link sharing',
                 'Multi-copy invoice PDFs (Original / Duplicate / Triplicate) per CGST Rule 48',
                 'PWA, installable on any phone or desktop',
@@ -145,9 +150,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-seo
-        title="Free GST Invoice Generator India"
-        description="Free GST billing software and invoice generator for India. CGST, SGST and IGST worked out, HSN/SAC, UPI QR and WhatsApp share, GSTR-1 JSON for the portal. Unlimited invoices, no card needed."
-        keywords="free GST calculator, free GST calculator India, online GST calculator, CGST SGST IGST calculator, GST inclusive calculator, GST exclusive calculator, reverse GST calculator, GST calculator 5 18 40, free GST billing software India, online GST invoice generator, GST bill maker, GSTR-1 export, HSN SAC search, GST invoice format India, free invoicing app for SMEs, MSME billing software, freelancer invoice India, shop billing software, composition dealer Bill of Supply, audit defensible invoicing, GSTR-3B summary, UPI QR invoice, WhatsApp invoice share"
+        title="Free GST invoice and billing software India"
+        description="Free GST billing software for India. GST invoices with UPI QR, WhatsApp share, e-invoice and e-way bill files, and GSTR-1 JSON for the GST portal."
+        keywords="free GST invoice generator, GST billing software free, online GST invoice India, GST bill maker, GSTR-1 JSON, e-invoice JSON, e-way bill JSON, UPI QR invoice, WhatsApp invoice share"
         type="website"
         :json-ld="$jsonLd" />
     {{-- PWA manifest + theme-color come from <x-seo>; a second theme-color
@@ -199,6 +204,7 @@
 @include('partials.landing.hero', ['formPrefix' => 'home-'])
 @include('partials.landing.india')
 @include('partials.landing.audience')
+@include('partials.landing.devices')
 @include('partials.landing.usp')
 @include('partials.landing.features-grid')
 @include('partials.landing.compare')

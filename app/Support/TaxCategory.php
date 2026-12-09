@@ -34,8 +34,10 @@ final class TaxCategory
     public const ITC_COMMON = 'common';
     public const ITC_TAXABLE_ONLY = 'taxable';
     public const ITC_EXEMPT_ONLY = 'exempt';
+    /** Capital goods used for both taxable and exempt sales (Rule 43). */
+    public const ITC_CAPITAL = 'capital';
 
-    public const ITC_USES = [self::ITC_COMMON, self::ITC_TAXABLE_ONLY, self::ITC_EXEMPT_ONLY];
+    public const ITC_USES = [self::ITC_COMMON, self::ITC_TAXABLE_ONLY, self::ITC_EXEMPT_ONLY, self::ITC_CAPITAL];
 
     /** Labels as the form and the PDF show them. */
     public static function labels(): array
@@ -110,8 +112,38 @@ final class TaxCategory
             return false;
         }
 
-        return $ready = \Illuminate\Support\Facades\Schema::hasColumn('invoice_items', 'tax_category')
-            && \Illuminate\Support\Facades\Schema::hasColumn('invoices', 'total_cess');
+        // A facade root left over from an earlier, torn-down app (a unit test
+        // run after feature tests) cannot answer either: same, uncached.
+        try {
+            return $ready = \Illuminate\Support\Facades\Schema::hasColumn('invoice_items', 'tax_category')
+                && \Illuminate\Support\Facades\Schema::hasColumn('invoices', 'total_cess');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** Whether the per-unit cess columns exist (their migration has run). */
+    public static function perUnitCessReady(): bool
+    {
+        static $ready = null;
+        if ($ready !== null) {
+            return $ready;
+        }
+        if (! \Illuminate\Support\Facades\Facade::getFacadeApplication()) {
+            return false;
+        }
+        try {
+            return $ready = \Illuminate\Support\Facades\Schema::hasColumn('invoice_items', 'cess_per_unit')
+                && \Illuminate\Support\Facades\Schema::hasColumn('products', 'cess_per_unit');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** Cess per unit in rupees; blank is none. */
+    public static function cessPerUnit($value): float
+    {
+        return round(max(0.0, min(100000.0, (float) ($value ?? 0))), 4);
     }
 
     /** Validation rules for the line fields this adds, merged into a form's rules. */
@@ -120,6 +152,7 @@ final class TaxCategory
         return [
             'items.*.tax_category' => ['nullable', 'string', 'in:' . implode(',', self::ALL)],
             'items.*.cess_rate' => ['nullable', 'numeric', 'min:0', 'max:400'],
+            'items.*.cess_per_unit' => ['nullable', 'numeric', 'min:0', 'max:100000'],
         ];
     }
 

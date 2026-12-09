@@ -2,7 +2,7 @@
     title="Security and data protection"
     eyebrow="Trust"
     lead="How we protect your invoices, customer data and account."
-    description="How we keep your invoice and customer data safe: encrypted in transit and at rest, access controls, daily backups and responsible disclosure."
+    description="How we keep your invoice and customer data safe: encrypted in transit, hashed passwords, access controls, daily backups and responsible disclosure."
     keywords="Apna Invoice security, invoice software security India, SaaS encryption India, GST data security, DPDP Act security, responsible disclosure Datasoft"
     type="article"
     :legal="true">
@@ -15,8 +15,8 @@
 
     <h2>At rest</h2>
     <p>
-        Database volumes and backups are encrypted with <strong>AES-256</strong>. Passwords are hashed with
-        bcrypt. Uploaded files (e.g. business logos) are stored on encrypted object storage.
+        Passwords are hashed with bcrypt and are never stored in readable form. Your data, backups and
+        uploaded files (such as business logos) are kept on our hosting provider's secured servers.
     </p>
 
     <h2>Where data is stored</h2>
@@ -28,8 +28,9 @@
     <h2>Access controls</h2>
     <ul>
         <li>Production access is limited to a named set of engineers.</li>
-        <li>Access requires SSO with hardware-backed MFA.</li>
-        <li>All privileged actions are logged and reviewed.</li>
+        <li>Inside your account, each team member gets a role (admin, accountant or billing staff) that decides what they can see and change.</li>
+        <li>Changes to invoices, payments and settings are kept in an audit log.</li>
+        <li>Repeated wrong passwords or sign-up codes are slowed down and then blocked for a while.</li>
     </ul>
 
     <h2>Application security</h2>
@@ -37,13 +38,13 @@
         <li>CSRF protection on all state-changing requests.</li>
         <li>Content Security Policy and secure cookie flags.</li>
         <li>Parameterised queries and ORM-level protection against SQL injection.</li>
-        <li>Dependency scanning on every build; critical vulnerabilities patched within 7 days.</li>
+        <li>Libraries are kept up to date, and known critical vulnerabilities are patched as a priority.</li>
     </ul>
 
     <h2>Backups &amp; recovery</h2>
     <p>
-        Automated daily backups with 30-day retention. Restore drills are performed quarterly. Target RPO: 24h,
-        target RTO: 4h for a region-level incident.
+        The database is backed up automatically every day. You can also keep your own copy at any time: download a
+        ZIP of all your records from <strong>Settings &rsaquo; Backups</strong>, or have it emailed to you every week.
     </p>
 
     <h2>Payments</h2>
@@ -69,8 +70,8 @@
     <h2>Status &amp; incidents</h2>
     <p>
         In the event of a material security incident affecting your data, we will notify affected users
-        without unreasonable delay and in any case within <strong>72 hours of becoming aware</strong>,
-        as required under the <strong>Digital Personal Data Protection Act, 2023</strong>. Where applicable,
+        without delay and report it to the Data Protection Board as the <strong>Digital Personal Data
+        Protection Act, 2023</strong> and its rules require. Where applicable,
         we also follow CERT-In's <strong>6-hour reporting</strong> directive (Direction 20(3)(a)/2022) for
         in-scope cyber incidents.
     </p>

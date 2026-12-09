@@ -285,6 +285,52 @@ class InvoiceController extends Controller
         ]);
     }
 
+    /**
+     * A debit note on an issued invoice (Section 34(3)): the supplier charged
+     * too little, or more is now due. It is drafted like an invoice for the
+     * same customer and place of supply, with its own DN series, and reported
+     * in GSTR-1 Table 9B as a debit note against the invoice.
+     */
+    public function createDebitNote(Request $request, Invoice $invoice): View|RedirectResponse
+    {
+        $this->authorizeInvoice($request, $invoice);
+        if (! Invoice::documentTypesReady() || $invoice->isDraft() || $invoice->isCancelled() || $invoice->isDebitNote()) {
+            return redirect()->route('invoices.show', $invoice)->with('error', 'A debit note is issued against an invoice that is issued and not cancelled.');
+        }
+        $company = $invoice->company;
+        $invoice->load('items');
+        $first = $invoice->items->first();
+        $draft = new Invoice([
+            'invoice_date' => now()->toDateString(),
+            'due_date' => now()->addDays($company->creditDaysFor($invoice->customer))->toDateString(),
+            'currency' => $invoice->currency,
+            'status' => 'draft',
+            'style' => $invoice->style,
+            'reverse_charge' => $invoice->reverse_charge,
+            'supply_type' => $invoice->supply_type,
+            'lut_arn' => $invoice->lut_arn,
+            'place_of_supply_override_id' => $invoice->place_of_supply_override_id,
+            'notes' => 'Debit note against invoice ' . $invoice->invoice_number . ' dated ' . $invoice->invoice_date->format('d M Y') . '.',
+        ]);
+        $draft->customer_id = $invoice->customer_id;
+        $draft->document_type = 'debit_note';
+        $draft->original_invoice_id = $invoice->id;
+        $draft->setRelation('originalInvoice', $invoice);
+        $draft->setRelation('items', collect([new InvoiceItem([
+            'description' => 'Price difference on ' . ($first?->description ?? 'invoice ' . $invoice->invoice_number),
+            'hsn_sac' => $first?->hsn_sac, 'quantity' => 1, 'unit' => $first?->unit, 'rate' => 0, 'gst_rate' => $first?->gst_rate ?? 18,
+        ])]));
+
+        return view('invoices.edit', [
+            'invoice' => $draft,
+            'company' => $company,
+            'customers' => $company->customers()->with('state:id,name')->whereKey($invoice->customer_id)->get(),
+            'states' => State::orderBy('name')->get(),
+            'previewNumber' => Invoice::nextDebitNoteNumber($company->id, now()),
+            'templateLabel' => null,
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -357,11 +403,25 @@ class InvoiceController extends Controller
             ]);
 
             $invoice->items()->createMany($calc['items']);
+            // A debit note on an issued invoice of the same customer.
+            if (Invoice::documentTypesReady() && ($data['document_type'] ?? null) === 'debit_note' && ! empty($data['original_invoice_id'])) {
+                $original = $company->invoices()->whereKey($data['original_invoice_id'])->where('customer_id', $customer->id)
+                    ->whereNotNull('finalized_at')->where('document_type', 'invoice')->first();
+                if (! $original || $original->status === 'cancelled') {
+                    // Saving it as an ordinary invoice instead would be a silent
+                    // surprise: say why and keep the form.
+                    throw \Illuminate\Validation\ValidationException::withMessages(['customer_id' => 'A debit note must be for the same customer as its issued invoice.']);
+                }
+                if ($invoice->invoice_date->lt($original->invoice_date)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['invoice_date' => 'A debit note cannot be dated before its invoice (' . $original->invoice_date->format('d M Y') . ').']);
+                }
+                $invoice->forceFill(['document_type' => 'debit_note', 'original_invoice_id' => $original->id])->save();
+            }
 
             return $invoice;
         });
 
-        return $this->afterSave($request, $invoice, 'Draft invoice created.');
+        return $this->afterSave($request, $invoice, $invoice->isDebitNote() ? 'Draft debit note created.' : 'Draft invoice created.');
     }
 
     /**
@@ -376,55 +436,7 @@ class InvoiceController extends Controller
         $this->authorizeInvoice($request, $invoice);
         $invoice->load('items');
 
-        // Preserve the original payment-term gap (due − issue); without one,
-        // the customer's or the business's payment terms.
-        $termDays = ($invoice->invoice_date && $invoice->due_date)
-            ? (int) $invoice->invoice_date->diffInDays($invoice->due_date)
-            : $invoice->company->creditDaysFor($invoice->customer);
-
-        // The copy is taxed as a new invoice would be today: the customer may
-        // have moved state since (CGST/SGST vs IGST and the place of supply
-        // follow them), or the business joined the composition scheme.
-        $company = $invoice->company;
-        $customer = $invoice->customer;
-        $supplyType = $invoice->supply_type ?: 'regular';
-        // A place of supply chosen on the original is kept on the copy.
-        $posOverride = $invoice->overriddenPlaceOfSupply();
-        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, \App\Support\PlaceOfSupply::resolve($posOverride, $customer?->state_id), $supplyType, (bool) $invoice->reverse_charge);
-        $noTax = $noTax || (bool) $company->composition_dealer;
-        $calc = $this->calculator->recalculate(new Invoice(), $invoice->items->map(fn ($item) => $item->only([
-            'product_id', 'description', 'hsn_sac', 'quantity', 'unit', 'rate', 'discount', 'gst_rate', 'sort_order',
-            'tax_category', 'cess_rate',
-        ]))->all(), $isInterstate, $noTax);
-
-        $copy = DB::transaction(function () use ($request, $invoice, $termDays, $customer, $isInterstate, $calc, $posOverride) {
-            $new = $request->user()->invoices()->create([
-                'company_id' => $invoice->company_id,
-                'customer_id' => $invoice->customer_id,
-                'invoice_number' => null,
-                'invoice_date' => now()->toDateString(),
-                'due_date' => now()->addDays($termDays)->toDateString(),
-                'place_of_supply_state_id' => $posOverride ?? $customer?->state_id ?? $invoice->place_of_supply_state_id,
-                'place_of_supply_override_id' => $posOverride,
-                'is_interstate' => $isInterstate,
-                'reverse_charge' => $invoice->reverse_charge,
-                'supply_type' => $invoice->supply_type ?: 'regular',
-                'currency' => $invoice->currency,
-                'exchange_rate' => $invoice->exchange_rate,
-                'status' => 'draft',
-                'style' => $invoice->style,
-                'notes' => $invoice->notes,
-                'terms' => $invoice->terms,
-                ...$calc['totals'],
-                'paid_amount' => 0,
-                'credited_amount' => 0,
-                'balance' => $calc['totals']['grand_total'],
-            ]);
-
-            $new->items()->createMany($calc['items']);
-
-            return $new;
-        });
+        $copy = app(\App\Services\InvoiceCopier::class)->draftFrom($invoice, $request->user()->id, now());
 
         \App\Models\AuditLog::record('invoice.duplicated',
             "Draft #{$copy->id} created by duplicating " . $invoice->displayNumber(),
@@ -471,7 +483,7 @@ class InvoiceController extends Controller
             'company' => $company,
             'customers' => $customers,
             'states' => $states,
-            'previewNumber' => $company->nextInvoiceNumber(),
+            'previewNumber' => $invoice->nextNumberPreview(),
             'restricted' => ! $invoice->isEditable(),
         ]);
     }
@@ -523,6 +535,15 @@ class InvoiceController extends Controller
         $data = $this->applyInvoiceDiscount($data);
         $user = $request->user();
         $customer = $company->customers()->findOrFail($data['customer_id']);
+        if ($invoice->isDebitNote() && ($original = $invoice->originalInvoice)) {
+            // The note is reported against the original's customer (GSTR-1 9B).
+            if ((int) $original->customer_id !== (int) $customer->id) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['customer_id' => 'A debit note stays with the customer of invoice ' . $original->invoice_number . '.']);
+            }
+            if (\Illuminate\Support\Carbon::parse($data['invoice_date'])->lt($original->invoice_date)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['invoice_date' => 'A debit note cannot be dated before its invoice (' . $original->invoice_date->format('d M Y') . ').']);
+            }
+        }
         $supplyType = $data['supply_type'] ?? ($invoice->supply_type ?: 'regular');
         \App\Support\ZeroRatedSupply::guard($supplyType, $data, $customer);
         // Place of supply: the customer's state, or the one chosen on the form
@@ -666,6 +687,12 @@ class InvoiceController extends Controller
         if ($invoice->items()->count() === 0) {
             return back()->withErrors(['finalize' => 'Cannot issue an invoice with no line items.']);
         }
+        if ($invoice->isDebitNote()) {
+            $original = $invoice->originalInvoice;
+            if (! $original || $original->status === 'cancelled' || (int) $original->customer_id !== (int) $invoice->customer_id) {
+                return back()->withErrors(['finalize' => 'This debit note can only be issued against an issued, not cancelled, invoice of the same customer.']);
+            }
+        }
         if ((float) $invoice->grand_total <= 0) {
             return back()->withErrors(['finalize' => 'Cannot issue a zero-amount invoice.']);
         }
@@ -718,7 +745,15 @@ class InvoiceController extends Controller
                 return false;
             }
 
-            if (filled($invoice->invoice_number)) {
+            if ($invoice->isDebitNote()) {
+                // A debit note has its own series (Rule 53), not the invoice
+                // counter. A number typed on the draft is kept, but it never
+                // teaches the invoice series: that would number the next tax
+                // invoices DN/...
+                $number = filled($invoice->invoice_number)
+                    ? $invoice->invoice_number
+                    : Invoice::nextDebitNoteNumber($company->id, $invoice->invoice_date);
+            } elseif (filled($invoice->invoice_number)) {
                 // The business chose a number on the draft - keep it, whether or
                 // not it is GST-registered. Overwriting it here was the half of
                 // the change that would have been missed: the field accepts a
@@ -757,8 +792,11 @@ class InvoiceController extends Controller
             // first recorded payment no longer wipes it (paid is recomputed
             // from the payments table from here on).
             $invoice->bookAdvanceAsPayment();
-            // Items that track stock leave the shelf when the invoice is issued.
-            app(\App\Services\StockLedger::class)->recordInvoice($invoice);
+            // Items that track stock leave the shelf when the invoice is issued
+            // (a debit note adds value, not goods).
+            if (! $invoice->isDebitNote()) {
+                app(\App\Services\StockLedger::class)->recordInvoice($invoice);
+            }
 
             return true;
         });
@@ -794,7 +832,7 @@ class InvoiceController extends Controller
             && (float) $fresh->balance > 0.004;
 
         return redirect()->route('invoices.show', $invoice)
-            ->with('status', 'Invoice ' . $invoice->fresh()->invoice_number . ' issued.'
+            ->with('status', ucfirst($invoice->docWord()) . ' ' . $invoice->fresh()->invoice_number . ' issued.'
                 . ($splitUpdated ? ($invoice->fresh()->is_interstate
                     ? " The customer is now in another state, so IGST was charged."
                     : " The customer is now in your state, so CGST and SGST were charged.") : ''))
@@ -1134,7 +1172,7 @@ class InvoiceController extends Controller
         $invoices = $company->invoices()
             ->whereIn('status', ['final', 'partially_paid', 'paid'])
             ->whereBetween('invoice_date', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
-            ->with(['customer.state', 'placeOfSupply', 'items'])
+            ->with(['customer.state', 'placeOfSupply', 'items', 'originalInvoice'])
             ->orderBy('invoice_date')
             ->orderBy('id')
             ->get();
@@ -1151,6 +1189,17 @@ class InvoiceController extends Controller
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
             $n = fn ($v) => number_format((float) $v, 2, '.', '');
             $table = function (Invoice $inv): string {
+                if ($inv->isDebitNote()) {
+                    // Reported as a note (type D) against its invoice, like
+                    // GSTR-1 itself: 9B, or netted into 7 for a small B2C sale.
+                    $orig = $inv->originalInvoice ?? $inv;
+                    if (! empty($inv->billedCustomer()?->gstin)) {
+                        return 'CDNR (9B)';
+                    }
+
+                    return ($orig->isExport() || ($orig->is_interstate && (float) $orig->grand_total > \App\Services\Gstr1Builder::b2clLimit($orig->invoice_date)))
+                        ? 'CDNUR (9B)' : 'B2CS (7)';
+                }
                 if ($inv->isExport()) {
                     return 'Export (6A)';
                 }
@@ -1200,9 +1249,9 @@ class InvoiceController extends Controller
                 // SEZ supply under LUT ("supply meant for export under LUT"):
                 // only composition dealers and exempt/nil supplies issue a
                 // bill of supply (Rule 49).
-                $invoiceType = ($company->composition_dealer
+                $invoiceType = $inv->isDebitNote() ? 'Debit Note' : (($company->composition_dealer
                     || (($inv->total_tax ?? 0) == 0 && ! $inv->reverse_charge && ! $inv->isZeroRated()))
-                    ? 'Bill of Supply' : 'Tax Invoice';
+                    ? 'Bill of Supply' : 'Tax Invoice');
 
                 csv_put($out, [
                     $inv->invoice_number,
@@ -1419,7 +1468,7 @@ class InvoiceController extends Controller
         $noTax = $noTax || (bool) $company->composition_dealer;
         $lines = $invoice->items()->get()->map(fn ($i) => $i->only([
             'product_id', 'description', 'hsn_sac', 'quantity', 'unit', 'rate', 'discount', 'gst_rate', 'sort_order',
-            'tax_category', 'cess_rate',
+            'tax_category', 'cess_rate', 'cess_per_unit',
         ]))->all();
         $calc = $this->calculator->recalculate($invoice, $lines, $isInterstate, $noTax);
 
@@ -1532,6 +1581,8 @@ class InvoiceController extends Controller
 
         $rules = [
             'customer_id' => ['required', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'document_type' => ['nullable', Rule::in(['invoice', 'debit_note'])],
+            'original_invoice_id' => ['nullable', 'integer'],
             // Custom invoice number, available to every business.
             //
             // Rule 46(b) requires a consecutive series unique to the financial

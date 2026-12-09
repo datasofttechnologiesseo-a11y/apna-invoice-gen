@@ -1,7 +1,7 @@
 <x-app-layout title="GSTR-3B summary">
     <x-slot name="header">
         <x-breadcrumbs :items="[
-            ['label' => 'Reports', 'href' => route('reports.index')],
+            ['label' => 'GST returns', 'href' => route('finance.returns')],
             ['label' => 'GSTR-3B summary'],
         ]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -62,7 +62,7 @@
                     </div>
                     <div class="text-sm sm:text-right shrink-0">
                         <div class="text-gray-600">Due by <strong class="text-gray-900">{{ $dueDate->format('d M Y') }}</strong></div>
-                        <a href="#section-61" class="inline-flex items-center min-h-[40px] sm:min-h-0 font-semibold text-brand-700 hover:underline print:hidden">See how it is worked out (Section 6.1)</a>
+                        <a href="#section-61" class="inline-flex items-center min-h-[40px] sm:min-h-0 font-semibold text-brand-700 hover:underline print:hidden">See how it is worked out (Table 6.1)</a>
                     </div>
                 </div>
                 <div class="px-4 sm:px-5 py-2.5 bg-gray-50 border-t border-gray-100 text-xs text-gray-600 flex flex-col sm:flex-row sm:flex-wrap sm:justify-between gap-x-4 gap-y-1">
@@ -98,7 +98,7 @@
             @endphp
             <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="g3b-31">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
-                    <div class="text-xs font-semibold text-brand-700">Section 3.1</div>
+                    <div class="text-xs font-semibold text-brand-700">Table 3.1</div>
                     <h2 id="g3b-31" class="font-display text-base sm:text-lg font-bold text-gray-900">Details of outward supplies and inward supplies liable to reverse charge</h2>
                 </div>
                 <div class="hidden sm:block overflow-x-auto">
@@ -153,7 +153,7 @@
             {{-- ═══ Section 4 - Eligible ITC ═══ --}}
             <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="g3b-4">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
-                    <div class="text-xs font-semibold text-brand-700">Section 4</div>
+                    <div class="text-xs font-semibold text-brand-700">Table 4</div>
                     <h2 id="g3b-4" class="font-display text-base sm:text-lg font-bold text-gray-900">Eligible ITC</h2>
                 </div>
                 <div class="overflow-x-auto">
@@ -236,7 +236,7 @@
                             </tr>
                             @if ((float) ($itc_reversed_rule42['total'] ?? 0) > 0)
                                 <tr>
-                                    <td class="px-5 py-3"><strong>(B)(1)</strong> ITC reversed <span class="text-xs text-gray-500">(Rule 42: common credit for exempt sales, accepted below)</span></td>
+                                    <td class="px-5 py-3"><strong>(B)(1)</strong> ITC reversed <span class="text-xs text-gray-500">({{ ($rule43['accepted'] ?? null) ? 'Rules 42 and 43' : 'Rule 42' }}: credit for exempt sales, accepted below)</span></td>
                                     @foreach (['igst', 'cgst', 'sgst'] as $head)
                                         <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_reversed_rule42[$head]) }}</td>
                                     @endforeach
@@ -381,6 +381,7 @@
                     </div>
                 @endif
                 @include('finance.partials.rule42-panel')
+                @include('finance.partials.rule43-panel')
                 @if (! ($rule42['applies'] ?? false) && ! ($rule42['accepted'] ?? null) && (float) $outward_nil > 0 && (float) ($itc['igst'] + $itc['cgst'] + $itc['sgst']) > 0)
                     <div class="px-4 sm:px-5 py-3 bg-accent-50 border-t border-accent-200 text-sm text-accent-900" role="alert">
                         <strong>You made exempt or nil-rated sales this period.</strong>
@@ -399,7 +400,7 @@
             @php $ex = $inward_exempt ?? ['inter' => 0, 'intra' => 0]; @endphp
             <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="g3b-5">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
-                    <div class="text-xs font-semibold text-brand-700">Section 5</div>
+                    <div class="text-xs font-semibold text-brand-700">Table 5</div>
                     <h2 id="g3b-5" class="font-display text-base sm:text-lg font-bold text-gray-900">Values of exempt, nil-rated and non-GST inward supplies</h2>
                 </div>
                 <table class="w-full text-sm">
@@ -438,7 +439,7 @@
             @endphp
             <section id="section-61" class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden scroll-mt-20" aria-labelledby="g3b-61">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
-                    <div class="text-xs font-semibold text-brand-700">Section 6.1</div>
+                    <div class="text-xs font-semibold text-brand-700">Table 6.1</div>
                     <h2 id="g3b-61" class="font-display text-base sm:text-lg font-bold text-gray-900">Payment of tax</h2>
                 </div>
                 <div class="overflow-x-auto">

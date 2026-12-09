@@ -82,6 +82,20 @@ class Rule42ReversalTest extends TaxCategoryTestCase
         $this->assertNull($r['accepted']);
     }
 
+    public function test_a_sale_taxed_under_reverse_charge_counts_as_exempt_turnover(): void
+    {
+        // Section 17(3): the value of exempt supply includes supplies on which
+        // the recipient pays the tax under reverse charge. ₹5,000 of GTA
+        // service billed under RCM: E = 4,000 + 5,000, F = 15,000.
+        $this->issue($this->registered, [$this->line(5000, 5, 'taxable', ['description' => 'Goods transport', 'hsn_sac' => '996511'])],
+            ['reverse_charge' => 1]);
+        $r = $this->g3b()['rule42'];
+        $this->assertEqualsWithDelta(5000.0, $r['turnover']['rcm'], 0.001);
+        $this->assertEqualsWithDelta(9000.0, $r['turnover']['exempt'], 0.001);
+        $this->assertEqualsWithDelta(15000.0, $r['turnover']['total'], 0.001);
+        $this->assertEqualsWithDelta(0.6, $r['ratio'], 0.000001);
+    }
+
     public function test_it_comes_off_the_credit_only_once_accepted_and_can_be_removed(): void
     {
         // Shown, not yet taken.
@@ -122,5 +136,47 @@ class Rule42ReversalTest extends TaxCategoryTestCase
             ->assertRedirect()->assertSessionHas('error');
         $this->assertSame(0, GstItcReversal::count());
         $this->assertEqualsWithDelta(1170.0, $this->g3b()['itc']['cgst'], 0.001);
+    }
+
+    /**
+     * Rule 43: a cutting machine of 60,000 bought on 5 Dec 2026 for both
+     * kinds of sale, CGST 5,400 + SGST 5,400. One month of its five-year
+     * life is in December: Tm = 5,400 / 60 = 90 per head. Te = 40% x 90 = 36
+     * per head, 72 in all. Rule 42 is unchanged (the machine is not common
+     * credit there) and the full 10,800 is still taken in 4(A).
+     */
+    public function test_capital_goods_for_all_sales_reverse_a_sixtieth_a_month_under_rule_43(): void
+    {
+        $vendor = $this->company->vendors()->firstOrFail();
+        $before = $this->g3b();
+        $this->actingAs($this->user)->post(route('purchases.store'), [
+            'vendor_id' => $vendor->id, 'bill_number' => 'MM/26-27/0460', 'bill_date' => '2026-12-05',
+            'itc_eligible' => 1, 'reverse_charge' => 0, 'payment_method' => 'neft', 'expense_category' => 'office_supplies',
+            'items' => [['description' => 'Cutting machine', 'hsn_sac' => '84615011', 'quantity' => 1, 'unit' => 'NOS', 'rate' => 60000, 'gst_rate' => 18, 'itc_use' => 'capital']],
+        ])->assertSessionHasNoErrors();
+
+        $g = $this->g3b();
+        $this->assertEqualsWithDelta($before['rule42']['reversal']['total'], $g['rule42']['reversal']['total'], 0.001);
+        $this->assertEqualsWithDelta($before['itc']['cgst'] + 5400, $g['itc']['cgst'], 0.001);
+        $r = $g['rule43'];
+        $this->assertEqualsWithDelta(90.0, $r['tr']['cgst'], 0.001);
+        $this->assertEqualsWithDelta(36.0, $r['reversal']['cgst'], 0.001);
+        $this->assertEqualsWithDelta(72.0, $r['reversal']['total'], 0.001);
+        $this->actingAs($this->user)->get(route('finance.gstr3b', ['month' => '2026-12']))->assertOk()
+            ->assertSee('Rule 43: capital goods used for exempt sales too');
+
+        $this->post(route('finance.gstr3b.rule43.accept', ['month' => '2026-12']))->assertSessionHas('status');
+        $after = $this->g3b();
+        $this->assertEqualsWithDelta(36.0, $after['itc_reversed_rule42']['cgst'], 0.001);
+        $this->assertEqualsWithDelta($before['itc']['cgst'] + 5400 - 36, $after['itc']['cgst'], 0.001);
+
+        // Five years on, nothing is left to spread.
+        $later = app(\App\Services\Rule43Reversal::class)->forPeriod($this->company, \Illuminate\Support\Carbon::parse('2031-12-01'), \Illuminate\Support\Carbon::parse('2031-12-31'), 0.4, []);
+        $this->assertEqualsWithDelta(0.0, $later['reversal']['total'], 0.001);
+        $last = app(\App\Services\Rule43Reversal::class)->forPeriod($this->company, \Illuminate\Support\Carbon::parse('2031-11-01'), \Illuminate\Support\Carbon::parse('2031-11-30'), 0.4, []);
+        $this->assertEqualsWithDelta(72.0, $last['reversal']['total'], 0.001);
+
+        $this->post(route('finance.gstr3b.rule43.remove', ['month' => '2026-12']))->assertSessionHas('status');
+        $this->assertEqualsWithDelta(0.0, $this->g3b()['itc_reversed_rule42']['cgst'], 0.001);
     }
 }

@@ -42,6 +42,7 @@ class SupplierNoteController extends Controller
         return view('purchases.note-form', [
             'bill' => $purchaseBill,
             'kind' => $kind,
+            'returnable' => $kind === SupplierNote::KIND_CREDIT ? app(\App\Services\StockLedger::class)->returnableLines($purchaseBill) : [],
             'left' => app(SupplierNoteSplit::class)->leftToCredit($purchaseBill),
             'rate' => (float) $purchaseBill->subtotal > 0 ? round((float) $purchaseBill->total_tax / (float) $purchaseBill->subtotal * 100, 2) : 0.0,
         ]);
@@ -65,6 +66,8 @@ class SupplierNoteController extends Controller
             'taxable_value' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
             'tax' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'returned' => ['nullable', 'array'],
+            'returned.*' => ['nullable', 'numeric', 'min:0'],
         ], [
             'note_number.required' => "Enter the supplier's note number.",
             'note_date.after_or_equal' => 'A note cannot be dated before the invoice (' . $purchaseBill->bill_date->format('d M Y') . ').',
@@ -78,6 +81,27 @@ class SupplierNoteController extends Controller
         }
         $this->refuseSameNote($purchaseBill, $kind, $data['note_number']);
 
+        // Goods returned: the quantity sent back per tracked line, no more
+        // than is left of it after earlier returns.
+        $returnable = [];
+        $returned = [];
+        if ($kind === SupplierNote::KIND_CREDIT && $data['reason'] === 'purchase_return') {
+            $returnable = app(\App\Services\StockLedger::class)->returnableLines($purchaseBill);
+            foreach ((array) ($data['returned'] ?? []) as $itemId => $qty) {
+                $qty = round((float) $qty, 3);
+                if ($qty <= 0) {
+                    continue;
+                }
+                if (! isset($returnable[$itemId])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['returned' => 'That line is not on this invoice.']);
+                }
+                if ($qty > $returnable[$itemId]['left'] + 0.0005) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(["returned.$itemId" => 'Only ' . (0 + $returnable[$itemId]['left']) . ' of ' . $returnable[$itemId]['item']->description . ' is left to return.']);
+                }
+                $returned[$itemId] = $qty;
+            }
+        }
+
         // Dated in a locked month: booked today, as a late purchase invoice
         // is, so the return already filed for that month does not change.
         $bookedOn = null;
@@ -88,7 +112,7 @@ class SupplierNoteController extends Controller
             $bookedOn = now()->toDateString();
         }
 
-        $note = DB::transaction(function () use ($request, $purchaseBill, $data, $kind, $tax, $bookedOn) {
+        $note = DB::transaction(function () use ($request, $purchaseBill, $data, $kind, $tax, $bookedOn, $returnable, $returned) {
             // Lock the bill, then work out the split: a second note saved at the
             // same moment must see this one.
             $bill = PurchaseBill::whereKey($purchaseBill->id)->lockForUpdate()->firstOrFail();
@@ -113,6 +137,9 @@ class SupplierNoteController extends Controller
             ]);
             $note->setRelation('purchaseBill', $bill->load('vendor'));
             $this->mirrorExpense($note);
+            if ($returned) {
+                app(\App\Services\StockLedger::class)->recordPurchaseReturn($note, $returnable, $returned);
+            }
             $bill->syncNoteTotals();
             $purchaseBill->setRawAttributes($bill->getAttributes(), true);
 
@@ -157,6 +184,7 @@ class SupplierNoteController extends Controller
             if ($supplierNote->expense_id) {
                 Expense::where('id', $supplierNote->expense_id)->delete();
             }
+            $supplierNote->stockMovements()->delete();
             $supplierNote->delete();
             $bill->syncNoteTotals();
         });

@@ -159,8 +159,15 @@
                                     <tr><td class="py-1 text-gray-600">Debit notes</td><td class="py-1 text-right font-mono">+{{ inr($bill->debited_amount) }}</td></tr>
                                 @endif
                                 <tr><td class="py-1 text-gray-600">Paid</td><td class="py-1 text-right font-mono">{{ inr($bill->paid_amount) }}</td></tr>
-                                <tr class="border-t"><td class="py-1 font-semibold">Balance</td><td class="py-1 text-right font-mono font-semibold">₹{{ inr($bill->balance) }}</td></tr>
+                                @if ($bill->refundDue() > 0)
+                                    <tr class="border-t"><td class="py-1 font-semibold">Supplier owes you</td><td class="py-1 text-right font-mono font-semibold text-money-700">₹{{ inr($bill->refundDue()) }}</td></tr>
+                                @else
+                                    <tr class="border-t"><td class="py-1 font-semibold">Balance</td><td class="py-1 text-right font-mono font-semibold">₹{{ inr($bill->balance) }}</td></tr>
+                                @endif
                             </table>
+                            @if ($bill->refundDue() > 0)
+                                <p class="mt-2 text-xs text-gray-600 leading-relaxed">A credit note came after this bill was paid. Set it off against your next payment to {{ $bill->vendor?->name ?? 'this supplier' }}, or ask them for a refund. The vendor ledger shows it as a debit balance.</p>
+                            @endif
                         </div>
                         @if ($bill->type() === \App\Models\PurchaseBill::TYPE_IMPORT_GOODS && (float) $bill->total_tax > 0)
                             <p class="mt-3 text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-md px-2 py-1.5">

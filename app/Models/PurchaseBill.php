@@ -207,8 +207,22 @@ class PurchaseBill extends Model
         $this->syncPaymentTotals();
     }
 
+    /**
+     * What the supplier owes back: a credit note on a bill already paid in
+     * full leaves the balance below nil. Usually set off against the next
+     * payment to the same supplier, or refunded by them.
+     */
+    public function refundDue(): float
+    {
+        return max(0.0, round(-(float) $this->balance, 2));
+    }
+
     public function statusLabel(): string
     {
+        if ($this->refundDue() > 0) {
+            return 'Supplier owes you';
+        }
+
         return match ($this->status) {
             self::STATUS_PAID => 'Paid',
             self::STATUS_PARTIAL => 'Partly paid',

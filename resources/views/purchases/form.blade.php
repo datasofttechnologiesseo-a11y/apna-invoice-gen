@@ -306,6 +306,7 @@
                                                 <option value="common">For all sales</option>
                                                 <option value="taxable">Taxable sales only</option>
                                                 <option value="exempt">Exempt sales only</option>
+                                                <option value="capital">Capital goods, for all sales</option>
                                             </select>
                                         @endif
                                     </div>

@@ -52,7 +52,7 @@ class GstAnnualReturn
             }
         }
         // Table 5: supplies on which no tax is payable.
-        $t5 = array_fill_keys(['A', 'B', 'C', 'D', 'E', 'F', 'H'], 0.0);
+        $t5 = array_fill_keys(['A', 'B', 'C', 'D', 'E', 'F', 'H', 'I'], 0.0);
 
         foreach ($g1['b2b'] as $r) {
             if (($r['inv_typ'] ?? 'R') === 'SEWP') {
@@ -72,19 +72,23 @@ class GstAnnualReturn
                 $t5['A'] += (float) $r['taxable'];
             }
         }
+        // Notes in Table 9B: credit notes reduce (4I, 5H), sales debit notes
+        // add (4J, 5I).
         foreach ($g1['cdnr'] as $r) {
             $typ = $r['inv_typ'] ?? 'R';
+            $debit = ($r['type'] ?? 'C') === 'D';
             if ($typ === 'SEWOP' || ($r['rcm'] ?? 'N') === 'Y') {
-                $t5['H'] += abs((float) $r['taxable']);
+                $t5[$debit ? 'I' : 'H'] += abs((float) $r['taxable']);
             } else {
-                $add($t4['I'], $r);
+                $add($t4[$debit ? 'J' : 'I'], $r);
             }
         }
         foreach ($g1['cdnur'] as $r) {
+            $debit = ($r['type'] ?? 'C') === 'D';
             if (($r['ur_type'] ?? '') === 'EXPWOP') {
-                $t5['H'] += abs((float) $r['taxable']);
+                $t5[$debit ? 'I' : 'H'] += abs((float) $r['taxable']);
             } else {
-                $add($t4['I'], $r);
+                $add($t4[$debit ? 'J' : 'I'], $r);
             }
         }
         foreach ($g1['exemp'] as $r) {
@@ -102,6 +106,8 @@ class GstAnnualReturn
         $itcRcm = $itcOther = $reversed = $reclaimed = $payable = $cash = $byItc = array_fill_keys($heads, 0.0);
         // Table 7C: Rule 42 reversals accepted in the year's GSTR-3B returns.
         $reversed42 = array_fill_keys($heads, 0.0);
+        // Table 7D: Rule 43 reversals (capital goods), kept out of 7C.
+        $reversed43 = array_fill_keys($heads, 0.0);
         // Table 6E (import of goods), 6F (import of services), 6G (ISD), and
         // 7H: credit notes from suppliers larger than the month's 4(A)(5).
         $itcImpGoods = $itcImpServices = $itcIsd = $reversedNotes = array_fill_keys($heads, 0.0);
@@ -113,7 +119,9 @@ class GstAnnualReturn
                 $itcRcm[$h] += (float) $d['itc_rcm'][$h];
                 $itcOther[$h] += (float) $d['itc_other'][$h];
                 $reversed[$h] += (float) $d['itc_reversed'][$h];
-                $reversed42[$h] += (float) ($d['itc_reversed_rule42'][$h] ?? 0);
+                $r43 = (float) ($d['itc_reversed_rule43'][$h] ?? 0);
+                $reversed42[$h] += (float) ($d['itc_reversed_rule42'][$h] ?? 0) - $r43;
+                $reversed43[$h] += $r43;
                 $itcImpGoods[$h] += (float) ($d['itc_import_goods'][$h] ?? 0);
                 $itcImpServices[$h] += (float) ($d['itc_import_services'][$h] ?? 0);
                 $itcIsd[$h] += (float) ($d['itc_isd'][$h] ?? 0);
@@ -143,7 +151,7 @@ class GstAnnualReturn
         $t4['H'] = $sumRows(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
         $t4['N'] = array_map(fn ($h) => round($t4['H'][$h] - $t4['I'][$h] + $t4['J'][$h], 2), array_combine(array_keys($zero()), array_keys($zero())));
         $t5['G'] = round($t5['A'] + $t5['B'] + $t5['C'] + $t5['D'] + $t5['E'] + $t5['F'], 2);
-        $t5['N'] = round($t5['G'] - $t5['H'], 2);
+        $t5['N'] = round($t5['G'] - $t5['H'] + $t5['I'], 2);
         $t5['O'] = round($t5['N'] + $t4['N']['taxable'] - $t4['G']['taxable'], 2);
 
         $itc = [
@@ -155,8 +163,8 @@ class GstAnnualReturn
             'G' => $round($itcIsd),
             'reclaimed' => $round($reclaimed),
         ];
-        $t7 = ['A' => $round($reversed), 'C' => $round($reversed42), 'H' => $round($reversedNotes)];
-        $t7['net'] = $round(array_map(fn ($h) => $itc['A'][$h] - $t7['A'][$h] - $t7['C'][$h] - $t7['H'][$h], array_combine($heads, $heads)));
+        $t7 = ['A' => $round($reversed), 'C' => $round($reversed42), 'D' => $round($reversed43), 'H' => $round($reversedNotes)];
+        $t7['net'] = $round(array_map(fn ($h) => $itc['A'][$h] - $t7['A'][$h] - $t7['C'][$h] - $t7['D'][$h] - $t7['H'][$h], array_combine($heads, $heads)));
 
         // Table 17: HSN of outward supplies, both GSTR-1 tabs together.
         $hsn = [];

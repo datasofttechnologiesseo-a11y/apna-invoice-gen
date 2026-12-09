@@ -282,8 +282,14 @@
          a live referral + backlink surface pointing back at the tool. --}}
     <h2>Embed this GST calculator on your site</h2>
     <p>For CA practices, tax blogs and MSME portals. Add this free calculator to any page by copying the snippet below. No fees, no sign-up.</p>
-    <div class="mt-4" x-data="{ copied: false, code: '<iframe src=&quot;{{ rtrim(config('app.url'), '/') }}/gst-calculator/embed&quot; width=&quot;100%&quot; height=&quot;520&quot; style=&quot;border:1px solid #e5e7eb;border-radius:12px;max-width:480px&quot; title=&quot;GST Calculator by Apna Invoice&quot; loading=&quot;lazy&quot;></iframe>
-<p style=&quot;font-size:12px;margin:6px 0 0&quot;><a href=&quot;{{ rtrim(config('app.url'), '/') }}/gst-calculator&quot;>GST calculator by Apna Invoice</a></p>' }">
+    @php
+        $siteUrl = rtrim(config('app.url'), '/');
+        // Built here, not inside the Alpine attribute: a line break inside a
+        // JavaScript string there stopped the whole widget from working.
+        $embedCode = '<iframe src="' . $siteUrl . '/gst-calculator/embed" width="100%" height="520" style="border:1px solid #e5e7eb;border-radius:12px;max-width:480px" title="GST calculator by Apna Invoice" loading="lazy"></iframe>' . "\n"
+            . '<p style="font-size:12px;margin:6px 0 0"><a href="' . $siteUrl . '/gst-calculator">GST calculator by Apna Invoice</a></p>';
+    @endphp
+    <div class="mt-4" x-data="{ copied: false, code: @js($embedCode) }">
         <pre class="text-[13px] leading-relaxed bg-gray-900 text-gray-100 rounded-xl p-4 overflow-x-auto"><code x-text="code"></code></pre>
         <button type="button"
                 @click="navigator.clipboard.writeText(code); copied = true; setTimeout(() => copied = false, 2000)"

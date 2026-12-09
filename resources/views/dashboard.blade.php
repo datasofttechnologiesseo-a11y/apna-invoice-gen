@@ -325,7 +325,7 @@
                                 <p class="text-xs text-gray-500">{{ $gstCalendar['invoices'] }} {{ \Illuminate\Support\Str::plural('invoice', $gstCalendar['invoices']) }} issued in the period</p>
                             </div>
                             @if (\App\Support\Team::can('finance.returns'))
-                                <a href="{{ route('finance.returns', $gstCalendar['query']) }}" class="text-sm font-semibold text-brand-700 hover:underline shrink-0">Filing centre</a>
+                                <a href="{{ route('finance.returns', $gstCalendar['query']) }}" class="text-sm font-semibold text-brand-700 hover:underline shrink-0 py-3 -my-3 sm:py-0 sm:my-0">Filing centre</a>
                             @endif
                         </div>
                         <ul class="divide-y divide-gray-100">
@@ -545,7 +545,7 @@
                                     </div>
                                     <a href="{{ route('finance.index') }}"
                                        :href="view === 'sales' ? @js(route('finance.index')) : @js(route('finance.expenses'))"
-                                       class="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap"
+                                       class="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap py-3 -my-3 sm:py-0 sm:my-0"
                                        x-text="view === 'sales' ? 'Profit & loss' : 'Expenses'">Profit &amp; loss</a>
                                 </div>
 

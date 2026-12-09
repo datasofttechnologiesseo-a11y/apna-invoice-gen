@@ -114,6 +114,12 @@ class DashboardController extends Controller
         $stats['payables_count'] = (clone $payablesQ)->count();
         $stats['payables_overdue'] = (float) (clone $payablesQ)
             ->whereNotNull('due_date')->where('due_date', '<', $todayDate)->sum('balance');
+        // Opening balances still owed, as the aging reports count them (rupees).
+        if ($currency === 'INR' && \App\Services\OpeningBalances::available()) {
+            $openingBalances = app(\App\Services\OpeningBalances::class);
+            $stats['outstanding'] = (float) $stats['outstanding'] + $openingBalances->total($company, 'customer');
+            $stats['payables'] += $openingBalances->total($company, 'vendor');
+        }
 
         $recent = (clone $invoices)->with('customer')->latest('id')->take(8)->get();
 

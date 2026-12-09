@@ -182,17 +182,11 @@ class QuotationController extends Controller
             return response()->json(['message' => 'Only drafts can be sent.'], 422);
         }
 
-        DB::transaction(function () use ($quotation) {
-            $company = $quotation->company()->lockForUpdate()->first();
-            // A number the user chose (typed on the website) is kept, as on
-            // the web; only a draft without one takes the next in the series.
-            $number = filled($quotation->quote_number)
-                ? $quotation->quote_number
-                : $company->bumpQuoteCounter($quotation->quote_date);
-            $quotation->update(['quote_number' => $number, 'status' => 'sent', 'sent_at' => now()]);
-        });
-
-        AuditLog::record('quotation.sent', "Quotation {$quotation->fresh()->quote_number} marked as sent", $quotation);
+        // A number the user chose is kept, as on the web; otherwise the series
+        // of its type (quotation, proforma or challan).
+        if ($quotation->markSent()) {
+            AuditLog::record('quotation.sent', $quotation->docTitle() . " {$quotation->fresh()->quote_number} marked as sent", $quotation);
+        }
 
         return new QuotationResource($quotation->fresh(['items', 'customer.state']));
     }

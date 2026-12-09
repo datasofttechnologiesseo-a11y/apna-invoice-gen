@@ -18,7 +18,9 @@ class AppDestinations
         // [label, group, route, params, keywords, show when the box is empty]
         $all = [
             ['New invoice', 'Create', 'invoices.create', [], 'new bill sale gst tax invoice create banao', true],
-            ['New quotation', 'Create', 'quotations.create', [], 'new quote estimate proforma', false],
+            ['New quotation', 'Create', 'quotations.create', [], 'new quote estimate', false],
+            ['New proforma invoice', 'Create', 'quotations.create', ['type' => 'proforma'], 'new proforma pi advance', false],
+            ['New delivery challan', 'Create', 'quotations.create', ['type' => 'challan'], 'new delivery challan dc job work approval', false],
             ['New purchase invoice', 'Create', 'purchases.create', [], 'new purchase bill supplier vendor itc', false],
             ['New expense', 'Create', 'finance.expenses.create', [], 'new expense kharcha cost rent salary', false],
             ['New cash memo', 'Create', 'finance.cash-memos.create', [], 'new cash purchase voucher', false],
@@ -32,6 +34,7 @@ class AppDestinations
             ['Invoices', 'Sales', 'invoices.index', [], 'bills sales list invoice', false],
             ['Quotations', 'Sales', 'quotations.index', [], 'quotes estimates proforma', false],
             ['Credit notes', 'Sales', 'reports.show', ['report' => 'credit-notes'], 'credit note sales return refund', false],
+            ['Recurring invoices', 'Sales', 'recurring-invoices.index', [], 'recurring repeat monthly rent retainer subscription amc', false],
             ['Payments received', 'Sales', 'reports.show', ['report' => 'receipts'], 'receipts collections payment received tds deducted', false],
             ['Advances received', 'Sales', 'advances.index', [], 'advance receipt voucher token money booking amount table 11', false],
             ['Purchase invoices', 'Purchases', 'purchases.index', [], 'purchase bills supplier', false],

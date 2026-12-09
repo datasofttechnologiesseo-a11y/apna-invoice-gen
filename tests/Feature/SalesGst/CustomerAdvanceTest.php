@@ -134,6 +134,35 @@ class CustomerAdvanceTest extends SalesGstTestCase
         $this->assertNotNull($adv->fresh());
     }
 
+    public function test_adjustment_is_dated_in_the_invoice_period_unless_that_return_is_filed(): void
+    {
+        $this->at('2026-10-15 10:00');
+        $adv = $this->recordAdvance();
+
+        // Invoice dated 28 November, advance set against it on 3 December:
+        // Table 11B belongs to November, the month of the invoice.
+        $this->at('2026-11-28 10:00');
+        $inv = $this->issue($this->draft($this->local, '2026-11-28', 10000));
+        $this->at('2026-12-03 10:00');
+        $this->actingAs($this->user)->post(route('invoices.advances.adjust', $inv), [
+            'customer_advance_id' => $adv->id, 'amount' => 5900,
+        ])->assertSessionHasNoErrors();
+        $j = AdvanceAdjustment::latest('id')->firstOrFail();
+        $this->assertSame('2026-11-28', $j->adjusted_on->toDateString());
+        $this->assertSame('2026-11-28', $j->payment->received_at->toDateString());
+        $this->assertCount(1, $this->g1('2026-11-01', '2026-11-30')['atadj']);
+        $this->assertSame([], $this->g1('2026-12-01', '2026-12-31')['atadj']);
+
+        // Once November's GSTR-1 is filed, the rest goes to December.
+        $this->actingAs($this->user)->from(route('finance.returns', ['month' => '2026-11']))->post(route('finance.returns.filed'),
+            ['return_type' => 'gstr1', 'month' => '2026-11', 'filed_on' => '2026-12-02'])->assertSessionHasNoErrors();
+        $this->actingAs($this->user)->post(route('invoices.advances.adjust', $inv), [
+            'customer_advance_id' => $adv->id, 'amount' => 5900,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-03', AdvanceAdjustment::latest('id')->first()->adjusted_on->toDateString());
+        $this->assertCount(1, $this->g1('2026-12-01', '2026-12-31')['atadj']);
+    }
+
     public function test_advance_adjusted_in_its_own_month_is_reported_net(): void
     {
         $this->at('2026-11-20 10:00');
@@ -148,6 +177,59 @@ class CustomerAdvanceTest extends SalesGstTestCase
         $this->assertSame([], $nov['at'], 'fully adjusted in the same month: nothing left for 11A');
         $this->assertSame([], $nov['atadj'], 'and nothing to take back in 11B');
         $this->assertEqualsWithDelta(0.00, $nov['summary']['adv_cgst'], 0.001);
+    }
+
+    public function test_refund_of_an_advance_gets_a_voucher_and_comes_off_table_11(): void
+    {
+        // October: ₹11,800 for services (10,000 + 900 + 900).
+        $this->at('2026-10-15 10:00');
+        $adv = $this->recordAdvance();
+
+        // Refunded in the same month: netted in October's 11A.
+        $this->at('2026-10-25 10:00');
+        $this->actingAs($this->user)->post(route('advances.refunds.store', $adv), [
+            'refunded_on' => '2026-10-20', 'amount' => 2360, 'method' => 'neft', 'reference_number' => 'N123', 'reason' => 'Scope reduced',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('advances.show', $adv));
+        $first = \App\Models\AdvanceRefund::firstOrFail();
+        $this->assertSame('RFV/26-27/0001', $first->voucher_number);
+        $this->assertEqualsWithDelta(2000.00, (float) $first->taxable_value, 0.001);
+        $this->assertEqualsWithDelta(180.00, (float) $first->cgst, 0.001);
+        $oct = $this->g1('2026-10-01', '2026-10-31');
+        $this->assertEqualsWithDelta(8000.00, $oct['at'][0]['taxable'], 0.001);
+        $this->assertEqualsWithDelta(720.00, $oct['at'][0]['cgst'], 0.001);
+
+        // November: the rest refunded; the tax comes back in 11B.
+        $this->at('2026-11-05 10:00');
+        $this->actingAs($this->user)->post(route('advances.refunds.store', $adv), [
+            'refunded_on' => '2026-11-05', 'amount' => 9440, 'method' => 'upi',
+        ])->assertSessionHasNoErrors();
+        $this->assertEqualsWithDelta(0.00, $adv->fresh()->remaining(), 0.001);
+        $nov = $this->g1('2026-11-01', '2026-11-30');
+        $this->assertCount(1, $nov['atadj']);
+        $this->assertEqualsWithDelta(8000.00, $nov['atadj'][0]['taxable'], 0.001);
+        $this->assertEqualsWithDelta(720.00, $nov['atadj'][0]['cgst'], 0.001);
+        $this->assertEqualsWithDelta(720.00, $nov['atadj'][0]['sgst'], 0.001);
+
+        // More than is left is refused; a refund before the advance is refused.
+        $this->actingAs($this->user)->post(route('advances.refunds.store', $adv), [
+            'refunded_on' => '2026-11-05', 'amount' => 1, 'method' => 'upi',
+        ])->assertSessionHasErrors('amount');
+
+        // The voucher PDF and the page render.
+        $second = \App\Models\AdvanceRefund::latest('id')->first();
+        $this->actingAs($this->user)->get(route('advances.refunds.pdf', [$adv, $second]))->assertOk();
+        $this->actingAs($this->user)->get(route('advances.show', $adv))->assertOk()
+            ->assertSee('RFV/26-27/0002')->assertDontSee('Record refund');
+
+        // Ledger: the money came in and went back out, nothing is owed.
+        $ledger = $this->actingAs($this->user)->get(route('customers.ledger', $this->local))->assertOk();
+        $this->assertEqualsWithDelta(0.00, $ledger->viewData('totals')['outstanding'], 0.001);
+        $this->assertEqualsWithDelta(0.00, $ledger->viewData('totals')['received'], 0.001);
+
+        // An advance with refunds cannot be deleted; a refund can be removed.
+        $this->actingAs($this->user)->delete(route('advances.destroy', $adv))->assertSessionHas('error');
+        $this->actingAs($this->user)->delete(route('advances.refunds.destroy', [$adv, $second]))->assertSessionHas('status');
+        $this->assertEqualsWithDelta(9440.00, $adv->fresh()->remaining(), 0.001);
     }
 
     public function test_goods_advance_carries_no_gst(): void

@@ -7,7 +7,7 @@
 
     <x-slot name="header">
         <x-breadcrumbs :items="[
-            ['label' => 'Reports', 'href' => route('reports.index')],
+            ['label' => 'GST returns', 'href' => route('finance.returns')],
             ['label' => 'GST filing centre', 'href' => route('finance.returns', $period->query())],
             ['label' => 'E-invoices'],
         ]" />

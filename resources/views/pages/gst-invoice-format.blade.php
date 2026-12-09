@@ -60,7 +60,7 @@
         ['q' => 'When do I charge CGST and SGST versus IGST?',
          'a' => 'When the supplier and the place of supply are in the same state, you charge CGST and SGST. When they are in different states, you charge IGST. The total tax is the same, only the split changes.'],
         ['q' => 'What is the difference between a proforma invoice and a GST tax invoice?',
-         'a' => 'A proforma invoice is a pre-sale quote sent before a deal is confirmed. It carries no GST liability and gives the buyer no input tax credit. The tax invoice under CGST Rule 46 is the legal document raised once the supply happens, and it is what fixes your GST liability and the buyer\'s ITC.'],
+         'a' => 'A proforma invoice is sent before the supply, usually to ask for payment in advance. It carries no GST liability and gives the buyer no input tax credit. The tax invoice under CGST Rule 46 is the legal document raised once the supply happens, and it is what fixes your GST liability and the buyer\'s ITC.'],
         ['q' => 'Do I need to generate an e-invoice (IRN) for my invoices?',
          'a' => 'E-invoicing, where each invoice gets an IRN and QR code from the government portal, applies only to businesses above the notified aggregate-turnover threshold (currently Rs 5 crore; always confirm the latest notification). Below that limit a normal Rule 46 tax invoice, like the format described here, is sufficient.'],
         ['q' => 'Can I make a GST invoice for free?',

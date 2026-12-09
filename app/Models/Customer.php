@@ -16,11 +16,13 @@ class Customer extends Model
     protected $fillable = [
         'name', 'gstin', 'company_id',
         'address_line1', 'address_line2', 'city', 'state_id', 'postal_code', 'country',
-        'phone', 'email', 'credit_days',
+        'phone', 'email', 'credit_days', 'opening_balance', 'opening_balance_on',
     ];
 
     protected $casts = [
         'credit_days' => 'integer',
+        'opening_balance' => 'decimal:2',
+        'opening_balance_on' => 'date',
     ];
 
     // GSTINs are case-insensitive identifiers whose canonical form is upper

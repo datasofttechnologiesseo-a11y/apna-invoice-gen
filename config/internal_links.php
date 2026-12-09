@@ -43,7 +43,7 @@ return [
         ],
 
         'pages.cash-memo-format' => [
-            'cash memo format', 'cash memo', 'cash bill', 'bill of supply',
+            'cash memo format', 'cash memo', 'cash bill',
         ],
 
         'pages.credit-note-format' => [
@@ -66,10 +66,6 @@ return [
 
         'pages.faq' => [
             'frequently asked questions',
-        ],
-
-        'pages.partners' => [
-            'chartered accountant', 'CA partner',
         ],
     ],
 ];

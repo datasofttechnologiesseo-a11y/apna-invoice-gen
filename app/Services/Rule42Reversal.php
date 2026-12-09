@@ -37,8 +37,8 @@ use Illuminate\Support\Facades\DB;
  *    GST on expenses and cash memos is always common;
  *  - D2 (5% of common credit for personal use, Rule 42(1)(i)) is nil: the
  *    app records no personal use (blocked credit is excluded already);
- *  - capital goods (Rule 43) are not covered: purchases carry no capital
- *    goods flag.
+ *  - capital goods used for both kinds of sale are not common credit here:
+ *    lines marked so are worked out under Rule 43 (Rule43Reversal).
  *
  * The annual true-up (Rule 42(2)) works the same over the financial year;
  * the difference from the reversals accepted month by month is added to
@@ -211,6 +211,14 @@ class Rule42Reversal
         foreach ($bills as $bill) {
             foreach ($bill->items as $line) {
                 $use = TaxCategory::itcUse($line->itc_use ?? null);
+                if ($use === TaxCategory::ITC_CAPITAL) {
+                    // Rule 43: spread over the useful life, not reversed here.
+                    foreach (self::HEADS as $h) {
+                        $out['total'][$h] += (float) $line->{$h . '_amount'};
+                    }
+
+                    continue;
+                }
                 $bucket = match ($use) {
                     TaxCategory::ITC_EXEMPT_ONLY => 'exempt_only',
                     TaxCategory::ITC_TAXABLE_ONLY => 'taxable_only',

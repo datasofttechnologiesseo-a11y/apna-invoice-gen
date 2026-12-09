@@ -70,7 +70,6 @@
                         ['href' => route('pages.contact'), 'label' => 'Contact us'],
                         ['href' => route('blog.index'), 'label' => 'Blog'],
                         ['href' => route('pages.faq'), 'label' => 'FAQ'],
-                        ['href' => route('pages.partners'), 'label' => 'For CAs and partners'],
                         // Auth-gated app pages: they 302 to /login for anonymous
                         // crawlers and /invoices is robots-disallowed, so linking
                         // them publicly just leaks link equity into a dead end.
