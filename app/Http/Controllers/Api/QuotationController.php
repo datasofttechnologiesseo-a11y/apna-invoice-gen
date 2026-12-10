@@ -258,7 +258,7 @@ class QuotationController extends Controller
                 'company_id' => $quotation->company_id,
                 'customer_id' => $quotation->customer_id,
                 'invoice_date' => now()->toDateString(),
-                'due_date' => now()->addDays(30)->toDateString(),
+                'due_date' => now()->addDays($quotation->company->creditDaysFor($quotation->customer))->toDateString(),
                 'place_of_supply_state_id' => $quotation->customer?->state_id,
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => false,

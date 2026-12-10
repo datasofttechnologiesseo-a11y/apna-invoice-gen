@@ -247,7 +247,7 @@ class RegisteredUserController extends Controller
             $request->session()->put(self::SESSION_KEY, $reg);
             $remaining = (int) config('otp.max_attempts', 5) - $reg['attempts'];
             return back()->withErrors([
-                'code' => "Incorrect code. {$remaining} attempt(s) left.",
+                'code' => 'Incorrect code. ' . $remaining . ($remaining === 1 ? ' try left.' : ' tries left.'),
             ]);
         }
 

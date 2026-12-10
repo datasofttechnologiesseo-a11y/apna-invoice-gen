@@ -8,49 +8,49 @@
     // the keys below are honoured; anything else shows the default.
     $variants = [
         'shop' => [
-            'h1' => 'Free billing software for shops, with GST',
-            'sub' => 'Bill walk-in customers at the counter, print on 80 mm paper, and take UPI with the QR on the bill. Free during beta, no card needed.',
+            'h1' => 'GST billing software for shops',
+            'sub' => 'Bill walk-in customers at the counter, print on 80 mm paper, and take UPI with the QR on the bill. No card required to sign up.',
             'audience' => 'shop',
         ],
         'wholesale' => [
-            'h1' => 'Free GST billing for wholesalers and distributors',
-            'sub' => 'IGST is charged when goods go to another state. Add the transporter and e-way bill number, and see who still owes you. Free during beta, no card needed.',
+            'h1' => 'GST billing software for wholesalers and distributors',
+            'sub' => 'IGST is charged when goods go to another state. Add the transporter and e-way bill number, and see who still owes you. No card required to sign up.',
             'audience' => 'wholesale',
         ],
         'services' => [
-            'h1' => 'Free GST invoices for service businesses',
-            'sub' => 'Bill with SAC codes, record the TDS your client deducts, and send the invoice on WhatsApp with a UPI QR to pay. Free during beta, no card needed.',
+            'h1' => 'GST invoices for service businesses',
+            'sub' => 'Bill with SAC codes, record the TDS your client deducts, and send the invoice on WhatsApp with a UPI QR to pay. No card required to sign up.',
             'audience' => 'services',
         ],
         'freelancer' => [
-            'h1' => 'Free GST invoice maker for freelancers',
-            'sub' => 'Bill a client in another state with IGST, record the TDS they deduct, and get paid by UPI from the QR on the invoice. Free during beta, no card needed.',
+            'h1' => 'GST invoice maker for freelancers',
+            'sub' => 'Bill a client in another state with IGST, record the TDS they deduct, and get paid by UPI from the QR on the invoice. No card required to sign up.',
             'audience' => 'services',
         ],
         'ca' => [
-            'h1' => 'Free GST billing for your clients, with GSTR-1 ready for you',
-            'sub' => 'Your clients issue invoices and enter purchase invoices. You log in as their accountant and download the GSTR-1 JSON, the 2B match and GSTR-3B figures. Free during beta.',
+            'h1' => 'GST billing for your clients, with GSTR-1 ready for you',
+            'sub' => 'Your clients issue invoices and enter purchase invoices. You log in as their accountant and download the GSTR-1 JSON, the 2B match and GSTR-3B figures. No card required to sign up.',
             'audience' => 'ca',
         ],
         'gst-invoice' => [
-            'h1' => 'Make GST invoices for free',
-            'sub' => 'CGST and SGST, or IGST, worked out from the place of supply. HSN/SAC on every line, your logo, and a PDF to share on WhatsApp. Free during beta, no card needed.',
+            'h1' => 'Make GST invoices online',
+            'sub' => 'CGST and SGST, or IGST, worked out from the place of supply. HSN/SAC on every line, your logo, and a PDF to share on WhatsApp. No card required to sign up.',
         ],
         'billing-software' => [
-            'h1' => 'Free billing software with GST, purchases and stock',
-            'sub' => 'Invoices, purchase invoices, stock and bank matching in one account, on your phone or computer. Free during beta, no card needed.',
+            'h1' => 'Billing software with GST, purchases and stock',
+            'sub' => 'Invoices, purchase invoices, stock and bank matching in one account, on your phone or computer. No card required to sign up.',
         ],
         'gstr1' => [
             'h1' => 'GSTR-1 JSON straight from your invoices',
-            'sub' => 'Issue GST invoices through the month. When the return is due, download the GSTR-1 JSON and upload it on the GST portal, or send it to your CA. Free during beta, no card needed.',
+            'sub' => 'Issue GST invoices through the month. When the return is due, download the GSTR-1 JSON and upload it on the GST portal, or send it to your CA. No card required to sign up.',
         ],
     ];
 
     $for = request()->query('for');
     $variant = is_string($for) && isset($variants[$for]) ? $variants[$for] : null;
 
-    $h1 = $variant['h1'] ?? 'Free GST billing software for Indian businesses';
-    $sub = $variant['sub'] ?? 'GST worked out from the place of supply. Bills shared on WhatsApp with a UPI QR to pay. GSTR-1 ready for the portal. Free during beta, no card needed.';
+    $h1 = $variant['h1'] ?? 'GST billing software for Indian businesses';
+    $sub = $variant['sub'] ?? 'GST worked out from the place of supply. Bills shared on WhatsApp with a UPI QR to pay. GSTR-1 ready for the portal. No card required to sign up.';
     $activeAudience = $variant['audience'] ?? null;
 
     // Sign-up happens on this page (the form in the hero). The ad click and
@@ -65,7 +65,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-seo
         :title="$h1"
-        description="Free GST billing software for Indian businesses. Invoices with UPI QR and WhatsApp share, GSTR-1 file, purchases and stock. Free during beta, no card needed."
+        description="GST billing software for Indian businesses. Invoices with UPI QR and WhatsApp share, GSTR-1 file, purchases and stock. No card required to sign up."
         :url="rtrim(config('app.url'), '/') . '/'"
         :noindex="true" />
 

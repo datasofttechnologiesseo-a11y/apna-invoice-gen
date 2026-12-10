@@ -7,7 +7,7 @@
     // The first-invoice path, used for the HowTo rich result. Same steps as
     // the first two sections of the page, in the words the app uses.
     $howToSteps = [
-        ['Create your free account', 'Choose Continue with Google, or enter your name, mobile number, email and a password and type the 6-digit code sent to your email.', 'sign-up'],
+        ['Create your account', 'Choose Continue with Google, or enter your name, mobile number, email and a password and type the 6-digit code sent to your email.', 'sign-up'],
         ['Set up your business', 'Enter the business name and state. GSTIN, address, logo, bank and UPI details are optional. Tap Save and continue.', 'sign-up'],
         ['Add the customer', 'Pick a saved customer or tap + New. The customer\'s state decides whether the invoice has CGST and SGST or IGST.', 'first-invoice'],
         ['Add the items', 'Type each item with its HSN or SAC code, quantity, rate and GST rate. Find code opens the HSN search on the GST portal.', 'first-invoice'],
@@ -19,7 +19,7 @@
         '@context' => 'https://schema.org',
         '@type' => 'HowTo',
         'name' => 'How to make a GST invoice with ' . $appName,
-        'description' => 'Make a GST tax invoice online for free: set up your business, add the customer and items with HSN/SAC codes, issue the invoice with CGST, SGST or IGST worked out from the place of supply, then share it on WhatsApp and record the payment.',
+        'description' => 'Make a GST tax invoice online: set up your business, add the customer and items with HSN/SAC codes, issue the invoice with CGST, SGST or IGST worked out from the place of supply, then share it on WhatsApp and record the payment.',
         'inLanguage' => 'en-IN',
         'estimatedCost' => ['@type' => 'MonetaryAmount', 'currency' => 'INR', 'value' => '0'],
         'tool' => [['@type' => 'HowToTool', 'name' => 'A phone or computer with a web browser']],
@@ -39,21 +39,21 @@
 @endphp
 
 <x-layouts.marketing
-    title="How to make a GST invoice for free"
+    title="How to make a GST invoice online"
     eyebrow="How to use Apna Invoice"
     lead="A step-by-step guide for shop owners, traders and their accountants. From sign-up to your first invoice, payments, purchases and the monthly GST returns."
-    description="Make a free GST invoice step by step: set up your business, issue and share on WhatsApp, record payments, match your bank and prepare GSTR-1 and 3B."
-    keywords="how to make GST invoice, how to create GST invoice online free, GST billing software India how to use, GSTR-1 JSON download, GSTR-2B match, bank reconciliation"
+    description="Make a GST invoice step by step: set up your business, issue and share on WhatsApp, record payments, match your bank and prepare GSTR-1 and 3B."
+    keywords="how to make GST invoice, how to create GST invoice online, GST billing software India how to use, GSTR-1 JSON download, GSTR-2B match, bank reconciliation"
     type="article"
     :json-ld="[$howToSchema]">
 
     <p>
-        Apna Invoice works in the browser on your phone or computer. It is free during beta, with no card and no
+        Apna Invoice works in the browser on your phone or computer. No card is required to sign up, and there is no
         limit on invoices. Button names in this guide are in bold, exactly as they appear on screen.
     </p>
     <p>
         The screens shown are from a sample business, Sharma Electricals in Pune. To read on paper, the same steps
-        are in the <a href="#downloads">free handbook</a>.
+        are in the <a href="#downloads">handbook</a>.
     </p>
 
     {{-- 1. Sign-up and setup --}}
@@ -180,7 +180,7 @@
     </ol>
     <p>
         Above ₹5 crore turnover, B2B invoices need an e-invoice. Turn it on in <strong>Company settings</strong>, then on an
-        issued invoice download the e-invoice file, upload it on the free e-invoice portal with your own login, and record
+        issued invoice download the e-invoice file, upload it on the e-invoice portal with your own login, and record
         the IRN and signed QR it gives back; the QR then prints on the invoice. <strong>GST returns &rsaquo; E-invoices</strong>
         does the same for a whole month at once. The <strong>E-way bill</strong> box on the invoice works the same way for
         the e-way bill portal.
@@ -317,7 +317,7 @@
     {{-- 10. Manuals (route names and anchor used elsewhere) --}}
     <h2 id="downloads">Download the handbook</h2>
     <p>
-        Print a copy for the shop or send one to your accountant. Both are free PDFs and need no sign-up.
+        Print a copy for the shop or send one to your accountant. Both are PDFs and need no sign-up.
     </p>
     <div class="mt-6 grid gap-4 sm:grid-cols-2">
         @foreach ([
@@ -357,8 +357,8 @@
         app covers each screen.
     </p>
     <p>
-        To start, <a href="{{ route('register') }}">create your free account</a>, or work out a tax amount
-        first with the <a href="{{ route('pages.gst-calculator') }}">free GST calculator</a>. The full
+        To start, <a href="{{ route('register') }}">create your account</a>, or work out a tax amount
+        first with the <a href="{{ route('pages.gst-calculator') }}">GST calculator</a>. The full
         <a href="{{ route('pages.features') }}">feature list</a> and <a href="{{ route('pages.pricing') }}">pricing</a>
         are on their own pages.
     </p>

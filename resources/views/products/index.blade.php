@@ -11,15 +11,19 @@
         $chip = 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset';
     @endphp
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Items</h1>
-            <div class="flex flex-wrap items-center gap-2">
+        {{-- Phone: the title and the main button share the first row, the
+             other actions follow below (max-sm:contents lets them reorder). --}}
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h1 class="max-sm:-order-2 max-sm:flex-1 font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Items</h1>
+            <div class="flex flex-wrap items-center gap-2 max-sm:contents">
                 <x-export-toolbar report="products" :import="route('imports.show', 'products')" />
-                <a href="{{ route('products.create') }}" class="inline-flex items-center justify-center gap-1 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm whitespace-nowrap transition">
+                <a href="{{ route('products.create') }}" class="max-sm:-order-1 inline-flex items-center justify-center gap-1 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm whitespace-nowrap transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     New item
                 </a>
             </div>
+            {{-- Phone: ends the first row after the main button. --}}
+            <span class="sm:hidden basis-full h-0 -order-1" aria-hidden="true"></span>
         </div>
     </x-slot>
 
@@ -29,7 +33,8 @@
 
             {{-- Inventory at a glance (items that track stock). --}}
             @if ($inventory)
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {{-- Phone: one row of cards that slides sideways, so the list is not pushed down. --}}
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[44%] max-sm:[&>*]:snap-start">
                     <a href="{{ route('reports.show', ['report' => 'stock-summary']) }}" class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm px-4 py-3 hover:ring-brand-300">
                         <div class="text-xs font-semibold text-gray-500">Stock value</div>
                         <div class="mt-0.5 font-display text-xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($inventory['value']) }}</div>
@@ -92,16 +97,16 @@
                         {{-- Carries the chosen tab through a search, which would
                              otherwise drop the user back to In use. --}}
                         <input type="hidden" name="status" value="{{ $status }}">
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search name, SKU or HSN/SAC" class="w-full sm:w-80 h-10 border-gray-300 rounded-md shadow-sm text-sm" aria-label="Search name, SKU or HSN/SAC">
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search name, SKU or HSN/SAC" class="flex-1 min-w-0 sm:flex-none sm:w-80 h-10 border-gray-300 rounded-md shadow-sm text-sm" aria-label="Search name, SKU or HSN/SAC">
                         {{-- max-w-full: the long "Service (SAC …)" option otherwise sets an
                              intrinsic width wider than small phone viewports. --}}
-                        <select name="kind" aria-label="Filter by kind" class="h-10 border-gray-300 rounded-md shadow-sm text-sm max-w-full" onchange="this.form.submit()">
+                        <select name="kind" aria-label="Filter by kind" class="h-10 border-gray-300 rounded-md shadow-sm text-sm max-w-[9.5rem] sm:max-w-full" onchange="this.form.submit()">
                             <option value="">All kinds</option>
                             @foreach (config('uqc_units.kinds') as $k => $label)
                                 <option value="{{ $k }}" @selected(request('kind') === $k)>{{ $label }}</option>
                             @endforeach
                         </select>
-                        <button class="inline-flex items-center justify-center h-10 px-4 bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">Apply</button>
+                        <button class="max-sm:sr-only inline-flex items-center justify-center h-10 px-4 bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">Apply</button>
                         @if ($hasFilters)
                             <a href="{{ route('products.index') }}" class="inline-flex items-center h-10 text-gray-600 hover:text-gray-900 text-sm">Clear</a>
                         @endif
@@ -210,7 +215,7 @@
                     </ul>
 
                     <div class="hidden lg:block overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="list-table min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600">
                             <tr>
                                 <th class="px-4 py-3">Name</th>

@@ -157,31 +157,31 @@
             {{-- Desktop table --}}
             <div class="printable hidden md:block bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden print:shadow-none print:rounded-none print:block">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm min-w-[700px]">
+                    <table class="list-table w-full text-sm min-w-[640px]">
                         <thead class="bg-gray-50 text-xs text-gray-600 uppercase">
                             <tr>
-                                <th class="px-5 py-3 text-left font-semibold">Memo no.</th>
-                                <th class="px-5 py-3 text-left font-semibold">Date</th>
-                                <th class="px-5 py-3 text-left font-semibold">Purchased from</th>
-                                <th class="px-5 py-3 text-right font-semibold">Total</th>
-                                <th class="px-5 py-3 text-left font-semibold">Mode</th>
-                                <th class="px-5 py-3 text-right font-semibold print:hidden">Actions</th>
+                                <th class="px-3 xl:px-5 py-3 text-left font-semibold">Memo no.</th>
+                                <th class="px-3 xl:px-5 py-3 text-left font-semibold">Date</th>
+                                <th class="px-3 xl:px-5 py-3 text-left font-semibold">Purchased from</th>
+                                <th class="px-3 xl:px-5 py-3 text-right font-semibold">Total</th>
+                                <th class="px-3 xl:px-5 py-3 text-left font-semibold">Mode</th>
+                                <th class="px-3 xl:px-5 py-3 text-right font-semibold print:hidden">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse ($memos as $m)
                                 <tr class="hover:bg-gray-50">
-                                    <td class="px-5 py-3 whitespace-nowrap font-mono font-semibold text-gray-900">{{ $m->memo_number }}</td>
-                                    <td class="px-5 py-3 whitespace-nowrap text-gray-700">{{ $m->memo_date->format('d M Y') }}</td>
-                                    <td class="px-5 py-3">
+                                    <td class="px-3 xl:px-5 py-3 whitespace-nowrap font-mono font-semibold text-gray-900">{{ $m->memo_number }}</td>
+                                    <td class="px-3 xl:px-5 py-3 whitespace-nowrap text-gray-700">{{ $m->memo_date->format('d M Y') }}</td>
+                                    <td class="px-3 xl:px-5 py-3">
                                         <div class="font-medium text-gray-900">{{ $m->seller_name }}</div>
                                         @if ($m->seller_address)
                                             <div class="text-xs text-gray-500 truncate max-w-xs">{{ $m->seller_address }}</div>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-3 text-right font-mono font-semibold tabular-nums">₹{{ rupees($m->grand_total) }}</td>
-                                    <td class="px-5 py-3 text-sm text-gray-700">{{ ucfirst($m->payment_mode) }}</td>
-                                    <td class="px-5 py-3 text-right text-sm whitespace-nowrap print:hidden">
+                                    <td class="px-3 xl:px-5 py-3 text-right font-mono font-semibold tabular-nums">₹{{ rupees($m->grand_total) }}</td>
+                                    <td class="px-3 xl:px-5 py-3 text-sm text-gray-700">{{ ucfirst($m->payment_mode) }}</td>
+                                    <td class="px-3 xl:px-5 py-3 text-right text-sm whitespace-nowrap print:hidden">
                                         <a href="{{ route('finance.cash-memos.show', $m) }}" class="text-brand-700 hover:underline font-medium" title="Open memo">View</a>
                                         <span class="text-gray-400 mx-1" aria-hidden="true">·</span>
                                         <a href="{{ route('finance.cash-memos.pdf', $m) }}"
@@ -218,9 +218,9 @@
                         @if ($memos->count() > 0)
                             <tfoot class="hidden print:table-footer-group bg-gray-50 border-t-2 border-gray-900">
                                 <tr>
-                                    <td class="px-5 py-3 font-bold uppercase text-gray-700 text-xs" colspan="3">Page total ({{ $memos->count() }} {{ Str::plural('memo', $memos->count()) }})</td>
-                                    <td class="px-5 py-3 text-right font-mono font-bold tabular-nums">₹{{ rupees($pageGrand) }}</td>
-                                    <td class="px-5 py-3" colspan="2"></td>
+                                    <td class="px-3 xl:px-5 py-3 font-bold uppercase text-gray-700 text-xs" colspan="3">Page total ({{ $memos->count() }} {{ Str::plural('memo', $memos->count()) }})</td>
+                                    <td class="px-3 xl:px-5 py-3 text-right font-mono font-bold tabular-nums">₹{{ rupees($pageGrand) }}</td>
+                                    <td class="px-3 xl:px-5 py-3" colspan="2"></td>
                                 </tr>
                             </tfoot>
                         @endif

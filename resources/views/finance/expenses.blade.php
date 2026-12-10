@@ -3,21 +3,25 @@
         <div class="print:hidden">
             <x-breadcrumbs :items="[['label' => 'Expenses']]" />
         </div>
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
+        {{-- Phone: the title and the main button share the first row, the
+             other actions follow below (max-sm:contents lets them reorder). --}}
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div class="max-sm:-order-2 max-sm:flex-1 min-w-0">
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Expenses</h1>
                 <p class="text-sm text-gray-500 mt-1">{{ $expenses->total() }} entries · {{ $periodLabel }}</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 max-sm:contents">
                 <a href="{{ route('finance.cash-memos.index') }}" class="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     Cash memos
                 </a>
-                <a href="{{ route('finance.expenses.create') }}" class="inline-flex items-center justify-center gap-1 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm whitespace-nowrap">
+                <a href="{{ route('finance.expenses.create') }}" class="max-sm:-order-1 max-sm:self-start inline-flex items-center justify-center gap-1 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     New expense
                 </a>
             </div>
+            {{-- Phone: ends the first row after the main button. --}}
+            <span class="sm:hidden basis-full h-0 -order-1" aria-hidden="true"></span>
         </div>
     </x-slot>
 
@@ -64,7 +68,8 @@
                     </form>
 
                     {{-- Custom date range (only shown when custom is selected, or always to allow override) --}}
-                    <form method="GET" class="flex flex-wrap items-end gap-2">
+                    {{-- Phone: the two dates show once "Custom range" is chosen above. --}}
+                    <form method="GET" @class(['flex flex-wrap items-end gap-2', 'max-sm:hidden' => $periodKey !== 'custom'])>
                         <input type="hidden" name="period" value="custom">
                         @if (request('category'))<input type="hidden" name="category" value="{{ request('category') }}">@endif
                         @if (request('search'))<input type="hidden" name="search" value="{{ request('search') }}">@endif
@@ -94,7 +99,8 @@
             </div>
 
             {{-- ─── Summary cards ─── --}}
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 print:hidden">
+            {{-- Phone: one row of cards that slides sideways, so the list is not pushed down. --}}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 print:hidden max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[44%] max-sm:[&>*]:snap-start">
                 <div class="bg-white border border-gray-200 rounded-xl p-4">
                     <div class="text-xs font-semibold text-gray-600">Entries</div>
                     <div class="mt-1 text-2xl font-bold text-gray-900">{{ \App\Support\IndianNumber::format($summary['count'], 0) }}</div>
@@ -118,12 +124,12 @@
 
             {{-- ─── Category breakdown (collapsed by default on mobile) ─── --}}
             @if ($byCategory->isNotEmpty())
-                <details class="bg-white border border-gray-200 rounded-xl print:hidden" open>
+                <details class="bg-white border border-gray-200 rounded-xl print:hidden" x-data x-init="$el.open = window.matchMedia('(min-width: 640px)').matches">
                     <summary class="px-4 py-3 min-h-[44px] cursor-pointer font-semibold text-sm text-gray-800">
                         By category <span class="text-gray-500 font-normal">({{ $byCategory->count() }})</span>
                     </summary>
                     <div class="overflow-x-auto border-t border-gray-100">
-                        <table class="w-full text-sm">
+                        <table class="stack-sm w-full text-sm">
                             <thead class="bg-gray-50 text-xs text-gray-600">
                                 <tr>
                                     <th class="px-4 py-2 text-left font-semibold">Category</th>
@@ -137,14 +143,14 @@
                             <tbody class="divide-y divide-gray-100">
                                 @foreach ($byCategory as $cat)
                                     <tr>
-                                        <td class="px-4 py-2">
+                                        <td class="stack-head px-4 py-2">
                                             <span class="inline-block text-xs px-2 py-0.5 rounded-full font-medium" style="background: {{ $cat['color'] }}1a; color: {{ $cat['color'] }};">{{ $cat['label'] }}</span>
                                         </td>
-                                        <td class="px-4 py-2 text-right font-mono tabular-nums">{{ $cat['count'] }}</td>
-                                        <td class="px-4 py-2 text-right font-mono tabular-nums">₹{{ rupees($cat['taxable']) }}</td>
-                                        <td class="px-4 py-2 text-right font-mono tabular-nums">{{ $cat['gst'] > 0 ? '₹' . rupees($cat['gst']) : '–' }}</td>
-                                        <td class="px-4 py-2 text-right font-mono tabular-nums font-semibold">₹{{ rupees($cat['taxable'] + $cat['gst']) }}</td>
-                                        <td class="px-4 py-2 text-right text-xs text-gray-500">{{ $summary['taxable'] > 0 ? number_format($cat['taxable'] / $summary['taxable'] * 100, 1) . '%' : '–' }}</td>
+                                        <td data-label="Entries" class="px-4 py-2 text-right font-mono tabular-nums">{{ $cat['count'] }}</td>
+                                        <td data-label="Taxable" class="px-4 py-2 text-right font-mono tabular-nums">₹{{ rupees($cat['taxable']) }}</td>
+                                        <td data-label="GST" class="px-4 py-2 text-right font-mono tabular-nums">{{ $cat['gst'] > 0 ? '₹' . rupees($cat['gst']) : '–' }}</td>
+                                        <td data-label="Total" class="px-4 py-2 text-right font-mono tabular-nums font-semibold">₹{{ rupees($cat['taxable'] + $cat['gst']) }}</td>
+                                        <td data-label="Share" class="px-4 py-2 text-right text-xs text-gray-500">{{ $summary['taxable'] > 0 ? number_format($cat['taxable'] / $summary['taxable'] * 100, 1) . '%' : '–' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -160,11 +166,11 @@
                     <input type="hidden" name="from" value="{{ request('from') }}">
                     <input type="hidden" name="to" value="{{ request('to') }}">
                 @endif
-                <div class="w-full sm:w-auto">
+                <div class="flex-1 min-w-0 sm:flex-none sm:w-auto">
                     <label for="exp-search" class="{{ $fieldLabel }}">Search</label>
                     <input id="exp-search" type="text" name="search" value="{{ request('search') }}" placeholder="Description, vendor, ref no." class="w-full sm:w-56 h-10 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
                 </div>
-                <div class="w-full sm:w-auto">
+                <div class="w-[42%] sm:w-auto">
                     <label for="exp-category" class="{{ $fieldLabel }}">Category</label>
                     <select id="exp-category" name="category" onchange="this.form.submit()" class="w-full sm:w-auto h-10 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
                         <option value="">All categories</option>
@@ -173,7 +179,7 @@
                         @endforeach
                     </select>
                 </div>
-                <button class="{{ $btnSecondary }}">Apply</button>
+                <button class="max-sm:sr-only {{ $btnSecondary }}">Apply</button>
                 @if (request()->anyFilled(['search', 'category']))
                     <a href="{{ route('finance.expenses', ['period' => $periodKey]) }}" class="inline-flex items-center h-10 text-sm text-gray-600 hover:text-gray-900">Clear filters</a>
                 @endif
@@ -256,7 +262,7 @@
             {{-- ─── Expenses list (desktop table) ─── --}}
             <div class="hidden xl:block bg-white shadow-sm ring-1 ring-gray-200 rounded-xl overflow-hidden print:shadow-none print:ring-0 print:block">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
+                    <table class="stack-sm list-table w-full text-sm">
                         <thead class="bg-gray-50 text-xs text-gray-600 print:bg-white">
                             <tr>
                                 <th class="px-3 py-3 text-left font-semibold">Date</th>
@@ -271,20 +277,20 @@
                         <tbody class="divide-y divide-gray-100">
                             @forelse ($expenses as $e)
                                 <tr class="hover:bg-gray-50">
-                                    <td class="px-3 py-3 whitespace-nowrap text-gray-700">{{ $e->entry_date->format('d M Y') }}</td>
-                                    <td class="px-3 py-3">
+                                    <td data-label="Date" class="px-3 py-3 whitespace-nowrap text-gray-700">{{ $e->entry_date->format('d M Y') }}</td>
+                                    <td data-label="Category" class="px-3 py-3">
                                         <span class="inline-block text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap" style="background: {{ $e->categoryColor() }}1a; color: {{ $e->categoryColor() }};">{{ $e->categoryLabel() }}</span>
                                     </td>
-                                    <td class="px-3 py-3">
+                                    <td class="stack-head px-3 py-3">
                                         <div class="font-medium text-gray-900">{{ $e->description }}</div>
                                         @if ($e->vendor_name)
                                             <div class="text-xs text-gray-500">{{ $e->vendor_name }}</div>
                                         @endif
                                     </td>
-                                    <td class="px-3 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">₹{{ rupees($e->amount) }}</td>
-                                    <td class="px-3 py-3 text-right font-mono text-gray-600 tabular-nums whitespace-nowrap">{{ (float) $e->gst_amount > 0 ? '₹' . rupees($e->gst_amount) : '–' }}</td>
-                                    <td class="px-3 py-3 text-sm text-gray-600">{{ $methods[$e->payment_method] ?? ($e->payment_method ? ucfirst($e->payment_method) : '–') }}</td>
-                                    <td class="px-3 py-3 text-right text-sm whitespace-nowrap print:hidden">
+                                    <td data-label="Amount" class="px-3 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">₹{{ rupees($e->amount) }}</td>
+                                    <td data-label="GST" class="px-3 py-3 text-right font-mono text-gray-600 tabular-nums whitespace-nowrap">{{ (float) $e->gst_amount > 0 ? '₹' . rupees($e->gst_amount) : '–' }}</td>
+                                    <td data-label="Method" class="px-3 py-3 text-sm text-gray-600">{{ $methods[$e->payment_method] ?? ($e->payment_method ? ucfirst($e->payment_method) : '–') }}</td>
+                                    <td class="stack-actions px-3 py-3 text-right text-sm whitespace-nowrap print:hidden">
                                         <a href="{{ route('finance.expenses.pdf', ['expense' => $e, 'inline' => 1]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-gray-700 hover:text-brand-700 hover:underline font-medium" title="View voucher in browser">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                             View
@@ -318,7 +324,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="px-5 py-12 text-center text-gray-500">
+                                <tr><td colspan="7" class="stack-head px-5 py-12 text-center text-gray-500">
                                     <x-empty-state
                                         icon="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
                                         title="No expenses in this period"
@@ -332,10 +338,10 @@
                         @if ($summary['count'] > 0)
                             <tfoot class="bg-gray-50 print:bg-white">
                                 <tr class="font-bold border-t-2 border-gray-300">
-                                    <td colspan="3" class="px-3 py-3 text-right text-sm text-gray-700">Total ({{ \App\Support\IndianNumber::format($summary['count'], 0) }} entries)</td>
-                                    <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees($summary['taxable']) }}</td>
-                                    <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees($summary['gst']) }}</td>
-                                    <td class="px-3 py-3" colspan="2"><span class="text-xs font-normal text-gray-500">Including GST</span> <span class="font-mono tabular-nums text-gray-900 whitespace-nowrap">₹{{ rupees($summary['cash_out']) }}</span></td>
+                                    <td colspan="3" class="stack-head px-3 py-3 text-right text-sm text-gray-700">Total ({{ \App\Support\IndianNumber::format($summary['count'], 0) }} entries)</td>
+                                    <td data-label="Amount" class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees($summary['taxable']) }}</td>
+                                    <td data-label="GST" class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees($summary['gst']) }}</td>
+                                    <td class="stack-head px-3 py-3" colspan="2"><span class="text-xs font-normal text-gray-500">Including GST</span> <span class="font-mono tabular-nums text-gray-900 whitespace-nowrap">₹{{ rupees($summary['cash_out']) }}</span></td>
                                 </tr>
                             </tfoot>
                         @endif

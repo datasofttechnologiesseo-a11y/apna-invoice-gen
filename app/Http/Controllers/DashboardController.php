@@ -101,6 +101,25 @@ class DashboardController extends Controller
                 ->whereBetween('received_at', [$monthStart, $monthEnd])->count(),
         ];
 
+        // The same days of last month (the 1st up to today's date), so "sales
+        // this month" has something fair to stand against: a part month beside
+        // a full one always looks like a fall. Same rules as the figures above.
+        $prevStart = now()->subMonthNoOverflow()->startOfMonth();
+        $prevTo = (clone $prevStart)->addDays(min(now()->day, $prevStart->daysInMonth) - 1)->endOfDay();
+        $prevSales = (clone $invoices)->where('currency', $currency)
+            ->whereNotIn('status', ['draft', 'cancelled'])
+            ->whereBetween('invoice_date', [$prevStart, $prevTo]);
+        $stats['sales_prev_span'] = (float) (clone $prevSales)->sum('grand_total') - (float) (clone $prevSales)->sum('credited_amount');
+        $salesToDate = (clone $invoices)->where('currency', $currency)
+            ->whereNotIn('status', ['draft', 'cancelled'])
+            ->whereBetween('invoice_date', [$monthStart, now()->endOfDay()]);
+        $stats['sales_to_date'] = (float) (clone $salesToDate)->sum('grand_total') - (float) (clone $salesToDate)->sum('credited_amount');
+        $stats['received_prev_span'] = (float) (clone $payments)
+            ->whereBetween('received_at', [$prevStart, $prevTo])->sum('amount');
+        $stats['prev_span_label'] = $prevStart->format('j') === $prevTo->format('j')
+            ? $prevTo->format('j M')
+            : $prevStart->format('j') . '–' . $prevTo->format('j M');
+
         // The key-figure row. Each figure is the total of the report its tile
         // opens, so the dashboard and the report never disagree:
         //   outstanding = Receivables aging (issued invoices, unpaid balance)

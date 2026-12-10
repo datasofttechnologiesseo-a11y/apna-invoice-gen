@@ -26,6 +26,7 @@
         [
             'key' => 'invoices',
             'label' => 'Sales invoices',
+            'short' => 'Sales',
             'href' => route('invoices.index'),
             'desc' => 'Bills you issued · reported in GSTR-1',
             'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
@@ -36,6 +37,7 @@
         [
             'key' => 'purchases',
             'label' => 'Purchase invoices',
+            'short' => 'Purchases',
             'href' => route('purchases.index'),
             'desc' => 'Bills you received · input tax credit for GSTR-3B',
             'icon' => 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4',
@@ -58,20 +60,20 @@
         @endphp
         <a href="{{ $tab['href'] }}" @if ($isActive) aria-current="page" @endif
            @class([
-               'flex items-center gap-3 px-3 sm:px-5 py-3 min-h-[64px] border-b-2 transition',
+               'flex items-center gap-3 px-3 sm:px-5 py-2 sm:py-3 min-h-[52px] sm:min-h-[64px] border-b-2 transition',
                'bg-brand-50/60 border-brand-700' => $isActive,
                'border-transparent hover:bg-gray-50' => ! $isActive,
            ])>
             <span @class([
-                'shrink-0 w-10 h-10 rounded-lg flex items-center justify-center',
+                'shrink-0 w-10 h-10 rounded-lg hidden sm:flex items-center justify-center',
                 'bg-brand-700 text-white' => $isActive,
                 'bg-gray-100 text-gray-600' => ! $isActive,
             ])>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $tab['icon'] }}"/></svg>
             </span>
             <span class="min-w-0 flex-1">
-                <span class="flex items-center gap-2 flex-wrap">
-                    <span @class(['font-semibold text-sm sm:text-base leading-tight', 'text-gray-900' => $isActive, 'text-gray-700' => ! $isActive])>{{ $tab['label'] }}</span>
+                <span class="flex items-center gap-2">
+                    <span @class(['font-semibold text-sm sm:text-base leading-tight', 'text-gray-900' => $isActive, 'text-gray-700' => ! $isActive])><span class="sm:hidden">{{ $tab['short'] }}</span><span class="hidden sm:inline">{{ $tab['label'] }}</span></span>
                     @if ($count !== null)
                         <span class="inline-flex items-center justify-center min-w-[1.5rem] px-1.5 py-0.5 text-xs font-semibold rounded-full tabular-nums bg-gray-100 text-gray-700">{{ $count }}</span>
                     @endif

@@ -1,7 +1,7 @@
 @php $isEmail = ($channel ?? 'sms') === 'email'; @endphp
 <x-guest-layout
     :title="'Verify your account, Apna Invoice'"
-    :description="'Confirm the one-time code we sent you to finish creating your free Apna Invoice account.'"
+    :description="'Confirm the one-time code we sent you to finish creating your Apna Invoice account.'"
     :noindex="true">
 
     <div class="mb-7">

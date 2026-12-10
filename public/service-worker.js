@@ -14,6 +14,10 @@
  *    /storage, anything dynamic) → network-only. We never cache HTML or write
  *    methods because the app deals with money, sessions, and CSRF tokens that
  *    must always be fresh.
+ *  - A page that cannot be fetched at all (no connection) → /offline.html, a
+ *    small self-contained page kept in the cache, in place of the browser's
+ *    error page. It reloads the page that was asked for when the connection
+ *    returns. Only GET page loads; a form being sent is never touched.
  *
  * Bumping the CACHE_VERSION will invalidate every cache the next time a user
  * visits — increment when this file or the cached asset rules change.
@@ -38,7 +42,16 @@ const buildEntryKey = (pathname) => pathname.replace(/-[A-Za-z0-9_-]{8}(\.[a-z0-
 // opaque responses are passed through untouched.
 const cacheable = (res) => res && res.status === 200 && res.type === 'basic';
 
-self.addEventListener('install', () => {
+const OFFLINE_PAGE = '/offline.html';
+
+self.addEventListener('install', (event) => {
+    // Keep the offline page ready. If it cannot be stored, the worker still
+    // installs and a failed page load shows the browser's own error as before.
+    event.waitUntil(
+        caches.open(STATIC_CACHE)
+            .then((cache) => cache.add(new Request(OFFLINE_PAGE, { cache: 'reload' })))
+            .catch(() => {})
+    );
     // Take over from any older worker as soon as we're installed.
     self.skipWaiting();
 });
@@ -75,6 +88,23 @@ self.addEventListener('fetch', (event) => {
 
     // Only cache same-origin requests. Don't touch fonts.bunny.net etc.
     if (url.origin !== self.location.origin) return;
+
+    // A page load: always from the network, never from the cache. Only when
+    // the network cannot be reached at all is the offline page shown.
+    if (req.mode === 'navigate') {
+        event.respondWith(
+            fetch(req).catch(async () => {
+                try {
+                    const page = await caches.match(OFFLINE_PAGE);
+                    if (page) return page;
+                } catch {
+                    // fall through to the browser's own error
+                }
+                return Response.error();
+            })
+        );
+        return;
+    }
 
     if (!SHOULD_CACHE(url)) return; // network-only for HTML & dynamic routes
 

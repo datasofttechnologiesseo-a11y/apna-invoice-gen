@@ -51,7 +51,7 @@ return [
         ],
 
         'pages.billing-software' => [
-            'free billing software', 'billing software', 'invoicing software',
+            'billing software', 'invoicing software',
             'invoice software', 'accounting software',
         ],
 
@@ -61,7 +61,7 @@ return [
         ],
 
         'pages.pricing' => [
-            'free plan', 'pricing',
+            'pricing',
         ],
 
         'pages.faq' => [

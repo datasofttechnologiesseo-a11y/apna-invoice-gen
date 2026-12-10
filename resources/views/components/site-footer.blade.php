@@ -23,7 +23,7 @@
                         <x-brand-logo class="h-9 w-auto block" />
                     </a>
                     <p class="mt-4 text-sm leading-relaxed max-w-xs">
-                        GST billing, purchases, stock and returns for Indian businesses. Free during beta.
+                        GST billing, purchases, stock and returns for Indian businesses. No card required to sign up.
                     </p>
 
                     <div class="mt-5 flex flex-wrap items-center gap-2">
@@ -53,10 +53,10 @@
                     ]],
                     // Split by what the reader is looking for, kept to six
                     // links a column so no column runs long.
-                    ['title' => 'Free tools', 'span' => 'md:col-span-3', 'links' => [
+                    ['title' => 'Tools', 'span' => 'md:col-span-3', 'links' => [
                         ['href' => route('pages.gst-calculator'), 'label' => 'GST calculator'],
                         ['href' => route('pages.gst-invoice-format'), 'label' => 'GST invoice format'],
-                        ['href' => route('pages.billing-software'), 'label' => 'Free billing software'],
+                        ['href' => route('pages.billing-software'), 'label' => 'Billing software'],
                         ['href' => route('pages.cash-memo-format'), 'label' => 'Cash memo format'],
                         ['href' => route('pages.credit-note-format'), 'label' => 'Credit note format'],
                         // Official CBIC HSN/SAC search, authoritative and always up to date.

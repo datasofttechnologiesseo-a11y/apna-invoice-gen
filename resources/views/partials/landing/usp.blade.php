@@ -7,7 +7,7 @@
     'screen' is [file, is it a phone, address bar, alt]; 'phone' is the
     second screen, always a phone: [file, alt].
 
-    "Start free" links scroll to the sign-up form in the hero (#signup).
+    "Start now" links scroll to the sign-up form in the hero (#signup).
 --}}
 @php
     $usps = [
@@ -86,7 +86,7 @@
                     @endif
                     @guest
                         <a href="#signup" data-lp-signup class="mt-6 inline-flex min-h-[44px] items-center gap-1.5 rounded font-semibold text-brand-700 hover:text-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-                            Start free
+                            Start now
                             <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M5 12h13"/></svg>
                         </a>
                     @endguest

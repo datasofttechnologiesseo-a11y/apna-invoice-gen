@@ -97,7 +97,7 @@
 
         @guest
             <div class="mt-8">
-                <a href="#signup" data-lp-signup class="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-brand-700 px-6 font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create free account</a>
+                <a href="#signup" data-lp-signup class="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-brand-700 px-6 font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
             </div>
         @endguest
     </div>

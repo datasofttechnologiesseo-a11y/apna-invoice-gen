@@ -168,7 +168,7 @@
                     <li>Choose the downloaded file and click <strong>Upload &amp; Generate</strong>.</li>
                     <li>Note the 12-digit e-way bill number the portal shows, and record it below.</li>
                 </ol>
-                <p class="mt-3 text-xs text-gray-500">Free on the government portal. No login details are shared with Apna Invoice.</p>
+                <p class="mt-3 text-xs text-gray-500">You upload it on the government portal yourself. No login details are shared with Apna Invoice.</p>
             </div>
 
             {{-- Step 3: the number back on the invoice. --}}

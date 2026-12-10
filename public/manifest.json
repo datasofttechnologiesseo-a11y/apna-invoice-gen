@@ -2,7 +2,7 @@
     "id": "/",
     "name": "Apna Invoice: GST Billing for India",
     "short_name": "Apna Invoice",
-    "description": "Free GST invoice generator and GST calculator for India. Make CGST/SGST/IGST invoices with HSN/SAC, UPI QR and WhatsApp share.",
+    "description": "GST billing software and GST calculator for Indian businesses. Make CGST/SGST/IGST invoices with HSN/SAC, UPI QR and WhatsApp share.",
     "lang": "en-IN",
     "start_url": "/dashboard",
     "scope": "/",

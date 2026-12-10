@@ -197,7 +197,7 @@
 
             <div class="hidden sm:block bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden">
                 <div class="overflow-x-auto max-h-[70vh]">
-                    <table class="min-w-full text-sm data-grid">
+                    <table class="list-table min-w-full text-sm data-grid">
                         <thead class="bg-gray-50 text-gray-600 text-xs font-semibold uppercase sticky top-0 z-10">
                             <tr>
                                 @foreach ($columns as $col)

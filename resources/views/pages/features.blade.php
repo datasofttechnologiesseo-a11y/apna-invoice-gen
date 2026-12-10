@@ -28,7 +28,7 @@
                 ['Quotations, proforma and challans', 'Quotations, proforma invoices and delivery challans, each with its own number series. Convert any of them to a draft invoice without retyping.'],
                 ['Credit and debit notes', 'Credit notes within the Section 34 time limit, and debit notes when you billed too little. Both go to GSTR-1 Table 9B, or are netted in Table 7 for small B2C sales.'],
                 ['Recurring invoices', 'Rent, retainers and AMC: a draft copy is made every week, month, quarter or year for you to check and issue.'],
-                ['E-invoice and e-way bill', 'Download the e-invoice or e-way bill file, upload it on the free government portal, and bring the IRN, signed QR or e-way bill number back. The QR prints on the invoice.'],
+                ['E-invoice and e-way bill', 'Download the e-invoice or e-way bill file, upload it on the government portal, and bring the IRN, signed QR or e-way bill number back. The QR prints on the invoice.'],
                 ['Exempt, nil rated and cess', 'Mark an item exempt, nil rated or outside GST, or add compensation cess, as a percent or per unit. Each lands in its own GSTR-1 and GSTR-3B row.'],
             ],
         ],
@@ -156,9 +156,7 @@
         'operatingSystem' => 'Any (web-based)',
         'browserRequirements' => 'Requires JavaScript',
         'inLanguage' => 'en-IN',
-        'isAccessibleForFree' => true,
         'featureList' => collect($sections)->flatMap(fn ($s) => array_column($s['features'], 0))->values()->all(),
-        'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR'],
         'publisher' => [
             '@type' => 'Organization',
             '@id' => $origin . '#organization',
@@ -171,9 +169,9 @@
 <x-layouts.marketing
     title="Features: GST billing, stock and returns"
     eyebrow="Features"
-    lead="GST invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account. Free during beta."
-    description="GST invoices, purchases, stock, bank matching, GSTR-1, GSTR-2B match, GSTR-3B and GSTR-9, e-invoice and e-way bill files. Free billing software for India."
-    keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, GSTR-9, CMP-08, IFF, e-invoice JSON, e-way bill JSON, bank reconciliation, inventory, free billing software"
+    lead="GST invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account. No card required to sign up."
+    description="GST invoices, purchases, stock, bank matching, GSTR-1, GSTR-2B match, GSTR-3B and GSTR-9, e-invoice and e-way bill files. GST billing software for Indian businesses."
+    keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, GSTR-9, CMP-08, IFF, e-invoice JSON, e-way bill JSON, bank reconciliation, inventory, billing software for small business"
     :wide="true"
     :json-ld="[$appSchema]">
 
@@ -253,17 +251,17 @@
         <h2 id="not-yet-title" class="font-display text-xl font-bold text-gray-900">Not in {{ $appName }} yet</h2>
         <p class="mt-2 text-gray-600 leading-relaxed">
             {{ implode(' · ', $notYet) }}.
-            Returns, e-invoices and e-way bills are prepared here as upload files. You upload them on the free government portals with your own login, and the ARN, IRN or e-way bill number comes back into {{ $appName }}.
+            Returns, e-invoices and e-way bills are prepared here as upload files. You upload them on the government portals with your own login, and the ARN, IRN or e-way bill number comes back into {{ $appName }}.
         </p>
     </section>
 
     {{-- Where to read more. --}}
     <nav aria-label="Read more" class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
-            [route('pages.pricing'), 'Pricing', 'Free during beta, and what that covers.'],
+            [route('pages.pricing'), 'Pricing', 'What your account includes.'],
             [route('pages.faq'), 'FAQ', 'GSTIN, IGST, e-way bills, Tally, phone use.'],
             [route('pages.gst-invoice-format'), 'GST invoice format', 'What Rule 46 asks a tax invoice to show.'],
-            [route('pages.gst-calculator'), 'GST calculator', 'Add or remove GST, free and without sign-up.'],
+            [route('pages.gst-calculator'), 'GST calculator', 'Add or remove GST, without sign-up.'],
         ] as [$href, $label, $hint])
             <a href="{{ $href }}" class="block rounded-xl bg-white ring-1 ring-gray-200 hover:ring-brand-300 p-4 transition">
                 <span class="font-semibold text-brand-800">{{ $label }}</span>
@@ -275,14 +273,14 @@
     {{-- Start --}}
     <section aria-labelledby="start-title" class="mt-8 rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-6 sm:p-8 md:flex md:items-center md:justify-between md:gap-10">
         <div class="max-w-2xl">
-            <h2 id="start-title" class="font-display text-2xl font-bold leading-tight text-gray-900">Start billing free</h2>
-            <p class="mt-2 text-gray-600 leading-relaxed">No card needed and no limit on invoices. Refer a friend who issues their first invoice, and your account stays free for life.</p>
+            <h2 id="start-title" class="font-display text-2xl font-bold leading-tight text-gray-900">Start billing today</h2>
+            <p class="mt-2 text-gray-600 leading-relaxed">No card required to sign up, and no limit on invoices.</p>
         </div>
         <div class="mt-6 md:mt-0 flex flex-wrap gap-3 md:shrink-0">
             @auth
                 <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Go to dashboard</a>
             @else
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Create free account</a>
+                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Create account</a>
             @endauth
             <a href="{{ route('pages.how-to-use') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-white ring-1 ring-gray-300 hover:ring-gray-400 text-gray-800 font-semibold transition">How to use</a>
         </div>

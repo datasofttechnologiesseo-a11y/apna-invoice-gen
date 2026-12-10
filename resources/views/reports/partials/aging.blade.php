@@ -22,7 +22,7 @@
     $hasRefund = abs($summary['refund_due']) >= 0.005;
     $money = fn ($v) => (float) $v != 0.0 ? ((float) $v < 0 ? '-₹' . rupees(abs($v)) : '₹' . rupees($v)) : '–';
     $pct = fn ($v) => $summary['total'] > 0 ? round((float) $v / $summary['total'] * 100) : 0;
-    $th = 'px-4 py-3 text-xs font-semibold text-gray-600 uppercase';
+    $th = 'px-2.5 xl:px-4 py-3 text-xs font-semibold text-gray-600 uppercase';
 @endphp
 
 @if ($parties->isEmpty())
@@ -63,8 +63,8 @@
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="{{ $th }} text-left">{{ $partyLabel }}</th>
-                        <th class="{{ $th }} text-right">{{ ucfirst(\Illuminate\Support\Str::plural($docLabel)) }}</th>
-                        <th class="{{ $th }} text-right">Oldest</th>
+                        <th class="{{ $th }} text-right max-xl:hidden print:!table-cell">{{ ucfirst(\Illuminate\Support\Str::plural($docLabel)) }}</th>
+                        <th class="{{ $th }} text-right max-xl:hidden print:!table-cell">Oldest</th>
                         @foreach ($buckets as $label)
                             <th class="{{ $th }} text-right whitespace-nowrap">{{ $label }}</th>
                         @endforeach
@@ -81,24 +81,24 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach ($parties as $p)
                         <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-3">
+                            <td class="px-2.5 xl:px-4 py-3">
                                 <div class="font-medium text-gray-900">{{ $p['name'] }}</div>
                                 @if (! empty($p['gstin']))
                                     <div class="text-xs text-gray-500 font-mono">{{ $p['gstin'] }}</div>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-right tabular-nums text-gray-700">{{ $p['count'] }}</td>
-                            <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap {{ $p['oldest'] > 90 ? 'text-danger-700 font-semibold' : 'text-gray-600' }}">{{ $p['oldest'] }} {{ \Illuminate\Support\Str::plural('day', $p['oldest']) }}</td>
+                            <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums text-gray-700 max-xl:hidden print:!table-cell">{{ $p['count'] }}</td>
+                            <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap max-xl:hidden print:!table-cell {{ $p['oldest'] > 90 ? 'text-danger-700 font-semibold' : 'text-gray-600' }}">{{ $p['oldest'] }} {{ \Illuminate\Support\Str::plural('day', $p['oldest']) }}</td>
                             @foreach (array_keys($buckets) as $key)
-                                <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) $p[$key] == 0.0 ? 'text-gray-400' : ($key === 'b90' ? 'text-danger-700 font-semibold' : 'text-gray-900') }}">{{ $money($p[$key]) }}</td>
+                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) $p[$key] == 0.0 ? 'text-gray-400' : ($key === 'b90' ? 'text-danger-700 font-semibold' : 'text-gray-900') }}">{{ $money($p[$key]) }}</td>
                             @endforeach
-                            <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">₹{{ rupees($p['total']) }}</td>
+                            <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">₹{{ rupees($p['total']) }}</td>
                             @if ($hasRefund)
-                                <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) ($p['refund_due'] ?? 0) == 0.0 ? 'text-gray-400' : 'text-gray-900' }}">{{ $money($p['refund_due'] ?? 0) }}</td>
-                                <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{{ $money($p['net'] ?? $p['total']) }}</td>
+                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) ($p['refund_due'] ?? 0) == 0.0 ? 'text-gray-400' : 'text-gray-900' }}">{{ $money($p['refund_due'] ?? 0) }}</td>
+                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{{ $money($p['net'] ?? $p['total']) }}</td>
                             @endif
                             @if ($parties->contains(fn ($p) => ! empty($p['url'])))
-                                <td class="px-4 py-3 text-right whitespace-nowrap print:hidden">
+                                <td class="px-2.5 xl:px-4 py-3 text-right whitespace-nowrap print:hidden">
                                     @if (! empty($p['remind']))
                                         <a href="{{ $p['remind'] }}" target="_blank" rel="noopener" class="text-money-700 hover:underline text-sm font-semibold mr-3"
                                            aria-label="Remind {{ $p['name'] }} on WhatsApp" title="Send a payment reminder on WhatsApp">Remind</a>
@@ -113,14 +113,16 @@
                 </tbody>
                 <tfoot class="bg-gray-50 border-t border-gray-300">
                     <tr class="font-semibold text-gray-900">
-                        <td class="px-4 py-3" colspan="3">Total</td>
+                        {{-- Two columns are left out below a wide screen, so the label spans one cell there. --}}
+                        <td class="px-2.5 xl:px-4 py-3 max-xl:hidden print:!table-cell" colspan="3">Total</td>
+                        <td class="px-2.5 xl:px-4 py-3 xl:hidden print:!hidden">Total</td>
                         @foreach (array_keys($buckets) as $key)
-                            <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $money($summary[$key]) }}</td>
+                            <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $money($summary[$key]) }}</td>
                         @endforeach
-                        <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">₹{{ rupees($summary['total']) }}</td>
+                        <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">₹{{ rupees($summary['total']) }}</td>
                         @if ($hasRefund)
-                            <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $money($summary['refund_due']) }}</td>
-                            <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">₹{{ rupees($summary['net']) }}</td>
+                            <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $money($summary['refund_due']) }}</td>
+                            <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">₹{{ rupees($summary['net']) }}</td>
                         @endif
                         @if ($parties->contains(fn ($p) => ! empty($p['url'])))
                             <td class="print:hidden"></td>

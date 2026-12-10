@@ -11,7 +11,7 @@
     When the install bar is open, this bar sits on top of it, and the
     WhatsApp button (.wa-float) is lifted above both.
 
-    "Create free account" scrolls back to that card and focuses the name
+    "Create account" scrolls back to that card and focuses the name
     field (the [data-lp-signup] handler lives in the hero partial).
 --}}
 @guest
@@ -20,7 +20,7 @@
      role="region" aria-label="Sign up">
     <div class="border-t border-gray-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
         <div class="mx-auto flex max-w-md gap-2">
-            <a href="#signup" data-lp-signup class="flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand-700 px-4 font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create free account</a>
+            <a href="#signup" data-lp-signup class="flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand-700 px-4 font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
             @if (filled(config('services.google.client_id')))
                 <a href="{{ route('social.redirect', 'google') }}" aria-label="Continue with Google"
                    class="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 font-semibold text-gray-800 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">

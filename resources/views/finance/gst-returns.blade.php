@@ -432,7 +432,7 @@
             </a>
 
             <p class="text-xs text-gray-500">
-                Apna Invoice prepares the figures and the upload files. You file each return yourself on the government's free GST portal with your own login; marking it filed here only keeps a record.
+                Apna Invoice prepares the figures and the upload files. You file each return yourself on the government's GST portal with your own login; marking it filed here only keeps a record.
             </p>
         </div>
     </div>

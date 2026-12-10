@@ -342,4 +342,37 @@ class EInvoiceEwayBillTest extends TestCase
         ))->assertSessionHasNoErrors();
         $this->assertTrue($this->company->fresh()->einvoice_enabled);
     }
+
+    /**
+     * Found by using the app (December 2026): the page said "add the
+     * customer's PIN code", but an issued invoice reads the customer as
+     * frozen at issue, so adding the PIN changed nothing and the file could
+     * never be made.
+     */
+    public function test_a_pin_code_added_to_the_customer_after_issue_completes_the_portal_files(): void
+    {
+        $this->local->update(['postal_code' => null, 'city' => null]);
+        $inv = $this->issue($this->local, [$this->goods()]);
+        $this->assertContains("Add the customer's six-digit PIN code.", app(EInvoiceJson::class)->check($inv)['errors']);
+        $this->assertContains("Add the customer's six-digit PIN code.", app(EwayBillJson::class)->check($inv)['errors']);
+
+        $this->local->update(['postal_code' => '400093', 'city' => 'Mumbai', 'name' => 'Renamed Later', 'address_line1' => 'New address']);
+        $inv = $inv->fresh(['items', 'company.state', 'customer.state', 'placeOfSupply', 'shipToState']);
+
+        $this->assertSame([], app(EInvoiceJson::class)->check($inv)['errors']);
+        $this->assertNotContains("Add the customer's six-digit PIN code.", app(EwayBillJson::class)->check($inv)['errors']);
+        $buyer = app(EInvoiceJson::class)->build($inv)['BuyerDtls'];
+        $this->assertSame(400093, $buyer['Pin']);
+        $this->assertSame('Mumbai', $buyer['Loc']);
+        // What was filled in at issue is not replaced.
+        $this->assertSame('Raj Traders', $buyer['LglNm']);
+        $this->assertSame('Plot 12, MIDC', $buyer['Addr1']);
+        // And the issued invoice itself still reads as issued.
+        $this->assertNull($inv->billedCustomer()->postal_code);
+        $this->assertSame('Raj Traders', $inv->billedCustomer()->name);
+
+        // A customer who has since moved state gives nothing to the file.
+        $this->local->update(['state_id' => $this->ka->id]);
+        $this->assertNull($inv->fresh()->portalCustomer()->postal_code);
+    }
 }

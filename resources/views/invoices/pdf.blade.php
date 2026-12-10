@@ -793,11 +793,11 @@
         </tr>
     </table>
 
-    {{-- One footer line. The byline is the free-tier trade (every invoice
+    {{-- One footer line. The byline is the trade for the service (every invoice
          reaches another business owner); dompdf renders the link as a real
          clickable annotation, attributable via UTM. --}}
     <div class="foot">This is a computer-generated {{ $invoice->docWord() }}.@if (! $invoice->company->signature_path) It does not require a physical signature.@endif
-        <a href="https://apnainvoice.com/?utm_source=invoice_pdf&utm_medium=pdf&utm_campaign=byline" style="color: #9ca3af; text-decoration: none;">· Made free with Apna Invoice · apnainvoice.com</a></div>
+        <a href="https://apnainvoice.com/?utm_source=invoice_pdf&utm_medium=pdf&utm_campaign=byline" style="color: #9ca3af; text-decoration: none;">· Made with Apna Invoice · apnainvoice.com</a></div>
 </div>
 @endforeach
 

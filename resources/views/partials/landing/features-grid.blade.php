@@ -1,5 +1,5 @@
 {{--
-    Everything in the free plan at a glance: one tile per area, each a plain
+    Everything in an account at a glance: one tile per area, each a plain
     statement of what is in the product today.
 --}}
 @php

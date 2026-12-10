@@ -78,9 +78,9 @@ class CashMemoController extends Controller
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            $memoNumber = ! empty($data['memo_number'])
-                ? trim($data['memo_number'])
-                : $company->bumpCashMemoCounter($data['memo_date']);
+            $memoNumber = $company->isOfferedCashMemoNumber($data['memo_number'] ?? null, $data['memo_date'])
+                ? $company->bumpCashMemoCounter($data['memo_date'])
+                : trim($data['memo_number']);
 
             $memo = $company->cashMemos()->create([
                 'user_id' => $user->id,

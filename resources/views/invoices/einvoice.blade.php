@@ -104,7 +104,7 @@
                         <li>Open <strong>e-Invoice</strong> &rsaquo; <strong>Bulk Upload</strong>, choose the file and upload it.</li>
                         <li>Download the result, or copy the IRN, Ack No, Ack Date and Signed QR Code shown.</li>
                     </ol>
-                    <p class="mt-3 text-xs text-gray-500">Free on the government portal. No login details are shared with Apna Invoice.</p>
+                    <p class="mt-3 text-xs text-gray-500">You upload it on the government portal yourself. No login details are shared with Apna Invoice.</p>
                 </div>
             @endunless
 

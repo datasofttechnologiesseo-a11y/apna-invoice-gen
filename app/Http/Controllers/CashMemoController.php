@@ -238,11 +238,11 @@ class CashMemoController extends Controller
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            // If the user provided a custom memo number, use it as-is (and don't advance
-            // the auto-counter). Otherwise auto-generate via the FY-aware bump.
-            $memoNumber = ! empty($data['memo_number'])
-                ? trim($data['memo_number'])
-                : $company->bumpCashMemoCounter($data['memo_date']);
+            // A number the user typed is used as it is and the series does not
+            // move. The number the form offered (or none) takes the next in the series.
+            $memoNumber = $company->isOfferedCashMemoNumber($data['memo_number'] ?? null, $data['memo_date'])
+                ? $company->bumpCashMemoCounter($data['memo_date'])
+                : trim($data['memo_number']);
 
             $memo = $company->cashMemos()->create([
                 'user_id' => $user->id,

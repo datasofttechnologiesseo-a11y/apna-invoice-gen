@@ -74,7 +74,7 @@ class EInvoiceJson
         $errors = [];
         $warnings = [];
         $company = $invoice->company;
-        $customer = $invoice->billedCustomer();
+        $customer = $invoice->portalCustomer();
 
         if ($invoice->isDraft()) {
             $errors[] = 'Issue the invoice first. A draft has no invoice number yet.';
@@ -189,7 +189,7 @@ class EInvoiceJson
     {
         $invoice->loadMissing(['items', 'company.state', 'placeOfSupply', 'shipToState']);
         $company = $invoice->company;
-        $customer = $invoice->billedCustomer();
+        $customer = $invoice->portalCustomer();
         $supply = self::supplyCode($invoice) ?? 'B2B';
         $export = $invoice->isExport();
         $line = fn ($v, int $max) => NicText::line($v, $max);

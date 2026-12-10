@@ -29,7 +29,7 @@
             <img src="/brand/icon-192.webp?v=3" alt="" width="40" height="40" class="w-10 h-10 rounded-lg shrink-0">
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-semibold text-gray-900">Install Apna Invoice</p>
-                <p class="text-xs text-gray-600">Opens from your home screen like an app. Free.</p>
+                <p class="text-xs text-gray-600">Opens from your home screen like an app.</p>
             </div>
             <button type="button" @click="install()"
                     class="shrink-0 inline-flex items-center justify-center h-9 px-4 rounded-md bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold">Install</button>

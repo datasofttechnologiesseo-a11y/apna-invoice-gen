@@ -3,6 +3,12 @@
     way Indian accounting tools are (Sales / Purchases / Parties / Items /
     Reports / GST / Settings). Collapses to icons on desktop (remembered per
     browser) and slides in as a drawer on phones and tablets.
+
+    Each group opens and shuts from its heading, so the whole menu fits a
+    laptop screen without scrolling. Sales, Purchases and Parties start open,
+    the group of the page you are on is always open, and what a person opens
+    or shuts is remembered in their browser. The icons-only menu shows every
+    link.
 --}}
 @php
     $is = fn (string ...$patterns) => request()->routeIs(...$patterns);
@@ -121,6 +127,9 @@
     if (\App\Support\Team::realUser()?->isSuperAdmin()) {
         $groups[] = ['Admin', [['Admin panel', route('admin.dashboard'), $i['shield'], $is('admin.*')]]];
     }
+    // Groups open before a person has chosen: the daily ones, and the one
+    // holding the page on screen.
+    $openByDefault = ['sales', 'purchases', 'parties'];
 @endphp
 
 {{-- Phone / tablet backdrop --}}
@@ -145,23 +154,37 @@
 
     <nav class="flex-1 overflow-y-auto overscroll-contain py-2 sidebar-scroll" aria-label="Sections">
         @foreach ($groups as [$heading, $items])
-            <div class="px-2 {{ $heading ? 'mt-3' : '' }}" @if ($heading) data-tour="nav-{{ \Illuminate\Support\Str::slug($heading) }}" @endif>
+            @php
+                $slug = $heading ? \Illuminate\Support\Str::slug($heading) : null;
+                $holdsPage = collect($items)->contains(fn ($item) => $item[3]);
+                $startsOpen = $holdsPage || in_array($slug, $openByDefault, true);
+            @endphp
+            <div class="px-2 {{ $heading ? 'mt-1.5' : '' }}" @if ($heading) data-tour="nav-{{ $slug }}" @endif
+                 @if ($heading && $holdsPage) x-init="openGroup(@js($slug))" @endif>
                 @if ($heading)
-                    <div x-show="!collapsed || drawer" class="px-2 pb-1 text-xs font-semibold text-gray-400">{{ $heading }}</div>
+                    <button type="button" x-show="!collapsed || drawer"
+                            @click="toggleGroup(@js($slug), @js($startsOpen))"
+                            :aria-expanded="groupOpen(@js($slug), @js($startsOpen)).toString()" aria-controls="nav-group-{{ $slug }}"
+                            class="w-full flex items-center justify-between gap-2 rounded-md px-2 py-2 lg:py-1.5 text-xs font-semibold text-gray-400 hover:bg-white/5 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                        <span>{{ $heading }}</span>
+                        <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-150" :class="groupOpen(@js($slug), @js($startsOpen)) && 'rotate-90'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
                     <div x-show="collapsed && !drawer" x-cloak class="mx-2 mb-1 border-t border-white/10" aria-hidden="true"></div>
                 @endif
-                @foreach ($items as [$label, $href, $icon, $active])
-                    <a href="{{ $href }}" title="{{ $label }}"
-                       @if ($active) aria-current="page" @endif
-                       @class([
-                           'group flex items-center gap-3 rounded-md px-2 py-2.5 lg:py-1.5 text-sm font-medium transition-colors',
-                           'bg-[#167C88] text-white' => $active,
-                           'text-gray-300 hover:bg-white/10 hover:text-white' => ! $active,
-                       ])>
-                        <svg class="w-[18px] h-[18px] shrink-0 {{ $active ? 'text-white' : 'text-gray-400 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
-                        <span x-show="!collapsed || drawer" class="truncate">{{ $label }}</span>
-                    </a>
-                @endforeach
+                <div @if ($heading) id="nav-group-{{ $slug }}" x-show="groupOpen(@js($slug), @js($startsOpen))" @unless ($startsOpen) x-cloak @endunless @endif>
+                    @foreach ($items as [$label, $href, $icon, $active])
+                        <a href="{{ $href }}" title="{{ $label }}"
+                           @if ($active) aria-current="page" @endif
+                           @class([
+                               'group flex items-center gap-3 rounded-md px-2 py-2.5 lg:py-1.5 text-sm font-medium transition-colors',
+                               'bg-[#167C88] text-white' => $active,
+                               'text-gray-300 hover:bg-white/10 hover:text-white' => ! $active,
+                           ])>
+                            <svg class="w-[18px] h-[18px] shrink-0 {{ $active ? 'text-white' : 'text-gray-400 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+                            <span x-show="!collapsed || drawer" class="truncate">{{ $label }}</span>
+                        </a>
+                    @endforeach
+                </div>
             </div>
         @endforeach
     </nav>

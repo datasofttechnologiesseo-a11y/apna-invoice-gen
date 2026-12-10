@@ -434,8 +434,8 @@
                 $matrixOk = is_array($matrix) && collect(['igst', 'cgst', 'sgst'])->every(fn ($h) =>
                     abs(($matrix['igst'][$h] ?? 0) + ($matrix['cgst'][$h] ?? 0) + ($matrix['sgst'][$h] ?? 0) - (float) $itc_used[$h]) < 0.01);
                 $paise = fn ($v) => \App\Support\IndianNumber::format((float) $v, 2);
-                $cellNum = 'px-2.5 sm:px-5 py-3 text-right tabular-nums whitespace-nowrap';
-                $cellLabel = 'px-2.5 sm:px-5 py-3';
+                $cellNum = 'px-1 sm:px-5 py-3 text-right tabular-nums whitespace-nowrap max-sm:text-xs';
+                $cellLabel = 'pl-2.5 pr-1 sm:px-5 py-3';
             @endphp
             <section id="section-61" class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden scroll-mt-20" aria-labelledby="g3b-61">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">

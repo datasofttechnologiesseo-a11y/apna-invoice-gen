@@ -41,8 +41,8 @@ Route::get('/sitemap.xml', function () {
         ['loc' => $base . '/pricing',            'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/faq',                'priority' => '0.7', 'changefreq' => 'monthly'],
         ['loc' => $base . '/gst-calculator',     'priority' => '0.9', 'changefreq' => 'monthly'],
-        ['loc' => $base . '/free-gst-invoice-format', 'priority' => '0.8', 'changefreq' => 'monthly'],
-        ['loc' => $base . '/free-billing-software', 'priority' => '0.9', 'changefreq' => 'monthly'],
+        ['loc' => $base . '/gst-invoice-format', 'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['loc' => $base . '/billing-software', 'priority' => '0.9', 'changefreq' => 'monthly'],
         ['loc' => $base . '/cash-memo-format',   'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/gst-credit-note-format', 'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/about',              'priority' => '0.7', 'changefreq' => 'monthly'],
@@ -189,14 +189,18 @@ Route::get('/blog/{slug}', [BlogController::class, 'show'])
     ->name('blog.show');
 
 Route::prefix('/')->name('pages.')->group(function () {
-    // Free indexable tools / guides — high-intent organic landing pages.
+    // Indexable tools / guides — high-intent organic landing pages.
     Route::view('/gst-calculator', 'pages.gst-calculator')->name('gst-calculator');
     // Chromeless, iframe-embeddable calculator for third-party sites — a
     // backlink/referral surface. noindex (set in the view) keeps it out of the
     // index so it never competes with the full page above.
     Route::view('/gst-calculator/embed', 'pages.gst-calculator-embed')->name('gst-calculator.embed');
-    Route::view('/free-gst-invoice-format', 'pages.gst-invoice-format')->name('gst-invoice-format');
-    Route::view('/free-billing-software', 'pages.billing-software')->name('billing-software');
+    Route::view('/gst-invoice-format', 'pages.gst-invoice-format')->name('gst-invoice-format');
+    Route::view('/billing-software', 'pages.billing-software')->name('billing-software');
+    // The two pages used to live at addresses with "free" in them. Old
+    // links and search results keep working.
+    Route::permanentRedirect('/free-gst-invoice-format', '/gst-invoice-format');
+    Route::permanentRedirect('/free-billing-software', '/billing-software');
     Route::view('/cash-memo-format', 'pages.cash-memo-format')->name('cash-memo-format');
     Route::view('/gst-credit-note-format', 'pages.credit-note-format')->name('credit-note-format');
     // Standalone pages for the main home-page sections (previously #anchors) —

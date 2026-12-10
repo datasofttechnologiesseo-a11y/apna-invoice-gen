@@ -70,16 +70,16 @@
                         <svg class="w-5 h-5 text-gray-500 transition group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                     </summary>
                     <div class="overflow-x-auto border-t border-gray-100">
-                        <table class="w-full text-sm min-w-[800px]">
+                        <table class="stack-sm w-full text-sm">
                             <thead class="bg-gray-50 text-xs text-gray-600 uppercase">
                                 <tr>
-                                    <th class="px-5 py-3 text-left font-semibold">Invoice #</th>
-                                    <th class="px-5 py-3 text-left font-semibold">Customer</th>
-                                    <th class="px-5 py-3 text-left font-semibold">Date</th>
-                                    <th class="px-5 py-3 text-left font-semibold">Due</th>
-                                    <th class="px-5 py-3 text-right font-semibold">Days</th>
-                                    <th class="px-5 py-3 text-left font-semibold">Bucket</th>
-                                    <th class="px-5 py-3 text-right font-semibold">Balance</th>
+                                    <th class="px-3 xl:px-5 py-3 text-left font-semibold">Invoice #</th>
+                                    <th class="px-3 xl:px-5 py-3 text-left font-semibold">Customer</th>
+                                    <th class="px-3 xl:px-5 py-3 text-left font-semibold">Date</th>
+                                    <th class="px-3 xl:px-5 py-3 text-left font-semibold">Due</th>
+                                    <th class="px-3 xl:px-5 py-3 text-right font-semibold">Days</th>
+                                    <th class="px-3 xl:px-5 py-3 text-left font-semibold">Bucket</th>
+                                    <th class="px-3 xl:px-5 py-3 text-right font-semibold">Balance</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
@@ -99,15 +99,15 @@
                                         };
                                     @endphp
                                     <tr class="hover:bg-gray-50">
-                                        <td class="px-5 py-3 font-mono text-xs">
+                                        <td class="stack-head px-3 xl:px-5 py-3 font-mono text-xs">
                                             <a href="{{ route('invoices.show', $r['invoice_id']) }}" class="text-brand-700 hover:underline font-medium">{{ $r['invoice_number'] }}</a>
                                         </td>
-                                        <td class="px-5 py-3">{{ $r['customer_name'] }}</td>
-                                        <td class="px-5 py-3 text-xs text-gray-600">{{ $r['invoice_date']?->format('d M Y') }}</td>
-                                        <td class="px-5 py-3 text-xs text-gray-600">{{ $r['due_date']?->format('d M Y') ?? '–' }}</td>
-                                        <td class="px-5 py-3 text-right tabular-nums">{{ $r['days_overdue'] }}</td>
-                                        <td class="px-5 py-3"><span class="inline-block text-xs font-medium whitespace-nowrap px-2 py-0.5 rounded-full {{ $bucketColor }}">{{ $bucketLabel }}</span></td>
-                                        <td class="px-5 py-3 text-right font-mono font-semibold tabular-nums">₹{{ rupees($r['balance']) }}</td>
+                                        <td data-label="Customer" class="px-3 xl:px-5 py-3">{{ $r['customer_name'] }}</td>
+                                        <td data-label="Date" class="px-3 xl:px-5 py-3 text-xs text-gray-600">{{ $r['invoice_date']?->format('d M Y') }}</td>
+                                        <td data-label="Due" class="px-3 xl:px-5 py-3 text-xs text-gray-600">{{ $r['due_date']?->format('d M Y') ?? '–' }}</td>
+                                        <td data-label="Days" class="px-3 xl:px-5 py-3 text-right tabular-nums">{{ $r['days_overdue'] }}</td>
+                                        <td data-label="Bucket" class="px-3 xl:px-5 py-3"><span class="inline-block text-xs font-medium whitespace-nowrap px-2 py-0.5 rounded-full {{ $bucketColor }}">{{ $bucketLabel }}</span></td>
+                                        <td data-label="Balance" class="px-3 xl:px-5 py-3 text-right font-mono font-semibold tabular-nums">₹{{ rupees($r['balance']) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

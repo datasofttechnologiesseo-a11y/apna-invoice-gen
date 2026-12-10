@@ -92,16 +92,43 @@
              x-data="{
                 drawer: false,
                 collapsed: false,
+                groups: {},
+                activeGroup: null,
                 shortcuts: false,
                 newSheet: false,
                 desktop: window.matchMedia('(min-width: 1024px)').matches,
                 urls: {{ \Illuminate\Support\Js::from($shortcutUrls) }},
                 init() {
                     try { this.collapsed = localStorage.getItem('sidebarCollapsed') === '1'; } catch (e) {}
+                    // Which menu groups this person keeps open or shut.
+                    try { this.groups = { ...(JSON.parse(localStorage.getItem('sidebarGroups') || '{}') || {}), ...this.groups }; } catch (e) {}
                     // The phone drawer sits off-screen when shut; keep its links
                     // out of the Tab order until it is opened.
                     const mq = window.matchMedia('(min-width: 1024px)');
                     mq.addEventListener && mq.addEventListener('change', (e) => { this.desktop = e.matches; });
+                },
+                // A menu group shows when the person opened it, or by default
+                // until they choose. The icons-only menu shows every link.
+                groupOpen(slug, byDefault) {
+                    if (this.collapsed && !this.drawer) return true;
+                    if (slug === this.activeGroup) return true;
+                    return slug in this.groups ? this.groups[slug] : byDefault;
+                },
+                toggleGroup(slug, byDefault) {
+                    const next = !this.groupOpen(slug, byDefault);
+                    if (slug === this.activeGroup) this.activeGroup = null;
+                    this.groups = { ...this.groups, [slug]: next };
+                    this.saveGroups();
+                },
+                // The group holding the page on screen is open while you are
+                // on it. That is not remembered, so the menu does not grow
+                // longer with every section visited; only your own opening
+                // and closing of a group is kept.
+                openGroup(slug) {
+                    this.activeGroup = slug;
+                },
+                saveGroups() {
+                    try { localStorage.setItem('sidebarGroups', JSON.stringify(this.groups)); } catch (e) {}
                 },
                 toggleCollapsed() {
                     this.collapsed = !this.collapsed;

@@ -34,28 +34,28 @@
                     </div>
                 @else
                     <div class="overflow-x-auto">
-                        <table class="min-w-full text-sm">
+                        <table class="stack-sm list-table min-w-full text-sm">
                             <thead class="bg-gray-50 text-xs text-gray-500">
                                 <tr>
-                                    <th class="px-4 py-2.5 text-left font-semibold">Voucher</th>
-                                    <th class="px-4 py-2.5 text-left font-semibold">Date</th>
-                                    <th class="px-4 py-2.5 text-left font-semibold">Customer</th>
-                                    <th class="px-4 py-2.5 text-left font-semibold">For</th>
-                                    <th class="px-4 py-2.5 text-right font-semibold">Amount</th>
-                                    <th class="px-4 py-2.5 text-right font-semibold">GST in it</th>
-                                    <th class="px-4 py-2.5 text-right font-semibold">Left to adjust</th>
+                                    <th class="px-3 xl:px-4 py-2.5 text-left font-semibold">Voucher</th>
+                                    <th class="px-3 xl:px-4 py-2.5 text-left font-semibold">Date</th>
+                                    <th class="px-3 xl:px-4 py-2.5 text-left font-semibold">Customer</th>
+                                    <th class="px-3 xl:px-4 py-2.5 text-left font-semibold">For</th>
+                                    <th class="px-3 xl:px-4 py-2.5 text-right font-semibold">Amount</th>
+                                    <th class="px-3 xl:px-4 py-2.5 text-right font-semibold">GST in it</th>
+                                    <th class="px-3 xl:px-4 py-2.5 text-right font-semibold">Left to adjust</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
                                 @foreach ($advances as $a)
                                     <tr class="hover:bg-gray-50">
-                                        <td class="px-4 py-2.5"><a href="{{ route('advances.show', $a) }}" class="font-mono text-brand-700 hover:underline">{{ $a->voucher_number }}</a></td>
-                                        <td class="px-4 py-2.5 whitespace-nowrap">{{ $a->received_on->format('d M Y') }}</td>
-                                        <td class="px-4 py-2.5">{{ $a->customer?->name }}</td>
-                                        <td class="px-4 py-2.5">{{ \App\Models\CustomerAdvance::KINDS[$a->supply_kind] ?? $a->supply_kind }}</td>
-                                        <td class="px-4 py-2.5 text-right tabular-nums">₹{{ inr($a->amount) }}</td>
-                                        <td class="px-4 py-2.5 text-right tabular-nums">{{ $a->totalTax() > 0 ? '₹' . inr($a->totalTax()) : 'None' }}</td>
-                                        <td class="px-4 py-2.5 text-right tabular-nums font-medium">₹{{ inr($a->remaining()) }}</td>
+                                        <td class="stack-head px-3 xl:px-4 py-2.5"><a href="{{ route('advances.show', $a) }}" class="font-mono text-brand-700 hover:underline">{{ $a->voucher_number }}</a></td>
+                                        <td data-label="Date" class="px-3 xl:px-4 py-2.5 whitespace-nowrap">{{ $a->received_on->format('d M Y') }}</td>
+                                        <td data-label="Customer" class="px-3 xl:px-4 py-2.5">{{ $a->customer?->name }}</td>
+                                        <td data-label="For" class="px-3 xl:px-4 py-2.5">{{ \App\Models\CustomerAdvance::KINDS[$a->supply_kind] ?? $a->supply_kind }}</td>
+                                        <td data-label="Amount" class="px-3 xl:px-4 py-2.5 text-right tabular-nums">₹{{ inr($a->amount) }}</td>
+                                        <td data-label="GST in it" class="px-3 xl:px-4 py-2.5 text-right tabular-nums">{{ $a->totalTax() > 0 ? '₹' . inr($a->totalTax()) : 'None' }}</td>
+                                        <td data-label="Left to adjust" class="px-3 xl:px-4 py-2.5 text-right tabular-nums font-medium">₹{{ inr($a->remaining()) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

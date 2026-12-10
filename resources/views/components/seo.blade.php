@@ -132,7 +132,7 @@
     // Generator India" with no sign of whose page it was.
     $socialTitle = $ogTitle ?: $fullTitle;
     $socialDescr = $ogDescription ?: $descr;
-    $imageAlt = $plain($ogImageAlt) ?: ($siteName . ': ' . ($title ?: config('seo.tagline', 'free GST billing software for India')));
+    $imageAlt = $plain($ogImageAlt) ?: ($siteName . ': ' . ($title ?: config('seo.tagline', 'GST billing software for India')));
 
     // Brand nodes put right on every page (see App\Support\BrandSchema).
     $jsonLd = \App\Support\BrandSchema::normalise(array_values((array) $jsonLd), ! $noindex);

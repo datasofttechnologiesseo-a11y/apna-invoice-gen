@@ -394,7 +394,7 @@
                                    @checked(old('einvoice_enabled', $company->einvoice_enabled))>
                             <span class="text-sm">
                                 <span class="font-semibold text-gray-900">E-invoicing applies to this business</span>
-                                <span id="einvoice_enabled-hint" class="block text-xs text-gray-500 mt-0.5">B2B, SEZ and export invoices get an e-invoice step: download the JSON for the free IRP portal and record the IRN, which prints with its QR code.</span>
+                                <span id="einvoice_enabled-hint" class="block text-xs text-gray-500 mt-0.5">B2B, SEZ and export invoices get an e-invoice step: download the JSON for the IRP portal and record the IRN, which prints with its QR code.</span>
                             </span>
                         </label>
                     </div>

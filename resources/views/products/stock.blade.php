@@ -134,7 +134,7 @@
                         <div class="col-span-2 sm:col-span-12">
                             <span class="block text-xs text-gray-500 mb-1.5">Common reasons</span>
                             <div class="flex flex-wrap gap-2">
-                                @foreach (['in' => ['Stock received', 'Customer returned goods', 'Opening stock correction'], 'out' => ['Damaged / expired', 'Returned to supplier', 'Free sample given', 'Used in-house'], 'count' => ['Physical count', 'Month-end count', 'Year-end count']] as $d => $labels)
+                                @foreach (['in' => ['Stock received', 'Customer returned goods', 'Opening stock correction'], 'out' => ['Damaged / expired', 'Returned to supplier', 'Sample given', 'Used in-house'], 'count' => ['Physical count', 'Month-end count', 'Year-end count']] as $d => $labels)
                                     @foreach ($labels as $label)
                                         <button type="button" x-show="dir === '{{ $d }}'" @click="reason = @js($label)"
                                                 :class="reason === @js($label) ? 'bg-brand-50 ring-brand-300 text-brand-800' : 'bg-white ring-gray-300 text-gray-700 hover:bg-gray-50'"

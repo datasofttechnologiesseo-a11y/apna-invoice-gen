@@ -1,6 +1,6 @@
 <x-guest-layout
     :title="'Add your mobile number, Apna Invoice'"
-    :description="'Add and verify your mobile number to finish creating your free Apna Invoice account.'"
+    :description="'Add and verify your mobile number to finish creating your Apna Invoice account.'"
     :noindex="true">
 
     <div class="mb-7">

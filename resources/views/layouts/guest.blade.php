@@ -13,8 +13,8 @@
 
         <x-seo
             :title="$title ?? 'Log in'"
-            :description="$description ?? 'Sign in to Apna Invoice, the free GST invoice generator for Indian SMEs, startups, freelancers, and CAs.'"
-            :keywords="$keywords ?? 'Apna Invoice login, free GST invoice generator India, invoice software signup, online invoice tool India'"
+            :description="$description ?? 'Sign in to Apna Invoice, GST billing software for Indian SMEs, startups, freelancers, and CAs.'"
+            :keywords="$keywords ?? 'Apna Invoice login, GST billing software India, invoice software signup, online invoice tool India'"
             :noindex="$noindex" />
 
 
@@ -46,7 +46,7 @@
                         GST billing and accounts for Indian businesses
                     </p>
                     <p class="mt-3 text-brand-100 leading-relaxed">
-                        Create GST invoices, share them on WhatsApp and track every payment. Free during beta.
+                        Create GST invoices, share them on WhatsApp and track every payment. No card required to sign up.
                     </p>
 
                     <div class="mt-8 rounded-xl bg-white text-gray-700 shadow-xl ring-1 ring-black/5 text-[13px] overflow-hidden" aria-hidden="true">

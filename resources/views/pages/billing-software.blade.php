@@ -9,21 +9,19 @@
         '@id' => rtrim(config('app.url'), '/') . '#software',
         // The product's name; the search phrases stay in alternateName.
         'name' => $appName,
-        'alternateName' => ['Free Billing Software India', 'GST Billing Software', 'Online Billing Software', 'Shop Billing Software'],
+        'alternateName' => ['Billing Software India', 'GST Billing Software', 'Online Billing Software', 'Shop Billing Software'],
         'url' => rtrim(config('app.url'), '/') . '/',
         'applicationCategory' => 'BusinessApplication',
         'applicationSubCategory' => 'BillingAndInvoicing',
         'operatingSystem' => 'Any (web-based)',
         'inLanguage' => 'en-IN',
-        'isAccessibleForFree' => true,
-        'description' => 'Free online billing software for Indian shops, MSMEs and service businesses. GST bills with auto CGST/SGST/IGST, counter bills, thermal receipt printing, UPI QR and WhatsApp share. No installation, no licence fee.',
-        'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR'],
+        'description' => 'Online billing software for Indian shops, MSMEs and service businesses. GST bills with auto CGST/SGST/IGST, counter bills, thermal receipt printing, UPI QR and WhatsApp share. No installation, no licence fee.',
         'publisher' => ['@type' => 'Organization', '@id' => rtrim(config('app.url'), '/') . '#organization', 'name' => config('seo.organization.name'), 'url' => config('seo.organization.url')],
     ];
 
     $faqs = [
-        ['q' => 'Is this billing software really free?',
-         'a' => 'Yes. ' . $appName . ' is free during beta: unlimited bills, customers and products, with no card required, and everyone who joins during beta keeps the free plan. It runs in your browser, so there is nothing to install and no licence to buy.'],
+        ['q' => 'Do I need a card to sign up?',
+         'a' => 'No. ' . $appName . ' asks for no card at sign-up, and there is no limit on bills, customers or products. It runs in your browser, so there is nothing to install.'],
         ['q' => 'Can I use it for a small shop without a computer?',
          'a' => 'Yes. It works on any phone in the browser and can be installed like an app from Chrome. Retail counters can print 80mm thermal receipts directly, and every bill can be shared on WhatsApp.'],
         ['q' => 'Does it make GST bills?',
@@ -51,17 +49,17 @@
 @endphp
 
 <x-layouts.marketing
-    title="Free GST billing software for India"
-    eyebrow="Free tool"
-    lead="Run your billing on any phone or computer: GST bills with auto CGST/SGST/IGST, counter bills on thermal receipts, UPI QR and WhatsApp share. Free, with nothing to install."
-    description="Free billing software for Indian shops and MSMEs. Make GST bills with automatic CGST, SGST and IGST, print counter bills and track dues online."
-    keywords="free billing software India, billing software for small shop, GST billing software free, online billing software, shop billing software, retail billing software India, billing app for small business, kirana billing software, billing software without installation"
+    title="GST billing software for India"
+    eyebrow="Billing software"
+    lead="Run your billing on any phone or computer: GST bills with auto CGST/SGST/IGST, counter bills on thermal receipts, UPI QR and WhatsApp share. Nothing to install, and no card required to sign up."
+    description="GST billing software for Indian shops and MSMEs. Make GST bills with automatic CGST, SGST and IGST, print counter bills and track dues online."
+    keywords="billing software India, GST billing software, billing software for small shop, online billing software, shop billing software, retail billing software India, billing app for small business, kirana billing software, billing software without installation"
     :json-ld="[$appSchema, $faqSchema]">
 
     <p>
         Most billing software in India is either a desktop program licensed per computer, or a monthly
         subscription. <strong>{{ $appName }}</strong> is
-        free billing software that runs in the browser on any phone, tablet or computer. Make GST bills, print receipts,
+        billing software that runs in the browser on any phone, tablet or computer. Make GST bills, print receipts,
         track who owes you money and give your CA clean reports at filing time.
     </p>
 
@@ -136,9 +134,9 @@
 
     <h2>Start billing</h2>
     <p>
-        <a href="{{ route('register') }}">Create your free account</a>. No card and no trial period. Add your business
+        <a href="{{ route('register') }}">Create your account</a>. No card and no trial period. Add your business
         once and issue your first GST bill. To check the numbers first, try the
-        <a href="{{ route('pages.gst-calculator') }}">free GST calculator</a>, or read what a compliant bill must contain
+        <a href="{{ route('pages.gst-calculator') }}">GST calculator</a>, or read what a compliant bill must contain
         in our <a href="{{ route('pages.gst-invoice-format') }}">GST invoice format guide</a>.
     </p>
 </x-layouts.marketing>

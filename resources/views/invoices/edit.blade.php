@@ -696,7 +696,11 @@
                                        aria-describedby="invoice_discount-error"
                                        class="w-32 h-10 {{ $cell }} text-right" placeholder="0">
                                 <input type="hidden" name="invoice_discount" :value="keepLines ? 0 : totals.discount">
+                                {{-- One wrapper per line: a repeated template keeps only its
+                                     first element, so without it the tax category and cess
+                                     of a line were never sent. --}}
                                 <template x-for="(item, idx) in items" :key="'disc-' + item._uid">
+                                    <span hidden>
                                     <input type="hidden" :name="`items[${idx}][discount]`" :value="keepLines ? item.discount : 0">
                                     @if (\App\Support\TaxCategory::columnsReady())
                                         <input type="hidden" :name="`items[${idx}][tax_category]`" :value="item.tax_category || 'taxable'">
@@ -705,6 +709,7 @@
                                     @if (\App\Support\TaxCategory::perUnitCessReady())
                                         <input type="hidden" :name="`items[${idx}][cess_per_unit]`" :value="parseFloat(item.cess_per_unit) || 0">
                                     @endif
+                                    </span>
                                 </template>
                             </div>
                             <p x-show="keepLines" x-cloak class="text-xs text-gray-600 text-right -mt-1">Each line keeps its own discount. Change the discount here to spread one amount over all lines.</p>

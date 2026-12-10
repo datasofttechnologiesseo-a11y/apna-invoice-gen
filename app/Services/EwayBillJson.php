@@ -81,7 +81,7 @@ class EwayBillJson
         $transport = [];
         $warnings = [];
         $company = $invoice->company;
-        $customer = $invoice->billedCustomer();
+        $customer = $invoice->portalCustomer();
         $mode = $invoice->transport_mode ?: 'Road';
 
         if ($invoice->isDraft()) {
@@ -184,7 +184,7 @@ class EwayBillJson
     {
         $invoice->loadMissing(['items.product', 'company.state', 'shipToState']);
         $company = $invoice->company;
-        $customer = $invoice->billedCustomer();
+        $customer = $invoice->portalCustomer();
         $export = $invoice->isExport();
         $text = fn ($v, int $max) => NicText::line($v, $max, self::TEXT);
         $code = fn ($s) => $s?->gst_code ? (int) $s->gst_code : null;
@@ -314,7 +314,7 @@ class EwayBillJson
         if ($invoice->isExport()) {
             return [null, 99];
         }
-        $customer = $invoice->billedCustomer();
+        $customer = $invoice->portalCustomer();
 
         return [NicText::pin($customer?->postal_code), $customer?->state?->gst_code ? (int) $customer->state->gst_code : null];
     }

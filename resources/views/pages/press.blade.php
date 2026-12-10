@@ -8,9 +8,9 @@
     <h2>Boilerplate</h2>
     <blockquote class="mt-4 rounded-xl bg-gray-50 ring-1 ring-gray-200 px-5 py-4 sm:px-6 sm:py-5 text-gray-700">
         <p>
-            <strong>Apna Invoice</strong> is a free GST-compliant invoicing product built in India for MSMEs, SMEs, startups,
+            <strong>Apna Invoice</strong> is a GST-compliant billing product built in India for MSMEs, SMEs, startups,
             freelancers and CAs. Made by <strong>Datasoft Technologies</strong>, the product
-            offers unlimited invoices and customers free during beta, with automatic CGST/SGST/IGST split,
+            offers unlimited invoices and customers, with automatic CGST/SGST/IGST split,
             HSN/SAC codes, FY-reset numbering, UPI QR on every invoice, WhatsApp share, and Section&nbsp;34 credit notes.
             Amounts print in lakhs and crores, place of supply follows the customer's state, and tax invoices follow CGST Rule 46.
         </p>
@@ -23,7 +23,7 @@
             ['Company', 'Datasoft Technologies'],
             ['Jurisdiction', 'India'],
             ['Category', 'GST invoicing / SMB SaaS'],
-            ['Pricing', 'Free during beta, paid plans post-launch'],
+            ['Sign-up', 'No card required'],
         ] as [$term, $value])
             <div class="px-5 py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
                 <dt class="text-gray-500">{{ $term }}</dt>

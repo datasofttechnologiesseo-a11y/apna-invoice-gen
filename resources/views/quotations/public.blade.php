@@ -75,9 +75,9 @@
     <div class="mt-8 text-center">
         <a href="{{ route('register') }}?utm_source=public_quotation&utm_medium=web&utm_campaign=recipient_cta"
            class="inline-flex items-center gap-2 text-brand-700 hover:text-brand-800 font-semibold">
-            Make your own GST invoices free
+            Make your own GST invoices
         </a>
-        <p class="mt-1 text-xs text-gray-500">Powered by Apna Invoice · Free GST invoicing for Indian businesses</p>
+        <p class="mt-1 text-xs text-gray-500">Powered by Apna Invoice · GST billing software for Indian businesses</p>
     </div>
 </main>
 

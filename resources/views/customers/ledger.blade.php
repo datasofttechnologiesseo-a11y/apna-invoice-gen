@@ -173,7 +173,7 @@
             {{-- Ledger table --}}
             <div class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden print:shadow-none">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm min-w-[700px]">
+                    <table class="stack-sm w-full text-sm min-w-[700px]">
                         <thead class="bg-gray-50 text-xs text-gray-600 uppercase print:bg-white">
                             <tr>
                                 <th class="px-4 py-3 text-left font-semibold">Date</th>
@@ -187,49 +187,49 @@
                         <tbody class="divide-y divide-gray-100">
                             @if ($from)
                                 <tr class="bg-gray-50/60">
-                                    <td class="px-4 py-2 whitespace-nowrap text-gray-700">{{ $from->format('d M Y') }}</td>
-                                    <td class="px-4 py-2"></td>
-                                    <td class="px-4 py-2 text-gray-700 italic">Opening balance</td>
-                                    <td class="px-4 py-2"></td>
-                                    <td class="px-4 py-2"></td>
-                                    <td class="px-4 py-2 text-right font-mono tabular-nums font-semibold">{{ rupees(abs($totals['opening'])) }} {{ $totals['opening'] < 0 ? 'Cr' : ($totals['opening'] > 0 ? 'Dr' : '') }}</td>
+                                    <td data-label="Date" class="px-4 py-2 whitespace-nowrap text-gray-700">{{ $from->format('d M Y') }}</td>
+                                    <td data-label="Reference" class="px-4 py-2"></td>
+                                    <td class="stack-head px-4 py-2 text-gray-700 italic">Opening balance</td>
+                                    <td data-label="Debit" class="px-4 py-2"></td>
+                                    <td data-label="Credit" class="px-4 py-2"></td>
+                                    <td data-label="Balance" class="px-4 py-2 text-right font-mono tabular-nums font-semibold">{{ rupees(abs($totals['opening'])) }} {{ $totals['opening'] < 0 ? 'Cr' : ($totals['opening'] > 0 ? 'Dr' : '') }}</td>
                                 </tr>
                             @endif
                             @forelse ($entries as $e)
                                 <tr class="hover:bg-gray-50">
-                                    <td class="px-4 py-2 whitespace-nowrap text-gray-700">{{ \Illuminate\Support\Carbon::parse($e['date'])->format('d M Y') }}</td>
-                                    <td class="px-4 py-2 font-mono text-xs">
+                                    <td data-label="Date" class="px-4 py-2 whitespace-nowrap text-gray-700">{{ \Illuminate\Support\Carbon::parse($e['date'])->format('d M Y') }}</td>
+                                    <td data-label="Reference" class="px-4 py-2 font-mono text-xs">
                                         @if ($e['type'] === 'invoice' && isset($e['invoice']))
                                             <a href="{{ route('invoices.show', $e['invoice']) }}" class="text-brand-700 hover:underline">{{ $e['ref'] }}</a>
                                         @else
                                             <span class="text-gray-700">{{ $e['ref'] }}</span>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-2 text-gray-700">
+                                    <td class="stack-head px-4 py-2 text-gray-700">
                                         {{ $e['particulars'] }}
                                         
                                     </td>
-                                    <td class="px-4 py-2 text-right font-mono tabular-nums {{ $e['debit'] > 0 ? '' : 'text-gray-500' }}">
+                                    <td data-label="Debit" class="px-4 py-2 text-right font-mono tabular-nums {{ $e['debit'] > 0 ? '' : 'text-gray-500' }}">
                                         {{ $e['debit'] > 0 ? rupees($e['debit']) : '–' }}
                                     </td>
-                                    <td class="px-4 py-2 text-right font-mono tabular-nums {{ $e['credit'] > 0 ? 'text-money-700' : 'text-gray-500' }}">
+                                    <td data-label="Credit" class="px-4 py-2 text-right font-mono tabular-nums {{ $e['credit'] > 0 ? 'text-money-700' : 'text-gray-500' }}">
                                         {{ $e['credit'] > 0 ? rupees($e['credit']) : '–' }}
                                     </td>
-                                    <td class="px-4 py-2 text-right font-mono tabular-nums font-semibold {{ $e['balance'] > 0 ? 'text-accent-800' : ($e['balance'] < 0 ? 'text-money-700' : 'text-gray-500') }}">
+                                    <td data-label="Balance" class="px-4 py-2 text-right font-mono tabular-nums font-semibold {{ $e['balance'] > 0 ? 'text-accent-800' : ($e['balance'] < 0 ? 'text-money-700' : 'text-gray-500') }}">
                                         {{ rupees(abs($e['balance'])) }} {{ $e['balance'] < 0 ? 'Cr' : ($e['balance'] > 0 ? 'Dr' : '') }}
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="px-4 py-12 text-center text-gray-500">{{ $from ? 'No invoices or payments in this period.' : 'No invoices or payments for this customer.' }}</td></tr>
+                                <tr><td colspan="6" class="stack-head px-4 py-12 text-center text-gray-500">{{ $from ? 'No invoices or payments in this period.' : 'No invoices or payments for this customer.' }}</td></tr>
                             @endforelse
                         </tbody>
                         @if ($entries->isNotEmpty())
                             <tfoot class="bg-gray-50 print:bg-white">
                                 <tr class="font-bold border-t-2 border-gray-300">
-                                    <td colspan="3" class="px-4 py-3 text-right text-xs uppercase tracking-wider text-gray-700">Closing balance</td>
-                                    <td class="px-4 py-3 text-right font-mono tabular-nums">₹{{ rupees($totals['invoiced']) }}</td>
-                                    <td class="px-4 py-3 text-right font-mono tabular-nums text-money-700">₹{{ rupees($totals['received'] + $totals['credited']) }}</td>
-                                    <td class="px-4 py-3 text-right font-mono tabular-nums {{ $totals['outstanding'] > 0 ? 'text-accent-800' : 'text-money-700' }}">
+                                    <td colspan="3" class="stack-head px-4 py-3 text-right text-xs uppercase tracking-wider text-gray-700">Closing balance</td>
+                                    <td data-label="Debit" class="px-4 py-3 text-right font-mono tabular-nums">₹{{ rupees($totals['invoiced']) }}</td>
+                                    <td data-label="Credit" class="px-4 py-3 text-right font-mono tabular-nums text-money-700">₹{{ rupees($totals['received'] + $totals['credited']) }}</td>
+                                    <td data-label="Balance" class="px-4 py-3 text-right font-mono tabular-nums {{ $totals['outstanding'] > 0 ? 'text-accent-800' : 'text-money-700' }}">
                                         ₹{{ rupees(abs($totals['outstanding'])) }} {{ $totals['outstanding'] > 0 ? 'Dr' : ($totals['outstanding'] < 0 ? 'Cr' : '') }}
                                     </td>
                                 </tr>

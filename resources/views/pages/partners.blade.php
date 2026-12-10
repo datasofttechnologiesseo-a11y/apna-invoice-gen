@@ -2,7 +2,7 @@
     title="CA and consultant partner programme"
     eyebrow="Partnerships"
     lead="For Chartered Accountants, tax consultants and agencies. Help your MSME, SME and startup clients get GST invoicing right, and earn a revenue share on referrals."
-    description="Partner programme for Indian CAs, tax consultants and agencies. Refer MSMEs and startups, earn a revenue share, and get priority support. Free to join."
+    description="Partner programme for Indian CAs, tax consultants and agencies. Refer MSMEs and startups, earn a revenue share, and get priority support."
     keywords="CA partner programme India, Chartered Accountant referral India, invoice software affiliate India, GST tool reseller, Apna Invoice partners, CA referral revenue share, MSME consultant partnership">
 
     <h2>Partner programmes</h2>
@@ -25,8 +25,8 @@
             <div class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5 sm:p-6">
                 <h3 class="font-display text-lg font-bold text-gray-900">Affiliates &amp; Creators</h3>
                 <p class="mt-1.5 text-gray-600">
-                    Writers, YouTubers, and Indian-business educators: earn per paid referral once paid plans launch. Free to
-                    join, no minimums.
+                    Writers, YouTubers, and Indian-business educators: earn per paid referral once paid plans launch. No
+                    joining fee, no minimums.
                 </p>
             </div>
         </div>

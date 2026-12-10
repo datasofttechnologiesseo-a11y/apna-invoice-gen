@@ -18,8 +18,8 @@
     Apna Invoice users.
 --}}
 @php
-    $h1 = $h1 ?? 'Free GST billing software for Indian businesses';
-    $sub = $sub ?? 'GST worked out from the place of supply. Bills shared on WhatsApp with a UPI QR to pay. GSTR-1 ready for the portal. Free during beta, no card needed.';
+    $h1 = $h1 ?? 'GST billing software for Indian businesses';
+    $sub = $sub ?? 'GST worked out from the place of supply. Bills shared on WhatsApp with a UPI QR to pay. GSTR-1 ready for the portal. No card required to sign up.';
     $formPrefix = $formPrefix ?? 'hero-';
     // [icon, tint, text]
     $points = [
@@ -63,13 +63,13 @@
                     <p class="mt-1 text-sm text-gray-600">Your invoices, returns and reports are on the dashboard.</p>
                     <a href="{{ route('dashboard') }}" class="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-lg bg-brand-700 px-5 text-base font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Go to dashboard</a>
                 @else
-                    {{-- The price, where the decision is made. --}}
+                    {{-- No card, said where the decision is made. --}}
                     <div class="absolute -top-3.5 right-5 inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-accent-950 shadow-md">
-                        <span class="font-display">₹0</span><span class="font-semibold">during beta</span>
+                        <span class="font-semibold">No card required</span>
                     </div>
-                    <h2 class="font-display text-xl font-bold text-gray-900">Create your free account</h2>
-                    <p class="mt-1 text-sm font-medium text-gray-600">Takes about a minute · No card</p>
-                    <x-signup-form :compact="true" :id-prefix="$formPrefix" submit-label="Create free account" class="mt-5" />
+                    <h2 class="font-display text-xl font-bold text-gray-900">Create your account</h2>
+                    <p class="mt-1 text-sm font-medium text-gray-600">Takes about a minute</p>
+                    <x-signup-form :compact="true" :id-prefix="$formPrefix" submit-label="Create account" class="mt-5" />
                 @endauth
             </div>
         </div>
@@ -154,7 +154,7 @@
 
 @guest
 <script>
-    // Every [data-lp-signup] link ("Start free", the sticky bar, the closing
+    // Every [data-lp-signup] link ("Start now", the sticky bar, the closing
     // section) brings the sign-up card into view and puts the cursor in the
     // name field. Without JavaScript the href="#signup" jump still works.
     (function () {

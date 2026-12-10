@@ -27,19 +27,23 @@
         $payUrl = fn ($bill) => route('purchases.show', $bill) . '#amount';
     @endphp
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
+        {{-- Phone: the title and the main button share the first row, the
+             other actions follow below (max-sm:contents lets them reorder). --}}
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div class="max-sm:-order-2 max-sm:flex-1 min-w-0">
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Purchase invoices</h1>
                 <p class="text-sm text-gray-500 mt-1">{{ $bills->total() }} {{ Str::plural('invoice', $bills->total()) }} · {{ $company->name }}</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 max-sm:contents">
                 <x-export-toolbar report="purchase-register" />
                 <a href="{{ route('vendors.index') }}" class="{{ $btnSecondary }}">Vendors</a>
-                <a href="{{ route('purchases.create') }}" class="inline-flex items-center justify-center gap-1 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm whitespace-nowrap transition">
+                <a href="{{ route('purchases.create') }}" aria-label="New purchase invoice" class="max-sm:-order-1 inline-flex items-center justify-center gap-1 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm whitespace-nowrap transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    New purchase invoice
+                    <span class="sm:hidden">New purchase</span><span class="max-sm:hidden">New purchase invoice</span>
                 </a>
             </div>
+            {{-- Phone: ends the first row after the main button. --}}
+            <span class="sm:hidden basis-full h-0 -order-1" aria-hidden="true"></span>
         </div>
     </x-slot>
 
@@ -50,7 +54,8 @@
             @include('partials.sales-tabs', ['active' => 'purchases', 'stats' => $salesStats ?? []])
 
             {{-- What you owe, at a glance - the purchase-side counterpart of "Outstanding". --}}
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {{-- Phone: one row of cards that slides sideways, so the list is not pushed down. --}}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[44%] max-sm:[&>*]:snap-start">
                 @foreach ([
                     ['label' => 'Payable to vendors', 'value' => $summary['payable'], 'sub' => $summary['open_count'] . ' open ' . Str::plural('invoice', $summary['open_count']), 'tone' => 'text-gray-900'],
                     ['label' => 'Overdue', 'value' => $summary['overdue'], 'sub' => 'Past the due date', 'tone' => $summary['overdue'] > 0 ? 'text-danger-700' : 'text-gray-900'],
@@ -77,12 +82,23 @@
 
             <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-200 overflow-hidden">
                 @if (! $bills->isEmpty() || $hasFilters)
-                <form method="GET" class="p-4 border-b border-gray-100 flex flex-wrap gap-3 items-end">
+                {{-- On a phone the list comes first: search stays, the status and
+                     dates sit behind the Filters button. --}}
+                @php $moreFilters = filled(request('status')) || filled(request('from')) || filled(request('to')); @endphp
+                <form method="GET" class="p-4 border-b border-gray-100 flex flex-wrap gap-3 items-end" x-data="{ more: @js($moreFilters) }">
                     @if ($vendor)<input type="hidden" name="vendor" value="{{ $vendor->id }}">@endif
-                    <div class="w-full sm:w-auto">
-                        <label for="purchase-search" class="{{ $fieldLabel }}">Search</label>
+                    <div class="flex-1 min-w-0 sm:flex-none sm:w-auto">
+                        <label for="purchase-search" class="max-sm:sr-only {{ $fieldLabel }}">Search</label>
                         <input id="purchase-search" type="text" name="search" value="{{ request('search') }}" placeholder="Invoice number or vendor" class="w-full sm:w-56 h-10 border-gray-300 rounded-md shadow-sm text-sm">
                     </div>
+                    <button type="button" @click="more = !more" :aria-expanded="more.toString()" aria-controls="purchase-more-filters"
+                            class="sm:hidden relative shrink-0 inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">
+                        <svg class="w-4 h-4 text-gray-500" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4"/></svg>
+                        Filters
+                        @if ($moreFilters)<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-brand-600 ring-2 ring-white" aria-hidden="true"></span>@endif
+                    </button>
+                    <div id="purchase-more-filters" :class="{ 'max-sm:hidden': !more }"
+                         @class(['max-sm:w-full flex flex-wrap gap-3 items-end sm:contents', 'max-sm:hidden' => ! $moreFilters])>
                     <div>
                         <label for="purchase-status" class="{{ $fieldLabel }}">Status</label>
                         <select id="purchase-status" name="status" onchange="this.form.submit()" class="h-10 border-gray-300 rounded-md shadow-sm text-sm">
@@ -101,6 +117,7 @@
                         <input id="purchase-to" type="date" name="to" value="{{ request('to') }}" class="h-10 border-gray-300 rounded-md shadow-sm text-sm">
                     </div>
                     <button class="{{ $btnSecondary }}">Apply</button>
+                    </div>
                     @if ($hasFilters)
                         <a href="{{ route('purchases.index') }}" class="inline-flex items-center h-10 text-sm text-gray-600 hover:text-gray-900">Clear</a>
                     @endif
@@ -150,55 +167,61 @@
                     </ul>
 
                     <div class="hidden lg:block overflow-x-auto">
-                        <table class="min-w-full text-sm">
+                        <table class="list-table min-w-full text-sm">
                             <thead class="bg-gray-50 text-gray-600 text-left text-xs font-semibold">
                                 <tr>
-                                    <th class="px-3 py-3">Invoice no.</th>
-                                    <th class="px-3 py-3">Vendor</th>
-                                    <th class="px-3 py-3">Date</th>
-                                    <th class="px-3 py-3">Due</th>
-                                    <th class="px-3 py-3 text-right hidden xl:table-cell">Taxable</th>
-                                    <th class="px-3 py-3 text-right hidden xl:table-cell">GST</th>
-                                    <th class="px-3 py-3 text-right">Total</th>
-                                    <th class="px-3 py-3 text-right">Balance</th>
-                                    <th class="px-3 py-3">Status</th>
-                                    <th class="px-3 py-3"><span class="sr-only">Actions</span></th>
+                                    <th class="px-2 xl:px-2.5 py-3">Invoice no.</th>
+                                    <th class="px-2 xl:px-2.5 py-3">Vendor</th>
+                                    <th class="px-2 xl:px-2.5 py-3">Date</th>
+                                    <th class="px-2 xl:px-2.5 py-3 hidden 2xl:table-cell">Due</th>
+                                    <th class="px-2 xl:px-2.5 py-3 text-right hidden min-[1366px]:table-cell">Taxable</th>
+                                    <th class="px-2 xl:px-2.5 py-3 text-right hidden xl:table-cell">GST</th>
+                                    <th class="px-2 xl:px-2.5 py-3 text-right">Total</th>
+                                    <th class="px-2 xl:px-2.5 py-3 text-right">Balance</th>
+                                    <th class="px-2 xl:px-2.5 py-3">Status</th>
+                                    <th class="px-2 xl:px-2.5 py-3"><span class="sr-only">Actions</span></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
                                 @foreach ($bills as $bill)
-                                    <tr class="hover:bg-gray-50">
-                                        <td class="px-3 py-3 font-mono whitespace-nowrap"><a href="{{ route('purchases.show', $bill) }}" class="text-brand-700 hover:underline">{{ $bill->bill_number }}</a>
+                                    <tr data-href="{{ route('purchases.show', $bill) }}">
+                                        <td class="px-2 xl:px-2.5 py-3 font-mono whitespace-nowrap"><a href="{{ route('purchases.show', $bill) }}" class="text-brand-700 hover:underline">{{ $bill->bill_number }}</a>
                                             @if ($bill->reverse_charge)<span class="ml-1 text-xs font-sans font-semibold text-accent-800" title="Reverse charge: tax payable by you">RCM</span>@endif
                                         </td>
-                                        <td class="px-3 py-3">
-                                            <div class="font-medium text-gray-900">{{ $bill->vendor->name }}</div>
-                                            @if ($bill->vendor->gstin)<div class="text-xs font-mono text-gray-500">{{ $bill->vendor->gstin }}</div>@endif
+                                        <td class="px-2 xl:px-2.5 py-3">
+                                            <div class="font-medium text-gray-900 truncate max-w-[8rem] xl:max-w-[16rem]" title="{{ $bill->vendor->name }}">{{ $bill->vendor->name }}</div>
+                                            @if ($bill->vendor->gstin)<div class="hidden xl:block text-xs font-mono text-gray-500">{{ $bill->vendor->gstin }}</div>@endif
                                         </td>
-                                        <td class="px-3 py-3 whitespace-nowrap">{{ $bill->bill_date->format('d M Y') }}</td>
                                         @php $dueLine = $due($bill); @endphp
-                                        <td class="px-3 py-3 whitespace-nowrap">
+                                        <td class="px-2 xl:px-2.5 py-3 whitespace-nowrap">
+                                            {{ $bill->bill_date->format('d M Y') }}
+                                            {{-- Below a wide screen there is no Due column: it sits here. --}}
+                                            @if ($dueLine)
+                                                <div class="2xl:hidden text-xs {{ $dueLine[1] }}" title="Due {{ $bill->due_date->format('d M Y') }}">{{ $dueLine[2] ? 'Due ' . $bill->due_date->format('d M') : $dueLine[0] }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="px-2 xl:px-2.5 py-3 whitespace-nowrap hidden 2xl:table-cell">
                                             @if (! $dueLine)
                                                 <span class="text-gray-400">–</span>
                                             @else
                                                 <span class="{{ $dueLine[1] }}" title="Due {{ $bill->due_date->format('d M Y') }}">{{ $dueLine[2] ? $bill->due_date->format('d M Y') : $dueLine[0] }}</span>
                                             @endif
                                         </td>
-                                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap hidden xl:table-cell">₹{{ rupees($bill->subtotal) }}</td>
-                                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap hidden xl:table-cell {{ $bill->itc_eligible ? '' : 'text-gray-500' }}" title="{{ $bill->itc_eligible ? 'ITC claimable' : 'Blocked credit under Section 17(5), not claimable' }}">₹{{ rupees($bill->total_tax) }}</td>
-                                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap font-semibold">₹{{ rupees($bill->grand_total) }}</td>
-                                        <td class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                                        <td class="px-2 xl:px-2.5 py-3 text-right font-mono tabular-nums whitespace-nowrap hidden min-[1366px]:table-cell">₹{{ rupees($bill->subtotal) }}</td>
+                                        <td class="px-2 xl:px-2.5 py-3 text-right font-mono tabular-nums whitespace-nowrap hidden xl:table-cell {{ $bill->itc_eligible ? '' : 'text-gray-500' }}" title="{{ $bill->itc_eligible ? 'ITC claimable' : 'Blocked credit under Section 17(5), not claimable' }}">₹{{ rupees($bill->total_tax) }}</td>
+                                        <td class="px-2 xl:px-2.5 py-3 text-right font-mono tabular-nums whitespace-nowrap font-semibold">₹{{ rupees($bill->grand_total) }}</td>
+                                        <td class="px-2 xl:px-2.5 py-3 text-right font-mono tabular-nums whitespace-nowrap">
                                             @if ($bill->refundDue() > 0)
                                                 <span class="text-money-700" title="A credit note came after the bill was paid. Set it off against your next payment to this supplier, or ask them for a refund.">₹{{ rupees($bill->refundDue()) }} back</span>
                                             @else
                                                 ₹{{ rupees($bill->balance) }}
                                             @endif
                                         </td>
-                                        <td class="px-3 py-3"><x-status-badge :status="$badge($bill)" :label="$bill->statusLabel()" /></td>
-                                        <td class="px-3 py-3 text-right whitespace-nowrap">
-                                            <a href="{{ route('purchases.show', $bill) }}" class="text-brand-700 hover:underline">View</a>
+                                        <td class="px-2 xl:px-2.5 py-3"><x-status-badge :status="$badge($bill)" :label="$bill->statusLabel()" /></td>
+                                        <td class="px-2 xl:px-2.5 py-3 text-right whitespace-nowrap">
+                                            <a href="{{ route('purchases.show', $bill) }}" class="max-xl:sr-only text-brand-700 hover:underline">View</a>
                                             @if ((float) $bill->balance > 0)
-                                                <span class="text-gray-300" aria-hidden="true">·</span>
+                                                <span class="max-xl:hidden text-gray-300" aria-hidden="true">·</span>
                                                 <a href="{{ $payUrl($bill) }}" class="font-semibold text-money-700 hover:underline" aria-label="Record a payment for {{ $bill->bill_number }}">Pay</a>
                                             @endif
                                             <span class="text-gray-300" aria-hidden="true">·</span>

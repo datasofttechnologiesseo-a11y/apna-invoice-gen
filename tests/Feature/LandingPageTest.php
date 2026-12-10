@@ -22,7 +22,7 @@ class LandingPageTest extends TestCase
         foreach (['name', 'email', 'phone', 'password', 'terms_accepted'] as $field) {
             $this->assertStringContainsString('name="' . $field . '"', $html, "home sign-up form has no {$field}");
         }
-        $this->assertStringContainsString('Create free account', $html);
+        $this->assertStringContainsString('Create account', $html);
         $this->assertSame(1, substr_count($html, '<h1'));
     }
 
@@ -48,12 +48,12 @@ class LandingPageTest extends TestCase
 
     public function test_the_headline_matches_the_ad_group(): void
     {
-        $this->get('/start?for=wholesale')->assertOk()->assertSee('Free GST billing for wholesalers and distributors');
+        $this->get('/start?for=wholesale')->assertOk()->assertSee('GST billing software for wholesalers and distributors');
         $this->get('/start?for=ca')->assertOk()->assertSee('with GSTR-1 ready for you');
-        $this->get('/start?for=shop')->assertOk()->assertSee('Free billing software for shops, with GST');
+        $this->get('/start?for=shop')->assertOk()->assertSee('GST billing software for shops');
         // Anything else falls back to the default, never echoes the input.
         $this->get('/start?for=%3Cscript%3E')->assertOk()
-            ->assertSee('Free GST billing software for Indian businesses')
+            ->assertSee('GST billing software for Indian businesses')
             ->assertDontSee('<script>alert', false);
     }
 

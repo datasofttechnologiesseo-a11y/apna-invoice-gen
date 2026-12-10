@@ -76,7 +76,7 @@ return [
             'blocks' => [
                 ['type' => 'p', 'text' => 'Signing up needs no credit card and there is nothing to install.'],
                 ['type' => 'steps', 'items' => [
-                    'Open the website and click Start free.',
+                    'Open the website and click Start now.',
                     'Enter your name, mobile number, email and a password. The mobile number must be a 10-digit Indian number.',
                     'Accept the Terms and Privacy Policy, then click Create account.',
                     'We send a 6-digit code to your email. Type it in the box. It submits on its own once all six digits are in.',
@@ -204,7 +204,7 @@ return [
                     'Open GSTR-3B. It shows the tax to pay in the layout of the portal form. Fill the portal form from it and pay.',
                     'Back in the Filing centre, mark each return as filed with its ARN.',
                 ]],
-                ['type' => 'note', 'label' => 'E-invoice', 'text' => 'Above 5 crore turnover, B2B invoices need an IRN. Turn on e-invoicing in Company settings. On an issued invoice, download the e-invoice file, upload it on the free e-invoice portal, and record the IRN and signed QR it gives back. E-way bills work the same way on the e-way bill portal.'],
+                ['type' => 'note', 'label' => 'E-invoice', 'text' => 'Above 5 crore turnover, B2B invoices need an IRN. Turn on e-invoicing in Company settings. On an issued invoice, download the e-invoice file, upload it on the e-invoice portal, and record the IRN and signed QR it gives back. E-way bills work the same way on the e-way bill portal.'],
             ],
         ],
 

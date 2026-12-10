@@ -37,7 +37,7 @@
     title="About us: made in India for MSMEs"
     eyebrow="Company"
     lead="Made in India by Datasoft Technologies, an Indian SaaS startup based in Delhi NCR. Apna Invoice is GST billing software for Indian MSMEs, SMEs, startups, freelancers and CAs."
-    description="Apna Invoice is a free GST invoice generator made in India for MSMEs, SMEs, startups, freelancers and CAs. Simple GST billing, built by Datasoft Technologies."
+    description="Apna Invoice is GST billing software made in India for MSMEs, SMEs, startups, freelancers and CAs. Simple GST billing, built by Datasoft Technologies."
     keywords="about Apna Invoice, made in India invoice software, Indian SaaS company, GST invoicing India, MSME SaaS India, Datasoft Technologies, Delhi NCR SaaS"
     :json-ld="[$aboutSchema]">
 
@@ -53,7 +53,7 @@
             ['Company', 'Datasoft Technologies'],
             ['Based in', config('seo.organization.locality', 'Delhi NCR') . ', India'],
             ['Product', 'Apna Invoice, GST billing for Indian businesses'],
-            ['Pricing', 'Free during beta'],
+            ['Sign-up', 'No card required'],
             ['Support', 'Phone, WhatsApp and email, in English and Hindi'],
         ] as [$term, $value])
             <div class="px-5 py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
@@ -69,7 +69,7 @@
             ['Fewer steps.', 'An invoice asks only for what GST requires and what you choose to add.'],
             ['GST rules built in.', 'CGST/SGST/IGST split, place of supply, HSN/SAC, and Section 34 credit and debit notes.'],
             ['Your data is yours.', 'Export it at any time. We do not sell it. Our privacy policy follows the DPDP Act, 2023.'],
-            ['Free where we can be.', 'Apna Invoice is free during beta, and everyone who joins during beta keeps the free plan.'],
+            ['Easy to start.', 'No card is required to sign up, and your business name and state are enough to issue the first invoice.'],
         ] as [$belief, $detail])
             <div class="border-t border-gray-200 pt-4">
                 <h3 class="font-semibold text-gray-900">{{ $belief }}</h3>

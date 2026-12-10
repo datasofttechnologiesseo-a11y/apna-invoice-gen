@@ -270,11 +270,39 @@ class Company extends Model
             ? 0
             : ($this->cash_memo_counter ?? 0);
 
+        // Skip numbers already on a memo (typed by hand, or saved before the
+        // counter kept up), so the number offered is always one that is open.
         $next = $counter + 1;
-        $padded = str_pad((string) $next, $this->cash_memo_number_padding ?? 4, '0', STR_PAD_LEFT);
+        while ($this->cashMemoNumberTaken($number = $this->cashMemoNumber($next, $fyStart, $fyEnd))) {
+            $next++;
+        }
+
+        return $number;
+    }
+
+    private function cashMemoNumber(int $n, int $fyStart, int $fyEnd): string
+    {
+        $padded = str_pad((string) $n, $this->cash_memo_number_padding ?? 4, '0', STR_PAD_LEFT);
         $fyTag = sprintf('%02d-%02d', $fyStart % 100, $fyEnd % 100);
 
         return ($this->cash_memo_prefix ?? 'CM') . '/' . $fyTag . '/' . $padded;
+    }
+
+    private function cashMemoNumberTaken(string $number): bool
+    {
+        return $this->cashMemos()->where('memo_number', $number)->exists();
+    }
+
+    /**
+     * True when the number sent with a new memo is the one the form offered,
+     * not one the user typed: the series must then move on. The form sends
+     * its suggestion even when the user never touched the field.
+     */
+    public function isOfferedCashMemoNumber(?string $number, ?string $memoDate = null): bool
+    {
+        $number = trim((string) $number);
+
+        return $number === '' || $number === $this->nextCashMemoNumber() || $number === $this->nextCashMemoNumber($memoDate);
     }
 
     /**
@@ -289,14 +317,15 @@ class Company extends Model
         if ($this->cash_memo_counter_fy !== null && $this->cash_memo_counter_fy < $fyStart) {
             $this->cash_memo_counter = 0;
         }
-        $this->cash_memo_counter = ($this->cash_memo_counter ?? 0) + 1;
+        // Never hand out a number that is already on a memo.
+        do {
+            $this->cash_memo_counter = ($this->cash_memo_counter ?? 0) + 1;
+            $number = $this->cashMemoNumber((int) $this->cash_memo_counter, $fyStart, $fyEnd);
+        } while ($this->cashMemoNumberTaken($number));
         $this->cash_memo_counter_fy = $fyStart;
         $this->save();
 
-        $padded = str_pad((string) $this->cash_memo_counter, $this->cash_memo_number_padding ?? 4, '0', STR_PAD_LEFT);
-        $fyTag = sprintf('%02d-%02d', $fyStart % 100, $fyEnd % 100);
-
-        return ($this->cash_memo_prefix ?? 'CM') . '/' . $fyTag . '/' . $padded;
+        return $number;
     }
 
     /**

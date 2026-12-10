@@ -1,11 +1,11 @@
 <x-guest-layout
-    :title="'Log in to your free GST invoice account'"
-    :description="'Log in to Apna Invoice, free GST-compliant online invoice generator for Indian SMEs, startups, freelancers, and CAs.'"
+    :title="'Log in to your GST billing account'"
+    :description="'Log in to Apna Invoice, GST billing software for Indian SMEs, startups, freelancers, and CAs.'"
     :keywords="'Apna Invoice login, GST invoice login, invoice generator India login'">
     <div class="mb-7">
         <h1 class="font-display text-2xl sm:text-[1.75rem] font-bold text-gray-900 tracking-tight">Log in to Apna Invoice</h1>
         <p class="mt-2 text-[15px] text-gray-600">
-            New here? <a href="{{ route('register') }}" class="font-semibold text-brand-700 hover:text-brand-800 hover:underline underline-offset-2">Create a free account</a>
+            New here? <a href="{{ route('register') }}" class="font-semibold text-brand-700 hover:text-brand-800 hover:underline underline-offset-2">Create an account</a>
         </p>
     </div>
 

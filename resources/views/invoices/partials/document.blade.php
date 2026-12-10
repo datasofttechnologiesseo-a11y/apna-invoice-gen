@@ -181,7 +181,50 @@
     {{-- Item and its note in one column (as on the PDF), the GST rate over the
          tax: fits the invoice page's main column without sideways scrolling.
          Scrolls sideways on a phone rather than pushing the page wider. --}}
-    <div class="mt-6 overflow-x-auto print:overflow-visible">
+    {{-- Phone screens, and the narrow middle column of a small laptop: each
+         line as a small block, so the amount is never off the edge. Paper and wider screens keep the table below; the
+         figures are the same ones. --}}
+    <ol class="mt-6 sm:hidden lg:block xl:hidden print:!hidden border-t border-gray-200 divide-y divide-gray-200 text-sm" aria-label="Items">
+        @foreach ($invoice->items as $idx => $item)
+            @php
+                $productName = $hasProducts ? $item->product?->name : null;
+                $desc = trim((string) $item->description);
+                $looksLikeJunk = $desc === '' || preg_match('/^0+(\.0+)?$/', $desc) === 1;
+                $primary = $productName ?: ($looksLikeJunk ? ($item->product?->name ?? '') : $desc);
+                $secondary = ($productName && ! $looksLikeJunk && strcasecmp($desc, $productName) !== 0) ? $desc : null;
+                $lineTax = (float) $item->cgst_amount + (float) $item->sgst_amount + (float) $item->igst_amount;
+                $untaxed = in_array($item->tax_category ?? null, ['exempt', 'non_gst'], true);
+            @endphp
+            <li class="py-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="font-medium text-gray-900">{{ $idx + 1 }}. {{ $primary }}</div>
+                        @if ($secondary)<div class="text-xs text-gray-600 mt-0.5">{{ $secondary }}</div>@endif
+                    </div>
+                    <div class="shrink-0 font-mono font-semibold text-gray-900">{{ inr($item->total) }}</div>
+                </div>
+                <div class="mt-1 text-xs text-gray-600">
+                    <span class="font-mono">{{ rtrim(rtrim(number_format((float) $item->quantity, 3), '0'), '.') }} {{ $item->unit }} × {{ inr($item->rate) }}</span>
+                    @if ($item->hsn_sac)<span class="mx-1" aria-hidden="true">·</span>HSN/SAC <span class="font-mono">{{ $item->hsn_sac }}</span>@endif
+                </div>
+                <div class="mt-0.5 text-xs text-gray-600">
+                    @if ($hasDiscount && (float) ($item->discount ?? 0) > 0)Discount <span class="font-mono">{{ inr($item->discount) }}</span><span class="mx-1" aria-hidden="true">·</span>@endif
+                    Taxable <span class="font-mono">{{ inr($item->amount) }}</span>
+                    <span class="mx-1" aria-hidden="true">·</span>
+                    @if ($untaxed)
+                        {{ \App\Support\TaxCategory::label($item->tax_category) }}
+                    @elseif ($invoice->reverse_charge)
+                        GST {{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}% under reverse charge
+                    @else
+                        {{ $invoice->is_interstate ? 'IGST' : 'CGST + ' . $invoice->stateTaxLabel() }} {{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}% <span class="font-mono">{{ inr($lineTax) }}</span>
+                    @endif
+                    @if ((float) ($item->cess_amount ?? 0) > 0)<span class="mx-1" aria-hidden="true">·</span>Cess <span class="font-mono">{{ inr($item->cess_amount) }}</span>@endif
+                </div>
+            </li>
+        @endforeach
+    </ol>
+
+    <div class="mt-6 overflow-x-auto print:overflow-visible max-sm:hidden lg:max-xl:hidden print:!block">
     <table class="w-full text-sm min-w-[520px] print:min-w-0">
         <thead>
             <tr class="bg-gray-100 text-gray-700 text-left text-xs">

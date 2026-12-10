@@ -70,12 +70,12 @@
                     </ul>
 
                     <div class="hidden lg:block overflow-x-auto">
-                        <table class="min-w-full text-sm">
+                        <table class="list-table min-w-full text-sm">
                             <thead class="bg-gray-50 text-gray-600 text-left text-xs font-semibold">
                                 <tr>
                                     <th class="px-4 py-3">Name</th>
                                     <th class="px-4 py-3">GSTIN</th>
-                                    <th class="px-4 py-3">State</th>
+                                    <th class="px-4 py-3 hidden xl:table-cell">State</th>
                                     <th class="px-4 py-3 hidden xl:table-cell">Contact</th>
                                     <th class="px-4 py-3 text-right">Purchase invoices</th>
                                     <th class="px-4 py-3 text-right">Payable</th>
@@ -87,7 +87,7 @@
                                     <tr class="hover:bg-gray-50">
                                         <td class="px-4 py-3 font-medium"><a href="{{ route('purchases.index', ['vendor' => $v->id]) }}" class="text-gray-900 hover:text-brand-700 hover:underline" title="Purchase invoices from {{ $v->name }}">{{ $v->name }}</a></td>
                                         <td class="px-4 py-3 font-mono text-xs">{{ $v->gstin ?? '–' }}</td>
-                                        <td class="px-4 py-3">{{ $v->state?->name ?? '–' }}</td>
+                                        <td class="px-4 py-3 hidden xl:table-cell">{{ $v->state?->name ?? '–' }}</td>
                                         <td class="px-4 py-3 text-xs text-gray-600 hidden xl:table-cell">{{ collect([$v->phone, $v->email])->filter()->implode(' · ') ?: '–' }}</td>
                                         <td class="px-4 py-3 text-right tabular-nums">{{ $v->purchase_bills_count }}</td>
                                         <td class="px-4 py-3 text-right font-mono tabular-nums {{ (float) $v->payable > 0 ? 'text-accent-800 font-semibold' : '' }}">₹{{ rupees($v->payable ?? 0) }}</td>

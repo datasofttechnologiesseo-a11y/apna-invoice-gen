@@ -2,7 +2,7 @@
      One copy so the three templates that used to carry their own header
      cannot drift apart. Not sticky: /features pins its own category bar to
      the top of the viewport. Below lg the links fold into a menu, which the
-     old header never had (phones saw only "Log in" and "Start free"). --}}
+     old header never had (phones saw only "Log in" and "Start now"). --}}
 @php
     $links = [
         ['route' => 'pages.features', 'label' => 'Features', 'match' => 'pages.features'],
@@ -34,7 +34,7 @@
                 </a>
             @else
                 <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center min-h-[44px] px-3 text-[15px] font-semibold text-gray-800 hover:text-brand-700 transition-colors">Log in</a>
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">Start free</a>
+                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">Start now</a>
             @endauth
             <button type="button"
                     class="lg:hidden inline-flex items-center justify-center w-[44px] h-[44px] -mr-2 rounded-lg text-gray-700 hover:bg-gray-100"

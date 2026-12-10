@@ -436,6 +436,35 @@ class Invoice extends Model
     }
 
     /**
+     * The billed customer for the files uploaded on the e-invoice and e-way
+     * bill portals. What was frozen at issue stays as it is. Only an address,
+     * city or PIN code left blank at issue is read from the customer's record
+     * as it is today: the portals refuse a file without them, and "edit the
+     * customer" would otherwise never complete an invoice already issued.
+     * Name, GSTIN and state always come from the issue, and nothing is filled
+     * if the customer has since moved to another state.
+     */
+    public function portalCustomer(): ?Customer
+    {
+        $billed = $this->billedCustomer();
+        $now = $this->customer;
+        if (! $billed || ! $now || ! $this->customer_snapshot || (int) $billed->state_id !== (int) $now->state_id) {
+            return $billed;
+        }
+
+        if (blank($billed->address_line1) && filled($now->address_line1)) {
+            $billed->forceFill(['address_line1' => $now->address_line1, 'address_line2' => $now->address_line2]);
+        }
+        foreach (['city', 'postal_code'] as $field) {
+            if (blank($billed->{$field}) && filled($now->{$field})) {
+                $billed->forceFill([$field => $now->{$field}]);
+            }
+        }
+
+        return $billed;
+    }
+
+    /**
      * "SGST" or "UTGST" for the state share of an intra-state supply. UTGST
      * applies when the place of supply is a Union Territory without a
      * legislature (Chandigarh, DNH & DD, Lakshadweep, A&N, Ladakh); Delhi,

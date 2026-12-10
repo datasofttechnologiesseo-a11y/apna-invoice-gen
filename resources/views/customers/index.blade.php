@@ -19,8 +19,10 @@
         $rowLink = 'inline-flex items-center min-h-[40px] px-2 hover:underline';
     @endphp
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="min-w-0">
+        {{-- Phone: the title and the main button share the first row, the
+             other actions follow below (max-sm:contents lets them reorder). --}}
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div class="min-w-0 max-sm:-order-2 max-sm:flex-1">
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Customers</h1>
                 <p class="text-sm text-gray-500 mt-1">
                     @if ($collections['total'] > 0)
@@ -31,18 +33,20 @@
                     @endif
                 </p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 max-sm:contents">
                 <x-export-toolbar report="customers" :import="route('imports.show', 'customers')" />
-                <a href="{{ route('customers.create') }}" class="inline-flex items-center gap-1.5 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm whitespace-nowrap transition">
+                <a href="{{ route('customers.create') }}" class="max-sm:-order-1 max-sm:self-start inline-flex items-center gap-1.5 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm whitespace-nowrap transition">
                     <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                     New customer
                 </a>
             </div>
+            {{-- Phone: ends the first row after the main button. --}}
+            <span class="sm:hidden basis-full h-0 -order-1" aria-hidden="true"></span>
         </div>
     </x-slot>
 
     <div class="py-6 sm:py-8">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             <x-flash />
             @if ($errors->any())
                 <x-flash type="error" :message="implode(' · ', $errors->all())" :auto="false" />
@@ -66,8 +70,8 @@
                             Only who owe
                         </label>
                         <div class="flex items-center gap-2">
-                            <label for="customer-sort" class="text-sm text-gray-600">Sort</label>
-                            <select id="customer-sort" name="sort" onchange="this.form.submit()" class="h-10 border-gray-300 rounded-md shadow-sm text-sm">
+                            <label for="customer-sort" class="max-sm:sr-only text-sm text-gray-600">Sort</label>
+                            <select id="customer-sort" name="sort" onchange="this.form.submit()" class="h-10 border-gray-300 rounded-md shadow-sm text-sm max-sm:max-w-[11rem]">
                                 <option value="" @selected($sort === 'name')>Name, A to Z</option>
                                 <option value="outstanding" @selected($sort === 'outstanding')>Highest outstanding</option>
                             </select>
@@ -156,47 +160,47 @@
                     </ul>
 
                     <div class="hidden lg:block overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="list-table min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
                             <tr>
-                                <th class="px-4 py-3">Name</th>
-                                <th class="px-4 py-3">GSTIN</th>
-                                <th class="px-4 py-3">State</th>
-                                <th class="px-4 py-3">Contact</th>
-                                <th class="px-4 py-3 text-right">Outstanding</th>
-                                <th class="px-4 py-3"><span class="sr-only">Actions</span></th>
+                                <th class="px-3 xl:px-4 py-3">Name</th>
+                                <th class="px-3 xl:px-4 py-3">GSTIN</th>
+                                <th class="px-3 xl:px-4 py-3 hidden xl:table-cell">State</th>
+                                <th class="px-3 xl:px-4 py-3">Contact</th>
+                                <th class="px-3 xl:px-4 py-3 text-right">Outstanding</th>
+                                <th class="px-3 xl:px-4 py-3"><span class="sr-only">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 text-sm">
                             @foreach ($customers as $c)
                                 @php $owes = (float) ($c->outstanding ?? 0); $late = $overdueDays($c); $remind = $remindUrl($c, $owes); @endphp
-                                <tr class="hover:bg-gray-50">
-                                    <td class="px-4 py-3">
+                                <tr data-href="{{ route('customers.ledger', $c) }}">
+                                    <td class="px-3 xl:px-4 py-3">
                                         <a href="{{ route('customers.ledger', $c) }}" class="font-medium text-brand-700 hover:underline" title="Open the ledger">{{ $c->name }}</a>
                                     </td>
-                                    <td class="px-4 py-3 text-gray-600 font-mono">{{ $c->gstin ?? '–' }}</td>
-                                    <td class="px-4 py-3 text-gray-600">{{ $c->state?->name ?? '–' }}</td>
-                                    <td class="px-4 py-3 text-gray-600">
+                                    <td class="px-3 xl:px-4 py-3 text-gray-600 font-mono">{{ $c->gstin ?? '–' }}</td>
+                                    <td class="px-3 xl:px-4 py-3 text-gray-600 hidden xl:table-cell">{{ $c->state?->name ?? '–' }}</td>
+                                    <td class="px-3 xl:px-4 py-3 text-gray-600">
                                         @if ($c->email)<div class="truncate max-w-[200px]" title="{{ $c->email }}">{{ $c->email }}</div>@endif
                                         @if ($c->phone)<div class="text-gray-500 font-mono text-xs">{{ $c->phone }}</div>@endif
                                         @if (! $c->email && ! $c->phone)<span class="text-gray-400">–</span>@endif
                                     </td>
-                                    <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                                    <td class="px-3 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">
                                         <div class="{{ $owes > 0 ? 'font-semibold text-gray-900' : 'text-gray-400' }}">{{ $owes > 0 ? '₹' . rupees($owes) : '–' }}</div>
                                         @if ($late > 0)
                                             <div class="text-xs font-medium text-danger-700">Overdue {{ $late }} {{ \Illuminate\Support\Str::plural('day', $late) }}</div>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-2 text-right">
+                                    <td class="px-3 xl:px-4 py-2 text-right">
                                         <div class="inline-flex items-center whitespace-nowrap">
                                             <a href="{{ route('customers.ledger', $c) }}" class="text-brand-700 hover:underline px-2 py-1.5" title="Customer ledger with running Dr/Cr balance">Ledger</a>
                                             @if ($canInvoice)
-                                                <a href="{{ route('invoices.create', ['customer_id' => $c->id]) }}" class="text-gray-700 hover:underline px-2 py-1.5" title="New invoice for {{ $c->name }}">Invoice</a>
+                                                <a href="{{ route('invoices.create', ['customer_id' => $c->id]) }}" class="max-xl:hidden text-gray-700 hover:underline px-2 py-1.5" title="New invoice for {{ $c->name }}">Invoice</a>
                                             @endif
                                             @if ($remind)
                                                 <a href="{{ $remind }}" target="_blank" rel="noopener" class="text-money-700 font-medium hover:underline px-2 py-1.5" aria-label="Remind {{ $c->name }} on WhatsApp" title="Send a payment reminder on WhatsApp">Remind</a>
                                             @endif
-                                            <a href="{{ route('customers.edit', $c) }}" class="text-gray-700 hover:underline px-2 py-1.5">Edit</a>
+                                            <a href="{{ route('customers.edit', $c) }}" class="max-xl:hidden text-gray-700 hover:underline px-2 py-1.5">Edit</a>
 {{-- More actions. The menu is placed on the page body so the table's
                                                  scroll box cannot clip it. Delete still asks first. --}}
                                             <div x-data="{ more: false, top: 0, right: 0 }" class="inline-block" @keydown.escape.window="more = false">
@@ -212,6 +216,11 @@
                                                          @click.outside="more = false" @scroll.window="more = false" @resize.window="more = false"
                                                          :style="`top: ${top}px; right: ${right}px`"
                                                          class="fixed z-40 w-48 bg-white rounded-md shadow-lg ring-1 ring-gray-200 py-1 text-left">
+                                                        {{-- On a narrow screen these two leave the row and sit here. --}}
+                                                        @if ($canInvoice)
+                                                            <a href="{{ route('invoices.create', ['customer_id' => $c->id]) }}" role="menuitem" class="xl:hidden row-menu-item">New invoice</a>
+                                                        @endif
+                                                        <a href="{{ route('customers.edit', $c) }}" role="menuitem" class="xl:hidden row-menu-item">Edit customer</a>
                                                         <x-confirm-form
                                                             :action="route('customers.destroy', $c)"
                                                             method="DELETE"

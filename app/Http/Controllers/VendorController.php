@@ -275,7 +275,7 @@ class VendorController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
-            'gstin' => ['nullable', 'string', 'max:15', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null)],
+            'gstin' => ['nullable', 'string', 'max:15', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null, $request->route('vendor')?->gstin)],
             'address_line1' => ['nullable', 'string', 'max:255'],
             'address_line2' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:100'],
