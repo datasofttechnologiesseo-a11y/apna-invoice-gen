@@ -21,7 +21,6 @@
         'name' => 'How to make a GST invoice with ' . $appName,
         'description' => 'Make a GST tax invoice online: set up your business, add the customer and items with HSN/SAC codes, issue the invoice with CGST, SGST or IGST worked out from the place of supply, then share it on WhatsApp and record the payment.',
         'inLanguage' => 'en-IN',
-        'estimatedCost' => ['@type' => 'MonetaryAmount', 'currency' => 'INR', 'value' => '0'],
         'tool' => [['@type' => 'HowToTool', 'name' => 'A phone or computer with a web browser']],
         'step' => array_map(fn ($i, $s) => [
             '@type' => 'HowToStep',
@@ -250,8 +249,8 @@
     {{-- 8. Phone --}}
     <h2 id="phone">Use it on your phone</h2>
     <p>
-        There is no Play Store app. The website works in your phone's browser and can be added to the home screen,
-        where it opens like an app.
+        Open apnainvoice.com in your phone's browser and add it to the home screen. It opens like an app, with the
+        same account as your computer.
     </p>
     <div class="mt-4 grid gap-8 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-start">
         <div>
@@ -323,13 +322,13 @@
         @foreach ([
             [
                 'href'  => route('pages.manuals.handbook'),
-                'name'  => 'Apna Invoice Handbook',
+                'name'  => 'Apna Invoice handbook',
                 'meta'  => 'PDF · 13 chapters',
                 'blurb' => 'The full manual, from your first bill to your GST returns, with a glossary.',
             ],
             [
                 'href'  => route('pages.manuals.quick-start'),
-                'name'  => 'Quick Start Guide',
+                'name'  => 'Quick-start guide',
                 'meta'  => 'PDF · 1 page',
                 'blurb' => 'Your first GST invoice in five steps, on one page to keep at the billing counter.',
             ],

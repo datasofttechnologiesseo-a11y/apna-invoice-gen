@@ -5,9 +5,14 @@
             ['label' => 'Quotations', 'href' => route('quotations.index')],
             ['label' => $quotation->exists ? $quotation->displayNumber() : 'New ' . $docWord],
         ]" />
-        <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">
-            {{ $quotation->exists ? 'Edit ' . $quotation->displayNumber() : 'New ' . $docWord }}
-        </h1>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">
+                {{ $quotation->exists ? 'Edit ' . $quotation->displayNumber() : 'New ' . $docWord }}
+            </h1>
+            @unless ($quotation->exists)
+                <x-speak-bill kind="quotation" :doc-word="$docWord" :open="request()->boolean('speak')" class="self-start sm:self-auto" />
+            @endunless
+        </div>
     </x-slot>
 
     @php
@@ -38,6 +43,9 @@
     <div class="py-6 sm:py-8" x-data='quotationForm(@json($oldItems), {{ $customerStateMap }}, {{ $companyStateId ?? 'null' }}, @json($productIndex), {{ $customerHasGstinMap }}, {{ ! empty($company->gstin) ? 'true' : 'false' }}, {{ $company->composition_dealer ? 'true' : 'false' }})'
          @customer-added.window="addCustomer($event.detail)">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @if (! empty($spoken) && ! $errors->any())
+                @include('invoices.partials.spoken-notice')
+            @endif
             <x-flash />
 
             @if ($errors->any())

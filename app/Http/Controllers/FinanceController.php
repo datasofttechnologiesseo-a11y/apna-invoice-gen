@@ -77,6 +77,7 @@ class FinanceController extends Controller
         $base = $this->filteredExpensesQuery($company, $request, $periodStart, $periodEnd);
 
         $expenses = (clone $base)
+            ->with('purchaseBill:id,paid_amount')
             ->orderByDesc('entry_date')
             ->orderByDesc('id')
             ->paginate(30)
@@ -369,10 +370,13 @@ class FinanceController extends Controller
             csv_put($out, ['Margin (%)', number_format((float) $d['margin'], 2, '.', '')]);
             csv_put($out, []);
             csv_put($out, ['GST collected on sales', $m($d['revenue']['gst_collected'])]);
+            if (abs((float) $d['revenue']['gst_on_advances']) >= 0.01) {
+                csv_put($out, ['GST on advances received (less adjusted and refunded)', $m($d['revenue']['gst_on_advances'])]);
+            }
             csv_put($out, ['Input tax credit on purchases and expenses', $m($d['expense']['gst_itc'])]);
             csv_put($out, ['Net GST (before set-off)', $m($d['gstPayable'])]);
             csv_put($out, []);
-            csv_put($out, ['Money received', $m($d['revenue']['received'])]);
+            csv_put($out, ['Money received (receipts, advances and old dues, after TDS)', $m($d['revenue']['cash_in'])]);
             csv_put($out, ['Money paid out', $m($d['expense']['cash_out'])]);
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);

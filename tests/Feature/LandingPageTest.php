@@ -39,7 +39,9 @@ class LandingPageTest extends TestCase
 
         $this->assertStringContainsString('action="' . route('register') . '"', $html);
         $this->assertStringContainsString('<meta name="robots" content="noindex', $html);
-        $this->assertStringContainsString('<link rel="canonical" href="' . rtrim(config('app.url'), '/') . '/">', $html);
+        // Kept out of the index, and canonical to itself: noindex with a
+        // canonical to another page is a mixed signal to Google.
+        $this->assertStringContainsString('<link rel="canonical" href="' . rtrim(config('app.url'), '/') . '/start">', $html);
         // No site navigation leading away from sign-up.
         $this->assertStringNotContainsString(route('pages.features'), $html);
         $this->assertStringNotContainsString(route('blog.index'), $html);

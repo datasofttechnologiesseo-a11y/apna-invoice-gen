@@ -83,7 +83,7 @@ $groups = [
             ],
             'export' => [
                 'q' => 'Can I make export or SEZ invoices?',
-                'a' => 'Yes, under LUT or with IGST, with the port code and shipping bill details. The invoice is in rupees, since billing in foreign currency is not available. Reverse charge invoices and a separate ship-to address are also supported.',
+                'a' => 'Yes, under LUT or with IGST, with the port code and shipping bill details. The invoice is billed in rupees. Reverse charge invoices and a separate ship-to address are also supported.',
             ],
             'quotation' => [
                 'q' => 'Can I send a quotation first?',
@@ -133,7 +133,7 @@ $groups = [
             ],
             'reminders' => [
                 'q' => 'Does it send payment reminders?',
-                'a' => 'Yes. Email reminders go out on their own after the due date, and you can send a WhatsApp reminder in one tap. SMS reminders are not available.',
+                'a' => 'Yes. Email reminders go out on their own after the due date, and you can send a WhatsApp reminder in one tap. SMS is part of the Premium plan, coming soon.',
             ],
         ],
     ],
@@ -153,13 +153,9 @@ $groups = [
                 'q' => 'Does it keep track of stock?',
                 'a' => 'Yes, for the items where you switch it on. Issued invoices reduce stock, purchases add to it, and cancellations and returns put it back. Items below their low-stock level show on the dashboard.',
             ],
-            'barcode' => [
-                'q' => 'Does it support barcode billing, batch, expiry or more than one godown?',
-                'a' => 'No. There is no barcode or POS mode, no batch or expiry tracking and no separate godowns. Stock is one quantity per item, with adjustments and a full history.',
-            ],
             'bank' => [
                 'q' => 'Can I match my bank statement?',
-                'a' => 'Yes. Download the statement from net banking as Excel or CSV, from HDFC, SBI, ICICI, Axis or any other bank, and upload it. Each line is matched with a receipt, supplier payment or expense of the same amount, and you can add a missing entry from the bank line.',
+                'a' => 'Yes. Download the statement from net banking as Excel or CSV, from HDFC, SBI, ICICI, Axis or any other bank, and upload it. Each line is matched with a receipt, supplier payment or expense of the same amount. Money received for an open invoice, or paid for an open purchase invoice, is recorded on that bill in one click, dated the bank date.',
             ],
         ],
     ],
@@ -214,12 +210,12 @@ $groups = [
                 'a' => 'Yes. It works in any browser on phone, tablet or computer, with the same account. To keep it on your home screen, tap Install on the bar that appears on Android, or on iPhone tap Share and then Add to Home Screen.',
             ],
             'play-store' => [
-                'q' => 'Is there a Play Store app?',
-                'a' => 'No, there is no Play Store or App Store app. Open apnainvoice.com on your phone and install it from the browser; it then opens from your home screen like any other app.',
+                'q' => 'How do I get the app on my phone?',
+                'a' => 'Open apnainvoice.com on your phone and install it from the browser. It then opens from your home screen like any other app, with the same account as your computer.',
             ],
             'hindi' => [
                 'q' => 'Is it available in Hindi?',
-                'a' => 'No. The screens are in English, and Hindi or other Indian languages are not available.',
+                'a' => 'The screens are in simple English. You can speak a bill in Hindi typed in English letters, for example "Sharma Traders ko 5 kilo sugar 48 rupaye kilo ke hisab se diya hai, bill bana do", and the form fills itself in.',
             ],
             'multi-business' => [
                 'q' => 'Can I run more than one business or GSTIN?',

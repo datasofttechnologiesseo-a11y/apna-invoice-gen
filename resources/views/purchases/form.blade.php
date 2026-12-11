@@ -54,7 +54,12 @@
 
     <x-slot name="header">
         <x-breadcrumbs :items="$crumbs" />
-        <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">{{ $isEdit ? 'Edit purchase invoice ' . $bill->bill_number : 'New purchase invoice' }}</h1>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">{{ $isEdit ? 'Edit purchase invoice ' . $bill->bill_number : 'New purchase invoice' }}</h1>
+            @unless ($isEdit)
+                <x-speak-bill kind="purchase" :open="request()->boolean('speak')" />
+            @endunless
+        </div>
     </x-slot>
 
     <div class="py-6 sm:py-8"
@@ -63,6 +68,10 @@
             <form method="POST" action="{{ $isEdit ? route('purchases.update', $bill) : route('purchases.store') }}" class="space-y-6">
                 @csrf
                 @if ($isEdit) @method('PUT') @endif
+
+                @if (! empty($spoken) && ! $errors->any())
+                    @include('invoices.partials.spoken-notice')
+                @endif
 
                 @if ($errors->any())
                     <div class="p-4 rounded-lg bg-danger-50 border border-danger-200 text-danger-800 text-sm" role="alert">
@@ -655,7 +664,7 @@
                     this.recompute();
                 },
                 paidNow: initial.paidNow || 0,
-                quickAdd: { open: !!(initial.prefillVendor && initial.prefillVendor.gstin), saving: false, error: '',
+                quickAdd: { open: !!(initial.prefillVendor && (initial.prefillVendor.gstin || initial.prefillVendor.open)), saving: false, error: '',
                     name: (initial.prefillVendor && initial.prefillVendor.name) || '', gstin: (initial.prefillVendor && initial.prefillVendor.gstin) || '', state_id: '' },
                 totals: { gross: 0, discount: 0, subtotal: 0, cgst: 0, sgst: 0, igst: 0, tax: 0, roundOff: 0, grandTotal: 0 },
                 discountMode: 'amount',

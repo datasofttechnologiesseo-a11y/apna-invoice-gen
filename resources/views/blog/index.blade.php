@@ -3,7 +3,7 @@
     // (same rule as <x-seo>), so www./preview hosts cannot mint duplicates.
     $origin = rtrim(config('app.url'), '/');
     $blogUrl = $origin . route('blog.index', [], false);
-    $pageUrl = $posts->currentPage() > 1 ? $blogUrl . '?page=' . $posts->currentPage() : $blogUrl;
+    $pageUrl = (! filled(request('search')) && $posts->currentPage() > 1) ? $blogUrl . '?page=' . $posts->currentPage() : $blogUrl;
 
     $blogJsonLd = [
         '@context' => 'https://schema.org',

@@ -12,6 +12,10 @@
                 <p class="text-sm text-gray-600 mt-1">{{ $memos->total() }} total · {{ $company->name }}</p>
             </div>
             <div class="flex items-center gap-2 print:hidden">
+                <a href="{{ route('finance.cash-memos.create', ['speak' => 1]) }}" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 bg-white ring-1 ring-gray-300 hover:ring-brand-400 text-gray-700 hover:text-brand-700 text-sm font-medium rounded-md transition">
+                    <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+                    Speak a cash memo
+                </a>
                 <a href="{{ route('finance.cash-memos.create') }}" class="inline-flex items-center justify-center h-10 px-4 rounded-md bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm whitespace-nowrap shadow-sm">New cash memo</a>
             </div>
         </div>

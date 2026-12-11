@@ -38,7 +38,7 @@
             @endphp
             <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto gap-10 p-10 xl:p-14 bg-brand-900 text-white">
                 <a href="{{ url('/') }}" aria-label="Apna Invoice home" class="inline-flex self-start bg-white rounded-lg px-3 py-2">
-                    <x-brand-logo class="h-9 w-auto block" />
+                    <x-brand-logo class="h-11 w-auto block" />
                 </a>
 
                 <div class="max-w-md">
@@ -92,7 +92,7 @@
             <main id="main-content" tabindex="-1" class="flex flex-col min-h-screen focus:outline-none">
                 <div class="px-5 sm:px-10 pt-5 flex items-center justify-between gap-4">
                     <a href="{{ url('/') }}" class="lg:hidden inline-flex" aria-label="Apna Invoice home">
-                        <x-brand-logo class="h-8 w-auto block" />
+                        <x-brand-logo class="h-10 w-auto block" />
                     </a>
                     <a href="{{ url('/') }}" class="ml-auto inline-flex items-center gap-1.5 min-h-[44px] text-sm font-medium text-gray-600 hover:text-brand-700 transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>

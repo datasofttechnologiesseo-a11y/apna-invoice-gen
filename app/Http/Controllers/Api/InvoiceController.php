@@ -409,7 +409,7 @@ class InvoiceController extends Controller
         }
 
         AuditLog::record('invoice.finalized',
-            "Invoice {$invoice->fresh()->invoice_number} finalized · ₹" . inr($invoice->grand_total),
+            "Invoice {$invoice->fresh()->invoice_number} issued · ₹" . inr($invoice->grand_total),
             $invoice
         );
 

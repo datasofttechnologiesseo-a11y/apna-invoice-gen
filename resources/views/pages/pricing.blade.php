@@ -52,7 +52,7 @@
 @endphp
 
 <x-layouts.marketing
-    title="Pricing: GST billing software for Indian businesses"
+    title="Pricing and plans"
     eyebrow="Pricing"
     lead="For shops, traders, service businesses, freelancers and CAs across India. No card required to sign up, no limit on invoices, nothing locked."
     description="Apna Invoice pricing: sign up without a card. Unlimited GST invoices, customers and PDF exports, with no feature locks."
@@ -141,8 +141,7 @@
     <h2>Who is it for?</h2>
     <p>
         Shops, wholesalers, traders, manufacturers, service businesses, freelancers and CAs across India, registered
-        under GST or not. Composition dealers get a bill of supply. Exports and SEZ supplies are billed in ₹; billing in
-        a foreign currency is not available yet.
+        under GST or not. Composition dealers get a bill of supply. Exports and SEZ supplies are billed in ₹.
     </p>
 
     <h2>What if I pay for something later and change my mind?</h2>

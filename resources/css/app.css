@@ -536,6 +536,17 @@ html {
     thead { display: table-header-group; }   /* repeat header on each page */
     tr, td { page-break-inside: avoid; }
 
+    /* The bill itself: ruled rows like its PDF, not a boxed grid. */
+    .invoice-doc table, .invoice-doc th, .invoice-doc td { border: 0 !important; }
+    .invoice-doc .doc-items th { border-top: 1px solid #111 !important; border-bottom: 1px solid #111 !important; padding: 6px !important; }
+    .invoice-doc .doc-items td { border-bottom: 1px solid #ccc !important; padding: 6px !important; }
+    .invoice-doc .doc-items tbody tr:last-child td { border-bottom: 1px solid #111 !important; }
+    .invoice-doc .doc-totals { border: 1px solid #111 !important; }
+    .invoice-doc .doc-totals td { padding: 4px 10px !important; }
+    .invoice-doc .doc-totals tr.doc-grand td { border-top: 1px solid #111 !important; padding: 7px 10px !important; }
+    .invoice-doc .doc-facts { gap: 0 !important; border: 1px solid #999 !important; }
+    .invoice-doc .doc-facts > div + div { border-left: 1px solid #ccc; }
+
     /* Links: print URLs after external links so the printed copy is
        useful for someone holding a paper sheet. Internal app links
        (start with /) we leave alone — printing "/invoices/12" would

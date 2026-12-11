@@ -176,8 +176,8 @@ class AccountPrivacyJourneyTest extends TestCase
         );
 
         $text = $this->flatten($this->actingAs($a['owner'])->get(route('profile.activity'))->assertOk()->getContent());
-        // Issue: "Invoice INV-0001 finalized · ₹2,950"; receipt: "₹1,000 · UPI · Receipt RCPT-0001 · Invoice INV-0001".
-        $this->assertStringContainsString('Invoice INV-0001 finalized · ₹2,950', $text);
+        // Issue: "Invoice INV-0001 issued · ₹2,950"; receipt: "₹1,000 · UPI · Receipt RCPT-0001 · Invoice INV-0001".
+        $this->assertStringContainsString('Invoice INV-0001 issued · ₹2,950', $text);
         $this->assertStringContainsString('₹1,000 · UPI · Receipt RCPT-0001 · Invoice INV-0001', $text);
         $this->assertStringContainsString('Rohan Sharma', $text);
         $this->assertStringNotContainsString('OTH-0001', $text);
@@ -496,7 +496,7 @@ class AccountPrivacyJourneyTest extends TestCase
         $a = $this->businessWithHistory();
 
         $rows = collect($this->apiAs($a['owner'])->getJson('/api/profile/activity')->assertOk()->json('data'))->keyBy('action');
-        $this->assertSame('Invoice INV-0001 finalized · ₹2,950', $rows['invoice.finalized']['description'] ?? null,
+        $this->assertSame('Invoice INV-0001 issued · ₹2,950', $rows['invoice.finalized']['description'] ?? null,
             'the app shows a blank line for every activity entry');
         $this->assertSame('₹1,000 · UPI · Receipt RCPT-0001 · Invoice INV-0001', $rows['payment.recorded']['description'] ?? null);
     }

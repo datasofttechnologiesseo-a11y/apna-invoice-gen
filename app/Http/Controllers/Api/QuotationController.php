@@ -214,7 +214,7 @@ class QuotationController extends Controller
         $reason = $request->validate(['decline_reason' => ['nullable', 'string', 'max:500']])['decline_reason'] ?? null;
         $quotation->update(['status' => 'declined', 'declined_at' => now(), 'decline_reason' => $reason]);
         AuditLog::record('quotation.declined',
-            "Quotation {$quotation->quote_number} marked as declined" . ($reason ? " — {$reason}" : ''),
+            "Quotation {$quotation->quote_number} marked as declined" . ($reason ? " · Reason: {$reason}" : ''),
             $quotation
         );
 

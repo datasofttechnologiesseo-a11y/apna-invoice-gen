@@ -152,10 +152,15 @@ class ProductController extends Controller
             return ['movement' => $m, 'balance' => $running];
         })->reverse()->values();
 
+        // Valued the way the Stock summary and the P&L value it: weighted
+        // average purchase cost, or the sale price when no cost is known.
+        $cost = app(\App\Services\StockValuation::class)->asOn($product->company, now('Asia/Kolkata'), [$product->id])[$product->id]['cost'] ?? null;
+
         return view('products.stock', [
             'product' => $product,
             'rows' => $rows,
             'onHand' => $running,
+            'cost' => $cost,
         ]);
     }
 

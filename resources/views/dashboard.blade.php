@@ -326,7 +326,7 @@
                             </span>
                             <div>
                                 <div class="text-sm font-semibold text-gray-900">Nothing needs attention</div>
-                                <div class="text-xs text-gray-500">No overdue invoices, returns due this week, items low on stock or bank lines to review.</div>
+                                <div class="text-xs text-gray-500">No overdue invoices, no returns due this week, no low stock and no bank lines to review.</div>
                             </div>
                         </div>
                     @endif

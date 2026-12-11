@@ -8,8 +8,8 @@ export type CopyType = 'recipient' | 'transporter' | 'supplier';
 // Party-friendly label on top, the legal Rule 48(1) wording underneath.
 const OPTIONS: { key: CopyType; label: string; sub: string }[] = [
   { key: 'recipient', label: 'Customer', sub: 'Original for Recipient' },
-  { key: 'supplier', label: 'Supplier', sub: 'Duplicate for Supplier' },
-  { key: 'transporter', label: 'Delivery', sub: 'Triplicate for Transporter' },
+  { key: 'supplier', label: 'Supplier', sub: 'Supplier copy' },
+  { key: 'transporter', label: 'Delivery', sub: 'Transporter copy' },
 ];
 
 /**

@@ -37,10 +37,35 @@ class ProfitAndLoss
         $receipts = \App\Models\Payment::where('company_id', $company->id)
             ->whereDate('received_at', '>=', $from->toDateString())
             ->whereDate('received_at', '<=', $to->toDateString())
-            ->get(['amount', 'tds_amount']);
+            ->get(['id', 'amount', 'tds_amount']);
         // TDS the customer deducted is credit with the income-tax department,
         // not money in the bank.
-        $receivedInBank = round((float) $receipts->sum('amount') - (float) $receipts->sum('tds_amount'), 2);
+        $tdsDeducted = round((float) $receipts->sum('tds_amount'), 2);
+        // An advance is money in the bank on the day it is received, not on
+        // the day it is set against an invoice (that day's receipt moves no
+        // money), and it leaves the bank again if it is refunded. Counted any
+        // other way, an advance not yet adjusted was missing from cash and an
+        // adjusted one landed in the wrong month.
+        // (Each table is read only once its migration has run.)
+        $advances = CustomerAdvances::available();
+        $adjustedIds = $advances ? \App\Models\AdvanceAdjustment::where('company_id', $company->id)->whereNotNull('payment_id')->pluck('payment_id')->all() : [];
+        $setOffFromAdvances = round((float) $receipts->whereIn('id', $adjustedIds)->sum('amount'), 2);
+        $advancesIn = $advances ? round((float) \App\Models\CustomerAdvance::where('company_id', $company->id)
+            ->whereDate('received_on', '>=', $from->toDateString())->whereDate('received_on', '<=', $to->toDateString())->sum('amount'), 2) : 0.0;
+        $advancesRefunded = CustomerAdvances::refundsAvailable() ? round((float) \App\Models\AdvanceRefund::where('company_id', $company->id)
+            ->whereDate('refunded_on', '>=', $from->toDateString())->whereDate('refunded_on', '<=', $to->toDateString())->sum('amount'), 2) : 0.0;
+        // Old dues collected from customers (and paid to suppliers) against
+        // their opening balances are money in (and out) too.
+        $opening = fn (string $type) => OpeningBalances::available() ? round((float) \App\Models\OpeningBalancePayment::where('company_id', $company->id)
+            ->where('party_type', $type)->whereDate('paid_on', '>=', $from->toDateString())->whereDate('paid_on', '<=', $to->toDateString())->sum('amount'), 2) : 0.0;
+        $openingIn = $opening('customer');
+        $openingOut = $opening('vendor');
+        $receivedInBank = round((float) $receipts->sum('amount') - $tdsDeducted - $setOffFromAdvances + $advancesIn - $advancesRefunded + $openingIn, 2);
+        // Tax on advances for services, less what was adjusted or refunded
+        // (GSTR-1 11A less 11B): part of GSTR-3B 3.1(a), so part of the GST
+        // payable here, or the two disagreed in any month with an advance.
+        $adv = app(CustomerAdvances::class)->gstr1Tables($company, $from, $to)['summary'];
+        $gstOnAdvances = round((float) $adv['adv_igst'] + (float) $adv['adv_cgst'] + (float) $adv['adv_sgst'], 2);
 
         $revenue = [
             'taxable' => round((float) (clone $invoices)->sum('subtotal') - $cnTaxable, 2),
@@ -50,6 +75,13 @@ class ProfitAndLoss
             // payments of invoices dated in the period, which mixed bases with
             // cash out). Gross of TDS, as the receipts register shows it.
             'received' => round((float) $receipts->sum('amount'), 2),
+            // What reached the bank: receipts less TDS, plus advances taken,
+            // less advances refunded and receipts that only set off an advance.
+            'cash_in' => $receivedInBank,
+            'tds_deducted' => $tdsDeducted,
+            'advances_in' => $advancesIn,
+            'opening_in' => $openingIn,
+            'gst_on_advances' => $gstOnAdvances,
             'outstanding' => round((float) $company->invoices()->whereIn('status', ['final', 'partially_paid'])->sum('balance'), 2),
         ];
 
@@ -74,7 +106,7 @@ class ProfitAndLoss
         $expense = [
             'taxable' => round((float) (clone $expenses)->sum('amount') + $gstBlocked, 2),
             'gst_itc' => round($gstClaimable, 2),
-            'cash_out' => round((float) (clone $direct)->sum('amount') + (float) (clone $direct)->sum('gst_amount') + $memosPaid + $billPayments, 2),
+            'cash_out' => round((float) (clone $direct)->sum('amount') + (float) (clone $direct)->sum('gst_amount') + $memosPaid + $billPayments + $openingOut, 2),
         ];
 
         // Tax you pay yourself under reverse charge on purchases (3.1(d)).
@@ -118,7 +150,7 @@ class ProfitAndLoss
             'netProfit' => round($netProfit, 2),
             'margin' => $revenue['taxable'] > 0 ? round(($netProfit / $revenue['taxable']) * 100, 2) : 0,
             'cashInHand' => round($receivedInBank - $expense['cash_out'], 2),
-            'gstPayable' => round($revenue['gst_collected'] + $rcmTax - $expense['gst_itc'] + $rule37Net, 2),
+            'gstPayable' => round($revenue['gst_collected'] + $gstOnAdvances + $rcmTax - $expense['gst_itc'] + $rule37Net, 2),
             'itcReversedRule37' => round($rule37Net, 2),
             'rcmTax' => round($rcmTax, 2),
         ];

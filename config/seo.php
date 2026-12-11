@@ -9,7 +9,7 @@ return [
     // Appended after the site name when a page passes no title of its own -
     // must NOT contain the brand again (the component prepends it).
     // No "Best": an unbacked superlative in a title reads as spam.
-    'title_suffix' => ' | GST Billing Software for Indian Businesses',
+    'title_suffix' => ' | GST billing software for Indian businesses',
 
     // Kept under ~160 chars - Google truncates around there, so the value
     // proposition and CTA must fit inside the visible snippet.

@@ -34,6 +34,7 @@
     $recentFinalized = Invoice::query()
         ->where('user_id', $user->id)->where('company_id', $bellCompanyId)
         ->where('finalized_at', '>=', now()->subDay())
+        ->where('status', '!=', 'cancelled')
         ->with('customer:id,name')
         ->latest('finalized_at')
         ->limit(5)

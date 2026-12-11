@@ -95,11 +95,37 @@ class PurchaseBillController extends Controller
             $bill->vendor_id = $company->vendors()->whereKey($request->integer('vendor_id'))->value('id');
         }
 
-        return view('purchases.form', $this->formData($company, $bill, false) + [
-            'prefillVendor' => $bill->vendor_id ? null : array_filter([
+        // "Speak the purchase": the supplier and items heard fill the form.
+        $spoken = \App\Http\Controllers\SpokenBillController::draftFor($request, $company, 'purchase');
+        $spokenItems = null;
+        $newVendor = null;
+        if ($spoken) {
+            $bill->vendor_id ??= $spoken['customer']['id'];
+            $spokenItems = collect($spoken['lines'])->map(fn ($l) => [
+                'product_id' => $l['product_id'] ? (string) $l['product_id'] : '', 'product_name' => $l['product_id'] ? $l['description'] : null,
+                'description' => $l['description'], 'hsn_sac' => (string) $l['hsn_sac'], 'quantity' => (float) $l['quantity'],
+                'unit' => (string) $l['unit'], 'rate' => (float) $l['rate'], 'discount' => 0, 'gst_rate' => (float) $l['gst_rate'], 'itc_use' => 'common',
+            ])->all();
+            if ($bill->vendor_id) {
+                $spoken['notes'] = array_values(array_filter($spoken['notes'], fn ($n) => ! str_starts_with($n, 'No supplier name was heard')));
+            } elseif ($spoken['customer']['is_new']) {
+                // A supplier not saved yet: the new vendor box opens with the name.
+                $newVendor = ['name' => mb_substr((string) $spoken['customer']['name'], 0, 160), 'open' => true];
+            }
+            $spoken['picked_customer'] = $bill->vendor_id;
+        }
+
+        $data = $this->formData($company, $bill, false);
+        if ($spokenItems) {
+            $data['items'] = $spokenItems;
+        }
+
+        return view('purchases.form', $data + [
+            'prefillVendor' => $bill->vendor_id ? null : ($newVendor ?? array_filter([
                 'name' => mb_substr((string) $request->query('vendor_name', ''), 0, 160),
                 'gstin' => $gstin ?: null,
-            ]),
+            ])),
+            'spoken' => $spoken,
         ]);
     }
 

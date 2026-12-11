@@ -109,7 +109,7 @@
                     @if ($from)
                         <div class="text-xs text-gray-500">Opening ₹{{ rupees(abs($totals['opening'])) }} {{ $totals['opening'] > 0 ? 'Dr' : ($totals['opening'] < 0 ? 'Cr' : '') }}</div>
                     @endif
-                    <div class="mt-1 text-xl font-bold {{ $totals['outstanding'] > 0 ? 'text-accent-800' : 'text-money-700' }} font-mono tabular-nums">₹{{ rupees($totals['outstanding']) }}</div>
+                    <div class="mt-1 text-xl font-bold {{ $totals['outstanding'] > 0 ? 'text-accent-800' : 'text-money-700' }} font-mono tabular-nums">₹{{ rupees(abs($totals['outstanding'])) }}{{ $totals['outstanding'] < 0 ? ' Cr' : '' }}</div>
                 </div>
             </div>
 

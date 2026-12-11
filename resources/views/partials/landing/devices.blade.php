@@ -17,7 +17,7 @@
     $phone = ['Mobile app', 'On your phone', [
         'Install it from your browser on Android or iPhone. It opens from the home screen.',
         'Make an invoice, send it on WhatsApp and record the payment.',
-        'It is not a Play Store download, so there are no updates to install.',
+        'Updates reach you on their own, with nothing to install.',
     ]];
     // [figure, title, text]
     $facts = [

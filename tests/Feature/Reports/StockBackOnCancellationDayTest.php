@@ -8,16 +8,17 @@ use Illuminate\Support\Carbon;
 use Tests\Feature\Audit\Sales\SalesAuditCase;
 
 /**
- * Cancelling an invoice puts its goods back on the day it is cancelled, not
- * on the invoice date: stock (and the closing stock in a P&L) for the days
- * in between stays as it was reported.
+ * Cancelling an invoice puts its goods back on the invoice's own date. The
+ * cancelled invoice drops out of that month's sales and GSTR-1, so its goods
+ * must not be missing from that month's closing stock (and profit) either.
+ * The stock ledger line says the day it was cancelled.
  *
  *   Opening 10. Invoice on 1 Dec sells 4. Cancelled on 8 Dec.
- *   On hand 30 Nov: 10 · 3 Dec: 6 · 8 Dec: 10.
+ *   On hand 30 Nov: 10 · 3 Dec: 10 · 8 Dec: 10.
  */
 class StockBackOnCancellationDayTest extends SalesAuditCase
 {
-    public function test_goods_come_back_on_the_cancellation_day(): void
+    public function test_goods_come_back_on_the_invoice_date(): void
     {
         Carbon::setTestNow('2026-12-01 11:00:00');
         $product = Product::create([
@@ -36,7 +37,8 @@ class StockBackOnCancellationDayTest extends SalesAuditCase
 
         $ledger = app(StockLedger::class);
         $this->assertEqualsWithDelta(10, $ledger->onHand($product, '2026-11-30'), 0.0001);
-        $this->assertEqualsWithDelta(6, $ledger->onHand($product, '2026-12-03'), 0.0001);
+        $this->assertEqualsWithDelta(10, $ledger->onHand($product, '2026-12-03'), 0.0001);
+        $this->assertStringContainsString('cancelled on 08 Dec 2026', (string) $invoice->stockMovements()->where('kind', 'sale_cancelled')->value('note'));
         $this->assertEqualsWithDelta(10, $ledger->onHand($product, '2026-12-08'), 0.0001);
 
         Carbon::setTestNow();

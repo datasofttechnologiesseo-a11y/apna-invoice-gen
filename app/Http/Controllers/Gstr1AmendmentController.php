@@ -23,7 +23,9 @@ class Gstr1AmendmentController extends Controller
         $data = $request->validate([
             'document' => ['required', 'string', 'max:20'],
             'nil' => ['nullable', 'boolean'],
-            'gstin' => ['nullable', 'string', 'max:15', new ValidGstin(null)],
+            // The form opens with the buyer's GSTIN as it is on the invoice. Left
+            // unchanged (a place of supply correction), it is not checked again.
+            'gstin' => ['nullable', 'string', 'max:15', new ValidGstin(null, $invoice->billedCustomer()?->gstin)],
             'pos_state_id' => ['nullable', 'integer', 'exists:states,id'],
             'reason' => ['required', 'string', 'min:5', 'max:200'],
         ], [

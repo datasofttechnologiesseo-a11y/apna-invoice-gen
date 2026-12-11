@@ -1,7 +1,7 @@
 <x-app-layout :title="'Stock · ' . $product->name">
     @php
         $unit = $product->unit ?: 'NOS';
-        $price = (float) ($product->purchase_rate ?? $product->rate);
+        $price = (float) ($cost ?? $product->rate);
         $low = $product->low_stock_level !== null && $onHand <= (float) $product->low_stock_level;
         $qty = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.');
         // Stock at the end of each day with a movement, oldest first, so a
@@ -72,7 +72,7 @@
                 <div class="p-4 rounded-xl bg-white ring-1 ring-gray-200">
                     <div class="text-xs font-semibold text-gray-600">Stock value</div>
                     <div class="mt-1 font-display text-2xl font-extrabold tabular-nums text-gray-900">₹{{ rupees(max(0, $onHand) * $price) }}</div>
-                    <div class="text-xs text-gray-500 mt-1">At {{ $product->purchase_rate !== null ? 'purchase' : 'sale' }} price ₹{{ inr($price) }}</div>
+                    <div class="text-xs text-gray-500 mt-1">At {{ $cost !== null ? 'average purchase cost' : 'sale price' }} ₹{{ inr($price) }}</div>
                 </div>
                 <div class="p-4 rounded-xl bg-white ring-1 ring-gray-200">
                     <div class="text-xs font-semibold text-gray-600">Opening stock</div>

@@ -107,8 +107,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-money-600">
                         <div class="text-sm font-medium text-gray-600">Cash received</div>
-                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['received']) }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Paid amounts incl. GST</div>
+                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['cash_in']) }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Receipts and advances, incl. GST{{ (float) $revenue['tds_deducted'] > 0 ? ', after ₹' . rupees($revenue['tds_deducted']) . ' TDS deducted by customers' : '' }}</div>
                     </div>
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-danger-500">
                         <div class="text-sm font-medium text-gray-600">Cash spent</div>
@@ -129,8 +129,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-brand-500">
                         <div class="text-sm font-medium text-gray-600">GST collected</div>
-                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['gst_collected']) }}</div>
-                        <div class="mt-1 text-xs text-gray-500">From customers on issued invoices</div>
+                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['gst_collected'] + $revenue['gst_on_advances']) }}</div>
+                        <div class="mt-1 text-xs text-gray-500">On issued invoices{{ abs((float) $revenue['gst_on_advances']) >= 0.01 ? ' and advances received' : '' }}, net of credit notes</div>
                     </div>
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-brand-500">
                         <div class="text-sm font-medium text-gray-600">Input tax credit (ITC)</div>

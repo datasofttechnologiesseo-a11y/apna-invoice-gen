@@ -175,6 +175,22 @@ class QuotationController extends Controller
         $quotation->doc_type = $type;
         $quotation->setRelation('items', collect());
 
+        // "Speak the quotation": the customer and items heard fill the form.
+        $spoken = SpokenBillController::draftFor($request, $company, 'quotation');
+        if ($spoken) {
+            $picked = $customers->firstWhere('id', $request->integer('customer_id'))
+                ?? $customers->firstWhere('id', $spoken['customer']['id']);
+            $quotation->customer_id = $picked?->id;
+            $quotation->setRelation('items', collect($spoken['lines'])->map(fn ($l) => new \App\Models\QuotationItem([
+                'product_id' => $l['product_id'], 'description' => $l['description'], 'hsn_sac' => $l['hsn_sac'],
+                'quantity' => $l['quantity'], 'unit' => $l['unit'], 'rate' => $l['rate'], 'discount' => 0, 'gst_rate' => $l['gst_rate'],
+            ])));
+            if ($picked) {
+                $spoken['notes'] = array_values(array_filter($spoken['notes'], fn ($n) => ! str_starts_with($n, 'No customer name was heard')));
+            }
+            $spoken['picked_customer'] = $picked?->id;
+        }
+
         return view('quotations.edit', [
             'quotation' => $quotation,
             'company' => $company,
@@ -182,6 +198,7 @@ class QuotationController extends Controller
             'states' => $states,
             'productIndex' => $productIndex,
             'previewNumber' => Quotation::nextDocNumber($company, $type),
+            'spoken' => $spoken,
         ]);
     }
 
@@ -399,7 +416,7 @@ class QuotationController extends Controller
             // quotation under a lock and check again, or both requests pass the
             // check above and the quotation becomes two invoices.
             $locked = \App\Models\Quotation::whereKey($quotation->id)->lockForUpdate()->first();
-            abort_unless($locked && $locked->canBeConverted(), 422, 'This has just been converted to an invoice.');
+            abort_unless($locked && $locked->canBeConverted(), 422, 'This quotation has already been converted to an invoice.');
             // Taxes are recomputed at conversion, not copied: the quote may be
             // weeks old, and the customer's state - hence CGST/SGST vs IGST and
             // the place of supply - is read as it stands today, exactly as a

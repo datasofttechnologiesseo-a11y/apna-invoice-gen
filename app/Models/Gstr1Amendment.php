@@ -44,7 +44,7 @@ class Gstr1Amendment extends Model
     /** "Table 9A (B2BA)" and the like: where the portal takes it. */
     public function tableLabel(): string
     {
-        $o = $this->original;
+        $o = $this->originalFigures();
         $r = $this->revised;
         if (($o['doc'] ?? '') === 'credit_note') {
             return 'Table 9C (CDNRA)';
@@ -61,6 +61,17 @@ class Gstr1Amendment extends Model
 
     public function documentNumber(): string
     {
-        return (string) ($this->original['number'] ?? '');
+        return (string) ($this->originalFigures()['number'] ?? '');
+    }
+
+    /**
+     * The document as first reported (the `original` column).
+     *
+     * Inside this class `$this->original` is Eloquent's own record of the
+     * row as loaded, not the column, so the column is read by name here.
+     */
+    private function originalFigures(): array
+    {
+        return (array) $this->getAttribute('original');
     }
 }

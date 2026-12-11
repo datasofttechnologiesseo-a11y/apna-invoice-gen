@@ -156,7 +156,7 @@
 
     {{-- The logo is the one image in the first view (the sign-up form
          fills the hero; the screens sit below it). --}}
-    <link rel="preload" href="{{ asset('brand/apna-invoice-logo-sm.webp') }}" as="image" type="image/webp" fetchpriority="high">
+    <link rel="preload" href="{{ asset('brand/apna-invoice-logo-sm.webp') }}?v=4" as="image" type="image/webp">
     <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 

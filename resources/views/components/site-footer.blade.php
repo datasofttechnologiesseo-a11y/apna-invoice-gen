@@ -20,7 +20,7 @@
                 {{-- Brand and contact --}}
                 <div class="col-span-2 md:col-span-4">
                     <a href="{{ url('/') }}" aria-label="Apna Invoice home" class="inline-block">
-                        <x-brand-logo class="h-9 w-auto block" />
+                        <x-brand-logo class="h-11 w-auto block" />
                     </a>
                     <p class="mt-4 text-sm leading-relaxed max-w-xs">
                         GST billing, purchases, stock and returns for Indian businesses. No card required to sign up.

@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $title }} · {{ config('seo.name', config('app.name')) }}</title>
-    <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48 64x64">
-    <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=3">
+    <link rel="icon" href="/favicon.ico?v=4" sizes="16x16 32x32 48x48 64x64">
+    <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=4">
     <meta name="theme-color" content="#167c88">
     @vite(['resources/css/app.css'])
 
@@ -18,7 +18,7 @@
     <header class="border-b border-gray-200">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center">
             <a href="{{ url('/') }}" class="inline-flex" aria-label="Apna Invoice home">
-                <x-brand-logo class="h-9 w-auto" />
+                <x-brand-logo class="h-11 w-auto" />
             </a>
         </div>
     </header>

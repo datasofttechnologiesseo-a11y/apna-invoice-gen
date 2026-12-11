@@ -33,7 +33,7 @@ export default function BlogListScreen() {
       refreshing={isRefetching}
       onRefresh={refetch}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
-      ListEmptyComponent={<EmptyState title="No articles yet" subtitle="Check back soon for guides and tips." />}
+      ListEmptyComponent={<EmptyState title="No articles yet" subtitle="Guides will appear here when they are published." />}
       renderItem={({ item }) => (
         <Pressable onPress={() => navigation.navigate('BlogPost', { slug: item.slug, title: item.title })}>
           <Card style={styles.row}>

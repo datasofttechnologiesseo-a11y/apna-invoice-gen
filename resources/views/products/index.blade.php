@@ -38,7 +38,7 @@
                     <a href="{{ route('reports.show', ['report' => 'stock-summary']) }}" class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm px-4 py-3 hover:ring-brand-300">
                         <div class="text-xs font-semibold text-gray-500">Stock value</div>
                         <div class="mt-0.5 font-display text-xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($inventory['value']) }}</div>
-                        <div class="text-xs text-gray-500">At purchase price</div>
+                        <div class="text-xs text-gray-500">At average purchase cost</div>
                     </a>
                     <a href="{{ route('reports.show', ['report' => 'stock-summary']) }}" class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm px-4 py-3 hover:ring-brand-300">
                         <div class="text-xs font-semibold text-gray-500">Items in stock</div>

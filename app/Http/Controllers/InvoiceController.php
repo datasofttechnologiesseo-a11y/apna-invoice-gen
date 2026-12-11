@@ -275,6 +275,37 @@ class InvoiceController extends Controller
         $templateItems = collect($template['items'] ?? [])->map(fn ($i, $idx) => (new InvoiceItem($i))->forceFill(['id' => null]));
         $invoice->setRelation('items', $templateItems);
 
+        // "Speak the bill": the sentence is read again here, so a customer or
+        // item added a moment ago is found, and the price can be read the
+        // other way (?amount=each, ?gst=included) without speaking again.
+        $spoken = null;
+        $sentence = is_string($request->query('spoken'))
+            ? \Illuminate\Support\Facades\Cache::get(SpokenBillController::key($user->id, $request->query('spoken')))
+            : null;
+        if (is_string($sentence)) {
+            $spoken = app(\App\Services\SpokenBill::class)->read($sentence, $company, array_filter([
+                'amount' => in_array($request->query('amount'), ['each', 'total'], true) ? $request->query('amount') : null,
+                'gst' => in_array($request->query('gst'), ['included', 'extra'], true) ? $request->query('gst') : null,
+            ]));
+            // The customer named in the link (a "did you mean" choice), else the one
+            // heard. A name that is not on the books selects nobody.
+            $picked = $customers->firstWhere('id', (int) $request->query('customer_id'))
+                ?? $customers->firstWhere('id', $spoken['customer']['id'])
+                ?? ($spoken['customer']['name'] === null ? $preselect : null);
+            $invoice->customer_id = $picked?->id;
+            $invoice->due_date = now()->addDays($company->creditDaysFor($picked))->toDateString();
+            $invoice->setRelation('items', collect($spoken['lines'])->map(fn ($l) => (new InvoiceItem([
+                'product_id' => $l['product_id'], 'description' => $l['description'], 'hsn_sac' => $l['hsn_sac'],
+                'quantity' => $l['quantity'], 'unit' => $l['unit'], 'rate' => $l['rate'], 'gst_rate' => $l['gst_rate'],
+                'tax_category' => $l['tax_category'],
+            ]))->forceFill(['id' => null])));
+            if ($picked) {
+                $spoken['notes'] = array_values(array_filter($spoken['notes'], fn ($n) => ! str_starts_with($n, 'No customer name was heard')));
+            }
+            $spoken['picked_customer'] = $picked?->id;
+            $spoken['token'] = $request->query('spoken');
+        }
+
         return view('invoices.edit', [
             'invoice' => $invoice,
             'company' => $company,
@@ -282,6 +313,7 @@ class InvoiceController extends Controller
             'states' => $states,
             'previewNumber' => $company->nextInvoiceNumber(),
             'templateLabel' => $template['label'] ?? null,
+            'spoken' => $spoken,
         ]);
     }
 
@@ -807,7 +839,7 @@ class InvoiceController extends Controller
         }
 
         \App\Models\AuditLog::record('invoice.finalized',
-            "Invoice {$invoice->fresh()->invoice_number} finalized · ₹" . inr($invoice->grand_total),
+            "Invoice {$invoice->fresh()->invoice_number} issued · ₹" . inr($invoice->grand_total),
             $invoice
         );
 

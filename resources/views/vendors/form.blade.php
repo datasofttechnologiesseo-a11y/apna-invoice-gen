@@ -82,7 +82,7 @@
                                        value="{{ old('opening_balance', (float) ($vendor->opening_balance ?? 0) > 0 ? $vendor->opening_balance : '') }}"
                                        aria-describedby="opening_balance-hint"
                                        class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm text-right tabular-nums focus:border-brand-600 focus:ring-brand-600">
-                                <p id="opening_balance-hint" class="mt-1 text-xs text-gray-500">What you owed this vendor on the day you started keeping books here. Leave blank if nothing.</p>
+                                <p id="opening_balance-hint" class="mt-1 text-xs text-gray-500">What you owed this vendor on the day you started keeping books here. Leave blank if none.</p>
                                 <x-input-error :messages="$errors->get('opening_balance')" for="opening_balance" class="mt-1" />
                             </div>
                             <div>

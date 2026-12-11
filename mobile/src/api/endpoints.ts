@@ -33,6 +33,8 @@ import type {
   QuotationInput,
   QuotationListItem,
   ReferralData,
+  SpokenBillDraft,
+  SpokenBillOptions,
   State,
 } from './types';
 
@@ -291,6 +293,12 @@ export async function getInvoices(params?: { status?: string; search?: string })
 
 export async function getInvoice(id: number): Promise<Invoice> {
   const { data } = await api.get<{ data: Invoice }>(`/invoices/${id}`);
+  return data.data;
+}
+
+/** "Speak the bill": one sentence read into customer, lines and GST. Saves nothing. */
+export async function readSpokenBill(text: string, options: SpokenBillOptions = {}): Promise<SpokenBillDraft> {
+  const { data } = await api.post<{ data: SpokenBillDraft }>('/invoices/spoken', { text, ...options });
   return data.data;
 }
 

@@ -24,12 +24,12 @@ return [
     'updated' => '2026-12-09',
 
     'quick_start' => [
-        'title' => 'Quick Start',
+        'title' => 'Quick start',
         'subtitle' => 'Your first GST invoice, in five steps',
         'steps' => [
             [
                 'title' => 'Create your account',
-                'text' => 'Enter your name, mobile number and email. We send a 6-digit code to your email. Type it in to finish. No credit card is needed.',
+                'text' => 'Enter your name, mobile number and email. We send a 6-digit code to your email. Type it in to finish. No card required to sign up.',
             ],
             [
                 'title' => 'Add your business',
@@ -74,7 +74,7 @@ return [
         [
             'title' => 'Create your account',
             'blocks' => [
-                ['type' => 'p', 'text' => 'Signing up needs no credit card and there is nothing to install.'],
+                ['type' => 'p', 'text' => 'No card required to sign up, and there is nothing to install.'],
                 ['type' => 'steps', 'items' => [
                     'Open the website and click Start now.',
                     'Enter your name, mobile number, email and a password. The mobile number must be a 10-digit Indian number.',
@@ -195,7 +195,7 @@ return [
             'title' => 'Purchases, bank and GST returns',
             'blocks' => [
                 ['type' => 'p', 'text' => 'Enter supplier bills under Purchases, then Purchase invoices. Pick the vendor, type their bill number and date, and the items and GST as printed. The credit goes to GSTR-3B. If a supplier sends a credit or debit note, add it on that purchase invoice. When you pay a supplier, record it there too, and the vendor ledger stays right.'],
-                ['type' => 'p', 'text' => 'Under Banking, upload your bank statement as Excel or CSV. Each line is matched to a payment, a bill or an expense. Lines with no match wait for you to add or ignore them.'],
+                ['type' => 'p', 'text' => 'Under Banking, upload your bank statement as Excel or CSV. Each line is matched to a payment, a bill or an expense. When money came in for an open invoice, or went out for an open purchase invoice, the bill is shown on the line: press Record receipt or Record payment and the bill is updated. Lines with no match wait for you to add or ignore them.'],
                 ['type' => 'steps', 'items' => [
                     'Open GST returns, then Filing centre, and pick the month or quarter.',
                     'Read Before you file. It lists drafts, missing HSN codes and anything else to fix first.',
@@ -259,7 +259,7 @@ return [
                     ['Outstanding', 'Money billed but not yet received.'],
                     ['Receivables aging', 'A list of unpaid bills grouped by how late they are.'],
                 ]],
-                ['type' => 'note', 'label' => 'Please note', 'text' => 'Apna Invoice does not file your returns for you and is not a substitute for your accountant. It prepares the documents and summaries your filing needs. Decisions about what to claim remain yours and your CA\'s.'],
+                ['type' => 'note', 'label' => 'Please note', 'text' => 'Apna Invoice prepares the documents and summaries your filing needs. You or your CA file them on the GST portal and decide what to claim.'],
             ],
         ],
     ],

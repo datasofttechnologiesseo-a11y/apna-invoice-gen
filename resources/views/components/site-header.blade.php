@@ -15,7 +15,7 @@
 <header class="relative z-30 bg-white border-b border-gray-200" x-data="{ open: false }" @keydown.escape.window="open = false">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[4.5rem] flex items-center justify-between gap-4">
         <a href="{{ url('/') }}" class="shrink-0 flex items-center" aria-label="Apna Invoice home">
-            <x-brand-logo class="h-9 md:h-10 w-auto block" />
+            <x-brand-logo class="h-11 md:h-12 w-auto block" />
         </a>
 
         <nav aria-label="Main" class="hidden lg:flex items-center gap-1">

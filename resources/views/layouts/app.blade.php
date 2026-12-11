@@ -41,12 +41,15 @@
             $newMenu = [
                 ['Sales', [
                     ['Invoice', 'invoices.create', [], 'Alt+N'],
+                    // Opens the new invoice form with the "Speak the bill" dialog up.
+                    ['Speak the bill', 'invoices.create', ['speak' => 1], null],
                     ['Quotation', 'quotations.create', [], null],
                     // No separate payment form: a payment is recorded on its invoice.
                     ['Payment received', 'invoices.index', ['status' => 'outstanding'], 'Alt+R'],
                 ]],
                 ['Purchases', [
                     ['Purchase invoice', 'purchases.create', [], 'Alt+P'],
+                    ['Speak a purchase', 'purchases.create', ['speak' => 1], null],
                     ['Expense', 'finance.expenses.create', [], null],
                     ['Cash memo', 'finance.cash-memos.create', [], null],
                 ]],

@@ -102,7 +102,7 @@ class StockIntegrityTest extends TestCase
         $inv = $this->sell(30, '2026-10-05');               // 100 - 30 = 70
         $this->assertLedgerTies($this->cement, 70);
 
-        $this->cancel($inv)->assertRedirect();              // back in on 12 Oct: 70 + 30 = 100
+        $this->cancel($inv)->assertRedirect();              // cancelled on 12 Oct, back in on 5 Oct (the sale's day): 100
         $this->assertLedgerTies($this->cement, 100);
         $this->cancel($inv);                                // a second cancel puts nothing back twice
         $this->assertLedgerTies($this->cement, 100);
@@ -114,11 +114,13 @@ class StockIntegrityTest extends TestCase
 
         //                    from          to            opening  in   out  closing
         $this->assertPeriod($this->cement, '2026-10-01', '2026-10-31', 100, 30, 60, 70);
-        $this->assertPeriod($this->cement, '2026-10-01', '2026-10-05', 100, 0, 30, 70);
-        $this->assertPeriod($this->cement, '2026-10-06', '2026-10-11', 70, 0, 0, 70);
-        $this->assertPeriod($this->cement, '2026-10-12', '2026-10-12', 70, 30, 30, 70);
+        // The cancelled sale is out and back on 5 Oct, as if never made, so
+        // the days after it hold the full 100 until the re-issue on 12 Oct.
+        $this->assertPeriod($this->cement, '2026-10-01', '2026-10-05', 100, 30, 30, 100);
+        $this->assertPeriod($this->cement, '2026-10-06', '2026-10-11', 100, 0, 0, 100);
+        $this->assertPeriod($this->cement, '2026-10-12', '2026-10-12', 100, 0, 30, 70);
         $this->assertEqualsWithDelta(100.0, app(StockLedger::class)->onHand($this->cement, '2026-10-04'), 0.0005);
-        $this->assertEqualsWithDelta(70.0, app(StockLedger::class)->onHand($this->cement, '2026-10-05'), 0.0005);
+        $this->assertEqualsWithDelta(100.0, app(StockLedger::class)->onHand($this->cement, '2026-10-05'), 0.0005);
     }
 
     public function test_editing_a_purchase_invoice_again_and_again_reposts_instead_of_piling_up(): void

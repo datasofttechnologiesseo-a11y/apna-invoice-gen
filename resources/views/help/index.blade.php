@@ -24,8 +24,8 @@
                 </div>
                 <div class="flex-1 min-w-0">
                     <div class="text-xs font-semibold text-brand-700">Quick start</div>
-                    <h2 class="mt-0.5 font-display text-lg font-bold text-gray-900">Getting started guide (17 slides)</h2>
-                    <p class="mt-1 text-sm text-gray-600">PowerPoint guide from sign-up to the first paid invoice. Share it with your team or CA.</p>
+                    <h2 class="mt-0.5 font-display text-lg font-bold text-gray-900">Getting started guide (23 slides)</h2>
+                    <p class="mt-1 text-sm text-gray-600">PowerPoint guide to every part of Apna Invoice, from sign-up to GST returns. Share it with your team or CA.</p>
                 </div>
                 <a href="{{ asset('downloads/apna-invoice-getting-started.pptx') }}" download
                    class="shrink-0 inline-flex items-center justify-center gap-2 h-10 px-4 bg-white ring-1 ring-inset ring-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold rounded-md transition whitespace-nowrap">
@@ -57,7 +57,7 @@
                     <a href="#dashboard" class="block py-1.5 text-gray-700 hover:text-brand-700">12. Dashboard</a>
                     <a href="#team" class="block py-1.5 text-gray-700 hover:text-brand-700">13. Team access</a>
                     <a href="#faq" class="block py-1.5 text-gray-700 hover:text-brand-700">14. FAQ</a>
-                    <a href="#scope" class="block py-1.5 text-gray-700 hover:text-brand-700">15. Not supported yet</a>
+                    <a href="#scope" class="block py-1.5 text-gray-700 hover:text-brand-700">15. Everything it covers</a>
                 </nav>
             </details>
 
@@ -80,7 +80,7 @@
                         <a href="#dashboard" class="block text-gray-700 hover:text-brand-700">12. Dashboard</a>
                         <a href="#team" class="block text-gray-700 hover:text-brand-700">13. Team access</a>
                         <a href="#faq" class="block text-gray-700 hover:text-brand-700">14. FAQ</a>
-                        <a href="#scope" class="block text-gray-700 hover:text-brand-700">15. Not supported yet</a>
+                        <a href="#scope" class="block text-gray-700 hover:text-brand-700">15. Everything it covers</a>
                     </nav>
                 </div>
             </aside>
@@ -131,7 +131,7 @@
                                 '<strong>Compensation cess.</strong> For goods such as pan masala, tobacco or aerated drinks, enter the cess % or the cess per unit on the item. It is worked out and shows on the invoice, GSTR-1, GSTR-3B and the e-invoice JSON.',
                                 '<strong>Stock (optional).</strong> Turn on <em>Track stock</em> on a goods item and enter the opening stock, a low stock level and the purchase price. For many items at once, fill the Opening Stock and Low Stock Alert columns in the Excel import.',
                                 '<strong>How stock moves.</strong> An issued invoice takes stock out (a draft does not), and cancelling it puts the stock back. A purchase invoice brings stock in for every line linked to the item. For anything else, such as damage, a supplier return or a physical count, click <em>Stock</em> next to the item on the Items page to add or remove a quantity with a reason.',
-                                '<strong>Checking stock.</strong> The top of the Items page shows stock value at purchase price and how many items are low or out of stock; click either to see those items. <em>Inventory → Stock Summary</em> gives opening, in, out, closing and value for any period, in Excel or PDF. The dashboard lists low-stock items, and the invoice form warns when a line is more than what is in stock.',
+                                '<strong>Checking stock.</strong> The top of the Items page shows stock value at purchase price and how many items are low or out of stock; click either to see those items. <em>Inventory → Stock summary</em> gives opening, in, out, closing and value for any period, in Excel or PDF. The dashboard lists low-stock items, and the invoice form warns when a line is more than what is in stock.',
                             ],
                         ],
                         [
@@ -157,6 +157,7 @@
                             'cta' => ['label' => 'New invoice', 'href' => route('invoices.create')],
                             'tips' => [
                                 '<strong>Draft and final.</strong> Every invoice starts as a draft and can be edited freely. Issuing it assigns the invoice number and locks the amounts.',
+                                '<strong>Speak the bill.</strong> Click <em>Speak the bill</em> and say it in one sentence, for example <em>Sold 3 computers to Dheeraj Raj Singh for 230000 rupees with GST 18%</em>. The form opens filled in for you to check and save. Quotations, purchase invoices and cash memos have the same button: <em>Bought 50 PVC pipes from Pune Pipes at 320 each plus 18% GST</em>. Works in Chrome, Edge and Safari; in other browsers you can type the sentence.',
                                 '<strong>PDF style.</strong> Pick Classic, Executive, Minimal, Mercantile or Heritage under <em>PDF style</em> on the invoice form. The GST format is the same in all of them; only the colours differ. Tick <em>Colour version</em> when downloading to see them.',
                                 '<strong>Discount (Section 15(3)).</strong> One discount box for the whole bill, in rupees or percent. It is shared across the lines before GST is worked out.',
                                 '<strong>Transporter and e-way bill</strong> details are optional. Fill them in only when shipping goods.',
@@ -188,7 +189,7 @@
                                 '<strong>Refunds.</strong> When a credit note comes to more than what was left to pay, the invoice shows <em>Refund to customer</em>. Record the money you pay back and a refund voucher (RFD-0001) is issued; the customer ledger and cash received net it out.',
                                 '<strong>Advance before the invoice?</strong> Record it under <em>Sales → Advances received</em>. A receipt voucher is issued, GST on a service advance is reported in GSTR-1 Table 11, and you set it against the invoice when you raise it.',
                                 '<strong>TDS deducted by the customer?</strong> Enter the TDS section (e.g. 194C, 194J, 194Q) and rate on the payment form. The amount is stored with the receipt so your CA can match it with Form 26AS.',
-                                '<strong>Following up dues.</strong> <em>Reports → Receivables Aging</em> groups unpaid amounts by age (current / 31–60 / 61–90 / 91+ days), largest first. The <em>Outstanding</em> card on the dashboard opens the list of unpaid invoices.',
+                                '<strong>Following up dues.</strong> <em>Reports → Receivables aging</em> groups unpaid amounts by age (current / 31–60 / 61–90 / 91+ days), largest first. The <em>Outstanding</em> card on the dashboard opens the list of unpaid invoices.',
                                 '<strong>Reverse a payment</strong> entered by mistake. The receipt number stays in the log and the balance is restored.',
                                 '<strong>UPI or cheque reference</strong> prints on the receipt PDF.',
                             ],
@@ -201,7 +202,7 @@
                             'desc' => 'Record money going out to get a true P&amp;L and claim input tax credit. Use <strong>Purchase invoices</strong> for supplier tax invoices, <strong>Cash memos</strong> for cash purchases where the seller gives no tax invoice (the voucher is made in your own books), and <strong>Expenses</strong> for everything else: rent, salaries, utilities, marketing, software.',
                             'cta' => ['label' => 'New purchase invoice', 'href' => route('purchases.create')],
                             'tips' => [
-                                '<strong>Purchase invoices.</strong> Enter the vendor, their invoice number and date, items and GST. The vendor\'s state is read from their GSTIN, so CGST + SGST or IGST is set correctly. Unpaid amounts show under <em>Payments Made</em> and in Payables Aging until you record the payment.',
+                                '<strong>Purchase invoices.</strong> Enter the vendor, their invoice number and date, items and GST. The vendor\'s state is read from their GSTIN, so CGST + SGST or IGST is set correctly. Unpaid amounts show under <em>Payments made</em> and in Payables aging until you record the payment.',
                                 '<strong>Cash memo (purchase voucher).</strong> Records a purchase with the vendor\'s name, GSTIN, items and HSN/SAC. The PDF follows the usual Indian cash memo layout: seller letterhead at the top, your details under "Bill To", and a signature block. Past cash memos are listed in the same module.',
                                 '<strong>Expenses.</strong> Recorded with date, vendor, amount, GST input and category (rent, salaries, utilities, marketing, etc.). Categories carry through to the dashboard and P&amp;L.',
                                 '<strong>Both count in the P&amp;L.</strong> Cash memos and expenses are deducted from revenue in all three P&amp;L views: accrual, cash and GST.',
@@ -217,11 +218,12 @@
                             'n' => 9,
                             'title' => 'Bank reconciliation',
                             'time' => 'monthly',
-                            'desc' => 'Download your account statement from net banking as Excel or CSV and upload it under <em>Banking → Bank Reconciliation</em>. Each bank line is matched to a receipt, vendor payment or expense of the same amount within a few days.',
+                            'desc' => 'Download your account statement from net banking as Excel or CSV and upload it under <em>Banking → Bank reconciliation</em>. Each bank line is matched to a receipt, vendor payment or expense of the same amount within a few days.',
                             'cta' => ['label' => 'Open bank reconciliation', 'href' => route('bank.index')],
                             'tips' => [
                                 '<strong>Any bank.</strong> HDFC, SBI, ICICI, Axis, Kotak and others are read as downloaded, including statements with a single Amount and Dr/Cr column.',
                                 '<strong>Unmatched lines</strong> show what is missing in your books, with buttons to record the receipt or expense straight from the bank line.',
+                                '<strong>Bills update from the statement.</strong> Money in for an open invoice, or out for an open purchase invoice, shows that bill on the line. Press <em>Record receipt</em> or <em>Record payment</em>, or <em>Record payments on bills</em> for every line that pays one bill in full and names the party.',
                                 '<strong>Overlapping statements are fine.</strong> Lines uploaded before are skipped.',
                             ],
                         ],
@@ -253,10 +255,10 @@
                             'desc' => 'The month-end reports a CA asks for are under <em>Reports</em> and <em>GST returns</em> in the menu. Every report downloads as Excel, CSV or PDF, or prints. GSTR-1 also downloads as JSON for the portal.',
                             'cta' => ['label' => 'Open reports', 'href' => route('reports.index')],
                             'tips' => [
-                                '<strong>Receivables Aging</strong> (<em>Reports → Receivables Aging</em>). Every unpaid invoice by age, current (up to 30 days) / 31–60 / 61–90 / 91+, totalled per customer and sorted largest first. Send the PDF to a recovery agent or the CSV to your CA.',
-                                '<strong>GSTR-3B summary</strong> (<em>GST Returns → GSTR-3B</em>). Worked out from your books for the selected month: Table 3.1 (outward supplies and RCM), Table 4 (eligible ITC from purchases and expenses) and Table 6.1 (net cash payable). "Total cash to deposit" is the amount to pay through PMT-06. The return is not filed for you; the PDF follows the portal form so the figures are easy to copy.',
-                                '<strong>GSTR-1</strong> (<em>GST Returns → GSTR-1</em>). JSON for upload on the portal, Excel for the GST offline tool, and a CSV of outward supplies for your CA.',
-                                '<strong>Cash memo export</strong> (<em>Purchases → Cash Memos</em>, PDF or CSV). One statement for every cash purchase in the period, with totals, payment-mode breakdown and amount in words.',
+                                '<strong>Receivables aging</strong> (<em>Reports → Receivables aging</em>). Every unpaid invoice by age, current (up to 30 days) / 31–60 / 61–90 / 91+, totalled per customer and sorted largest first. Send the PDF to a recovery agent or the CSV to your CA.',
+                                '<strong>GSTR-3B summary</strong> (<em>GST returns → GSTR-3B</em>). Worked out from your books for the selected month: Table 3.1 (outward supplies and RCM), Table 4 (eligible ITC from purchases and expenses) and Table 6.1 (net cash payable). "Total cash to deposit" is the amount to pay through PMT-06. The return is not filed for you; the PDF follows the portal form so the figures are easy to copy.',
+                                '<strong>GSTR-1</strong> (<em>GST returns → GSTR-1</em>). JSON for upload on the portal, Excel for the GST offline tool, and a CSV of outward supplies for your CA.',
+                                '<strong>Cash memo export</strong> (<em>Purchases → Cash memos</em>, PDF or CSV). One statement for every cash purchase in the period, with totals, payment-mode breakdown and amount in words.',
                                 '<strong>Full data backup</strong> is under <em>Settings → Backups</em>: a ZIP of every invoice, customer, payment and expense, which can also come by email every week.',
                                 '<strong>Locked books.</strong> After you set <em>Lock books up to</em> in Company settings (e.g. 31 Mar after year-end), entries in the locked period cannot be changed, so the reports above stay as filed.',
                             ],
@@ -300,9 +302,9 @@
                                 ['q' => 'What is the difference between a quotation and an invoice?', 'a' => 'A <strong>quotation</strong> is a price proposal sent <em>before</em> a sale. No GST is charged and nothing is reported. A <strong>tax invoice</strong> is the legal sale document: GST is charged, the invoice number is fixed and it is reported in GSTR-1 and GSTR-3B. When a customer accepts a quotation, click <em>Convert to invoice</em> to create a draft tax invoice with the same items.'],
                                 ['q' => 'What happens if the internet drops while I am working?', 'a' => 'A notice appears at the bottom of the screen and the page stays as it is, so what you have typed is not lost. Nothing is saved without a connection: press the button again once the notice says you are back online. A page that cannot be opened shows <strong>No internet connection</strong> and opens by itself when the connection returns. On a slow connection a thin bar at the top shows that the next page is on its way.'],
                                 ['q' => 'How do I cancel an issued invoice?', 'a' => 'Open the invoice, click <strong>Cancel invoice</strong> and enter a short reason. The reason is stored on the invoice for the audit trail. A cancelled invoice keeps its number (never reused), accepts no further payments, and its public link stops working. To refund money already collected, issue a credit note.'],
-                                ['q' => 'How do I export data for my CA or for GSTR-1 and GSTR-3B?', 'a' => 'See <strong>Section 10, GST returns</strong>. <em>GST Returns → GSTR-1</em> gives the JSON to upload on the portal and the Excel file for the offline tool, and <em>GST Returns → GSTR-3B</em> gives the summary from your books (tables 3.1, 4 and 6.1, as PDF and CSV). All CSV files are UTF-8 with BOM so Excel opens them correctly.'],
-                                ['q' => 'How do I see who owes me money, and for how long?', 'a' => 'Open <strong>Reports → Receivables Aging</strong>. It shows four buckets, current (up to 30 days) / 31–60 / 61–90 / 91+, with a per-customer breakdown, largest first. Click a customer to open their ledger. Amounts over 90 days are highlighted. Export the report as PDF or CSV for a recovery agent or your CA.'],
-                                ['q' => 'Is GSTR-3B filed from Apna Invoice?', 'a' => 'No. Apna Invoice <strong>works out</strong> the GSTR-3B summary from your invoices, expenses and cash memos but does not file it. Open <em>GST Returns → GSTR-3B</em>, choose the month, check it against your GSTR-1 and ITC ledger, then file on the GST portal yourself or through your CA. The PDF follows the GSTR-3B form layout.'],
+                                ['q' => 'How do I export data for my CA or for GSTR-1 and GSTR-3B?', 'a' => 'See <strong>Section 10, GST returns</strong>. <em>GST returns → GSTR-1</em> gives the JSON to upload on the portal and the Excel file for the offline tool, and <em>GST returns → GSTR-3B</em> gives the summary from your books (tables 3.1, 4 and 6.1, as PDF and CSV). All CSV files are UTF-8 with BOM so Excel opens them correctly.'],
+                                ['q' => 'How do I see who owes me money, and for how long?', 'a' => 'Open <strong>Reports → Receivables aging</strong>. It shows four buckets, current (up to 30 days) / 31–60 / 61–90 / 91+, with a per-customer breakdown, largest first. Click a customer to open their ledger. Amounts over 90 days are highlighted. Export the report as PDF or CSV for a recovery agent or your CA.'],
+                                ['q' => 'How do I file GSTR-3B?', 'a' => 'Apna Invoice <strong>works out</strong> the GSTR-3B summary from your invoices, expenses and cash memos. Open <em>GST returns → GSTR-3B</em>, choose the month, check it against your GSTR-1 and ITC ledger, then file on the GST portal yourself or through your CA. The PDF follows the GSTR-3B form layout.'],
                                 ['q' => 'How do I close the books at year-end?', 'a' => 'In <strong>Company settings → Lock books up to</strong>, set a date (e.g. 31 March). Invoices, payments, expenses, cash memos and credit notes dated on or before it can then no longer be edited or deleted. The lock is recorded in the activity log.'],
                                 ['q' => 'Can I see a running statement for one customer?', 'a' => 'Yes. Open <strong>Customers</strong> and click <em>Ledger</em> next to the name. It lists every invoice, payment and credit note for that customer in date order with a running Dr/Cr balance, ready to send as a monthly statement.'],
                                 ['q' => 'Can customers pay by UPI?', 'a' => 'Yes. Add your UPI ID in Company settings and every invoice PDF carries a UPI QR code for the customer to scan and pay.'],
@@ -364,42 +366,17 @@
                     </section>
                 @endforeach
 
-                {{-- OUT OF SCOPE, honesty about what we don't do, so users self-select correctly. --}}
+                {{-- What the software covers, in one list. --}}
                 <section id="scope" class="scroll-mt-24">
-                    <div class="bg-accent-50 border border-accent-200 rounded-2xl p-6 sm:p-8">
+                    <div class="bg-white ring-1 ring-gray-200 rounded-2xl p-6 sm:p-8">
                         <div class="flex items-start gap-4">
-                            <div class="w-10 h-10 shrink-0 rounded-full bg-accent-100 text-accent-700 font-display font-extrabold flex items-center justify-center">15</div>
+                            <div class="w-10 h-10 shrink-0 rounded-full bg-brand-50 text-brand-700 font-display font-extrabold flex items-center justify-center">15</div>
                             <div class="flex-1 min-w-0">
-                                <h2 class="font-display text-xl sm:text-2xl font-extrabold text-accent-900">Not supported yet</h2>
-                                <p class="mt-2 text-accent-800 leading-relaxed">
-                                    Apna Invoice is built for small and mid-sized Indian businesses.
-                                    The following GST cases are <strong>not supported</strong> at present.
+                                <h2 class="font-display text-xl sm:text-2xl font-extrabold text-gray-900">Everything Apna Invoice covers</h2>
+                                <p class="mt-2 text-gray-600 leading-relaxed">
+                                    Built for small and mid-sized Indian businesses. All of this is in your account today.
                                 </p>
-                                <ul class="mt-4 space-y-3 text-sm text-accent-900">
-                                    <li class="flex gap-3">
-                                        <svg class="w-5 h-5 shrink-0 text-accent-700 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                        <span><strong>Getting an IRN without the e-invoice portal.</strong> E-invoicing is mandatory above ₹5 crore aggregate turnover. The invoice JSON is made here; you upload it on the government e-invoice portal (einvoice1.gst.gov.in) with your own login, and the IRN and QR you bring back print on the invoice.</span>
-                                    </li>
-                                    <li class="flex gap-3">
-                                        <svg class="w-5 h-5 shrink-0 text-accent-700 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                        <span><strong>Filing returns on the GST portal.</strong> Returns are not filed from the app. GSTR-1, IFF, GSTR-3B, CMP-08, GSTR-4 and GSTR-9 are prepared for you or your CA to file on the portal.</span>
-                                    </li>
-                                    <li class="flex gap-3">
-                                        <svg class="w-5 h-5 shrink-0 text-accent-700 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                        <span><strong>Multi-currency billing.</strong> All invoices, including export and SEZ invoices, are billed in INR. Billing in USD, EUR, AED or other currencies is not available.</span>
-                                    </li>
-                                    <li class="flex gap-3">
-                                        <svg class="w-5 h-5 shrink-0 text-accent-700 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                        <span><strong>E-way bill without the portal.</strong> The e-way bill JSON is made here; the e-way bill itself is generated when you upload it on ewaybillgst.gov.in. Type the number back on the invoice.</span>
-                                    </li>
-                                    <li class="flex gap-3">
-                                        <svg class="w-5 h-5 shrink-0 text-accent-700 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                        <span><strong>TCS under Section 52 (e-commerce operators).</strong> <strong>TDS deducted by your customers</strong> (Section 194-x and 51) is supported on payments received; TCS collected as an e-commerce operator is not.</span>
-                                    </li>
-                                </ul>
-                                <div class="mt-5 p-4 bg-white/60 rounded-lg border border-accent-200">
-                                    <div class="text-xs uppercase tracking-wider font-bold text-accent-800">Supported</div>
-                                    <p class="mt-2 text-sm text-accent-900 leading-relaxed">
+                                <p class="mt-4 text-sm text-gray-700 leading-relaxed">
                                         Tax invoices with CGST + SGST or IGST · Export and SEZ invoices (with IGST or under LUT) · HSN/SAC with UQC units ·
                                         Invoice numbering that restarts each financial year · <strong>Composition scheme with Bill of Supply</strong> · <strong>Line discount (Section 15(3))</strong> · <strong>TDS deduction tracking (Section 194-x and 51)</strong> ·
                                         Credit notes (Section 34) · Reverse charge · <strong>Advances received (GSTR-1 Table 11)</strong> · <strong>Refund vouchers</strong> · <strong>Nil rated, exempt and non-GST lines</strong> · <strong>Compensation cess</strong> · <strong>Rule 42 and Rule 43 reversal</strong> · <strong>Imports, ISD and supplier credit and debit notes</strong> · <strong>Sales debit notes (Section 34(3))</strong> · <strong>Proforma invoices and delivery challans (Rule 55)</strong> · <strong>Recurring invoices</strong> · <strong>GSTR-1 amendments (Tables 9A, 9C and 10)</strong> · <strong>Opening balances</strong> · <strong>Tally XML of sales</strong> · <strong>Vendor ledger</strong> ·
@@ -409,7 +386,6 @@
                                         <strong>Bank reconciliation</strong> · <strong>Stock tracking</strong> · <strong>Team access with roles</strong> · Import from Excel ·
                                         Multiple companies and GSTINs · UPI QR on invoices · Amount in words (lakh/crore).
                                     </p>
-                                </div>
                             </div>
                         </div>
                     </div>

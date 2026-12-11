@@ -39,7 +39,7 @@ class ExpenseRegister extends Report
         [$from, $to] = $this->dateRange();
         $search = $this->request->query('search');
 
-        $query = $this->company->expenses()
+        $query = $this->company->expenses()->with('purchaseBill:id,paid_amount')
             ->when($from, fn ($q, $d) => $q->whereDate('entry_date', '>=', $d->toDateString()))
             ->when($to, fn ($q, $d) => $q->whereDate('entry_date', '<=', $d->toDateString()))
             ->when($this->request->query('category'), fn ($q, $c) => $q->where('category', $c))
@@ -66,7 +66,7 @@ class ExpenseRegister extends Report
                 'gst' => (float) $e->gst_amount,
                 'total' => (float) $e->amount + (float) $e->gst_amount,
                 'itc' => (float) $e->gst_amount > 0 ? ($e->itc_eligible ? 'Yes' : 'No') : '',
-                'method' => self::METHODS[$e->payment_method] ?? ($e->payment_method ? ucfirst((string) $e->payment_method) : ''),
+                'method' => $e->isOnCredit() ? 'On credit' : (self::METHODS[$e->payment_method] ?? ($e->payment_method ? ucfirst((string) $e->payment_method) : '')),
                 'reference' => $e->reference_number,
                 'source' => $e->purchase_bill_id ? 'Purchase invoice' : ($e->cash_memo_id ? 'Cash memo' : 'Expense'),
             ];

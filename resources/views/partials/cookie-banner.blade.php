@@ -19,7 +19,7 @@
                 <p id="cookie-banner-title" class="font-display font-bold text-gray-900">Cookies</p>
                 <p id="cookie-banner-body" class="mt-1 text-gray-600">
                     Apna Invoice uses essential cookies to keep you signed in and, with your consent, analytics cookies to improve the product. Change this any time in
-                    <a href="{{ route('pages.cookies') }}" class="underline hover:text-brand-700">Cookie Settings</a>.
+                    <a href="{{ route('pages.cookies') }}" class="underline hover:text-brand-700">cookie settings</a>.
                 </p>
             </div>
             <div class="flex flex-wrap gap-2 sm:flex-col sm:shrink-0">

@@ -66,6 +66,7 @@
         <h3>GST for the period</h3>
         <table class="ac">
             <tr><td>GST collected on sales (net of credit notes)</td><td class="r mono" style="width: 28%;">{{ $m($revenue['gst_collected']) }}</td></tr>
+            @if (abs((float) $revenue['gst_on_advances']) >= 0.01)<tr><td>GST on advances received (less adjusted and refunded)</td><td class="r mono">{{ $m($revenue['gst_on_advances']) }}</td></tr>@endif
             @if ((float) $rcmTax > 0)<tr><td>Reverse charge tax on purchases</td><td class="r mono">{{ $m($rcmTax) }}</td></tr>@endif
             <tr><td>Input tax credit on purchases and expenses</td><td class="r mono">{{ $m($expense['gst_itc']) }}</td></tr>
             @if (abs((float) $itcReversedRule37) >= 0.01)<tr><td>Credit reversed under Rule 37 (suppliers unpaid after 180 days)</td><td class="r mono">{{ $m($itcReversedRule37) }}</td></tr>@endif
@@ -76,7 +77,7 @@
     <div class="box">
         <h3>Cash in the period</h3>
         <table class="ac">
-            <tr><td>Money received from customers</td><td class="r mono" style="width: 28%;">{{ $m($revenue['received']) }}</td></tr>
+            <tr><td>Money received from customers (receipts, advances and old dues, after TDS)</td><td class="r mono" style="width: 28%;">{{ $m($revenue['cash_in']) }}</td></tr>
             <tr><td>Money paid for purchases and expenses</td><td class="r mono">{{ $m($expense['cash_out']) }}</td></tr>
             <tr class="sum"><td>Net cash</td><td class="r mono">{{ $m($cashInHand) }}</td></tr>
         </table>

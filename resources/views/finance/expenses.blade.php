@@ -211,7 +211,7 @@
                                 @endif
                                 <div class="flex items-center gap-3 text-xs text-gray-500 mt-2">
                                     <span>{{ $e->entry_date->format('d M Y') }}</span>
-                                    <span>{{ $methods[$e->payment_method] ?? ($e->payment_method ? ucfirst($e->payment_method) : '–') }}</span>
+                                    <span>{{ $e->isOnCredit() ? 'On credit' : ($methods[$e->payment_method] ?? ($e->payment_method ? ucfirst($e->payment_method) : '–')) }}</span>
                                 </div>
                             </div>
                             <div class="text-right flex-shrink-0">
@@ -289,7 +289,7 @@
                                     </td>
                                     <td data-label="Amount" class="px-3 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">₹{{ rupees($e->amount) }}</td>
                                     <td data-label="GST" class="px-3 py-3 text-right font-mono text-gray-600 tabular-nums whitespace-nowrap">{{ (float) $e->gst_amount > 0 ? '₹' . rupees($e->gst_amount) : '–' }}</td>
-                                    <td data-label="Method" class="px-3 py-3 text-sm text-gray-600">{{ $methods[$e->payment_method] ?? ($e->payment_method ? ucfirst($e->payment_method) : '–') }}</td>
+                                    <td data-label="Method" class="px-3 py-3 text-sm text-gray-600">{{ $e->isOnCredit() ? 'On credit' : ($methods[$e->payment_method] ?? ($e->payment_method ? ucfirst($e->payment_method) : '–')) }}</td>
                                     <td class="stack-actions px-3 py-3 text-right text-sm whitespace-nowrap print:hidden">
                                         <a href="{{ route('finance.expenses.pdf', ['expense' => $e, 'inline' => 1]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-gray-700 hover:text-brand-700 hover:underline font-medium" title="View voucher in browser">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>

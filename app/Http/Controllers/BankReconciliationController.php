@@ -9,6 +9,7 @@ use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\PurchasePayment;
 use App\Services\BankReconciler;
+use App\Services\BankSettlement;
 use App\Services\BankStatementReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,18 +43,28 @@ class BankReconciliationController extends Controller
 
         // Suggestions for the lines on screen that still need a match, and
         // open invoices for an unmatched receipt of exactly their balance.
+        // With nothing in the books for a line yet: the open sale or purchase
+        // invoices it may pay, to record the receipt or payment in one click.
         $suggestions = [];
-        $invoiceHints = [];
+        $openBills = [];
+        $alreadyEntered = [];
+        $anySure = false;
+        $settlement = app(BankSettlement::class);
         foreach ($lines as $line) {
             if ($line->status !== 'unmatched') {
                 continue;
             }
             $suggestions[$line->id] = $reconciler->candidates($line)->take(5);
-            if ($line->isCredit() && $suggestions[$line->id]->isEmpty()) {
-                $invoiceHints[$line->id] = $company->invoices()->whereIn('status', ['final', 'partially_paid'])
-                    ->whereRaw('ABS(balance - ?) < 0.005', [round($line->amount(), 2)])->with('customer')->limit(3)->get();
+            if ($suggestions[$line->id]->isEmpty()) {
+                $openBills[$line->id] = $settlement->openBills($line)->take(4);
+                if ($openBills[$line->id]->isNotEmpty()) {
+                    $alreadyEntered[$line->id] = $settlement->alreadyEntered($line);
+                    $anySure = $anySure || ($alreadyEntered[$line->id] === null && $openBills[$line->id]->where('sure', true)->count() === 1
+                        && ! $company->isBooksLockedOn($line->txn_date));
+                }
             }
         }
+        // Lines anywhere in the account (not only this page) that surely pay one bill.
 
         $sum = fn (string $st, string $col) => round((float) (clone $base)->where('status', $st)->sum($col), 2);
 
@@ -65,7 +76,11 @@ class BankReconciliationController extends Controller
             'accounts' => BankStatement::where('company_id', $company->id)->distinct()->orderBy('account_name')->pluck('account_name'),
             'statements' => BankStatement::where('company_id', $company->id)->latest()->limit(10)->get(),
             'suggestions' => $suggestions,
-            'invoiceHints' => $invoiceHints,
+            'openBills' => $openBills,
+            'alreadyEntered' => $alreadyEntered,
+            // Shown when a line on this page surely pays one bill; the button
+            // then records every such line in the account.
+            'anySure' => $anySure,
             'counts' => [
                 'unmatched' => (clone $base)->where('status', 'unmatched')->count(),
                 'matched' => (clone $base)->where('status', 'matched')->count(),
@@ -167,6 +182,18 @@ class BankReconciliationController extends Controller
         if ($locked = $this->lockedMessage($request, $line, 'matched')) {
             return back()->with('error', $locked);
         }
+        if (str_starts_with($data['candidate'], BankSettlement::INVOICE . '#') || str_starts_with($data['candidate'], BankSettlement::BILL . '#')) {
+            abort_unless($line->status === 'unmatched', 422, 'This bank line is already matched.');
+            try {
+                $entry = app(BankSettlement::class)->settle($line, $data['candidate'], $request->user());
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return back()->with('error', collect($e->errors())->flatten()->first());
+            }
+
+            return back()->with('status', $entry instanceof Payment
+                ? "Receipt {$entry->receipt_number} recorded on invoice {$entry->invoice->invoice_number} and matched."
+                : "Payment recorded on purchase invoice {$entry->purchaseBill->bill_number} and matched.");
+        }
         [$type, $id] = array_pad(explode('#', $data['candidate'], 2), 2, null);
         // Only something the reconciler itself offers for this line can be matched.
         $model = $reconciler->candidates($line)->first(fn ($c) => $c['model']->getMorphClass() === $type && (string) $c['model']->getKey() === (string) $id)['model'] ?? null;
@@ -203,6 +230,19 @@ class BankReconciliationController extends Controller
         $count = $reconciler->autoMatch($request->user()->ensureCompany());
 
         return back()->with('status', $count ? $count . ' more ' . \Illuminate\Support\Str::plural('line', $count) . ' matched.' : 'No new matches found. Enter the missing receipts or expenses, then try again.');
+    }
+
+    /** Record every line that surely pays one open bill (see BankSettlement). */
+    public function settleSure(Request $request, BankReconciler $reconciler): RedirectResponse
+    {
+        $company = $request->user()->ensureCompany();
+        // Lines whose receipt or payment is already in the books are matched first.
+        $reconciler->autoMatch($company);
+        $count = app(BankSettlement::class)->settleSure($company, $request->user());
+
+        return back()->with('status', $count
+            ? $count . ' ' . \Illuminate\Support\Str::plural('bill', $count) . ' updated from the statement. Each payment is recorded and its bank line matched.'
+            : 'Nothing was recorded. Pick the bill on each line below.');
     }
 
     public function destroy(Request $request, BankStatement $statement): RedirectResponse

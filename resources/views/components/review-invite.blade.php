@@ -85,7 +85,7 @@
             @else
                 <div class="relative">
             @endif
-                <img src="{{ asset('brand/review-invite.webp') }}"
+                <img src="{{ asset('brand/review-invite.webp') }}?v=4"
                      alt="Love our service? Leave us a review. Scan the QR code to share your experience on Google."
                      class="w-full h-auto rounded-t-2xl"
                      loading="lazy" decoding="async"

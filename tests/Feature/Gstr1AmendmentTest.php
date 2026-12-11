@@ -207,4 +207,53 @@ class Gstr1AmendmentTest extends TestCase
         $json = app(Gstr1Json::class)->build($this->company->fresh(), ReturnPeriod::for(Carbon::parse('2026-11-15')), $d);
         $this->assertSame($cn->credit_note_number, $json['cdnra'][0]['nt'][0]['ont_num']);
     }
+
+    /**
+     * Found by using the app (December 2026). The message after saving read
+     * "Amendment of recorded": inside the model `$this->original` is
+     * Eloquent's own copy of the row, not the `original` column, so the
+     * document number came back empty and every amendment was labelled 9A.
+     */
+    public function test_the_saved_message_names_the_document_and_its_table(): void
+    {
+        $inv = $this->issue($this->buyer);
+        $this->travelTo(Carbon::parse('2026-10-20 11:00:00'));
+        $this->actingAs($this->user)->post(route('credit-notes.store', $inv), [
+            'credit_note_date' => '2026-10-20', 'amount' => 1180, 'reason' => array_key_first(config('credit_note_reasons')),
+        ])->assertRedirect();
+        $cn = \App\Models\CreditNote::firstOrFail();
+        $this->fileOctober();
+
+        $this->post(route('invoices.amendments.store', $inv), ['document' => 'invoice', 'gstin' => '29AAACB1234C1ZB', 'reason' => 'GSTIN typed wrong'])
+            ->assertSessionHas('status', "Amendment of {$inv->invoice_number} recorded. It goes in Table 9A (B2BA) of the GSTR-1 for November 2026.");
+        $this->post(route('invoices.amendments.store', $inv), ['document' => 'cn:' . $cn->id, 'gstin' => '29AAACB1234C1ZB', 'reason' => 'Note sent to the wrong branch'])
+            ->assertSessionHas('status', "Amendment of {$cn->credit_note_number} recorded. It goes in Table 9C (CDNRA) of the GSTR-1 for November 2026.");
+
+        $first = Gstr1Amendment::whereNull('credit_note_id')->firstOrFail();
+        $this->assertSame($inv->invoice_number, $first->documentNumber());
+        $this->assertSame('Table 9C (CDNRA)', Gstr1Amendment::whereNotNull('credit_note_id')->firstOrFail()->tableLabel());
+        $this->delete(route('invoices.amendments.destroy', [$inv, $first]))
+            ->assertSessionHas('status', "Amendment of {$inv->invoice_number} removed.");
+    }
+
+    /**
+     * The form opens with the buyer's GSTIN as billed. A number saved before
+     * the checksum rule must not stop a place of supply correction.
+     */
+    public function test_a_place_of_supply_correction_is_not_stopped_by_the_gstin_already_on_the_invoice(): void
+    {
+        $this->buyer->forceFill(['gstin' => '27AAACR5055K1Z0'])->saveQuietly();   // fails today's checksum
+        $inv = $this->issue($this->buyer->fresh());
+        $this->fileOctober();
+
+        $this->actingAs($this->user)->post(route('invoices.amendments.store', $inv), [
+            'document' => 'invoice', 'gstin' => '27AAACR5055K1Z0', 'pos_state_id' => $this->ka->id, 'reason' => 'Goods went to Karnataka',
+        ])->assertSessionHasNoErrors()->assertSessionHas('status');
+        $this->assertSame(1, Gstr1Amendment::count());
+        Gstr1Amendment::query()->delete();
+
+        // A GSTIN that was changed is still checked.
+        $this->post(route('invoices.amendments.store', $inv), ['document' => 'invoice', 'gstin' => '29AAACB1234C1Z0', 'reason' => 'GSTIN typed wrong'])
+            ->assertSessionHasErrors('gstin');
+    }
 }

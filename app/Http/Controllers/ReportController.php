@@ -93,6 +93,9 @@ class ReportController extends Controller
             'payables-aging' => 'Payables aging',
             'hsn-summary' => 'HSN summary (GSTR-1 Table 12)',
             'stock-summary' => 'Stock summary',
+            'supplier-notes' => 'Supplier credit and debit notes',
+            'cash-memos' => 'Cash memos',
+            'bank-lines' => 'Bank reconciliation',
         ][$key] ?? ($report?->title() ?? $key);
     }
 

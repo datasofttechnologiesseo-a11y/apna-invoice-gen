@@ -36,13 +36,13 @@
     <div class="mt-4 grid sm:grid-cols-2 gap-4">
         <figure class="rounded-xl ring-1 ring-gray-200 bg-white p-6 text-center">
             <div class="inline-block bg-white p-4 rounded-lg">
-                <x-brand-logo class="h-12 w-auto mx-auto" />
+                <x-brand-logo class="h-14 w-auto mx-auto" />
             </div>
             <figcaption class="mt-3 text-sm text-gray-500">Primary wordmark (light backgrounds)</figcaption>
         </figure>
         <figure class="rounded-xl ring-1 ring-gray-200 bg-brand-950 p-6 text-center">
             <div class="inline-block bg-white p-4 rounded-lg">
-                <x-brand-logo class="h-12 w-auto mx-auto" />
+                <x-brand-logo class="h-14 w-auto mx-auto" />
             </div>
             <figcaption class="mt-3 text-sm text-gray-300">On dark backgrounds (use white card)</figcaption>
         </figure>

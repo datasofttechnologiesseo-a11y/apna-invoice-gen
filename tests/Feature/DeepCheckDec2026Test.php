@@ -187,4 +187,256 @@ class DeepCheckDec2026Test extends TestCase
         $this->postJson("/api/quotations/{$quote}/accept")->assertSuccessful();
         $this->postJson("/api/quotations/{$quote}/convert")->assertSuccessful()->assertJsonPath('data.due_date', '2027-01-24');
     }
+
+    /**
+     * The item list is moved to <body> so the table cannot clip it. A click
+     * inside it then counted as a click away from the item box, so the
+     * "+ New item" form closed the moment it was clicked.
+     */
+    public function test_a_click_inside_the_item_list_is_not_a_click_away_from_it(): void
+    {
+        $user = User::factory()->create();
+        $company = Company::factory()->recycle($user)->create();
+        $user->forceFill(['active_company_id' => $company->id])->save();
+
+        $html = $this->actingAs($user)->get(route('invoices.create'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('@click.outside="clickedAway($event)"', $html);
+        $this->assertStringNotContainsString('@click.outside="combo.open = false', $html);
+        $this->assertMatchesRegularExpression('/<template x-teleport="body">\s*<div x-show="combo\.open" x-cloak data-item-list/', $html);
+        $this->assertStringContainsString("e.target.closest('[data-item-list]')", $html);
+        // The new-item form gets the height it needs, so "Save item" is on screen.
+        $this->assertStringContainsString('max-height: ${panel.maxHeight}px;', $html);
+        $this->assertStringContainsString('fitQuickAdd()', $html);
+    }
+
+    /**
+     * A customer added from inside the invoice form came back with its state
+     * as text. The form compares states as numbers, so a customer in the
+     * business's own state was shown, and totalled, as inter-state (IGST).
+     */
+    public function test_a_customer_added_inside_the_invoice_form_keeps_its_state_as_a_number(): void
+    {
+        $user = User::factory()->create();
+        $company = Company::factory()->recycle($user)->create();
+        $user->forceFill(['active_company_id' => $company->id])->save();
+        $state = State::factory()->create(['name' => 'Maharashtra', 'gst_code' => '27']);
+
+        // The form sends the state as text, as a browser does.
+        $reply = $this->actingAs($user)->postJson(route('customers.quick-create'), ['name' => 'Same State Stores', 'state_id' => (string) $state->id])
+            ->assertStatus(201);
+        $this->assertSame($state->id, $reply->json('state_id'));
+
+        $html = $this->get(route('invoices.create'))->assertOk()->getContent();
+        $this->assertStringContainsString('const stateId = Number(c.state_id) || null;', $html);
+        $this->assertStringContainsString('this.customerStates[id] = stateId;', $html);
+    }
+
+    /** Date rules used to answer "The received at field must be a date after or equal to ...". */
+    public function test_a_payment_dated_before_its_invoice_is_refused_in_plain_words(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-10 11:00:00'));
+        $user = User::factory()->create();
+        $state = State::factory()->create(['name' => 'Maharashtra', 'gst_code' => '27']);
+        $company = Company::factory()->recycle($user)->create(['state_id' => $state->id]);
+        $user->forceFill(['active_company_id' => $company->id])->save();
+        $customer = $user->customers()->create(['name' => 'Patel Stores', 'state_id' => $state->id, 'country' => 'India', 'company_id' => $company->id]);
+
+        $this->actingAs($user)->post(route('invoices.store'), [
+            'customer_id' => $customer->id, 'invoice_date' => '2026-12-05',
+            'items' => [['description' => 'Copper wire', 'hsn_sac' => '85444999', 'quantity' => 1, 'unit' => 'MTR', 'rate' => 1000, 'gst_rate' => 18]],
+        ])->assertSessionHasNoErrors();
+        $invoice = \App\Models\Invoice::latest('id')->firstOrFail();
+        $this->post(route('invoices.finalize', $invoice))->assertSessionHasNoErrors();
+
+        $payment = ['amount' => 100, 'method' => array_key_first(config('payment_methods.methods'))];
+        $this->post(route('invoices.payments', $invoice), $payment + ['received_at' => '2026-12-01'])
+            ->assertSessionHasErrors(['received_at' => 'Payment date cannot be before 05 Dec 2026.']);
+        $this->post(route('invoices.payments', $invoice), $payment + ['received_at' => '2026-12-20'])
+            ->assertSessionHasErrors(['received_at' => 'Payment date cannot be after today.']);
+    }
+
+    /** Over the API too, a saved GSTIN that fails today's check does not block other edits. */
+    public function test_the_api_lets_a_customer_with_an_old_gstin_be_corrected(): void
+    {
+        $user = User::factory()->create();
+        $company = Company::factory()->recycle($user)->create();
+        $user->forceFill(['active_company_id' => $company->id])->save();
+        $state = State::factory()->create(['name' => 'Maharashtra', 'gst_code' => '27']);
+        $customer = $user->customers()->create([
+            'name' => 'Old Record Traders', 'gstin' => '27AAACO1234A1Z9', 'state_id' => $state->id, 'country' => 'India', 'phone' => '9820000001', 'company_id' => $company->id,
+        ]);
+        \Laravel\Sanctum\Sanctum::actingAs($user);
+
+        $payload = ['name' => 'Old Record Traders', 'state_id' => $state->id];
+        $this->putJson(route('api.customers.update', $customer), $payload + ['gstin' => '27AAACO1234A1Z9', 'phone' => '9820000002'])->assertOk();
+        $this->assertSame('9820000002', $customer->fresh()->phone);
+        $this->putJson(route('api.customers.update', $customer), $payload + ['gstin' => '27AAACO1234A1Z8', 'phone' => '9820000003'])
+            ->assertStatus(422)->assertJsonValidationErrors('gstin');
+    }
+
+    /**
+     * The address used to read "Faridabad, Haryana (06) 121004" on the invoice
+     * and "Faridabad, Haryana · State 06 121004" on the PDF: the GST state
+     * code sat between the state and the PIN code. It is a figure of its own.
+     */
+    public function test_the_state_code_is_not_printed_inside_the_address(): void
+    {
+        $this->assertSame('Faridabad, Haryana 121004', place_line('Faridabad', 'Haryana', '121004'));
+        $this->assertSame('Haryana', place_line(null, 'Haryana', null));
+        $this->assertSame('Faridabad 121004', place_line(' Faridabad ', '', '121004'));
+        $this->assertSame('', place_line(null, null, null));
+
+        $user = User::factory()->create();
+        $hr = State::factory()->create(['name' => 'Haryana', 'gst_code' => '06']);
+        $mh = State::factory()->create(['name' => 'Maharashtra', 'gst_code' => '27']);
+        $ka = State::factory()->create(['name' => 'Karnataka', 'gst_code' => '29']);
+        $company = Company::factory()->recycle($user)->create([
+            'state_id' => $hr->id, 'city' => 'Faridabad', 'postal_code' => '121004', 'gstin' => '06AWZPK0657L3ZR',
+        ]);
+        $user->forceFill(['active_company_id' => $company->id])->save();
+        $customer = $user->customers()->create([
+            'name' => 'Patel Stores', 'state_id' => $mh->id, 'city' => 'Pune', 'postal_code' => '411001', 'country' => 'India', 'company_id' => $company->id,
+        ]);
+
+        $this->actingAs($user)->post(route('invoices.store'), [
+            'customer_id' => $customer->id, 'invoice_date' => now()->toDateString(),
+            'ship_to_name' => 'Patel Stores godown', 'ship_to_address_line1' => 'Plot 4', 'ship_to_city' => 'Bengaluru',
+            'ship_to_state_id' => $ka->id, 'ship_to_postal_code' => '560001',
+            'items' => [['description' => 'Copper wire', 'hsn_sac' => '85444999', 'quantity' => 1, 'unit' => 'MTR', 'rate' => 1000, 'gst_rate' => 18]],
+        ])->assertSessionHasNoErrors();
+        $invoice = \App\Models\Invoice::latest('id')->firstOrFail();
+
+        $flat = fn (string $html) => html_entity_decode(trim(preg_replace('/\s+/', ' ', strip_tags($html))));
+        $page = $flat($this->get(route('invoices.show', $invoice))->assertOk()->getContent());
+        $pdf = $flat(view('invoices.pdf', [
+            'invoice' => $invoice->fresh(['items.product', 'customer.state', 'company.state', 'placeOfSupply', 'shipToState']),
+            'amountInWords' => \App\Support\NumberToWords::indianRupees((float) $invoice->grand_total, $invoice->currency),
+            'style' => 'classic', 'print' => true, 'copyLabels' => $invoice->copyLabels(1),
+        ])->render());
+
+        foreach (['invoice page' => $page, 'invoice PDF' => $pdf] as $where => $text) {
+            $this->assertStringContainsString('Faridabad, Haryana 121004', $text, $where);
+            $this->assertStringContainsString('Pune, Maharashtra 411001', $text, $where);
+            $this->assertStringContainsString('Bengaluru, Karnataka 560001', $text, $where);
+            $this->assertStringNotContainsString('Haryana (06)', $text, $where);
+            $this->assertStringNotContainsString('· State 06', $text, $where);
+            $this->assertStringNotContainsString('State 27 411001', $text, $where);
+            // Rule 46: the State and its code are still on the document, as a labelled figure.
+            $this->assertMatchesRegularExpression('/State code:? 06/i', $text, $where);
+            $this->assertMatchesRegularExpression('/State code:? 27/i', $text, $where);
+            $this->assertMatchesRegularExpression('/State code:? 29/i', $text, $where);
+        }
+    }
+
+    /**
+     * "Linkzie web (final testing & Delivery)" was saved as "Linkzie web (final
+     * testing,": the item box copied what was typed into the description on the
+     * first click away and never again, so text finished later was lost.
+     */
+    public function test_the_item_box_keeps_the_description_in_step_with_what_is_typed(): void
+    {
+        $user = User::factory()->create();
+        $state = State::factory()->create(['name' => 'Haryana', 'gst_code' => '06']);
+        $company = Company::factory()->recycle($user)->create(['state_id' => $state->id]);
+        $user->forceFill(['active_company_id' => $company->id])->save();
+
+        $html = $this->actingAs($user)->get(route('invoices.create'))->assertOk()->getContent();
+        // The description follows the box while it is still the box's own copy,
+        $this->assertStringContainsString('const descIsOurCopy = !! item._typedDesc && desc === item._typedDesc;', $html);
+        // on every keystroke and on leaving the box,
+        $this->assertGreaterThanOrEqual(1, substr_count($html, '@input="commitTypedText()"'));
+        $this->assertGreaterThanOrEqual(1, substr_count($html, '@blur="commitTypedText()"'));
+        // and a saved free-text line opened again is treated the same way.
+        $this->assertStringContainsString('item._typedDesc = item.description.toString().trim();', $html);
+
+        // What is typed is what is saved and printed, "&" included.
+        $customer = $user->customers()->create(['name' => 'Patel Stores', 'state_id' => $state->id, 'country' => 'India', 'company_id' => $company->id]);
+        $this->post(route('invoices.store'), [
+            'customer_id' => $customer->id, 'invoice_date' => now()->toDateString(),
+            'items' => [['description' => 'Linkzie web (final testing & Delivery)', 'hsn_sac' => '998314', 'quantity' => 1, 'unit' => 'NOS', 'rate' => 1000, 'gst_rate' => 18]],
+        ])->assertSessionHasNoErrors();
+        $invoice = \App\Models\Invoice::latest('id')->firstOrFail();
+        $this->assertSame('Linkzie web (final testing & Delivery)', $invoice->items->first()->description);
+        $this->get(route('invoices.show', $invoice))->assertOk()->assertSee('Linkzie web (final testing & Delivery)');
+        $this->get(route('invoices.print', $invoice) . '?format=thermal')->assertOk()->assertSee('Linkzie web (final testing & Delivery)');
+    }
+
+    /** The bill's dates and the amount owed stand under their own labels, on the PDF and on screen. */
+    public function test_the_bill_shows_its_dates_and_amount_due_in_a_labelled_band(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-10 11:00:00'));
+        $user = User::factory()->create();
+        $state = State::factory()->create(['name' => 'Haryana', 'gst_code' => '06']);
+        $company = Company::factory()->recycle($user)->create(['state_id' => $state->id, 'gstin' => '06AWZPK0657L3ZR']);
+        $user->forceFill(['active_company_id' => $company->id])->save();
+        $customer = $user->customers()->create(['name' => 'Patel Stores', 'state_id' => $state->id, 'country' => 'India', 'company_id' => $company->id]);
+        $this->actingAs($user)->post(route('invoices.store'), [
+            'customer_id' => $customer->id, 'invoice_date' => '2026-12-10', 'due_date' => '2026-12-25',
+            'items' => [['description' => 'Copper wire', 'hsn_sac' => '85444999', 'quantity' => 1, 'unit' => 'MTR', 'rate' => 1000, 'gst_rate' => 18]],
+        ])->assertSessionHasNoErrors();
+        $invoice = \App\Models\Invoice::latest('id')->firstOrFail();
+        $this->post(route('invoices.finalize', $invoice))->assertSessionHasNoErrors();
+        $invoice->refresh();
+
+        $flat = fn (string $html) => html_entity_decode(trim(preg_replace('/\s+/', ' ', strip_tags(preg_replace('/<style.*?<\/style>/s', '', $html)))));
+        $pdfHtml = fn (bool $print) => view('invoices.pdf', [
+            'invoice' => $invoice->fresh(['items.product', 'customer.state', 'company.state', 'placeOfSupply', 'shipToState']),
+            'amountInWords' => \App\Support\NumberToWords::indianRupees((float) $invoice->grand_total, $invoice->currency),
+            'style' => 'classic', 'print' => $print, 'copyLabels' => $invoice->copyLabels(1),
+        ])->render();
+        $pdf = $flat($pdfHtml(true));
+        $page = $flat($this->get(route('invoices.show', $invoice))->assertOk()->getContent());
+
+        foreach (['PDF' => $pdf, 'page' => $page] as $where => $text) {
+            $this->assertStringContainsStringIgnoringCase('Invoice date 10 Dec 2026', $text, $where);
+            $this->assertStringContainsStringIgnoringCase('Due date 25 Dec 2026', $text, $where);
+            $this->assertStringContainsStringIgnoringCase('Place of supply Haryana (06)', $text, $where);
+            $this->assertStringContainsStringIgnoringCase('Reverse charge No', $text, $where);
+            $this->assertStringContainsStringIgnoringCase('Amount due ₹1,180', $text, $where);
+        }
+
+        // Part paid: the band says what is left. Paid in full: it says nothing is owed by leaving it out.
+        $this->post(route('invoices.payments', $invoice), ['amount' => 180, 'method' => array_key_first(config('payment_methods.methods')), 'received_at' => '2026-12-10'])->assertSessionHasNoErrors();
+        $invoice->refresh();
+        $this->assertStringContainsStringIgnoringCase('Balance due ₹1,000', $flat($pdfHtml(true)));
+        $this->post(route('invoices.payments', $invoice), ['amount' => 1000, 'method' => array_key_first(config('payment_methods.methods')), 'received_at' => '2026-12-10'])->assertSessionHasNoErrors();
+        $invoice->refresh();
+        // (The totals box still shows "Balance due ₹0"; only the band's cell goes.)
+        $this->assertStringNotContainsString('class="fact-due"', $pdfHtml(true));
+        $this->assertStringNotContainsStringIgnoringCase('Amount due', $flat($pdfHtml(true)));
+
+        // Every sheet has margins of its own (a second sheet used to start at the paper's edge),
+        // and the ink-saving version carries no coloured band.
+        $this->assertStringContainsString('@page { size: A4; margin: 11mm 12mm 10mm; }', $pdfHtml(true));
+        $this->assertStringNotContainsString('<div class="top-band">', $pdfHtml(true));
+        $this->assertStringContainsString('<div class="top-band">', $pdfHtml(false));
+        // The real PDF builds, on one sheet.
+        $bytes = \Barryvdh\DomPDF\Facade\Pdf::loadHTML($pdfHtml(true))->setPaper('A4')->output();
+        $this->assertSame(1, preg_match_all('/\/Type\s*\/Page\b/', $bytes));
+    }
+
+    /** "size: 80mm auto" is not a paper size a browser accepts: the slip names its own length. */
+    public function test_the_80mm_slip_sets_its_own_paper_length_and_labels_its_dates(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-10 11:00:00'));
+        $user = User::factory()->create();
+        $state = State::factory()->create(['name' => 'Haryana', 'gst_code' => '06']);
+        $company = Company::factory()->recycle($user)->create(['state_id' => $state->id]);
+        $user->forceFill(['active_company_id' => $company->id])->save();
+        $customer = $user->customers()->create(['name' => 'Patel Stores', 'state_id' => $state->id, 'country' => 'India', 'company_id' => $company->id]);
+        $this->actingAs($user)->post(route('invoices.store'), [
+            'customer_id' => $customer->id, 'invoice_date' => '2026-12-10', 'due_date' => '2026-12-25',
+            'items' => [['description' => 'Copper wire', 'hsn_sac' => '85444999', 'quantity' => 1, 'unit' => 'MTR', 'rate' => 1000, 'gst_rate' => 18]],
+        ])->assertSessionHasNoErrors();
+        $invoice = \App\Models\Invoice::latest('id')->firstOrFail();
+        $this->post(route('invoices.finalize', $invoice))->assertSessionHasNoErrors();
+
+        $html = $this->get(route('invoices.print', $invoice) . '?format=thermal')->assertOk()->getContent();
+        $this->assertStringContainsString("'@page { size: 80mm ' + Math.max(mm, 40) + 'mm; margin: 0; }'", $html);
+        $this->assertStringContainsString("window.addEventListener('beforeprint', fitPaper);", $html);
+        $text = trim(preg_replace('/\s+/', ' ', strip_tags(preg_replace('/<(style|script).*?<\/\1>/s', '', $html))));
+        $this->assertStringContainsString('Date: 10/12/2026', $text);
+        $this->assertStringContainsString('Due: 25/12/2026', $text);
+    }
 }

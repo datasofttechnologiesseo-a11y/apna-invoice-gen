@@ -18,9 +18,12 @@
                 @endif
             </h1>
             @unless ($invoice->exists || $restricted || $invoice->isDebitNote())
-                <a href="{{ route('invoices.templates') }}" class="inline-flex items-center gap-1 min-h-[40px] text-sm text-brand-700 hover:text-brand-800 hover:underline self-start sm:self-auto">
-                    Browse templates
-                </a>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 self-start sm:self-auto">
+                    <x-speak-bill :open="request()->boolean('speak')" />
+                    <a href="{{ route('invoices.templates') }}" class="inline-flex items-center gap-1 min-h-[40px] text-sm text-brand-700 hover:text-brand-800 hover:underline">
+                        Browse templates
+                    </a>
+                </div>
             @endunless
         </div>
     </x-slot>
@@ -190,6 +193,10 @@
                         <div class="mt-1.5 text-xs">The affected {{ count($itemErrors) === 1 ? 'row is' : 'rows are' }} highlighted below.</div>
                     @endif
                 </div>
+            @endif
+
+            @if (! empty($spoken) && ! $errors->any())
+                @include('invoices.partials.spoken-notice')
             @endif
 
             @if ($restricted)
@@ -425,7 +432,7 @@
                                 </button>
                                 <div class="space-y-3" :class="rowOpen(item, idx) ? '' : 'hidden'">
                                 @unless ($restricted)
-                                    <div x-data="productRowCombobox(idx, item._uid)" class="relative" @click.outside="combo.open = false; quickAdd.open = false; commitTypedText()">
+                                    <div x-data="productRowCombobox(idx, item._uid)" class="relative" @click.outside="clickedAway($event)">
                                         <label class="text-sm font-medium text-gray-700">Item (search or type a new one)</label>
                                         <input type="hidden" :name="`items[${idx}][product_id]`" :value="item.product_id || ''">
                                         <div class="relative">
@@ -435,6 +442,7 @@
                                                    x-model="combo.search"
                                                    @focus="openCombo()"
                                                    @input.debounce.250ms="onInput()"
+                                                   @input="commitTypedText()"
                                                    @keydown.arrow-down.prevent="moveHighlight(1)"
                                                    @keydown.arrow-up.prevent="moveHighlight(-1)"
                                                    @keydown.enter.prevent="enterKey()"
@@ -587,7 +595,7 @@
                                         <td class="px-3 py-2 w-full">
                                           <div class="grid {{ $itemGrid }} gap-1.5">
                                             @unless ($restricted)
-                                                <div x-data="productRowCombobox(idx, item._uid)" class="relative min-w-0 col-span-2" :class="descNeeded(item) && 'xl:col-span-1'" @click.outside="combo.open = false; quickAdd.open = false; commitTypedText()">
+                                                <div x-data="productRowCombobox(idx, item._uid)" class="relative min-w-0 col-span-2" :class="descNeeded(item) && 'xl:col-span-1'" @click.outside="clickedAway($event)">
                                                     <input type="hidden" :name="`items[${idx}][product_id]`" :value="item.product_id || ''">
                                                     <div class="relative">
                                                         <input type="text"
@@ -596,6 +604,7 @@
                                                                x-model="combo.search"
                                                                @focus="openCombo()"
                                                                @input.debounce.250ms="onInput()"
+                                                   @input="commitTypedText()"
                                                                @keydown.arrow-down.prevent="moveHighlight(1)"
                                                                @keydown.arrow-up.prevent="moveHighlight(-1)"
                                                                @keydown.enter.prevent="enterKey()"
@@ -1421,16 +1430,20 @@
                 addCustomer(c) {
                     if (!c || !c.id) return;
                     const id = String(c.id);
+                    // The state arrives as text ("27") when the server echoes what the
+                    // form sent. Every state comparison here is on numbers, so a text
+                    // id made a same-state customer read as inter-state (IGST).
+                    const stateId = Number(c.state_id) || null;
                     this.customers.push({
                         id,
                         name: c.name,
                         state_name: c.state_name,
-                        state_id: c.state_id,
+                        state_id: stateId,
                         phone: c.phone,
                         gstin: c.gstin,
                         city: c.city || null,
                     });
-                    this.customerStates[id] = c.state_id;
+                    this.customerStates[id] = stateId;
                     this.customerHasGstin[id] = !!c.has_gstin;
                     this.customerId = id;
                     this.customerCombo.search = c.name;
@@ -1691,7 +1704,7 @@
                 // Why: the dropdown is teleported out to <body> to escape the table's
                 // overflow-x-auto clip. Fixed positioning means we must track the
                 // input's viewport coords ourselves.
-                panel: { top: 0, left: 0, width: 0 },
+                panel: { top: 0, left: 0, width: 0, maxHeight: 288 },
                 _reposition: null, // bound rAF handler so we can add/remove cleanly
                 parent: null, // explicit ref to the parent invoiceForm Alpine scope
 
@@ -1732,6 +1745,9 @@
                             // Custom-typed line item - mirror the saved description into
                             // the combobox text so the user sees what they originally entered.
                             this.combo.search = item.description;
+                            // The box and the description are the same text here, so
+                            // a later edit in the box must reach the description too.
+                            item._typedDesc = item.description.toString().trim();
                         }
                     });
 
@@ -1745,10 +1761,23 @@
                             this.updatePanelPosition();
                             window.addEventListener('scroll', this._reposition, true);
                             window.addEventListener('resize', this._reposition);
+                            // The page can also move under the list without a scroll
+                            // (a late font, a hint line appearing). Follow that too.
+                            if (window.ResizeObserver) {
+                                this._pageWatch = new ResizeObserver(this._reposition);
+                                this._pageWatch.observe(document.body);
+                            }
                         } else {
                             window.removeEventListener('scroll', this._reposition, true);
                             window.removeEventListener('resize', this._reposition);
+                            this._pageWatch?.disconnect();
+                            this._pageWatch = null;
                         }
+                    });
+                    // The new-item form is taller than the list: give it the room.
+                    this.$watch('quickAdd.open', (open) => {
+                        if (open) this.$nextTick(() => this.fitQuickAdd());
+                        else this.updatePanelPosition();
                     });
                 },
 
@@ -1763,6 +1792,25 @@
                     // Minimum width 280px so the inline "Add new" form has room to breathe
                     // on the narrow desktop "Product" column (w-48 = 192px).
                     this.panel.width = Math.max(r.width, 280);
+                    // The list is 288px at most. The new-item form gets what is left
+                    // above the bar fixed at the foot of the page, and scrolls inside
+                    // that if the screen is short.
+                    this.panel.maxHeight = this.quickAdd.open
+                        ? Math.max(220, window.innerHeight - this.panel.top - 84)
+                        : 288;
+                },
+
+                // Bring the item box near the top when the new-item form would not
+                // fit below it, so "Save item" is on screen without hunting for it.
+                fitQuickAdd() {
+                    const input = this.$refs.comboInput;
+                    if (!input) return;
+                    const room = window.innerHeight - input.getBoundingClientRect().bottom - 84;
+                    if (room < 380) {
+                        input.style.scrollMarginTop = '96px';
+                        input.scrollIntoView({ block: 'start' });
+                    }
+                    this.updatePanelPosition();
                 },
 
                 openCombo() {
@@ -1779,6 +1827,7 @@
                     this.combo.open = true;
                     this.combo.highlight = 0;
                     this.quickAdd.open = false;
+                    this.updatePanelPosition();
                     // If the user is editing and the search text no longer matches
                     // the selected product, drop the selection - they're choosing again.
                     const item = this.parent?.items?.[this.idx];
@@ -1895,15 +1944,35 @@
                  *
                  * We never overwrite a real description the user typed manually.
                  */
+                /**
+                 * A click away from this item box closes its list. The list is
+                 * moved to <body> so the table cannot clip it, which puts it
+                 * outside this element: a click inside the list (on
+                 * "+ New item", or in the price box of the new-item form) is
+                 * not a click away. Without this the new-item form closed the
+                 * moment it was clicked.
+                 */
+                clickedAway(e) {
+                    if (e?.target?.closest && e.target.closest('[data-item-list]')) return;
+                    this.combo.open = false;
+                    this.quickAdd.open = false;
+                    this.commitTypedText();
+                },
+
                 commitTypedText() {
                     const item = this.parent?.items?.[this.idx];
                     if (!item) return;
                     const typed = (this.combo.search || '').toString().trim();
                     const desc = (item.description || '').toString().trim();
                     const descIsJunk = desc === '' || /^0+(\.0+)?$/.test(desc);
-                    if (!item.product_id && typed && descIsJunk) {
+                    // The description is still the copy this box made earlier: keep
+                    // it in step with the box. Without this, text finished after a
+                    // click away (typed up to a comma, then the rest) was saved as
+                    // the first half only, and the bill printed that half.
+                    const descIsOurCopy = !! item._typedDesc && desc === item._typedDesc;
+                    if (!item.product_id && (descIsJunk || descIsOurCopy) && typed !== desc && (typed || descIsOurCopy)) {
                         item.description = typed;
-                        item._typedDesc = typed;
+                        item._typedDesc = typed || null;
                         if (typeof this.parent.recompute === 'function') {
                             this.parent.recompute();
                         }

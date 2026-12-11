@@ -2,7 +2,8 @@
     // Ads landing page. The same sections as the home page, from
     // partials/landing, with nothing that leads away from signing up: no
     // site navigation, no blog or feature links, no WhatsApp float. Kept out
-    // of the index; the canonical points at the home page.
+    // of the index, with a canonical to itself (noindex with a canonical to
+    // another page is a mixed signal).
     //
     // ?for= picks the headline so it matches the ad that was clicked. Only
     // the keys below are honoured; anything else shows the default.
@@ -66,10 +67,9 @@
     <x-seo
         :title="$h1"
         description="GST billing software for Indian businesses. Invoices with UPI QR and WhatsApp share, GSTR-1 file, purchases and stock. No card required to sign up."
-        :url="rtrim(config('app.url'), '/') . '/'"
         :noindex="true" />
 
-    <link rel="preload" href="{{ asset('brand/apna-invoice-logo-sm.webp') }}" as="image" type="image/webp" fetchpriority="high">
+    <link rel="preload" href="{{ asset('brand/apna-invoice-logo-sm.webp') }}?v=4" as="image" type="image/webp">
     <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -83,7 +83,7 @@
 {{-- Logo and Log in only. The logo is not a link: this page has one job. --}}
 <header class="bg-white border-b border-gray-200">
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <x-brand-logo class="h-9 w-auto block md:h-10" />
+        <x-brand-logo class="h-11 w-auto block md:h-12" />
         @auth
             <a href="{{ route('dashboard') }}" class="inline-flex min-h-[44px] items-center rounded-lg bg-brand-700 px-4 text-[15px] font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Go to dashboard</a>
         @else

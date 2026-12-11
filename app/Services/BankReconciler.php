@@ -27,6 +27,23 @@ class BankReconciler
 {
     public const DAYS = 5;
 
+    /**
+     * What each matched line of a business is matched to ("type#id" => line
+     * id), read once and kept up to date by match() and unmatch(), so a page
+     * of fifty lines does not read every match fifty times.
+     *
+     * @var array<int, array<string, int>>
+     */
+    private array $taken = [];
+
+    /** @return array<string, int> */
+    public function taken(int $companyId): array
+    {
+        return $this->taken[$companyId] ??= BankStatementLine::where('company_id', $companyId)->where('status', 'matched')
+            ->get(['id', 'matched_type', 'matched_id'])
+            ->mapWithKeys(fn ($l) => [$l->matched_type . '#' . $l->matched_id => $l->id])->all();
+    }
+
     /** @return Collection<int, array{model: Model, label: string, score: float}> */
     public function candidates(BankStatementLine $line): Collection
     {
@@ -34,9 +51,8 @@ class BankReconciler
         $amount = $line->amount();
         $from = $line->txn_date->copy()->subDays(self::DAYS)->toDateString();
         $to = $line->txn_date->copy()->addDays(self::DAYS)->toDateString();
-        $taken = BankStatementLine::where('company_id', $line->company_id)->where('status', 'matched')
-            ->where('id', '!=', $line->id)->get(['matched_type', 'matched_id'])
-            ->map(fn ($l) => $l->matched_type . '#' . $l->matched_id)->flip();
+        // Matched to another line (this line's own match is offered again).
+        $taken = collect($this->taken($line->company_id))->reject(fn ($lineId) => $lineId === $line->id);
 
         $found = collect();
         if ($line->isCredit()) {
@@ -157,6 +173,7 @@ class BankReconciler
         $line->update([
             'status' => 'matched', 'matched_type' => $model->getMorphClass(), 'matched_id' => $model->getKey(), 'matched_at' => now(),
         ]);
+        unset($this->taken[$line->company_id]);
     }
 
     /**
@@ -165,6 +182,8 @@ class BankReconciler
      */
     public function releaseOrphans(Company $company): int
     {
+        unset($this->taken[$company->id]);
+
         return BankStatementLine::where('company_id', $company->id)->where('status', 'matched')
             ->whereDoesntHaveMorph('matched', [Payment::class, PurchasePayment::class, Expense::class])
             ->update(['status' => 'unmatched', 'matched_type' => null, 'matched_id' => null, 'matched_at' => null]);
@@ -172,6 +191,7 @@ class BankReconciler
 
     public function unmatch(BankStatementLine $line): void
     {
+        unset($this->taken[$line->company_id]);
         $line->update(['status' => 'unmatched', 'matched_type' => null, 'matched_id' => null, 'matched_at' => null]);
     }
 

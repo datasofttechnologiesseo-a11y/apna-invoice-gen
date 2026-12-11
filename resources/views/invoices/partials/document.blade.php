@@ -21,7 +21,7 @@
 @endphp
 
 <div class="p-4 sm:p-6 print:p-8 text-gray-900 invoice-doc">
-    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 pb-6 border-b-2 border-gray-800 print:flex-row print:justify-between">
+    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 pb-5 border-b-2 border-gray-800 print:flex-row print:justify-between">
         @php
             // A wide wordmark sits above the business name; a square or tall
             // emblem sits beside it, as on a printed letterhead.
@@ -41,7 +41,7 @@
             <div role="heading" aria-level="2" style="font-size: 22px; font-weight: 700; margin: 0; line-height: 1.2;">{{ $c->name }}</div>
             <div class="text-sm text-gray-600 mt-2">
                 {{ $c->address_line1 }}@if ($c->address_line2), {{ $c->address_line2 }}@endif<br>
-                {{ $c->city }}{{ $c->city && $c->state?->name ? ', ' : '' }}{{ $c->state?->name }}@if ($c->state?->gst_code) ({{ $c->state->gst_code }})@endif {{ $c->postal_code }}<br>
+                {{ place_line($c->city, $c->state?->name, $c->postal_code) }}<br>
                 {{ $c->country }}
                 @if ($c->phone) · {{ $c->phone }} @endif
                 @if ($c->email) · {{ $c->email }} @endif
@@ -72,19 +72,11 @@
             @elseif ($isBillOfSupply)
                 <div class="mt-2 text-xs italic text-gray-500">Issued under Section 31(3)(c) · exempt supply</div>
             @endif
-            <div class="text-sm mt-2">
-                <div><strong>{{ $documentTitle }} #:</strong> {{ $invoice->isDraft() ? 'Not yet issued (preview: ' . $invoice->nextNumberPreview() . ')' : $invoice->invoice_number }}</div>
-                <div><strong>Date:</strong> {{ $invoice->invoice_date?->format('d M Y') }}</div>
+            <div class="text-sm mt-3">
+                <div class="doc-number inline-block rounded border border-gray-300 bg-gray-50 px-2.5 py-1 font-semibold text-gray-900">{{ $invoice->isDraft() ? 'Not yet issued (preview: ' . $invoice->nextNumberPreview() . ')' : '#' . $invoice->invoice_number }}</div>
                 @if ($invoice->isDebitNote() && $invoice->originalInvoice)
                     {{-- Rule 53(1A): the note names the invoice it adds to. --}}
-                    <div><strong>Against invoice:</strong> {{ $invoice->originalInvoice->invoice_number }} dated {{ $invoice->originalInvoice->invoice_date?->format('d M Y') }}</div>
-                @endif
-                @if ($invoice->due_date)
-                    <div><strong>Due:</strong> {{ $invoice->due_date->format('d M Y') }}</div>
-                @endif
-                <div><strong>Place of supply:</strong> {{ $invoice->placeOfSupply?->name ?? '-' }}@if ($invoice->placeOfSupply?->gst_code) ({{ $invoice->placeOfSupply->gst_code }})@endif</div>
-                @if ($invoice->reverse_charge)
-                    <div class="text-accent-700"><strong>Reverse charge applicable</strong> · Section 9(3)/9(4)</div>
+                    <div class="mt-1"><strong>Against invoice:</strong> {{ $invoice->originalInvoice->invoice_number }} dated {{ $invoice->originalInvoice->invoice_date?->format('d M Y') }}</div>
                 @endif
                 @if ($invoice->isZeroRated())
                     <div class="mt-1 text-brand-800 text-xs font-semibold uppercase tracking-wide">{{ $invoice->zeroRatedEndorsement() }}</div>
@@ -98,6 +90,44 @@
             </div>
         </div>
     </div>
+
+    {{-- Key facts, as on the PDF: the dates, place of supply, reverse charge and
+         what is owed, each under its own label. --}}
+    @php
+        $docDue = (float) ($invoice->balance ?? $invoice->grand_total);
+        $showDocDue = ! $invoice->isCancelled() && $docDue > 0;
+        $docDueLabel = $invoice->isDraft() ? 'Total' : ((float) $invoice->paid_amount > 0 || (float) $invoice->credited_amount > 0 ? 'Balance due' : 'Amount due');
+        $factCount = 2 + ($invoice->due_date ? 1 : 0) + ($invoice->placeOfSupply?->name ? 1 : 0) + ($showDocDue ? 1 : 0);
+    @endphp
+    <dl class="doc-facts mt-5 grid grid-cols-2 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr print:grid-cols-none print:grid-flow-col print:auto-cols-fr gap-px overflow-hidden rounded-md border border-gray-200 bg-gray-200 text-sm">
+        <div class="bg-gray-50 px-4 py-2.5">
+            <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $invoice->isDebitNote() ? 'Date' : 'Invoice date' }}</dt>
+            <dd class="mt-0.5 font-semibold text-gray-900 whitespace-nowrap">{{ $invoice->invoice_date?->format('d M Y') }}</dd>
+        </div>
+        @if ($invoice->due_date)
+            <div class="bg-gray-50 px-4 py-2.5">
+                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Due date</dt>
+                <dd class="mt-0.5 font-semibold text-gray-900 whitespace-nowrap">{{ $invoice->due_date->format('d M Y') }}</dd>
+            </div>
+        @endif
+        @if ($invoice->placeOfSupply?->name)
+            <div class="bg-gray-50 px-4 py-2.5">
+                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Place of supply</dt>
+                <dd class="mt-0.5 font-semibold text-gray-900">{{ $invoice->placeOfSupply->name }}@if ($invoice->placeOfSupply->gst_code) ({{ $invoice->placeOfSupply->gst_code }})@endif</dd>
+            </div>
+        @endif
+        {{-- Rule 46(p): "No" is a required statement, not an omission. --}}
+        <div class="bg-gray-50 px-4 py-2.5 {{ $factCount % 2 === 1 && ! $showDocDue ? 'max-sm:col-span-2' : '' }}">
+            <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Reverse charge</dt>
+            <dd class="mt-0.5 font-semibold {{ $invoice->reverse_charge ? 'text-accent-700' : 'text-gray-900' }}">{{ $invoice->reverse_charge ? 'Yes · Section 9(3)/9(4)' : 'No' }}</dd>
+        </div>
+        @if ($showDocDue)
+            <div class="bg-gray-50 px-4 py-2.5 sm:text-right print:text-right {{ $factCount % 2 === 1 ? 'max-sm:col-span-2' : '' }}">
+                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $docDueLabel }}</dt>
+                <dd class="mt-0.5 text-base font-bold text-brand-800 whitespace-nowrap">{{ $currencySymbol }}{{ inr($docDue) }}</dd>
+            </div>
+        @endif
+    </dl>
 
     @if ($invoice->irn)
         {{-- E-invoice details and QR code, Rule 48(4). --}}
@@ -124,13 +154,13 @@
         $gridCols = $cols === 3 ? 'md:grid-cols-3' : ($cols === 2 ? 'md:grid-cols-2' : 'md:grid-cols-1');
     @endphp
 
-    <div class="grid grid-cols-1 {{ $gridCols }} gap-6 py-6 border-b">
+    <div class="grid grid-cols-1 {{ $gridCols }} gap-6 pt-5 pb-1 print:grid-cols-{{ $cols }}">
         <div>
-            <div class="text-xs uppercase text-gray-500 font-semibold">Bill to</div>
-            <div class="mt-1"><strong>{{ $cust->name }}</strong></div>
+            <div class="text-xs uppercase tracking-wide text-gray-500 font-semibold">Bill to</div>
+            <div class="mt-1 text-base font-semibold text-gray-900">{{ $cust->name }}</div>
             <div class="text-sm text-gray-700">
                 {{ $cust->address_line1 }}@if ($cust->address_line2), {{ $cust->address_line2 }}@endif<br>
-                {{ $cust->city }}{{ $cust->city && $cust->state?->name ? ', ' : '' }}{{ $cust->state?->name }}@if ($cust->state?->gst_code) ({{ $cust->state->gst_code }})@endif {{ $cust->postal_code }}<br>
+                {{ place_line($cust->city, $cust->state?->name, $cust->postal_code) }}<br>
                 {{ $cust->country }}
             </div>
             @if ($cust->gstin)<div class="text-sm mt-1"><strong>GSTIN:</strong> {{ $cust->gstin }}</div>@endif
@@ -139,24 +169,25 @@
         </div>
         @if ($hasShipTo)
             <div class="md:border-l md:pl-6">
-                <div class="text-xs uppercase text-gray-500 font-semibold">Ship to</div>
+                <div class="text-xs uppercase tracking-wide text-gray-500 font-semibold">Ship to</div>
                 @if ($invoice->ship_to_name)
-                    <div class="mt-1"><strong>{{ $invoice->ship_to_name }}</strong></div>
+                    <div class="mt-1 text-base font-semibold text-gray-900">{{ $invoice->ship_to_name }}</div>
                 @endif
                 <div class="text-sm text-gray-700">
                     @if ($invoice->ship_to_address_line1){{ $invoice->ship_to_address_line1 }}@endif
                     @if ($invoice->ship_to_address_line2), {{ $invoice->ship_to_address_line2 }}@endif
                     @if ($invoice->ship_to_address_line1)<br>@endif
-                    {{ trim(($invoice->ship_to_city ?? '') . ($invoice->ship_to_city && $shipState?->name ? ', ' : '') . ($shipState?->name ?? '') . ($shipState?->gst_code ? ' (' . $shipState->gst_code . ')' : '') . ' ' . ($invoice->ship_to_postal_code ?? '')) }}
+                    {{ place_line($invoice->ship_to_city, $shipState?->name, $invoice->ship_to_postal_code) }}
                 </div>
                 @if ($invoice->ship_to_gstin)
                     <div class="text-sm mt-1"><strong>GSTIN:</strong> {{ $invoice->ship_to_gstin }}</div>
                 @endif
+                @if ($shipState?->gst_code)<div class="text-sm"><strong>State code:</strong> <span class="font-mono">{{ $shipState->gst_code }}</span></div>@endif
             </div>
         @endif
         <div class="text-sm {{ $hasShipTo ? 'md:border-l md:pl-6' : '' }}">
             @if ($hasTransporter)
-                <div class="text-xs uppercase text-gray-500 font-semibold">Transporter details</div>
+                <div class="text-xs uppercase tracking-wide text-gray-500 font-semibold">Transporter details</div>
                 <table class="mt-1 w-full text-sm">
                     @if ($invoice->transporter_name)
                         <tr><td class="py-0.5 pr-3 text-gray-600">Transporter</td><td class="py-0.5">{{ $invoice->transporter_name }}</td></tr>
@@ -225,9 +256,9 @@
     </ol>
 
     <div class="mt-6 overflow-x-auto print:overflow-visible max-sm:hidden lg:max-xl:hidden print:!block">
-    <table class="w-full text-sm min-w-[520px] print:min-w-0">
+    <table class="doc-items w-full text-sm min-w-[520px] print:min-w-0">
         <thead>
-            <tr class="bg-gray-100 text-gray-700 text-left text-xs">
+            <tr class="bg-gray-100 text-gray-700 text-left text-[11px] uppercase tracking-wide border-y border-gray-400 whitespace-nowrap">
                 <th class="px-2 py-2 font-semibold">#</th>
                 <th class="px-2 py-2 font-semibold">Description</th>
                 <th class="px-2 py-2 font-semibold">HSN/SAC</th>
@@ -254,10 +285,10 @@
                     $secondary = ($productName && ! $looksLikeJunk && strcasecmp($desc, $productName) !== 0) ? $desc : null;
                     $lineTax = (float) $item->cgst_amount + (float) $item->sgst_amount + (float) $item->igst_amount;
                 @endphp
-                <tr class="border-b align-top">
-                    <td class="px-2 py-2 text-gray-600">{{ $idx + 1 }}</td>
-                    <td class="px-2 py-2">
-                        <div class="font-medium text-gray-900">{{ $primary }}</div>
+                <tr class="border-b border-gray-200 last:border-gray-400 align-top">
+                    <td class="px-2 py-2.5 text-gray-600">{{ $idx + 1 }}</td>
+                    <td class="px-2 py-2.5">
+                        <div class="font-semibold text-gray-900">{{ $primary }}</div>
                         @if ($secondary)
                             <div class="text-xs text-gray-600 mt-0.5">{{ $secondary }}</div>
                         @endif
@@ -287,7 +318,7 @@
                             <div class="text-xs text-gray-600">Cess {{ inr($item->cess_amount) }}</div>
                         @endif
                     </td>
-                    <td class="px-2 py-2 text-right font-mono font-medium">{{ inr($item->total) }}</td>
+                    <td class="px-2 py-2 text-right font-mono font-semibold whitespace-nowrap">{{ inr($item->total) }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -296,8 +327,8 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 mt-6 print:grid-cols-2">
         <div class="text-sm">
-            <strong>Amount in words:</strong><br>
-            <em>{{ $amountInWords }}</em>
+            <div class="text-xs uppercase tracking-wide text-gray-500 font-semibold">Amount in words</div>
+            <em class="block mt-1 text-gray-900">{{ $amountInWords }}</em>
 
             @if ($invoice->reverse_charge)
                 {{-- Section 9(3)/9(4) CGST + Rule 46(p): mandatory declaration that
@@ -319,8 +350,8 @@
         </div>
 
         <div class="text-sm">
-            <table class="w-full">
-                <tr><td class="py-1">Subtotal</td><td class="py-1 text-right font-mono">{{ inr($invoice->subtotal) }}</td></tr>
+            <table class="doc-totals w-full rounded-md border border-gray-300 border-separate border-spacing-0 overflow-hidden [&_td]:px-3">
+                <tr><td class="py-1 pt-2">Subtotal</td><td class="py-1 text-right font-mono">{{ inr($invoice->subtotal) }}</td></tr>
                 @if ($invoice->reverse_charge)
                     @if ($invoice->is_interstate)
                         <tr><td class="py-1 text-gray-600 text-xs">IGST <span class="italic">(payable by recipient)</span></td><td class="py-1 text-right font-mono text-xs">{{ $currencySymbol }}0</td></tr>
@@ -340,7 +371,7 @@
                 @if ((float) $invoice->round_off != 0)
                     <tr><td class="py-1">Round off</td><td class="py-1 text-right font-mono">{{ inr($invoice->round_off) }}</td></tr>
                 @endif
-                <tr class="border-t"><td class="py-1.5 font-bold">Grand total</td><td class="py-1.5 text-right font-mono font-bold">{{ $currencySymbol }}{{ inr($invoice->grand_total) }}</td></tr>
+                <tr class="doc-grand bg-gray-100"><td class="py-2 font-bold border-t border-gray-400">Grand total</td><td class="py-2 text-right font-mono font-bold text-base border-t border-gray-400">{{ $currencySymbol }}{{ inr($invoice->grand_total) }}</td></tr>
                 @if ((float) $invoice->paid_amount > 0 || (float) $invoice->credited_amount > 0)
                     {{-- Every amount that moves the balance is listed, so the rows add up. --}}
                     @if ((float) $invoice->credited_amount > 0)
@@ -360,7 +391,7 @@
                             : 'Balance';
                         $balanceStr = ($balance < 0 ? '-' : '') . $currencySymbol . inr(abs($balance));
                     @endphp
-                    <tr class="border-t"><td class="py-1 font-semibold">{{ $balanceLabel }}</td><td class="py-1 text-right font-mono font-semibold">{{ $balanceStr }}</td></tr>
+                    <tr><td class="py-1.5 font-semibold border-t border-gray-300">{{ $balanceLabel }}</td><td class="py-1.5 text-right font-mono font-semibold border-t border-gray-300">{{ $balanceStr }}</td></tr>
                 @endif
             </table>
         </div>
@@ -376,7 +407,7 @@
     @endphp
 
     @if ($c->bank_name || $c->bank_account_number || $c->upi_id)
-        <div class="mt-6 p-4 bg-gray-50 rounded text-sm">
+        <div class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-md text-sm">
             <div class="text-xs font-semibold uppercase text-gray-500">{{ $invoice->isCancelled() ? 'Bank details' : 'Bank details for payment' }}</div>
             <div class="mt-2 flex gap-4 items-start">
                 <div class="flex-1 grid grid-cols-2 gap-y-1 gap-x-6 text-xs">

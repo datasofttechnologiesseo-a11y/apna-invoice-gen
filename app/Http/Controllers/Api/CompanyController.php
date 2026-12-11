@@ -96,7 +96,8 @@ class CompanyController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'gstin' => ['nullable', 'string', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null)],
+            // A GSTIN left as it was saved is not checked again, as on the web.
+            'gstin' => ['nullable', 'string', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null, $request->route('company')?->gstin)],
             'composition_dealer' => ['nullable', 'boolean'],
             'books_locked_until' => ['nullable', 'date'],
             'pan' => ['nullable', 'string', new ValidPan],

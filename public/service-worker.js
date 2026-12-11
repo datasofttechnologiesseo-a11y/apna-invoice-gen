@@ -22,7 +22,7 @@
  * Bumping the CACHE_VERSION will invalidate every cache the next time a user
  * visits — increment when this file or the cached asset rules change.
  */
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const STATIC_CACHE = `apna-static-${CACHE_VERSION}`;
 
 const isHashedBuildAsset = (url) => url.pathname.startsWith('/build/assets/');

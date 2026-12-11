@@ -8,7 +8,7 @@
     <h2>Partner programmes</h2>
     <div class="mt-5 grid gap-4">
         <div class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5 sm:p-6">
-            <h3 class="font-display text-lg font-bold text-gray-900">Chartered Accountants &amp; Tax Consultants</h3>
+            <h3 class="font-display text-lg font-bold text-gray-900">Chartered accountants and tax consultants</h3>
             <p class="mt-1.5 text-gray-600">
                 Your clients add you to their business as Accountant / CA. You then switch between all of them from one
                 login, with GSTR-1, GSTR-2B match, GSTR-3B, purchases and reports for each, plus priority support.
@@ -16,14 +16,14 @@
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
             <div class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5 sm:p-6">
-                <h3 class="font-display text-lg font-bold text-gray-900">Implementation &amp; Design Agencies</h3>
+                <h3 class="font-display text-lg font-bold text-gray-900">Implementation and design agencies</h3>
                 <p class="mt-1.5 text-gray-600">
                     You set up Apna Invoice for your small-business clients and train their staff. We give you a revenue
                     share, material with your firm's name on it, and one person at our end to work with.
                 </p>
             </div>
             <div class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5 sm:p-6">
-                <h3 class="font-display text-lg font-bold text-gray-900">Affiliates &amp; Creators</h3>
+                <h3 class="font-display text-lg font-bold text-gray-900">Affiliates and creators</h3>
                 <p class="mt-1.5 text-gray-600">
                     Writers, YouTubers, and Indian-business educators: earn per paid referral once paid plans launch. No
                     joining fee, no minimums.

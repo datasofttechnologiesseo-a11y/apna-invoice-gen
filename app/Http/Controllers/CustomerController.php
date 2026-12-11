@@ -360,7 +360,9 @@ class CustomerController extends Controller
             'id' => $customer->id,
             'name' => $customer->name,
             'gstin' => $customer->gstin,
-            'state_id' => $customer->state_id,
+            // A number, not the text the form sent: the invoice form compares
+            // it with the business's state to choose CGST/SGST or IGST.
+            'state_id' => (int) $customer->state_id,
             'state_name' => $customer->state?->name,
             'state_gst_code' => $customer->state?->gst_code,
             'phone' => $customer->phone,

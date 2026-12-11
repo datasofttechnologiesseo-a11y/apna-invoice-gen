@@ -41,9 +41,16 @@ class StockLedger
         if ($sold->isEmpty() || $invoice->stockMovements()->where('kind', 'sale_cancelled')->exists()) {
             return;
         }
+        // Dated the day of the sale, not the day of cancelling. A cancelled
+        // invoice drops out of the sales register and GSTR-1 for its own
+        // month, so the goods must be back on the shelf for that month too.
+        // Dated today, an invoice of 20 October cancelled on 5 November left
+        // October's closing stock (and so October's profit) short by goods
+        // that were never sold. A locked month cannot be reached this way:
+        // an invoice dated in one cannot be cancelled.
         foreach ($sold as $m) {
-            $this->post($invoice->company_id, $m->product_id, -(float) $m->quantity, 'sale_cancelled', $invoice, now(),
-                'Invoice ' . $invoice->invoice_number . ' cancelled');
+            $this->post($invoice->company_id, $m->product_id, -(float) $m->quantity, 'sale_cancelled', $invoice, $m->moved_on,
+                'Invoice ' . $invoice->invoice_number . ' cancelled on ' . now()->format('d M Y'));
         }
     }
 
@@ -147,7 +154,7 @@ class StockLedger
                 continue;
             }
             $this->post($note->company_id, $lines[$itemId]['product'], -$qty, 'purchase_return', $note, $note->note_date,
-                'Returned to supplier · note ' . $note->note_number);
+                'Supplier credit note ' . $note->note_number);
         }
     }
 

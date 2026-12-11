@@ -51,7 +51,8 @@ class CustomerImporter extends Importer
             $errors[] = 'Customer Name is longer than 255 characters.';
         }
 
-        [$gstin, $gstinError] = $this->checkGstin($row['gstin'] ?? null);
+        $this->gstinsOnRecord ??= $this->company->customers()->whereNotNull('gstin')->pluck('gstin')->map(fn ($g) => strtoupper((string) $g))->all();
+        [$gstin, $gstinError] = $this->checkGstin($row['gstin'] ?? null, $this->gstinsOnRecord);
         if ($gstinError) {
             $errors[] = $gstinError;
         }

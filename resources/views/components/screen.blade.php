@@ -37,7 +37,8 @@
     $imgAttrs = 'src="' . e($img) . '"'
         . ($srcset ? ' srcset="' . e($srcset) . '" sizes="' . e($sizes) . '"' : '')
         . ' alt="' . e($alt) . '" width="' . $w . '" height="' . $h . '"'
-        . ' loading="' . ($eager ? 'eager' : 'lazy') . '" decoding="async"';
+        . ' loading="' . ($eager ? 'eager' : 'lazy') . '" decoding="async"'
+        . ($eager && $frame !== 'phone' ? ' fetchpriority="high"' : '');
 @endphp
 
 <figure {{ $attributes->merge(['class' => $frame === 'phone' ? 'mx-auto w-full max-w-[280px]' : 'w-full']) }}>

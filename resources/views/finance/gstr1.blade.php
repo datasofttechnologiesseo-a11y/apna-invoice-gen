@@ -183,11 +183,17 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             <tr>
-                                <td class="px-4 py-2.5"><strong>3.1(a)</strong> Outward taxable supplies <span class="text-xs text-gray-500">(4A + 5 + 7 − 9B, excluding reverse charge)</span></td>
-                                <td class="{{ $num }} font-semibold">{{ rupees($summary['taxable']) }}</td>
-                                <td class="{{ $num }}">{{ rupees($summary['igst']) }}</td>
-                                <td class="{{ $num }}">{{ rupees($summary['cgst']) }}</td>
-                                <td class="{{ $num }}">{{ rupees($summary['sgst']) }}</td>
+                                {{-- GSTR-3B 3.1(a) also carries tax on advances (11A less 11B).
+                                     Left out, this row and GSTR-3B disagreed in any month with an advance. --}}
+                                @php
+                                    $adv = ['taxable' => (float) ($summary['adv_taxable'] ?? 0), 'igst' => (float) ($summary['adv_igst'] ?? 0), 'cgst' => (float) ($summary['adv_cgst'] ?? 0), 'sgst' => (float) ($summary['adv_sgst'] ?? 0)];
+                                    $hasAdv = array_sum(array_map('abs', $adv)) > 0;
+                                @endphp
+                                <td class="px-4 py-2.5"><strong>3.1(a)</strong> Outward taxable supplies <span class="text-xs text-gray-500">(4A + 5 + 7 − 9B{{ $hasAdv ? ' + 11A − 11B' : '' }}, excluding reverse charge)</span></td>
+                                <td class="{{ $num }} font-semibold">{{ rupees($summary['taxable'] + $adv['taxable']) }}</td>
+                                <td class="{{ $num }}">{{ rupees($summary['igst'] + $adv['igst']) }}</td>
+                                <td class="{{ $num }}">{{ rupees($summary['cgst'] + $adv['cgst']) }}</td>
+                                <td class="{{ $num }}">{{ rupees($summary['sgst'] + $adv['sgst']) }}</td>
                             </tr>
                             <tr>
                                 <td class="px-4 py-2.5"><strong>3.1(b)</strong> Zero rated <span class="text-xs text-gray-500">(6A exports + 6B SEZ, net of 9B)</span></td>

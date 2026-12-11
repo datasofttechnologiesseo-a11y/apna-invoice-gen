@@ -163,7 +163,7 @@ function SettingsNavigator() {
         options={{ headerShown: false }}
       />
       <SettingsStack.Screen name="Companies" component={CompaniesScreen} options={{ title: 'Companies' }} />
-      <SettingsStack.Screen name="Referrals" component={ReferralsScreen} options={{ title: 'Refer & earn' }} />
+      <SettingsStack.Screen name="Referrals" component={ReferralsScreen} options={{ title: 'Refer a friend' }} />
       <SettingsStack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile & account' }} />
       <SettingsStack.Screen name="Activity" component={ActivityScreen} options={{ title: 'Activity log' }} />
       <SettingsStack.Screen name="Backup" component={BackupScreen} options={{ title: 'Backups' }} />

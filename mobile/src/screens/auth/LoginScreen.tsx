@@ -42,7 +42,7 @@ export default function LoginScreen({ navigation }: Props) {
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.brand}>Apna Invoice</Text>
-        <Text style={styles.subtitle}>GST invoicing for your business</Text>
+        <Text style={styles.subtitle}>GST billing software for Indian businesses</Text>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 

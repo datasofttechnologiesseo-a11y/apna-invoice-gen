@@ -170,7 +170,7 @@
     title="Features: GST billing, stock and returns"
     eyebrow="Features"
     lead="GST invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account. No card required to sign up."
-    description="GST invoices, purchases, stock, bank matching, GSTR-1, GSTR-2B match, GSTR-3B and GSTR-9, e-invoice and e-way bill files. GST billing software for Indian businesses."
+    description="GST invoices, purchases, stock, bank matching, GSTR-1, GSTR-2B match, GSTR-3B and GSTR-9, e-invoice and e-way bill files."
     keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, GSTR-9, CMP-08, IFF, e-invoice JSON, e-way bill JSON, bank reconciliation, inventory, billing software for small business"
     :wide="true"
     :json-ld="[$appSchema]">
@@ -180,7 +180,7 @@
         <x-screen src="invoice-view.webp" :eager="true" url="apnainvoice.com/invoices/SE-26-27-0001"
                   alt="An issued GST tax invoice with CGST and SGST, receipt and share options"
                   class="lg:w-[86%]" />
-        <x-screen src="m-invoice-form.webp" :mobile="true" :eager="true"
+        <x-screen src="m-invoice-form.webp" :mobile="true"
                   alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
                   class="hidden sm:block absolute right-0 bottom-0 !w-[190px] lg:!w-[230px] !max-w-none" />
     </div>

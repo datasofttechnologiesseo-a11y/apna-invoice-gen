@@ -66,9 +66,22 @@ Route::get('/sitemap.xml', function () {
     // when the landing-page copy is meaningfully revised.
     // Last bumped for the features, help and policy updates of December 2026
     // (advances, supplier notes, tax categories, signup consent).
-    $siteLastmod = '2026-12-09';
+    $siteLastmod = '2026-12-10';
+    // The three format guides carry their own "last updated" date on the page
+    // (Article dateModified). The sitemap says the same date, not the site's.
+    $ownDates = [
+        '/gst-invoice-format' => '2026-07-18',
+        '/gst-credit-note-format' => '2026-07-18',
+        '/cash-memo-format' => '2026-10-11',
+    ];
+    // The blog list changes when a post does.
+    $newestPost = \App\Models\Post::published()->max('updated_at');
     foreach ($urls as &$u) {
-        $u['lastmod'] = $siteLastmod;
+        $path = substr($u['loc'], strlen($base));
+        $u['lastmod'] = $ownDates[$path] ?? $siteLastmod;
+        if ($path === '/blog' && $newestPost) {
+            $u['lastmod'] = \Illuminate\Support\Carbon::parse($newestPost)->toDateString();
+        }
     }
     unset($u);
 
@@ -107,6 +120,7 @@ Route::get('/robots.txt', function () {
         'Disallow: /quotations',
         'Disallow: /customers',
         'Disallow: /company',
+        'Disallow: /companies',
         'Disallow: /products',
         'Disallow: /profile',
         'Disallow: /settings',
@@ -345,6 +359,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:10,1,web-invoices-bulk-pdf')->name('invoices.bulk-pdf');
     Route::post('invoices/bulk/remind', [InvoiceController::class, 'bulkRemind'])
         ->middleware('throttle:5,1,web-invoices-bulk-remind')->name('invoices.bulk-remind');
+    // "Speak the bill": a sentence becomes a filled-in new invoice form.
+    Route::post('invoices/spoken', [\App\Http\Controllers\SpokenBillController::class, 'store'])
+        ->middleware('throttle:30,1,web-invoices-spoken')->name('invoices.spoken');
     Route::resource('invoices', InvoiceController::class);
     Route::post('invoices/{invoice}/finalize', [InvoiceController::class, 'finalize'])->name('invoices.finalize');
     Route::post('invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment'])->name('invoices.payments');
@@ -445,6 +462,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/bank', [\App\Http\Controllers\BankReconciliationController::class, 'index'])->name('bank.index');
     Route::post('/bank', [\App\Http\Controllers\BankReconciliationController::class, 'upload'])->middleware('throttle:20,1,web-bank')->name('bank.upload');
     Route::post('/bank/auto-match', [\App\Http\Controllers\BankReconciliationController::class, 'autoMatch'])->name('bank.auto-match');
+    Route::post('/bank/settle', [\App\Http\Controllers\BankReconciliationController::class, 'settleSure'])->name('bank.settle-sure');
     Route::post('/bank/lines/{line}/match', [\App\Http\Controllers\BankReconciliationController::class, 'match'])->name('bank.lines.match');
     Route::post('/bank/lines/{line}/unmatch', [\App\Http\Controllers\BankReconciliationController::class, 'unmatch'])->name('bank.lines.unmatch');
     Route::post('/bank/lines/{line}/ignore', [\App\Http\Controllers\BankReconciliationController::class, 'ignore'])->name('bank.lines.ignore');
