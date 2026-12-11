@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Statement of account {{ $customer->name }}</title>
+    @php
+        $drCr = fn ($v) => inr(abs($v)) . ($v > 0.004 ? ' Dr' : ($v < -0.004 ? ' Cr' : ''));
+        $abroad = in_array((string) $customer->state?->gst_code, ['96', '97'], true);
+        $place = trim(collect([$customer->city, $abroad ? ($customer->country ?: null) : $customer->state?->name])->filter()->implode(', ') . ($customer->postal_code ? ' ' . $customer->postal_code : ''));
+    @endphp
+    <style>
+        @page { size: A4 portrait; margin: 14mm 12mm; }
+        * { box-sizing: border-box; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #111; margin: 0; }
+        table { border-collapse: collapse; width: 100%; }
+        .co { text-align: center; border-bottom: 2px solid #111; padding-bottom: 6px; }
+        .co .name { font-size: 15px; font-weight: bold; }
+        .title { text-align: center; font-size: 13px; font-weight: bold; letter-spacing: 2px; margin: 8px 0 2px; }
+        .sub { text-align: center; font-size: 9.5px; color: #555; margin-bottom: 10px; }
+        .parties td { vertical-align: top; width: 50%; padding: 7px 9px; border: 1px solid #ccc; }
+        .label { font-size: 8px; color: #777; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; margin-bottom: 2px; }
+        .entries { margin-top: 10px; }
+        .entries th { background: #f0f0f0; padding: 5px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid #999; text-align: left; }
+        .entries td { padding: 4px 5px; border-bottom: 1px solid #e5e5e5; font-size: 9.5px; }
+        .r { text-align: right; }
+        .mono { font-family: DejaVu Sans Mono, monospace; }
+        .entries tr.opening td { background: #fafafa; font-style: italic; }
+        .entries tfoot td { border-top: 2px solid #111; border-bottom: 2px solid #111; font-weight: bold; background: #f5f5f5; }
+        .summary { margin-top: 10px; width: 55%; margin-left: auto; }
+        .summary td { padding: 3px 8px; font-size: 10px; }
+        .summary tr.close td { border-top: 1px solid #111; font-weight: bold; font-size: 11px; }
+        .foot { margin-top: 18px; font-size: 8.5px; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="co">
+        <div class="name">{{ $company->name }}</div>
+        <div>{{ collect([$company->address_line1, $company->city, $company->state?->name])->filter()->implode(', ') }}</div>
+        @if ($company->gstin)<div>GSTIN: {{ $company->gstin }}</div>@endif
+    </div>
+    <div class="title">STATEMENT OF ACCOUNT</div>
+    <div class="sub">
+        @if ($from)
+            {{ $from->format('d M Y') }} to {{ $to->format('d M Y') }}
+        @else
+            All transactions up to {{ now('Asia/Kolkata')->format('d M Y') }}
+        @endif
+    </div>
+
+    <table class="parties">
+        <tr>
+            <td>
+                <div class="label">Customer</div>
+                <div style="font-weight: bold; font-size: 11.5px;">{{ $customer->name }}</div>
+                @if ($customer->address_line1)<div>{{ $customer->address_line1 }}</div>@endif
+                @if ($customer->address_line2)<div>{{ $customer->address_line2 }}</div>@endif
+                @if ($place !== '')<div>{{ $place }}</div>@endif
+                @if ($customer->gstin)<div>GSTIN: {{ $customer->gstin }}</div>@endif
+            </td>
+            <td>
+                <div class="label">Balance</div>
+                <div style="font-weight: bold; font-size: 14px;" class="mono">Rs. {{ $drCr($totals['outstanding']) }}</div>
+                <div style="color: #555; margin-top: 2px;">
+                    {{ $totals['outstanding'] > 0.004 ? 'Payable by you' : ($totals['outstanding'] < -0.004 ? 'Payable to you (advance or refund)' : 'Nothing due') }}
+                    as on {{ ($to ?? now('Asia/Kolkata'))->format('d M Y') }}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="entries">
+        <thead>
+            <tr>
+                <th style="width: 13%;">Date</th>
+                <th style="width: 17%;">Reference</th>
+                <th>Particulars</th>
+                <th class="r">Debit</th>
+                <th class="r">Credit</th>
+                <th class="r">Balance</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if ($from)
+                <tr class="opening">
+                    <td>{{ $from->format('d M Y') }}</td>
+                    <td></td>
+                    <td>Opening balance</td>
+                    <td class="r mono"></td>
+                    <td class="r mono"></td>
+                    <td class="r mono">{{ $drCr($totals['opening']) }}</td>
+                </tr>
+            @endif
+            @forelse ($entries as $e)
+                <tr>
+                    <td>{{ \Illuminate\Support\Carbon::parse($e['date'])->format('d M Y') }}</td>
+                    <td class="mono">{{ $e['ref'] }}</td>
+                    <td>{{ $e['particulars'] }}</td>
+                    <td class="r mono">{{ $e['debit'] > 0 ? inr($e['debit']) : '' }}</td>
+                    <td class="r mono">{{ $e['credit'] > 0 ? inr($e['credit']) : '' }}</td>
+                    <td class="r mono">{{ $drCr($e['balance']) }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="6" style="text-align: center; padding: 16px; color: #777;">No transactions in this period.</td></tr>
+            @endforelse
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3">Closing balance</td>
+                <td class="r mono">{{ inr($totals['invoiced']) }}</td>
+                <td class="r mono">{{ inr($totals['received'] + $totals['credited']) }}</td>
+                <td class="r mono">{{ $drCr($totals['outstanding']) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <table class="summary">
+        @if ($from)<tr><td>Opening balance</td><td class="r mono">{{ $drCr($totals['opening']) }}</td></tr>@endif
+        <tr><td>Invoiced</td><td class="r mono">{{ inr($totals['invoiced']) }}</td></tr>
+        <tr><td>Received</td><td class="r mono">{{ inr($totals['received']) }}</td></tr>
+        <tr><td>Credit notes</td><td class="r mono">{{ inr($totals['credited']) }}</td></tr>
+        <tr class="close"><td>Closing balance</td><td class="r mono">{{ $drCr($totals['outstanding']) }}</td></tr>
+    </table>
+
+    <div class="foot">
+        Dr: amount you owe us. Cr: amount we owe you. Please check this statement and tell us of any difference within 15 days. E&amp;OE.
+        <br>Generated on {{ now('Asia/Kolkata')->format('d M Y, h:i A') }} by {{ $company->name }}.
+    </div>
+</body>
+</html>

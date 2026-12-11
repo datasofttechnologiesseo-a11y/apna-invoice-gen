@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,6 +21,7 @@ import {
   sendInvoiceReminder,
 } from '../../api/endpoints';
 import { apiErrorMessage } from '../../api/client';
+import { showSmsPremium } from '../../premium';
 import { downloadAndShare } from '../../api/files';
 import { Button, Card, Centered, StatusBadge, TextField } from '../../components/ui';
 import { CopiesPickerModal, type CopyType } from '../../components/CopiesPickerModal';
@@ -94,6 +96,7 @@ export default function InvoiceDetailScreen({ route, navigation }: Props) {
         whatsapp_link
           ? { text: 'WhatsApp', onPress: () => Linking.openURL(whatsapp_link) }
           : { text: 'Open link', onPress: () => Linking.openURL(url) },
+        { text: 'SMS (Premium)', onPress: showSmsPremium },
         { text: 'Close', style: 'cancel' },
       ]);
     } catch (e) {
@@ -121,12 +124,19 @@ export default function InvoiceDetailScreen({ route, navigation }: Props) {
   }
 
   function onRemind() {
-    Alert.alert('Send payment reminder', 'Choose a channel', [
-      { text: 'WhatsApp', onPress: () => reminderMut.mutate('whatsapp') },
-      { text: 'Email', onPress: () => reminderMut.mutate('email') },
-      { text: 'SMS', onPress: () => reminderMut.mutate('sms') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    // Android shows three buttons at most, so Cancel is for iPhone only;
+    // on Android a tap outside closes the menu.
+    Alert.alert(
+      'Send payment reminder',
+      'Choose a channel',
+      [
+        { text: 'WhatsApp', onPress: () => reminderMut.mutate('whatsapp') },
+        { text: 'Email', onPress: () => reminderMut.mutate('email') },
+        { text: 'SMS (Premium)', onPress: showSmsPremium },
+        ...(Platform.OS === 'ios' ? [{ text: 'Cancel', style: 'cancel' as const }] : []),
+      ],
+      { cancelable: true },
+    );
   }
 
   function confirmCancel() {

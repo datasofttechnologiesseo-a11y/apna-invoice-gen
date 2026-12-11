@@ -202,8 +202,41 @@ class CashMemoController extends Controller
         $items = [['description' => '', 'hsn_sac' => '', 'quantity' => 1, 'unit' => '', 'rate' => 0, 'amount' => 0]];
         $states = State::orderBy('name')->get(['id', 'name', 'code']);
         $nextMemoNumber = $company->nextCashMemoNumber();
+        $gstRate = 0;
 
-        return view('finance.cash-memos.form', compact('company', 'memo', 'items', 'states', 'nextMemoNumber'));
+        // "Speak the cash memo": the seller, items and GST heard fill the form.
+        // A memo carries one GST rate for all its lines.
+        $spoken = SpokenBillController::draftFor($request, $company, 'cash_memo');
+        if ($spoken) {
+            $memo->seller_name = $spoken['customer']['name'];
+            $items = collect($spoken['lines'])->map(fn ($l) => [
+                'description' => $l['description'], 'hsn_sac' => (string) $l['hsn_sac'], 'quantity' => (float) $l['quantity'],
+                'unit' => (string) $l['unit'], 'rate' => (float) $l['rate'], 'amount' => round((float) $l['quantity'] * (float) $l['rate'], 2),
+            ])->all();
+            $rates = collect($spoken['lines'])->pluck('gst_rate')->map(fn ($r) => (float) $r)->unique()->values();
+            if ($spoken['gst']['said']) {
+                $gstRate = (float) $spoken['gst']['rate'];
+            } elseif ($rates->count() === 1 && collect($spoken['lines'])->every(fn ($l) => $l['product_id'])) {
+                // Saved items that share one rate keep it; anything else waits for the user to pick.
+                $gstRate = $rates->first();
+            } else {
+                // Unsaved items are read at 18%; a cash memo from a small seller
+                // usually has no GST, so it opens at none. A price said as
+                // "including GST" is then the line's price as it stands.
+                foreach ($spoken['lines'] as $i => $l) {
+                    if ($spoken['gst']['included'] && (float) $l['gst_rate'] > 0 && $l['amount_said'] !== null) {
+                        $items[$i]['rate'] = round($l['amount_is'] === 'each' ? (float) $l['amount_said'] : (float) $l['amount_said'] / max((float) $l['quantity'], 0.001), 2);
+                        $items[$i]['amount'] = round($items[$i]['rate'] * $items[$i]['quantity'], 2);
+                    }
+                }
+                if ($rates->count() > 1) {
+                    $spoken['notes'][] = 'A cash memo has one GST rate for all lines. Pick it in GST rate.';
+                }
+            }
+            $spoken['picked_customer'] = null;
+        }
+
+        return view('finance.cash-memos.form', compact('company', 'memo', 'items', 'states', 'nextMemoNumber', 'gstRate', 'spoken'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -238,11 +271,11 @@ class CashMemoController extends Controller
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            // If the user provided a custom memo number, use it as-is (and don't advance
-            // the auto-counter). Otherwise auto-generate via the FY-aware bump.
-            $memoNumber = ! empty($data['memo_number'])
-                ? trim($data['memo_number'])
-                : $company->bumpCashMemoCounter($data['memo_date']);
+            // A number the user typed is used as it is and the series does not
+            // move. The number the form offered (or none) takes the next in the series.
+            $memoNumber = $company->isOfferedCashMemoNumber($data['memo_number'] ?? null, $data['memo_date'])
+                ? $company->bumpCashMemoCounter($data['memo_date'])
+                : trim($data['memo_number']);
 
             $memo = $company->cashMemos()->create([
                 'user_id' => $user->id,

@@ -39,18 +39,21 @@ class Rule37ReversalTest extends TestCase
         $builder = app(Gstr3bBuilder::class);
         $this->assertEqualsWithDelta(1800.0, (float) $builder->build($company, Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'))['itc']['total'], 0.001);
 
-        // 180 days run out on 28 Aug 2026; the bill is still unpaid in September.
-        $this->travelTo(Carbon::parse('2026-09-15 11:00', 'Asia/Kolkata'));
+        // 180 days run out on 28 Aug 2026. Rule 37(2) reverses in the return
+        // for the tax period after that: September, not August.
+        $this->travelTo(Carbon::parse('2026-10-15 11:00', 'Asia/Kolkata'));
         $aug = $builder->build($company, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-31'));
+        $this->assertEqualsWithDelta(0.0, (float) $aug['itc_reversed']['total'], 0.001, 'August is still inside the 180 days');
+        $sep = $builder->build($company, Carbon::parse('2026-09-01'), Carbon::parse('2026-09-30'));
 
         // The 1,800 must come back (4(B)(2)).
-        $this->assertEqualsWithDelta(1800.0, (float) $aug['itc_reversed']['total'], 0.001,
-            'August 2026 GSTR-3B: no Rule 37 reversal for a bill unpaid 180 days');
+        $this->assertEqualsWithDelta(1800.0, (float) $sep['itc_reversed']['total'], 0.001,
+            'September 2026 GSTR-3B: no Rule 37 reversal for a bill unpaid 180 days');
         // March had no sales, so that credit was never used: it is still in the
-        // credit ledger in August and the reversal simply takes it out again.
-        $this->assertEqualsWithDelta(1800.0, (float) $aug['itc_carry_in']['total'], 0.001);
-        $this->assertEqualsWithDelta(0.0, (float) $aug['netCash']['total'], 0.001);
-        $this->assertEqualsWithDelta(0.0, (float) $aug['itc_carried']['total'], 0.001);
+        // credit ledger in September and the reversal simply takes it out again.
+        $this->assertEqualsWithDelta(1800.0, (float) $sep['itc_carry_in']['total'], 0.001);
+        $this->assertEqualsWithDelta(0.0, (float) $sep['netCash']['total'], 0.001);
+        $this->assertEqualsWithDelta(0.0, (float) $sep['itc_carried']['total'], 0.001);
     }
 
     public function test_a_reversal_of_credit_already_used_is_paid_in_cash(): void
@@ -74,10 +77,10 @@ class Rule37ReversalTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->actingAs($owner)->post(route('invoices.finalize', \App\Models\Invoice::latest('id')->first()))->assertSessionHasNoErrors();
 
-        $this->travelTo(Carbon::parse('2026-09-15 11:00', 'Asia/Kolkata'));
-        $aug = app(Gstr3bBuilder::class)->build($company, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-31'));
+        $this->travelTo(Carbon::parse('2026-10-15 11:00', 'Asia/Kolkata'));
+        $sep = app(Gstr3bBuilder::class)->build($company, Carbon::parse('2026-09-01'), Carbon::parse('2026-09-30'));
 
-        $this->assertEqualsWithDelta(0.0, (float) $aug['itc_carry_in']['total'], 0.001);
-        $this->assertEqualsWithDelta(1800.0, (float) $aug['netCash']['total'], 0.001, 'credit used in March, reversed in August: paid in cash');
+        $this->assertEqualsWithDelta(0.0, (float) $sep['itc_carry_in']['total'], 0.001);
+        $this->assertEqualsWithDelta(1800.0, (float) $sep['netCash']['total'], 0.001, 'credit used in March, reversed in September: paid in cash');
     }
 }

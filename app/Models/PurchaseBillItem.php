@@ -15,6 +15,7 @@ class PurchaseBillItem extends Model
         'description', 'hsn_sac',
         'quantity', 'unit', 'rate', 'discount', 'amount',
         'gst_rate', 'cgst_amount', 'sgst_amount', 'igst_amount', 'total',
+        'itc_use',
     ];
 
     protected $casts = [

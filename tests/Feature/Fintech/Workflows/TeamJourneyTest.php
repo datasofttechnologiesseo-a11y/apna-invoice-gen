@@ -232,7 +232,7 @@ class TeamJourneyTest extends TestCase
 
         // 10. The audit trail is the owner's, and names the clerk.
         $finalized = AuditLog::where('action', 'invoice.finalized')->where('subject_id', $issued->id)->firstOrFail();
-        $this->assertStringContainsString('Invoice INV-0043 finalized', $finalized->summary);
+        $this->assertStringContainsString('Invoice INV-0043 issued', $finalized->summary);
         $this->assertStringEndsWith('by Ravi Kumar (Billing staff)', $finalized->summary);
         $this->assertSame($this->owner->id, (int) $finalized->user_id);
         $this->assertSame($this->biz->id, (int) $finalized->company_id);

@@ -1,7 +1,7 @@
 <x-app-layout title="GSTR-3B summary">
     <x-slot name="header">
         <x-breadcrumbs :items="[
-            ['label' => 'Reports', 'href' => route('reports.index')],
+            ['label' => 'GST returns', 'href' => route('finance.returns')],
             ['label' => 'GSTR-3B summary'],
         ]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -9,10 +9,13 @@
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">GSTR-3B summary</h1>
                 <p class="text-sm text-gray-500 mt-1">{{ $periodLabel }} · {{ $company->name }}</p>
             </div>
-            <x-export-toolbar
-                :pdf="route('finance.gstr3b.export.pdf', $period->query())"
-                :csv="route('finance.gstr3b.export.csv', $period->query())"
-                print="window" />
+            <div class="flex flex-wrap items-center gap-2 print:hidden">
+                @include('finance.partials.portal-button', ['href' => \App\Support\GstPortal::RETURNS_DASHBOARD, 'label' => 'File on GST portal'])
+                <x-export-toolbar
+                    :pdf="route('finance.gstr3b.export.pdf', $period->query())"
+                    :csv="route('finance.gstr3b.export.csv', $period->query())"
+                    print="window" />
+            </div>
         </div>
     </x-slot>
 
@@ -29,9 +32,11 @@
 
             {{-- ─── Cash to pay: the figure the return is filed for ─── --}}
             @php
+                // Figures to enter on the portal: rupees and paise, as the portal takes them.
+                $amt = fn ($v) => \App\Support\IndianNumber::format((float) $v, 2);
                 $cashTotal = (float) $netCash['total'];
                 $carriedTotal = (float) ($itc_carried['total'] ?? 0);
-                $split = fn (array $v) => 'IGST ₹' . rupees($v['igst']) . ' · CGST ₹' . rupees($v['cgst']) . ' · SGST ₹' . rupees($v['sgst']);
+                $split = fn (array $v) => 'IGST ₹' . $amt($v['igst']) . ' · CGST ₹' . $amt($v['cgst']) . ' · SGST ₹' . $amt($v['sgst']);
                 $docLine = collect([
                     [$invoiceCount, 'invoice'],
                     [$expenseCount, 'expense'],
@@ -43,12 +48,12 @@
                     <div class="min-w-0">
                         @if ($cashTotal > 0)
                             <h2 id="g3b-cash" class="text-sm font-semibold text-gray-600">Cash to pay</h2>
-                            <div class="mt-0.5 font-display text-3xl sm:text-4xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($cashTotal) }}</div>
+                            <div class="mt-0.5 font-display text-3xl sm:text-4xl font-extrabold text-gray-900 tabular-nums">₹{{ $amt($cashTotal) }}</div>
                             <div class="mt-1 text-sm text-gray-600 tabular-nums">{{ $split($netCash) }}</div>
                         @else
                             <h2 id="g3b-cash" class="font-display text-xl sm:text-2xl font-extrabold text-money-800">Nothing to pay in cash</h2>
                             @if ($carriedTotal > 0)
-                                <div class="mt-1 text-sm text-gray-700 tabular-nums">ITC carried forward to next period <strong class="text-gray-900">₹{{ rupees($carriedTotal) }}</strong></div>
+                                <div class="mt-1 text-sm text-gray-700 tabular-nums">ITC carried forward to next period <strong class="text-gray-900">₹{{ $amt($carriedTotal) }}</strong></div>
                                 <div class="text-sm text-gray-600 tabular-nums">{{ $split($itc_carried) }}</div>
                             @else
                                 <div class="mt-1 text-sm text-gray-600">Credit covers the tax for this period.</div>
@@ -57,7 +62,7 @@
                     </div>
                     <div class="text-sm sm:text-right shrink-0">
                         <div class="text-gray-600">Due by <strong class="text-gray-900">{{ $dueDate->format('d M Y') }}</strong></div>
-                        <a href="#section-61" class="inline-flex items-center min-h-[40px] sm:min-h-0 font-semibold text-brand-700 hover:underline print:hidden">See how it is worked out (Section 6.1)</a>
+                        <a href="#section-61" class="inline-flex items-center min-h-[40px] sm:min-h-0 font-semibold text-brand-700 hover:underline print:hidden">See how it is worked out (Table 6.1)</a>
                     </div>
                 </div>
                 <div class="px-4 sm:px-5 py-2.5 bg-gray-50 border-t border-gray-100 text-xs text-gray-600 flex flex-col sm:flex-row sm:flex-wrap sm:justify-between gap-x-4 gap-y-1">
@@ -82,18 +87,18 @@
             @php
                 // [label, note, taxable, igst, cgst, sgst, cess]; null = not applicable (shown as –).
                 $rows31 = [
-                    ['(a)', 'Outward taxable supplies', 'other than zero rated, nil rated and exempted', $outward['taxable'], $outward['igst'], $outward['cgst'], $outward['sgst'], 0],
-                    ['(b)', 'Outward taxable supplies', 'zero rated: exports, SEZ', $outward_zero['taxable'], $outward_zero['igst'], 0, 0, 0],
+                    ['(a)', 'Outward taxable supplies', 'other than zero rated, nil rated and exempted', $outward['taxable'], $outward['igst'], $outward['cgst'], $outward['sgst'], $outward_cess ?? 0],
+                    ['(b)', 'Outward taxable supplies', 'zero rated: exports, SEZ', $outward_zero['taxable'], $outward_zero['igst'], 0, 0, $outward_zero_cess ?? 0],
                     ['(c)', 'Other outward supplies', 'nil rated, exempted', $outward_nil, null, null, null, null],
                     ['(d)', 'Inward supplies', 'liable to reverse charge', $rcm_inward['taxable'], $rcm_inward['igst'], $rcm_inward['cgst'], $rcm_inward['sgst'], 0],
-                    ['(e)', 'Non-GST outward supplies', null, 0, null, null, null, null],
+                    ['(e)', 'Non-GST outward supplies', null, $outward_non_gst ?? 0, null, null, null, null],
                 ];
                 $heads31 = ['Taxable value', 'IGST', 'CGST', 'SGST', 'Cess'];
-                $show = fn ($v) => $v === null ? '–' : rupees($v);
+                $show = fn ($v) => $v === null ? '–' : $amt($v);
             @endphp
             <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="g3b-31">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
-                    <div class="text-xs font-semibold text-brand-700">Section 3.1</div>
+                    <div class="text-xs font-semibold text-brand-700">Table 3.1</div>
                     <h2 id="g3b-31" class="font-display text-base sm:text-lg font-bold text-gray-900">Details of outward supplies and inward supplies liable to reverse charge</h2>
                 </div>
                 <div class="hidden sm:block overflow-x-auto">
@@ -136,16 +141,19 @@
                     @endforeach
                 </ul>
                 <div class="px-4 sm:px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
-                    Matches GSTR-1: issued invoices less credit notes dated in the period, excluding drafts and cancelled invoices. Lines at 0% are in (c) as nil rated; exports and SEZ supplies are in (b).
+                    Matches GSTR-1: issued invoices less credit notes dated in the period, excluding drafts and cancelled invoices. Lines at 0% are in (c) as nil rated or exempt, or in (e) when marked non-GST; exports and SEZ supplies are in (b).
                     Sales where your <strong>customer</strong> pays tax under reverse charge are not part of 3.1 and go in GSTR-1 only.
-                    Row (e) is always zero here. Enter non-GST supplies on the portal. Cess is not computed and shows as zero.
+                    Cess is the compensation cess charged on invoice lines.
+                    @if ((float) ($cess_cash ?? 0) > 0)
+                        Cess of ₹{{ inr($cess_cash) }} is paid in cash: the books record no cess credit on purchases.
+                    @endif
                 </div>
             </section>
 
             {{-- ═══ Section 4 - Eligible ITC ═══ --}}
             <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="g3b-4">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
-                    <div class="text-xs font-semibold text-brand-700">Section 4</div>
+                    <div class="text-xs font-semibold text-brand-700">Table 4</div>
                     <h2 id="g3b-4" class="font-display text-base sm:text-lg font-bold text-gray-900">Eligible ITC</h2>
                 </div>
                 <div class="overflow-x-auto">
@@ -163,38 +171,94 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
+                            {{-- (A)(1), (A)(2) and (A)(4): shown when the period has them. --}}
+                            @php
+                                $impGoods = $itc_import_goods ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0];
+                                $impServices = $itc_import_services ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0];
+                                $isdCredit = $itc_isd ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0];
+                                $supNotes = $itc_supplier_notes ?? null;
+                                $notesReversed = $itc_reversed_notes ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0, 'total' => 0];
+                            @endphp
+                            @if ((float) ($impGoods['igst'] ?? 0) + (float) ($impGoods['cgst'] ?? 0) + (float) ($impGoods['sgst'] ?? 0) != 0)
+                                <tr>
+                                    <td class="px-5 py-3"><strong>(A)(1)</strong> Import of goods <span class="text-xs text-gray-500">(IGST paid at customs, from bills of entry)</span></td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($impGoods['igst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($impGoods['cgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($impGoods['sgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">0</td>
+                                </tr>
+                            @endif
+                            @if ((float) ($impServices['igst'] ?? 0) + (float) ($impServices['cgst'] ?? 0) + (float) ($impServices['sgst'] ?? 0) != 0)
+                                <tr>
+                                    <td class="px-5 py-3"><strong>(A)(2)</strong> Import of services <span class="text-xs text-gray-500">(IGST you paid under reverse charge)</span></td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($impServices['igst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($impServices['cgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($impServices['sgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">0</td>
+                                </tr>
+                            @endif
                             <tr>
                                 <td class="px-5 py-3"><strong>(A)(3)</strong> Inward supplies liable to reverse charge <span class="text-xs text-gray-500">(tax you paid on reverse-charge purchase invoices)</span></td>
-                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($itc_rcm['igst']) }}</td>
-                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($itc_rcm['cgst']) }}</td>
-                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($itc_rcm['sgst']) }}</td>
+                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_rcm['igst']) }}</td>
+                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_rcm['cgst']) }}</td>
+                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_rcm['sgst']) }}</td>
                                 <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">0</td>
                             </tr>
+                            @if ((float) ($isdCredit['igst'] ?? 0) + (float) ($isdCredit['cgst'] ?? 0) + (float) ($isdCredit['sgst'] ?? 0) != 0)
+                                <tr>
+                                    <td class="px-5 py-3"><strong>(A)(4)</strong> Inward supplies from ISD <span class="text-xs text-gray-500">(ISD invoices)</span></td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($isdCredit['igst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($isdCredit['cgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($isdCredit['sgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">0</td>
+                                </tr>
+                            @endif
                             @php
                                 $reversed = $itc_reversed ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0, 'total' => 0];
                                 $reclaimedTotal = (float) ($itc_reclaimed['total'] ?? 0);
                                 $barred = $itc_time_barred ?? ['total' => 0, 'count' => 0];
                                 // Net credit below nil in a head is shown with a minus sign.
-                                $signed = fn ($v) => (float) $v < 0 ? '−' . rupees(-(float) $v) : rupees($v);
+                                $signed = fn ($v) => (float) $v < 0 ? '−' . $amt(-(float) $v) : $amt($v);
                             @endphp
                             <tr class="bg-money-50/30">
                                 <td class="px-5 py-3"><strong>(A)(5)</strong> All other ITC <span class="text-xs text-gray-500">(purchase invoices, expenses and cash memos)</span>
                                     @if ($reclaimedTotal > 0)
                                         <span class="block text-xs text-gray-500">Includes ₹{{ inr($reclaimedTotal) }} re-claimed under Rule 37 on bills paid after 180 days</span>
                                     @endif
+                                    @if ($supNotes && ((float) $supNotes['credit']['total'] > 0 || (float) $supNotes['debit']['total'] > 0))
+                                        <span class="block text-xs text-gray-500">Net of suppliers' credit notes ₹{{ inr($supNotes['credit']['total']) }}@if ((float) $supNotes['debit']['total'] > 0), plus debit notes ₹{{ inr($supNotes['debit']['total']) }}@endif</span>
+                                    @endif
                                 </td>
-                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($itc_other['igst']) }}</td>
-                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($itc_other['cgst']) }}</td>
-                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($itc_other['sgst']) }}</td>
+                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_other['igst']) }}</td>
+                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_other['cgst']) }}</td>
+                                <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_other['sgst']) }}</td>
                                 <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">0</td>
                             </tr>
+                            @if ((float) ($itc_reversed_rule42['total'] ?? 0) > 0)
+                                <tr>
+                                    <td class="px-5 py-3"><strong>(B)(1)</strong> ITC reversed <span class="text-xs text-gray-500">({{ ($rule43['accepted'] ?? null) ? 'Rules 42 and 43' : 'Rule 42' }}: credit for exempt sales, accepted below)</span></td>
+                                    @foreach (['igst', 'cgst', 'sgst'] as $head)
+                                        <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_reversed_rule42[$head]) }}</td>
+                                    @endforeach
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">-</td>
+                                </tr>
+                            @endif
                             <tr>
                                 <td class="px-5 py-3"><strong>(B)(2)</strong> ITC reversed <span class="text-xs text-gray-500">(Rule 37: supplier not paid within 180 days of the invoice)</span></td>
                                 @foreach (['igst', 'cgst', 'sgst'] as $head)
-                                    <td class="px-5 py-3 text-right font-mono tabular-nums {{ (float) $reversed[$head] > 0 ? '' : 'text-gray-500' }}">{{ rupees($reversed[$head]) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums {{ (float) $reversed[$head] > 0 ? '' : 'text-gray-500' }}">{{ $amt($reversed[$head]) }}</td>
                                 @endforeach
                                 <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">-</td>
                             </tr>
+                            @if ((float) $notesReversed['total'] > 0)
+                                <tr>
+                                    <td class="px-5 py-3"><strong>(B)(2)</strong> ITC reversed <span class="text-xs text-gray-500">(suppliers' credit notes larger than this month's other credit; add to the row above on the portal)</span></td>
+                                    @foreach (['igst', 'cgst', 'sgst'] as $head)
+                                        <td class="px-5 py-3 text-right font-mono tabular-nums {{ (float) $notesReversed[$head] > 0 ? '' : 'text-gray-500' }}">{{ $amt($notesReversed[$head]) }}</td>
+                                    @endforeach
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">-</td>
+                                </tr>
+                            @endif
                             <tr class="bg-money-100/50 border-t-2 border-money-300">
                                 <td class="px-5 py-3 font-bold">(C) Net ITC available <span class="text-xs font-normal text-gray-500">(A − B)</span></td>
                                 <td class="px-5 py-3 text-right font-mono tabular-nums font-bold">{{ $signed($itc['igst']) }}</td>
@@ -202,12 +266,30 @@
                                 <td class="px-5 py-3 text-right font-mono tabular-nums font-bold">{{ $signed($itc['sgst']) }}</td>
                                 <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">0</td>
                             </tr>
+                            @if ($reclaimedTotal > 0)
+                                <tr class="text-gray-600">
+                                    <td class="px-5 py-3"><strong>(D)(1)</strong> ITC reclaimed that was reversed earlier <span class="text-xs text-gray-500">(Rule 37; already in (A)(5), shown here as the form asks)</span></td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_reclaimed['igst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_reclaimed['cgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($itc_reclaimed['sgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">-</td>
+                                </tr>
+                            @endif
+                            @if ($supNotes && (float) $supNotes['time_barred']['total'] > 0)
+                                <tr class="text-gray-600">
+                                    <td class="px-5 py-3"><strong>(D)(2)</strong> Ineligible ITC, Section 16(4) <span class="text-xs text-gray-500">(suppliers' debit notes booked after the time limit for credit; not in (A))</span></td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($supNotes['time_barred']['igst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($supNotes['time_barred']['cgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($supNotes['time_barred']['sgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">-</td>
+                                </tr>
+                            @endif
                             @if ((float) $barred['total'] > 0)
                                 <tr class="text-gray-600">
-                                    <td class="px-5 py-3">Time-barred, not claimed <span class="text-xs text-gray-500">(Section 16(4): {{ $barred['count'] }} {{ \Illuminate\Support\Str::plural('purchase invoice', $barred['count']) }} booked after the time limit for credit)</span></td>
-                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($barred['igst']) }}</td>
-                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($barred['cgst']) }}</td>
-                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ rupees($barred['sgst']) }}</td>
+                                    <td class="px-5 py-3"><strong>(D)(2)</strong> Ineligible ITC, Section 16(4) <span class="text-xs text-gray-500">({{ $barred['count'] }} {{ \Illuminate\Support\Str::plural('purchase invoice', $barred['count']) }} booked after the time limit for credit; not in (A))</span></td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($barred['igst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($barred['cgst']) }}</td>
+                                    <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $amt($barred['sgst']) }}</td>
                                     <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-500">-</td>
                                 </tr>
                             @endif
@@ -225,9 +307,10 @@
                 @endif
                 @if (($itc_no_gstin ?? 0) > 0)
                     <div class="px-5 py-3 bg-accent-50 border-t border-accent-200 text-sm text-accent-900" role="alert">
-                        <strong>Check ₹{{ rupees($itc_no_gstin) }} of this credit.</strong>
+                        <strong>Check ₹{{ $amt($itc_no_gstin) }} of this credit.</strong>
                         The supplier has no GSTIN on these purchase invoices or cash memos, so the credit cannot appear in GSTR-2B or be claimed.
                         Add the supplier's GSTIN, or untick "ITC eligible" on those entries.
+                        IGST paid on imported goods is the exception: claim it in 4(A)(1) on the portal against the bill of entry.
                     </div>
                 @endif
                 {{-- s.16(2)(aa): credit on a supplier's invoice can be claimed only once it
@@ -277,7 +360,7 @@
                         <div class="mt-3 rounded-lg ring-1 ring-money-200 bg-money-50 px-4 py-3 text-sm text-gray-800">
                             <strong>Credit confirmed for this return: ₹{{ inr($g2b['confirmed']['total']) }}</strong>
                             <span class="text-gray-600">(IGST ₹{{ inr($g2b['confirmed']['igst']) }} · CGST ₹{{ inr($g2b['confirmed']['cgst']) }} · SGST ₹{{ inr($g2b['confirmed']['sgst']) }})</span>.
-                            Claiming only this, tax payable in cash would be <strong>₹{{ inr($g2b['cash_if_2b_only']['total']) }}</strong>.
+                            Claiming only this, tax payable in cash would be <strong>₹{{ inr($g2b['cash_if_2b_only']['total']) }}</strong>@if (($itc_carry_in['total'] ?? 0) > 0)<span>, before the ₹{{ inr($itc_carry_in['total']) }} of credit brought forward</span>@endif.
                             @if ($g2b['unchecked']['total'] > 0)
                                 Add the credit on expenses and cash memos only for the bills you can see in 2B on the portal.
                             @endif
@@ -297,9 +380,47 @@
                         to see how much of this credit it confirms.
                     </div>
                 @endif
+                @include('finance.partials.rule42-panel')
+                @include('finance.partials.rule43-panel')
+                @if (! ($rule42['applies'] ?? false) && ! ($rule42['accepted'] ?? null) && (float) $outward_nil > 0 && (float) ($itc['igst'] + $itc['cgst'] + $itc['sgst']) > 0)
+                    <div class="px-4 sm:px-5 py-3 bg-accent-50 border-t border-accent-200 text-sm text-accent-900" role="alert">
+                        <strong>You made exempt or nil-rated sales this period.</strong>
+                        Credit on purchases used for both taxable and exempt sales is reversed in part under Rules 42 and 43, in 4(B)(1).
+                        Work out that share with your CA; it is not deducted here.
+                    </div>
+                @endif
                 <div class="px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
                     Includes cash memos with a seller GSTIN and expenses with GST input. Claim only ITC that matches GSTR-2B.
+                    On the portal, 4(A) fills from GSTR-2B with blocked credit included; report blocked credit (Section 17(5)) in 4(B)(1).
                     <span class="block mt-1">Excludes entries marked <strong>not eligible for ITC</strong>, such as blocked credit under Section 17(5) (motor vehicles, staff food and catering, personal use). Mark these on the expense or cash memo.</span>
+                </div>
+            </section>
+
+            {{-- ═══ Section 5 - Exempt, nil and non-GST inward supplies ═══ --}}
+            @php $ex = $inward_exempt ?? ['inter' => 0, 'intra' => 0]; @endphp
+            <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="g3b-5">
+                <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
+                    <div class="text-xs font-semibold text-brand-700">Table 5</div>
+                    <h2 id="g3b-5" class="font-display text-base sm:text-lg font-bold text-gray-900">Values of exempt, nil-rated and non-GST inward supplies</h2>
+                </div>
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
+                        <tr>
+                            <th class="px-4 sm:px-5 py-3 text-left">Nature of supplies</th>
+                            <th class="px-4 sm:px-5 py-3 text-right whitespace-nowrap">Inter-State (₹)</th>
+                            <th class="px-4 sm:px-5 py-3 text-right whitespace-nowrap">Intra-State (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="px-4 sm:px-5 py-3">From a supplier under composition scheme, exempt and nil rated supply</td>
+                            <td class="px-4 sm:px-5 py-3 text-right font-mono tabular-nums {{ (float) $ex['inter'] > 0 ? '' : 'text-gray-400' }}">{{ $amt($ex['inter']) }}</td>
+                            <td class="px-4 sm:px-5 py-3 text-right font-mono tabular-nums {{ (float) $ex['intra'] > 0 ? '' : 'text-gray-400' }}">{{ $amt($ex['intra']) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="px-4 sm:px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
+                    Purchase invoices that carry no GST and are not under reverse charge. Non-GST supplies (such as petrol) go on the second row on the portal.
                 </div>
             </section>
 
@@ -313,12 +434,12 @@
                 $matrixOk = is_array($matrix) && collect(['igst', 'cgst', 'sgst'])->every(fn ($h) =>
                     abs(($matrix['igst'][$h] ?? 0) + ($matrix['cgst'][$h] ?? 0) + ($matrix['sgst'][$h] ?? 0) - (float) $itc_used[$h]) < 0.01);
                 $paise = fn ($v) => \App\Support\IndianNumber::format((float) $v, 2);
-                $cellNum = 'px-2.5 sm:px-5 py-3 text-right tabular-nums whitespace-nowrap';
-                $cellLabel = 'px-2.5 sm:px-5 py-3';
+                $cellNum = 'px-1 sm:px-5 py-3 text-right tabular-nums whitespace-nowrap max-sm:text-xs';
+                $cellLabel = 'pl-2.5 pr-1 sm:px-5 py-3';
             @endphp
             <section id="section-61" class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden scroll-mt-20" aria-labelledby="g3b-61">
                 <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
-                    <div class="text-xs font-semibold text-brand-700">Section 6.1</div>
+                    <div class="text-xs font-semibold text-brand-700">Table 6.1</div>
                     <h2 id="g3b-61" class="font-display text-base sm:text-lg font-bold text-gray-900">Payment of tax</h2>
                 </div>
                 <div class="overflow-x-auto">
@@ -334,15 +455,15 @@
                         <tbody class="divide-y divide-gray-100">
                             <tr>
                                 <td class="{{ $cellLabel }} text-gray-700">Tax on outward supplies <span class="text-xs text-gray-500">(3.1(a) + (b))</span></td>
-                                <td class="{{ $cellNum }}">{{ rupees($liability['igst']) }}</td>
-                                <td class="{{ $cellNum }}">{{ rupees($liability['cgst']) }}</td>
-                                <td class="{{ $cellNum }}">{{ rupees($liability['sgst']) }}</td>
+                                <td class="{{ $cellNum }}">{{ $amt($liability['igst']) }}</td>
+                                <td class="{{ $cellNum }}">{{ $amt($liability['cgst']) }}</td>
+                                <td class="{{ $cellNum }}">{{ $amt($liability['sgst']) }}</td>
                             </tr>
                             @if (array_sum($negative_carry_in ?? []) < 0)
                                 <tr>
                                     <td class="{{ $cellLabel }} text-gray-700">Less: negative liability from earlier periods <span class="text-xs text-gray-500">(credit notes that exceeded that period's sales)</span></td>
                                     @foreach (['igst', 'cgst', 'sgst'] as $head)
-                                        <td class="{{ $cellNum }} text-gray-900">{{ $negative_carry_in[$head] < 0 ? '−' . rupees(-$negative_carry_in[$head]) : rupees(0) }}</td>
+                                        <td class="{{ $cellNum }} text-gray-900">{{ $negative_carry_in[$head] < 0 ? '−' . $amt(-$negative_carry_in[$head]) : $amt(0) }}</td>
                                     @endforeach
                                 </tr>
                             @endif
@@ -350,7 +471,7 @@
                                 <tr>
                                     <td class="{{ $cellLabel }} text-gray-700">Add: net ITC below nil <span class="text-xs text-gray-500">(4(C), credit reversed beyond this month's credit)</span></td>
                                     @foreach (['igst', 'cgst', 'sgst'] as $head)
-                                        <td class="{{ $cellNum }}">+{{ rupees(max(0, -(float) $itc[$head])) }}</td>
+                                        <td class="{{ $cellNum }}">+{{ $amt(max(0, -(float) $itc[$head])) }}</td>
                                     @endforeach
                                 </tr>
                             @endif
@@ -358,15 +479,15 @@
                                 <tr>
                                     <td class="{{ $cellLabel }} text-gray-700">ITC brought forward <span class="text-xs text-gray-500">(unused credit from earlier periods, used before cash)</span></td>
                                     @foreach (['igst', 'cgst', 'sgst'] as $head)
-                                        <td class="{{ $cellNum }} text-gray-700">{{ rupees($itc_carry_in[$head]) }}</td>
+                                        <td class="{{ $cellNum }} text-gray-700">{{ $amt($itc_carry_in[$head]) }}</td>
                                     @endforeach
                                 </tr>
                             @endif
                             <tr>
                                 <td class="{{ $cellLabel }} text-gray-700">Less: paid through ITC <span class="text-xs text-gray-500">(Section 49(5): IGST credit first)</span></td>
-                                <td class="{{ $cellNum }} text-gray-900">−{{ rupees($itc_used['igst']) }}</td>
-                                <td class="{{ $cellNum }} text-gray-900">−{{ rupees($itc_used['cgst']) }}</td>
-                                <td class="{{ $cellNum }} text-gray-900">−{{ rupees($itc_used['sgst']) }}</td>
+                                <td class="{{ $cellNum }} text-gray-900">−{{ $amt($itc_used['igst']) }}</td>
+                                <td class="{{ $cellNum }} text-gray-900">−{{ $amt($itc_used['cgst']) }}</td>
+                                <td class="{{ $cellNum }} text-gray-900">−{{ $amt($itc_used['sgst']) }}</td>
                             </tr>
                             @if ($matrixOk && array_sum(array_map('array_sum', $matrix)) > 0)
                                 @foreach (['igst' => 'IGST', 'cgst' => 'CGST', 'sgst' => 'SGST'] as $credit => $creditLabel)
@@ -381,29 +502,29 @@
                             @endif
                             <tr>
                                 <td class="{{ $cellLabel }} text-gray-700">Add: reverse charge on inward supplies <span class="text-xs text-gray-500">(3.1(d), payable in cash only)</span></td>
-                                <td class="{{ $cellNum }}">+{{ rupees($rcm_inward['igst']) }}</td>
-                                <td class="{{ $cellNum }}">+{{ rupees($rcm_inward['cgst']) }}</td>
-                                <td class="{{ $cellNum }}">+{{ rupees($rcm_inward['sgst']) }}</td>
+                                <td class="{{ $cellNum }}">+{{ $amt($rcm_inward['igst']) }}</td>
+                                <td class="{{ $cellNum }}">+{{ $amt($rcm_inward['cgst']) }}</td>
+                                <td class="{{ $cellNum }}">+{{ $amt($rcm_inward['sgst']) }}</td>
                             </tr>
                             <tr class="bg-gray-50 border-t-2 border-gray-300">
                                 <td class="{{ $cellLabel }} font-bold text-gray-900">Net cash payable</td>
-                                <td class="{{ $cellNum }} font-bold text-gray-900">{{ rupees($netCash['igst']) }}</td>
-                                <td class="{{ $cellNum }} font-bold text-gray-900">{{ rupees($netCash['cgst']) }}</td>
-                                <td class="{{ $cellNum }} font-bold text-gray-900">{{ rupees($netCash['sgst']) }}</td>
+                                <td class="{{ $cellNum }} font-bold text-gray-900">{{ $amt($netCash['igst']) }}</td>
+                                <td class="{{ $cellNum }} font-bold text-gray-900">{{ $amt($netCash['cgst']) }}</td>
+                                <td class="{{ $cellNum }} font-bold text-gray-900">{{ $amt($netCash['sgst']) }}</td>
                             </tr>
                             @if ($itc_carried['total'] > 0)
                                 <tr>
                                     <td class="{{ $cellLabel }} text-gray-600">ITC carried forward <span class="text-xs text-gray-500">(unused credit, available next month)</span></td>
-                                    <td class="{{ $cellNum }} text-gray-700">{{ rupees($itc_carried['igst']) }}</td>
-                                    <td class="{{ $cellNum }} text-gray-700">{{ rupees($itc_carried['cgst']) }}</td>
-                                    <td class="{{ $cellNum }} text-gray-700">{{ rupees($itc_carried['sgst']) }}</td>
+                                    <td class="{{ $cellNum }} text-gray-700">{{ $amt($itc_carried['igst']) }}</td>
+                                    <td class="{{ $cellNum }} text-gray-700">{{ $amt($itc_carried['cgst']) }}</td>
+                                    <td class="{{ $cellNum }} text-gray-700">{{ $amt($itc_carried['sgst']) }}</td>
                                 </tr>
                             @endif
                             @if (array_sum($negative_carry_out ?? []) < 0)
                                 <tr>
                                     <td class="{{ $cellLabel }} text-gray-600">Negative liability carried forward <span class="text-xs text-gray-500">(credit notes above this period's sales, comes off next period's tax)</span></td>
                                     @foreach (['igst', 'cgst', 'sgst'] as $head)
-                                        <td class="{{ $cellNum }} text-gray-700">{{ rupees(-$negative_carry_out[$head]) }}</td>
+                                        <td class="{{ $cellNum }} text-gray-700">{{ $amt(-$negative_carry_out[$head]) }}</td>
                                     @endforeach
                                 </tr>
                             @endif
@@ -422,7 +543,7 @@
                         <div class="text-sm font-semibold text-gray-900">Total cash to deposit</div>
                         <div class="text-xs text-gray-500 mt-0.5">IGST + CGST + SGST · pay by PMT-06 challan on the GST portal</div>
                     </div>
-                    <div class="font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($netCash['total']) }}</div>
+                    <div class="font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ $amt($netCash['total']) }}</div>
                 </div>
             </section>
 
@@ -431,7 +552,10 @@
                 <div class="flex items-start gap-3">
                     <svg class="w-5 h-5 shrink-0 text-accent-700 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <div>
-                        <strong>Due date:</strong> GSTR-3B for {{ $periodLabel }} is due by <strong>{{ $dueDate->format('d M Y') }}</strong>{{ $period->quarterly ? ' (quarterly filers: 22nd or 24th after the quarter, by state; pay PMT-06 by the 25th in the first two months)' : ' (20th of the next month)' }}. Late fee ₹50 a day (₹25 CGST + ₹25 SGST; ₹20 a day for a nil return), plus 18% p.a. interest on unpaid tax under Section 50 of the CGST Act.
+                        <strong>Due date:</strong> GSTR-3B for {{ $periodLabel }} is due by <strong>{{ $dueDate->format('d M Y') }}</strong>{{ $period->quarterly ? ' (quarterly filers: 22nd or 24th after the quarter, by state; pay PMT-06 by the 25th in the first two months)' : ' (20th of the next month)' }}. Late fee ₹50 a day (₹25 CGST + ₹25 SGST; ₹20 a day for a nil return), capped by turnover under Notification 19/2021-CT (₹500 for a nil return, ₹2,000 up to ₹1.5 crore, ₹5,000 up to ₹5 crore, ₹10,000 above), plus 18% a year interest on tax paid late (Section 50).
+                        @if ($period->quarterly)
+                            Tax deposited by PMT-06 in the first two months is in your cash ledger and is used first.
+                        @endif
                     </div>
                 </div>
             </div>

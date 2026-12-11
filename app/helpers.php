@@ -31,6 +31,25 @@ if (! function_exists('inr')) {
     }
 }
 
+if (! function_exists('place_line')) {
+    /**
+     * The last line of an Indian address: city, state and PIN code.
+     *
+     *   place_line('Faridabad', 'Haryana', '121004') → "Faridabad, Haryana 121004"
+     *   place_line(null, 'Haryana', null)            → "Haryana"
+     *
+     * The GST state code is not part of an address. Documents print it on
+     * its own labelled line ("State code: 06"), never between the state and
+     * the PIN code.
+     */
+    function place_line(?string $city, ?string $state, ?string $pin = null): string
+    {
+        $place = implode(', ', array_filter([trim((string) $city), trim((string) $state)], fn ($part) => $part !== ''));
+
+        return trim($place . ' ' . trim((string) $pin));
+    }
+}
+
 if (! function_exists('rupees')) {
     /**
      * A money amount in whole rupees, for screens: lists, dashboard, reports,
@@ -71,6 +90,8 @@ if (! function_exists('csv_put')) {
      */
     function csv_put($handle, array $fields): int|false
     {
-        return fputcsv($handle, \App\Support\SafeExport::csvRow($fields));
+        // No escape character (RFC 4180): with PHP's default backslash escape
+        // a value such as 'Shop 4\"A" Wing' was written so Excel split it.
+        return fputcsv($handle, \App\Support\SafeExport::csvRow($fields), ',', '"', '');
     }
 }

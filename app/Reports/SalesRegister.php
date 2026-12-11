@@ -15,6 +15,16 @@ class SalesRegister extends Report
         return 'Sales Register';
     }
 
+    /**
+     * Invoices are picked by their date; received, credit notes, balance and
+     * status are where they stand today (the same rule as the status filters),
+     * so say so on screen and on every export.
+     */
+    public function subtitle(): string
+    {
+        return parent::subtitle() . ' · Received and balance as on ' . now()->format('d M Y');
+    }
+
     public function columns(): array
     {
         return [
@@ -43,9 +53,16 @@ class SalesRegister extends Report
 
         $query = $this->company->invoices()
             ->with(['customer', 'placeOfSupply', 'company'])
+            // The same filters as the invoice list's tabs (InvoiceController::index).
             ->when($status, function ($q, $s) {
                 if ($s === 'outstanding') {
                     return $q->whereIn('status', ['final', 'partially_paid'])->where('balance', '>', 0);
+                }
+                if ($s === 'overdue') {
+                    return $q->overdueOn(\App\Models\Invoice::todayInIndia());
+                }
+                if ($s === 'paid') {
+                    return $q->where('status', 'paid')->where('paid_amount', '>', 0);
                 }
                 return $q->where('status', $s);
             }, fn ($q) => $q->where('status', '!=', 'draft'))

@@ -22,7 +22,7 @@ return [
             'heading' => 'Welcome to Apna Invoice',
             'lines' => [
                 'Thank you for registering with Apna Invoice. Your account is ready.',
-                'You can make GST invoices, quotations and credit notes, record purchase bills, payments and stock, and see your GSTR-1 and GSTR-3B figures, all in one place.',
+                'You can make GST invoices, quotations and credit notes, record purchase invoices, payments and stock, and see your GSTR-1 and GSTR-3B figures, all in one place.',
             ],
             'steps_intro' => 'To issue your first invoice:',
             'steps' => [
@@ -38,7 +38,7 @@ return [
             'subject' => 'Create your first GST invoice',
             'heading' => 'Your first invoice',
             'lines' => [
-                'Choose a customer, add a line item and click Issue. CGST and SGST, or IGST, are worked out from the place of supply.',
+                'Choose a customer, add an item and click Save and issue. CGST and SGST, or IGST, are worked out from the place of supply.',
                 'Once issued, the invoice can be shared on WhatsApp or email from the same page.',
             ],
             'cta' => 'Create your first invoice',
@@ -58,7 +58,7 @@ return [
         'day7' => [
             'after_days' => 7,
             'subject' => 'Your Apna Invoice account',
-            'heading' => 'Your account is ready when you are',
+            'heading' => 'Your account is ready',
             'lines' => [
                 'Your Apna Invoice account is set up. When you next have an invoice to send, sign in from any browser.',
                 'Invoices follow Rule 46 of the CGST Rules and are ready for GSTR-1.',

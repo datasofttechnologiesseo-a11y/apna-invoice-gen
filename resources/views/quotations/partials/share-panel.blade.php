@@ -4,7 +4,7 @@
     $publicUrl = \App\Http\Controllers\QuotationShareController::makePublicUrl($quotation);
     $number = $quotation->quote_number ?: 'Draft #' . $quotation->id;
 
-    $defaultSubject = ($c->name ?? 'Quotation') . ' · Quotation ' . $number;
+    $defaultSubject = ($c->name ?? $quotation->docTitle()) . ' · ' . $quotation->docTitle() . ' ' . $number;
 
     // Status-aware message body - accepted/declined/expired branches matter
     // here because customers don't want a "find attached" message after
@@ -21,7 +21,7 @@
             <h2 class="font-semibold text-gray-900">Share</h2>
             <p class="text-xs text-gray-600">Email with the PDF attached, send on WhatsApp, or copy the public link (valid 30 days).</p>
             @if ($quotation->isDraft())
-                <p class="mt-1 text-xs text-accent-800">Emailing it assigns the quote number.</p>
+                <p class="mt-1 text-xs text-accent-800">Emailing it assigns the {{ $quotation->docWord() }} number.</p>
             @endif
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -35,6 +35,8 @@
             @else
                 <a href="{{ route('customers.edit', $quotation->customer_id) }}" class="{{ $btn }} text-gray-600" title="Add the customer's mobile number to share on WhatsApp">Add mobile</a>
             @endif
+
+            <x-sms-premium class="{{ $btn }}" />
 
             <button type="button" x-data="{ copied: false }"
                     @click="copyText(@js($publicUrl)).then(ok => { if (ok) { copied = true; setTimeout(() => copied = false, 2000) } })"
@@ -68,7 +70,7 @@
                 <label for="qshare-body" class="block text-sm font-medium text-gray-700">Message *</label>
                 <textarea id="qshare-body" name="body" rows="7" required class="mt-1 block w-full border-gray-300 rounded shadow-sm text-sm">{{ old('body', $defaultBody) }}</textarea>
             </div>
-            <div class="text-xs text-gray-500">The email includes the quotation PDF and a link to view it online.</div>
+            <div class="text-xs text-gray-500">The email includes the PDF and a link to view it online.</div>
             <div class="flex justify-end gap-2">
                 <button type="button" @click="open = null" class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">Cancel</button>
                 <button type="submit" class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white">Send email</button>

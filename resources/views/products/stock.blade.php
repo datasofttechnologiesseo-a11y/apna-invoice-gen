@@ -1,7 +1,7 @@
 <x-app-layout :title="'Stock · ' . $product->name">
     @php
         $unit = $product->unit ?: 'NOS';
-        $price = (float) ($product->purchase_rate ?? $product->rate);
+        $price = (float) ($cost ?? $product->rate);
         $low = $product->low_stock_level !== null && $onHand <= (float) $product->low_stock_level;
         $qty = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.');
         // Stock at the end of each day with a movement, oldest first, so a
@@ -72,7 +72,7 @@
                 <div class="p-4 rounded-xl bg-white ring-1 ring-gray-200">
                     <div class="text-xs font-semibold text-gray-600">Stock value</div>
                     <div class="mt-1 font-display text-2xl font-extrabold tabular-nums text-gray-900">₹{{ rupees(max(0, $onHand) * $price) }}</div>
-                    <div class="text-xs text-gray-500 mt-1">At {{ $product->purchase_rate !== null ? 'purchase' : 'sale' }} price ₹{{ inr($price) }}</div>
+                    <div class="text-xs text-gray-500 mt-1">At {{ $cost !== null ? 'average purchase cost' : 'sale price' }} ₹{{ inr($price) }}</div>
                 </div>
                 <div class="p-4 rounded-xl bg-white ring-1 ring-gray-200">
                     <div class="text-xs font-semibold text-gray-600">Opening stock</div>
@@ -134,7 +134,7 @@
                         <div class="col-span-2 sm:col-span-12">
                             <span class="block text-xs text-gray-500 mb-1.5">Common reasons</span>
                             <div class="flex flex-wrap gap-2">
-                                @foreach (['in' => ['Stock received', 'Customer returned goods', 'Opening stock correction'], 'out' => ['Damaged / expired', 'Returned to supplier', 'Free sample given', 'Used in-house'], 'count' => ['Physical count', 'Month-end count', 'Year-end count']] as $d => $labels)
+                                @foreach (['in' => ['Stock received', 'Customer returned goods', 'Opening stock correction'], 'out' => ['Damaged / expired', 'Returned to supplier', 'Sample given', 'Used in-house'], 'count' => ['Physical count', 'Month-end count', 'Year-end count']] as $d => $labels)
                                     @foreach ($labels as $label)
                                         <button type="button" x-show="dir === '{{ $d }}'" @click="reason = @js($label)"
                                                 :class="reason === @js($label) ? 'bg-brand-50 ring-brand-300 text-brand-800' : 'bg-white ring-gray-300 text-gray-700 hover:bg-gray-50'"

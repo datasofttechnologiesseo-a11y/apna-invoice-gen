@@ -77,14 +77,14 @@ class ReferralRewardTest extends TestCase
     public function test_the_refer_page_and_the_app_show_the_offer_and_the_reward(): void
     {
         $this->actingAs($this->referrer)->get(route('referrals.index'))->assertOk()
-            ->assertSee('lifetime free access', false)
+            ->assertSee('never pay a subscription fee', false)
             ->assertSee('Waiting for first invoice')
-            ->assertDontSee('You have lifetime free access to Apna Invoice.');
+            ->assertDontSee('Your account has no subscription fee, for life.');
 
         $this->actingAs($this->friend)->post(route('invoices.finalize', $this->draft))->assertSessionHasNoErrors();
 
         $this->actingAs($this->referrer->fresh())->get(route('referrals.index'))->assertOk()
-            ->assertSee('You have lifetime free access to Apna Invoice.')
+            ->assertSee('Your account has no subscription fee, for life.')
             ->assertSee('when Rahul Traders issued their first invoice', false)
             ->assertSee('Rewarded');
 

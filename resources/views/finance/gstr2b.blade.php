@@ -1,7 +1,7 @@
 <x-app-layout title="GSTR-2B match">
     <x-slot name="header">
         <x-breadcrumbs :items="[
-            ['label' => 'Reports', 'href' => route('reports.index')],
+            ['label' => 'GST returns', 'href' => route('finance.returns')],
             ['label' => 'GSTR-2B match'],
         ]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -9,9 +9,12 @@
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">GSTR-2B match</h1>
                 <p class="text-sm text-gray-500 mt-1">{{ $periodLabel }} · {{ $company->name }}</p>
             </div>
-            @if ($result['summary']['uploaded'])
-                <x-export-toolbar class="self-start" :csv="route('finance.gstr2b.export', ['month' => $period])" print="window" />
-            @endif
+            <div class="flex flex-wrap items-center gap-2 self-start print:hidden">
+                @include('finance.partials.portal-button', ['href' => \App\Support\GstPortal::RETURNS_DASHBOARD, 'label' => 'Get 2B from GST portal'])
+                @if ($result['summary']['uploaded'])
+                    <x-export-toolbar :csv="route('finance.gstr2b.export', ['month' => $period])" print="window" />
+                @endif
+            </div>
         </div>
     </x-slot>
 
@@ -45,7 +48,7 @@
                     <div>
                         <h2 class="text-sm font-bold text-gray-900">{{ $s['uploaded'] ? 'Upload again' : 'Upload GSTR-2B' }}</h2>
                         <ol class="mt-2 text-sm text-gray-600 list-decimal pl-5 space-y-1">
-                            <li>On the GST portal, open <strong>Returns &rarr; Returns Dashboard</strong> and pick the month.</li>
+                            <li>On the GST portal, open <a href="{{ \App\Support\GstPortal::RETURNS_DASHBOARD }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 underline underline-offset-2">Returns &rarr; Returns Dashboard</a> and pick the month.</li>
                             <li>Under <strong>GSTR-2B</strong>, download the JSON or Excel file.</li>
                             <li>Upload the file here as downloaded. It is matched with your purchase invoices and not sent anywhere.</li>
                         </ol>
@@ -128,6 +131,8 @@
                         ['key' => 'matched', 'title' => 'Matched', 'open' => false],
                         ['key' => 'no_gstin', 'title' => 'Supplier has no GSTIN', 'open' => false],
                         ['key' => 'notes', 'title' => 'Supplier credit / debit notes', 'open' => false],
+                        ['key' => 'notes_not_in_2b', 'title' => 'Supplier notes not in 2B yet', 'open' => false],
+                        ['key' => 'not_b2b', 'title' => 'Imports and ISD invoices (checked in other parts of 2B)', 'open' => false],
                     ];
                 @endphp
                 @foreach ($sections as $sec)
@@ -154,16 +159,18 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-100">
                                     @foreach ($rows as $row)
-                                        @php $e = $row['entry'] ?? null; $b = $row['bill'] ?? null; @endphp
+                                        @php $e = $row['entry'] ?? null; $b = $row['bill'] ?? null; $n = $row['note'] ?? null; @endphp
                                         <tr>
                                             <td class="px-4 py-2.5">
-                                                <div class="font-medium text-gray-900 truncate max-w-[16rem]">{{ $e?->supplier_name ?? $b?->vendor?->name ?? '–' }}</div>
-                                                <div class="text-xs font-mono text-gray-500">{{ $e?->supplier_gstin ?? $b?->vendor?->gstin ?? 'No GSTIN' }}</div>
+                                                <div class="font-medium text-gray-900 truncate max-w-[16rem]">{{ $e?->supplier_name ?? $b?->vendor?->name ?? $n?->purchaseBill?->vendor?->name ?? '–' }}</div>
+                                                <div class="text-xs font-mono text-gray-500">{{ $e?->supplier_gstin ?? $b?->vendor?->gstin ?? $n?->purchaseBill?->vendor?->gstin ?? 'No GSTIN' }}</div>
                                             </td>
                                             <td class="px-4 py-2.5 whitespace-nowrap">
-                                                <div class="font-mono">{{ $e?->document_number ?? $b?->bill_number }}</div>
+                                                <div class="font-mono">{{ $e?->document_number ?? $b?->bill_number ?? $n?->note_number }}</div>
                                                 <div class="text-xs text-gray-500">
-                                                    {{ ($e?->document_date ?? $b?->bill_date)?->format('d M Y') }}
+                                                    {{ ($e?->document_date ?? $b?->bill_date ?? $n?->note_date)?->format('d M Y') }}
+                                                    @if (! $e && $n) · {{ $n->kindLabel() }}@endif
+                                                    @if ($b && ! $b->isRegularType()) · {{ $b->typeLabel() }}@endif
                                                     @if ($e && $e->kind !== 'invoice') · {{ $e->kind === 'debit_note' ? 'Debit note' : 'Credit note' }}@endif
                                                     @if ($e && $e->reverse_charge) · Reverse charge @endif
                                                     @if ($e && ! $e->itc_available) · <span class="text-danger-700 font-semibold">ITC not available</span>@endif
@@ -175,8 +182,8 @@
                                             @endphp
                                             <td class="{{ $num }}">{{ $e ? $paise($e->taxable_value) : '–' }}</td>
                                             <td class="{{ $num }}">{{ $e ? $paise($e->tax()) : '–' }}</td>
-                                            <td class="{{ $num }}">{{ $b ? $paise($b->subtotal) : '–' }}</td>
-                                            <td class="{{ $num }}">{{ $b ? $paise($b->total_tax) : '–' }}</td>
+                                            <td class="{{ $num }}">{{ $b ? $paise($b->subtotal) : ($n ? $paise($n->taxable_value) : '–') }}</td>
+                                            <td class="{{ $num }}">{{ $b ? $paise($b->total_tax) : ($n ? $paise($n->tax()) : '–') }}</td>
                                             <td class="{{ $num }} {{ $diff !== null && abs($diff) > 0.009 ? 'text-accent-800 font-semibold' : 'text-gray-400' }}">
                                                 @if ($diff === null)
                                                     –
@@ -189,6 +196,8 @@
                                             <td class="px-4 py-2.5 text-right whitespace-nowrap">
                                                 @if ($b)
                                                     <a href="{{ route('purchases.show', $b) }}" class="text-brand-700 hover:underline text-sm font-semibold">Open</a>
+                                                @elseif ($n)
+                                                    <a href="{{ route('purchases.show', $n->purchase_bill_id) }}" class="text-brand-700 hover:underline text-sm font-semibold">Open</a>
                                                 @elseif ($sec['key'] === 'missing')
                                                     <a href="{{ route('purchases.create', ['bill_number' => $e->document_number, 'bill_date' => $e->document_date?->toDateString(), 'vendor_gstin' => $e->supplier_gstin, 'vendor_name' => $e->supplier_name]) }}"
                                                        class="inline-flex items-center h-9 px-3 rounded-md bg-white ring-1 ring-inset ring-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold">+ Add purchase invoice</a>

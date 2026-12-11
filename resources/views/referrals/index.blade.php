@@ -15,10 +15,10 @@
                 <div class="p-4 sm:p-5 bg-money-50 border border-money-200 rounded-xl flex items-start gap-3">
                     <svg class="w-6 h-6 shrink-0 text-money-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <div>
-                        <div class="font-semibold text-money-900">You have lifetime free access to Apna Invoice.</div>
+                        <div class="font-semibold text-money-900">Your account has no subscription fee, for life.</div>
                         <div class="text-sm text-money-800 mt-0.5">
                             Earned on {{ $lifetimeFreeAt->format('d M Y') }}{{ $rewardedBy ? ', when ' . $rewardedBy . ' issued their first invoice' : '' }}.
-                            Your account stays free when paid plans are introduced.
+                            You will not be charged a subscription when paid plans are introduced.
                         </div>
                     </div>
                 </div>
@@ -29,11 +29,11 @@
                 <div class="text-sm font-medium text-gray-600">Your referral code</div>
                 <div class="mt-1 font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-gray-900 tabular-nums">{{ $code }}</div>
                 <p class="mt-3 text-gray-700 max-w-2xl">
-                    Refer a friend and get <strong>lifetime free access</strong> to Apna Invoice.
+                    Refer a friend and <strong>never pay a subscription fee</strong> for Apna Invoice.
                     It counts when your friend signs up with your code and issues their first invoice.
                 </p>
                 <p class="mt-2 text-sm text-gray-600 max-w-2xl">
-                    Accounts on the free plan today keep it. With lifetime free access, your account stays free
+                    With this reward, your account is not charged a subscription
                     even after paid plans are introduced.
                 </p>
                 <div class="mt-5 flex flex-wrap gap-2">
@@ -61,7 +61,7 @@
                 @foreach ([
                     ['Share your code', 'Send your code or sign-up link on WhatsApp or by email.'],
                     ['Your friend signs up', 'They create their account with your code.'],
-                    ['They issue an invoice', 'Your account becomes free for life. One friend is enough.'],
+                    ['They issue an invoice', 'You never pay a subscription fee. One friend is enough.'],
                 ] as $i => [$title, $text])
                     <li class="p-4 bg-white rounded-xl ring-1 ring-gray-200 flex gap-3">
                         <span class="shrink-0 w-7 h-7 rounded-full bg-brand-50 text-brand-700 font-bold flex items-center justify-center">{{ $i + 1 }}</span>

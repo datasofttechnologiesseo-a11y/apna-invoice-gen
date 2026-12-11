@@ -193,6 +193,25 @@
                     $tile = 'group block rounded-xl bg-white ring-1 ring-gray-200 hover:ring-brand-300 p-4 sm:p-5 transition';
                     $tileLabel = 'text-sm font-medium text-gray-600';
                     $tileValue = 'mt-1 font-display text-xl sm:text-2xl font-extrabold text-gray-900 tabular-nums whitespace-nowrap';
+                    // "12% up on 1–9 Nov": this month so far against the same
+                    // days of last month. Nothing is shown when last month had
+                    // no figure to compare with.
+                    $against = function (float $now, float $before) use ($stats) {
+                        if ($before <= 0) {
+                            return null;
+                        }
+                        $pct = (int) round(($now - $before) / $before * 100);
+                        if ($pct === 0) {
+                            return ['text' => 'Same as ' . $stats['prev_span_label'], 'tone' => 'text-gray-500', 'icon' => null];
+                        }
+                        return [
+                            'text' => abs($pct) . '% ' . ($pct > 0 ? 'up' : 'down') . ' on ' . $stats['prev_span_label'],
+                            'tone' => $pct > 0 ? 'text-money-700' : 'text-danger-700',
+                            'icon' => $pct > 0 ? 'M5 15l7-7 7 7' : 'M19 9l-7 7-7-7',
+                        ];
+                    };
+                    $salesTrend = $against((float) ($stats['sales_to_date'] ?? 0), (float) ($stats['sales_prev_span'] ?? 0));
+                    $receivedTrend = $against((float) $stats['received_this_month'], (float) ($stats['received_prev_span'] ?? 0));
                 @endphp
 
                 {{-- Key figures. One row, one amount style (full rupees), and each
@@ -207,7 +226,13 @@
                                 {{-- A share, not a second rupee figure: the next tile is the
                                      money received, and two similar amounts side by side read
                                      as the same number shown twice. --}}
-                                <span title="₹{{ rupees($stats['paid_this_month']) }} of it received">{{ round($stats['paid_this_month'] / $netSales * 100) }}% of it collected</span>
+                                @if ($salesTrend)
+                                    <span class="flex items-start gap-1 font-medium {{ $salesTrend['tone'] }}" title="Sales from the 1st to today against {{ $stats['prev_span_label'] }}: ₹{{ rupees($stats['sales_prev_span']) }}">
+                                        @if ($salesTrend['icon'])<svg class="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $salesTrend['icon'] }}"/></svg>@endif
+                                        {{ $salesTrend['text'] }}
+                                    </span>
+                                @endif
+                                <span class="block" title="₹{{ rupees($stats['paid_this_month']) }} of it received">{{ round($stats['paid_this_month'] / $netSales * 100) }}% of it collected</span>
                                 <span class="block">Incl. GST, net of credit notes</span>
                             @else
                                 No invoices in {{ $month }} yet
@@ -218,6 +243,12 @@
                         <div class="{{ $tileLabel }}">Received this month</div>
                         <div class="{{ $tileValue }}">₹{{ rupees($stats['received_this_month']) }}</div>
                         <div class="mt-1 text-xs text-gray-500">
+                            @if ($receivedTrend)
+                                <span class="flex items-start gap-1 font-medium {{ $receivedTrend['tone'] }}" title="Received from the 1st to today against {{ $stats['prev_span_label'] }}: ₹{{ rupees($stats['received_prev_span']) }}">
+                                    @if ($receivedTrend['icon'])<svg class="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $receivedTrend['icon'] }}"/></svg>@endif
+                                    {{ $receivedTrend['text'] }}
+                                </span>
+                            @endif
                             {{ $stats['received_count_this_month'] }} {{ \Illuminate\Support\Str::plural('payment', $stats['received_count_this_month']) }} in {{ $month }}
                         </div>
                     </a>
@@ -246,7 +277,7 @@
             @endif
 
             @if (! $isFirstRun || count($actionItems) > 0)
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 lg:items-start gap-6">
                 {{-- Needs attention: one list, most urgent first. It only says
                      "nothing" when nothing is overdue, due or low. --}}
                 @php $hasSideColumn = $gstCalendar || $whoOwes->isNotEmpty(); @endphp
@@ -295,7 +326,7 @@
                             </span>
                             <div>
                                 <div class="text-sm font-semibold text-gray-900">Nothing needs attention</div>
-                                <div class="text-xs text-gray-500">No overdue invoices, returns due this week, items low on stock or bank lines to review.</div>
+                                <div class="text-xs text-gray-500">No overdue invoices, no returns due this week, no low stock and no bank lines to review.</div>
                             </div>
                         </div>
                     @endif
@@ -314,14 +345,19 @@
                                 default => ['Due ' . $date->format('d M') . ' · in ' . $days . ' ' . \Illuminate\Support\Str::plural('day', $days), $days <= 3 ? 'text-accent-800 font-medium' : 'text-gray-500'],
                             };
                         };
-                        [$d1, $c1] = $due($gstCalendar['gstr1_due']);
-                        [$d3, $c3] = $due($gstCalendar['gstr3b_due']);
+                        [$d1, $c1] = $gstCalendar['gstr1_filed'] ? ['Filed on ' . $gstCalendar['gstr1_filed']->format('d M'), 'text-money-700 font-medium'] : $due($gstCalendar['gstr1_due']);
+                        [$d3, $c3] = $gstCalendar['gstr3b_filed'] ? ['Filed on ' . $gstCalendar['gstr3b_filed']->format('d M'), 'text-money-700 font-medium'] : $due($gstCalendar['gstr3b_due']);
                         $twoBReady = now()->gte($gstCalendar['gstr2b_from']);
                     @endphp
                     <section class="min-w-0 bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="gst-title">
-                        <div class="px-5 py-3.5 border-b border-gray-100">
-                            <h2 id="gst-title" class="font-semibold text-gray-900">GST returns · {{ $gstCalendar['label'] }}</h2>
-                            <p class="text-xs text-gray-500">{{ $gstCalendar['invoices'] }} {{ \Illuminate\Support\Str::plural('invoice', $gstCalendar['invoices']) }} issued in the period</p>
+                        <div class="px-5 py-3.5 border-b border-gray-100 flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <h2 id="gst-title" class="font-semibold text-gray-900">GST returns · {{ $gstCalendar['label'] }}</h2>
+                                <p class="text-xs text-gray-500">{{ $gstCalendar['invoices'] }} {{ \Illuminate\Support\Str::plural('invoice', $gstCalendar['invoices']) }} issued in the period</p>
+                            </div>
+                            @if (\App\Support\Team::can('finance.returns'))
+                                <a href="{{ route('finance.returns', $gstCalendar['query']) }}" class="text-sm font-semibold text-brand-700 hover:underline shrink-0 py-3 -my-3 sm:py-0 sm:my-0">Filing centre</a>
+                            @endif
                         </div>
                         <ul class="divide-y divide-gray-100">
                             <li>
@@ -425,17 +461,18 @@
                         <ul class="divide-y divide-gray-100">
                             @foreach ($recent as $inv)
                                 <li>
-                                    <a href="{{ route('invoices.show', $inv) }}" class="flex items-center gap-3 sm:gap-4 px-5 py-3 hover:bg-gray-50 transition">
-                                        <div class="flex-1 min-w-0">
-                                            <div class="font-medium text-gray-900 truncate">{{ $inv->customer?->name ?? 'No customer' }}</div>
-                                            <div class="text-xs text-gray-500">
-                                                <span class="font-mono">{{ $inv->displayNumber() }}</span>
-                                                · {{ $inv->invoice_date?->format('d M Y') }}
+                                    {{-- Two lines on a phone, one line across on a wide screen. --}}
+                                    <a href="{{ route('invoices.show', $inv) }}" class="flex items-center gap-3 sm:gap-4 px-5 py-3 lg:py-2.5 hover:bg-gray-50 transition">
+                                        <div class="flex-1 min-w-0 lg:flex lg:items-center lg:gap-4">
+                                            <div class="font-medium text-gray-900 truncate lg:w-72 xl:w-96 lg:shrink-0">{{ $inv->customer?->name ?? 'No customer' }}</div>
+                                            <div class="text-xs lg:text-sm text-gray-500 whitespace-nowrap">
+                                                <span class="font-mono lg:inline-block lg:w-36">{{ $inv->displayNumber() }}</span>
+                                                <span class="lg:hidden">·</span> {{ $inv->invoice_date?->format('d M Y') }}
                                             </div>
                                         </div>
-                                        <div class="text-right shrink-0">
-                                            <div class="font-semibold text-gray-900 tabular-nums">₹{{ rupees($inv->grand_total) }}</div>
-                                            <x-status-badge :status="$inv->displayStatus()" :label="$inv->displayStatusLabel()" class="mt-0.5" />
+                                        <div class="text-right shrink-0 lg:flex lg:flex-row-reverse lg:items-center lg:gap-4">
+                                            <div class="font-semibold text-gray-900 tabular-nums lg:w-28">₹{{ rupees($inv->grand_total) }}</div>
+                                            <x-status-badge :status="$inv->displayStatus()" :label="$inv->displayStatusLabel()" class="mt-0.5 lg:mt-0" />
                                         </div>
                                     </a>
                                 </li>
@@ -540,7 +577,7 @@
                                     </div>
                                     <a href="{{ route('finance.index') }}"
                                        :href="view === 'sales' ? @js(route('finance.index')) : @js(route('finance.expenses'))"
-                                       class="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap"
+                                       class="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap py-3 -my-3 sm:py-0 sm:my-0"
                                        x-text="view === 'sales' ? 'Profit & loss' : 'Expenses'">Profit &amp; loss</a>
                                 </div>
 
@@ -590,9 +627,9 @@
                                 <span class="block font-semibold text-gray-900">Refer a friend</span>
                                 <span class="block text-xs text-gray-500">
                                     @if (auth()->user()->hasLifetimeFreeAccess())
-                                        You have lifetime free access. Thank you for spreading the word.
+                                        Your account has no subscription fee, for life. Thank you for spreading the word.
                                     @else
-                                        Get lifetime free access when a friend you refer issues their first invoice.
+                                        Never pay a subscription fee when a friend you refer issues their first invoice.
                                     @endif
                                 </span>
                             </span>

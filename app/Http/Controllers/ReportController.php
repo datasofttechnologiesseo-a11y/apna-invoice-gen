@@ -65,11 +65,10 @@ class ReportController extends Controller
             'truncated' => $truncated,
             'limit' => self::SCREEN_LIMIT,
             'presets' => $this->presets(),
-            // On screen, amounts show in whole rupees; unit prices keep paise.
-            // The PDF, print and Excel versions keep exact paise.
-            'fmt' => fn (array $col, mixed $value) => ($col['type'] ?? 'text') === 'money' && empty($col['unit_price']) && $value !== null && $value !== ''
-                ? rupees((float) $value)
-                : $exporter->displayValue($col, $value),
+            // Amounts in rupees and paise, as on the PDF, print and Excel
+            // versions: rows rounded to whole rupees one by one did not add
+            // up to the total shown under them (101 + 101, Total 201).
+            'fmt' => fn (array $col, mixed $value) => $exporter->displayValue($col, $value),
         ]);
     }
 
@@ -94,6 +93,9 @@ class ReportController extends Controller
             'payables-aging' => 'Payables aging',
             'hsn-summary' => 'HSN summary (GSTR-1 Table 12)',
             'stock-summary' => 'Stock summary',
+            'supplier-notes' => 'Supplier credit and debit notes',
+            'cash-memos' => 'Cash memos',
+            'bank-lines' => 'Bank reconciliation',
         ][$key] ?? ($report?->title() ?? $key);
     }
 

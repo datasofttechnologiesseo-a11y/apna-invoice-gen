@@ -99,17 +99,18 @@ class StockSummaryTest extends TestCase
 
     public function test_stock_is_valued_at_purchase_price_or_at_the_rate_when_none_is_known(): void
     {
-        // 31-03-2027: brackets 103 x 600 = 61,800; tea 272 x 300 (cost from its first
-        // bill B2 - the later 310/kg bill does not change it) = 81,600; generator never
-        // bought, 2 x 1,50,000 sale rate = 3,00,000. Total 4,43,400.
+        // 31-03-2027, weighted average cost: brackets 103 x 600 = 61,800; tea opening
+        // 50 at 300 (the price its first bill set) + B2 200, B8 100, B15 50 at 300 +
+        // B19 40 at 310 = 1,32,400 for 440 kg, 300.9091/kg, x 272 = 81,847.28;
+        // generator never bought, 2 x 1,50,000 sale rate = 3,00,000. Total 4,43,647.28.
         $rows = $this->stock('2026-04-01', '2027-03-31');
         $this->assertEqualsWithDelta(600.0, $rows['Steel bracket']['price'], 0.001);
         $this->assertEqualsWithDelta(61800.0, $rows['Steel bracket']['value'], 0.001);
-        $this->assertEqualsWithDelta(300.0, $rows['Packaged tea']['price'], 0.001);
-        $this->assertEqualsWithDelta(81600.0, $rows['Packaged tea']['value'], 0.001);
+        $this->assertEqualsWithDelta(300.9091, $rows['Packaged tea']['price'], 0.0001);
+        $this->assertEqualsWithDelta(81847.28, $rows['Packaged tea']['value'], 0.001);
         $this->assertEqualsWithDelta(150000.0, $rows['Generator']['price'], 0.001);
         $this->assertEqualsWithDelta(300000.0, $rows['Generator']['value'], 0.001);
-        $this->assertEqualsWithDelta(443400.0, $this->report('stock-summary', ['from' => '2026-04-01', 'to' => '2027-03-31'])['totals']['value'], 0.001);
+        $this->assertEqualsWithDelta(443647.28, $this->report('stock-summary', ['from' => '2026-04-01', 'to' => '2027-03-31'])['totals']['value'], 0.001);
         foreach ($rows as $name => $r) {
             $this->assertEqualsWithDelta(round(max(0, $r['closing']) * $r['price'], 2), $r['value'], 0.001, "{$name}: value = qty x price");
         }

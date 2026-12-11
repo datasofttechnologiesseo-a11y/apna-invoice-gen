@@ -138,7 +138,7 @@ class ReferralJourneyTest extends TestCase
         $text = $this->flatten($this->actingAs($a)->get(route('referrals.index'))->assertOk()->getContent());
         $this->assertStringContainsString('Sign-ups 1 Waiting for first invoice 1 Rewarded 0', $text);
         $this->assertStringContainsString('Rahul Mehta Joined 12 Oct 2026 Waiting for first invoice', $text);
-        $this->assertStringNotContainsString('You have lifetime free access', $text);
+        $this->assertStringNotContainsString('Your account has no subscription fee', $text);
 
         // ── B sets up and saves a draft: still nothing ────────────────────
         $customer = $this->onboard($b, 'Mehta Agencies', 'Joshi Kirana');
@@ -174,7 +174,7 @@ class ReferralJourneyTest extends TestCase
 
         // ── A's page and the app show the reward ──────────────────────────
         $text = $this->flatten($this->actingAs($a)->get(route('referrals.index'))->assertOk()->getContent());
-        $this->assertStringContainsString('You have lifetime free access to Apna Invoice.', $text);
+        $this->assertStringContainsString('Your account has no subscription fee, for life.', $text);
         $this->assertStringContainsString('Earned on 12 Oct 2026, when Rahul Mehta issued their first invoice.', $text);
         $this->assertStringContainsString('Sign-ups 1 Waiting for first invoice 0 Rewarded 1', $text);
 

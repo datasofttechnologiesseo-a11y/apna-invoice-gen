@@ -51,7 +51,9 @@
         <button type="submit" class="inline-flex items-center justify-center h-10 px-4 rounded-md bg-white ring-1 ring-inset ring-gray-300 text-sm font-semibold text-gray-800 hover:bg-gray-50">Apply</button>
     </noscript>
     <div class="w-full sm:w-auto text-sm text-gray-500 sm:ml-auto sm:text-right">
-        Period: <strong class="text-gray-800">{{ $period->start->format('d M Y') }} to {{ $period->end->format('d M Y') }}</strong><br>
-        {{ $return }} due by <strong class="text-gray-800">{{ $due->format('d M Y') }}</strong>
+        Period: <strong class="text-gray-800">{{ $period->start->format('d M Y') }} to {{ $period->end->format('d M Y') }}</strong>
+        @isset($due)
+            <br>{{ $return }} due by <strong class="text-gray-800">{{ $due->format('d M Y') }}</strong>
+        @endisset
     </div>
 </form>

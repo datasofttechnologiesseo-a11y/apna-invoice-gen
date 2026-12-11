@@ -37,7 +37,7 @@
     title="About us: made in India for MSMEs"
     eyebrow="Company"
     lead="Made in India by Datasoft Technologies, an Indian SaaS startup based in Delhi NCR. Apna Invoice is GST billing software for Indian MSMEs, SMEs, startups, freelancers and CAs."
-    description="Apna Invoice is a free GST invoice generator made in India for MSMEs, SMEs, startups, freelancers and CAs. Simple GST billing, built by Datasoft Technologies."
+    description="Apna Invoice is GST billing software made in India for MSMEs, SMEs, startups, freelancers and CAs. Simple GST billing, built by Datasoft Technologies."
     keywords="about Apna Invoice, made in India invoice software, Indian SaaS company, GST invoicing India, MSME SaaS India, Datasoft Technologies, Delhi NCR SaaS"
     :json-ld="[$aboutSchema]">
 
@@ -53,7 +53,7 @@
             ['Company', 'Datasoft Technologies'],
             ['Based in', config('seo.organization.locality', 'Delhi NCR') . ', India'],
             ['Product', 'Apna Invoice, GST billing for Indian businesses'],
-            ['Pricing', 'Free during beta'],
+            ['Sign-up', 'No card required'],
             ['Support', 'Phone, WhatsApp and email, in English and Hindi'],
         ] as [$term, $value])
             <div class="px-5 py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">
@@ -67,9 +67,9 @@
     <div class="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
         @foreach ([
             ['Fewer steps.', 'An invoice asks only for what GST requires and what you choose to add.'],
-            ['GST rules built in.', 'CGST/SGST/IGST split, place of supply, HSN/SAC, Section 34 credit notes and an audit trail under Section 128.'],
-            ['Your data is yours.', 'Export it at any time. We do not sell it. DPDP Act 2023 compliant.'],
-            ['Free where we can be.', 'Apna Invoice is free during beta and will stay free for solo operators.'],
+            ['GST rules built in.', 'CGST/SGST/IGST split, place of supply, HSN/SAC, and Section 34 credit and debit notes.'],
+            ['Your data is yours.', 'Export it at any time. We do not sell it. Our privacy policy follows the DPDP Act, 2023.'],
+            ['Easy to start.', 'No card is required to sign up, and your business name and state are enough to issue the first invoice.'],
         ] as [$belief, $detail])
             <div class="border-t border-gray-200 pt-4">
                 <h3 class="font-semibold text-gray-900">{{ $belief }}</h3>
@@ -80,20 +80,20 @@
 
     <h2>Our product</h2>
     <p>
-        <strong>Apna Invoice</strong> is our first public product: a GST-compliant invoicing tool for Indian businesses
-        below ₹5 crore aggregate turnover. Issue tax invoices, record payments and purchases, and prepare GST returns
-        without a full accounting package.
+        <strong>Apna Invoice</strong> is our first public product: a GST billing and accounts tool for small and growing Indian
+        businesses. Issue tax invoices, record payments and purchases, and prepare GST return files and e-invoice and
+        e-way bill upload files without a full accounting package.
     </p>
 
     <h2>Get in touch</h2>
     <p>
-        For partnerships or questions, call or WhatsApp us on
+        For questions, call or WhatsApp us on
         <a href="tel:{{ config('seo.contact.phone_e164') }}">{{ config('seo.contact.phone_display') }}</a>,
         email <a href="mailto:hello@datasofttechnologies.com">hello@datasofttechnologies.com</a>,
         or visit <a href="https://www.datasofttechnologies.com/" target="_blank" rel="noopener">datasofttechnologies.com</a>.
     </p>
     <p>
-        Writing about us? Our <a href="{{ route('pages.press') }}">press kit</a> has the logo, brand colours and a
+        Writing about us? Our <a href="{{ route('pages.press') }}">press kit</a> has the logo and a
         short description you can quote.
     </p>
 

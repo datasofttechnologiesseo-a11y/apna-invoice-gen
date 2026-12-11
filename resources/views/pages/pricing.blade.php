@@ -11,7 +11,9 @@
         'Quotations, credit notes, receipts and reminders',
         'Purchases, expenses, cash memos and stock',
         'Bank statement matching',
-        'GSTR-1 JSON, GSTR-2B match and GSTR-3B',
+        'GSTR-1 JSON, GSTR-2B match, GSTR-3B and GSTR-9',
+        'IFF and PMT-06, CMP-08 and GSTR-4',
+        'E-invoice and e-way bill upload files',
         'Profit and loss, aging and ' . count(config('reports.registry', [])) . ' reports in Excel',
         'Several businesses under one login',
         'Team access for your staff and CA',
@@ -26,7 +28,7 @@
         ['Sharing', 'Print, scan or type a message', 'WhatsApp, email or a link, with a UPI QR'],
         ['Who owes you', 'Checked against the bank by hand', 'Balance on every invoice, aging report, reminders'],
         ['GSTR-1', 'Typed into the portal invoice by invoice', 'JSON file to upload, Excel for the offline tool'],
-        ['Input tax credit', 'Totalled from supplier bills', 'From purchase bills, matched with GSTR-2B'],
+        ['Input tax credit', 'Totalled from supplier bills', 'From purchase invoices, matched with GSTR-2B'],
         ['Your CA', 'Gets a folder of files every month', 'Logs in with the Accountant role'],
     ];
 
@@ -36,17 +38,10 @@
         '@type' => 'SoftwareApplication',
         '@id' => $origin . '#software',
         'name' => $appName,
-        'description' => 'Free GST invoice generator and billing software for Indian MSMEs, SMEs, startups, freelancers and CAs.',
+        'description' => 'GST billing software for Indian MSMEs, SMEs, startups, freelancers and CAs.',
         'applicationCategory' => 'BusinessApplication',
         'operatingSystem' => 'Any (web-based)',
         'url' => $origin . '/',
-        'offers' => [
-            '@type' => 'Offer',
-            'price' => '0',
-            'priceCurrency' => 'INR',
-            'availability' => 'https://schema.org/InStock',
-            'url' => $origin . '/pricing',
-        ],
         'publisher' => [
             '@type' => 'Organization',
             '@id' => $origin . '#organization',
@@ -57,33 +52,33 @@
 @endphp
 
 <x-layouts.marketing
-    title="Pricing: free GST invoice software for India"
+    title="Pricing and plans"
     eyebrow="Pricing"
-    lead="Free during beta, for shops, traders, service businesses, freelancers and CAs across India. No card, no limit on invoices, nothing locked."
-    description="Apna Invoice pricing: free during beta, with unlimited GST invoices, customers and PDF exports. No card, no feature locks. Beta users keep the free plan."
-    keywords="free GST invoice software, free billing software India pricing, free invoice generator no card, GST invoicing free plan"
+    lead="For shops, traders, service businesses, freelancers and CAs across India. No card required to sign up, no limit on invoices, nothing locked."
+    description="Apna Invoice pricing: sign up without a card. Unlimited GST invoices, customers and PDF exports, with no feature locks."
+    keywords="GST billing software price, billing software India pricing, GST invoice software no card required, GST billing software for small business"
     type="website"
     :json-ld="[$offerSchema]">
 
     <div class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm overflow-hidden">
         <div class="p-6 sm:p-8 sm:flex sm:items-end sm:justify-between sm:gap-8">
             <div>
-                <p class="text-sm font-semibold text-brand-700">Free plan</p>
+                <p class="text-sm font-semibold text-brand-700">Sign up</p>
                 <p class="mt-3 flex items-baseline gap-2">
-                    <span class="font-display text-5xl font-extrabold tracking-tight text-gray-900">₹0</span>
-                    <span class="text-gray-600">a month, during beta</span>
+                    <span class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">No card required</span>
                 </p>
                 <p class="mt-3 text-gray-700 max-w-md">
-                    When paid plans come for larger businesses, everyone who joined during beta keeps this plan.
+                    Every feature below is in your account from the first day, with no limit on invoices.
+                    Paid plans will be announced with at least 30 days' notice, as the terms set out.
                 </p>
             </div>
             <div class="mt-6 sm:mt-0 sm:w-60 shrink-0">
                 @auth
                     <a href="{{ route('dashboard') }}" class="flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Go to dashboard</a>
                 @else
-                    <a href="{{ route('register') }}" class="flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Create free account</a>
+                    <a href="{{ route('register') }}" class="flex items-center justify-center min-h-[48px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Create account</a>
                 @endauth
-                <p class="mt-2.5 text-center text-sm text-gray-500">No card needed</p>
+                <p class="mt-2.5 text-center text-sm text-gray-500">No card required</p>
             </div>
         </div>
         <div class="p-6 sm:p-8 bg-gray-50 border-t border-gray-200">
@@ -103,10 +98,10 @@
     </div>
 
     <div class="mt-6 rounded-lg border-l-[3px] border-accent-500 bg-accent-50/70 px-5 py-4 text-gray-700">
-        <p class="font-semibold text-gray-900">Free for life when a friend joins</p>
+        <p class="font-semibold text-gray-900">No subscription fee when a friend joins</p>
         <p class="mt-1">
             Share your referral code from the app. When a friend signs up with it and issues their first invoice, your
-            account stays free for life, whatever plans come later.
+            account is never charged a subscription, whatever plans come later.
         </p>
     </div>
 
@@ -132,10 +127,10 @@
         </table>
     </div>
 
-    <h2>Is it really free?</h2>
+    <h2>Do I need a card to sign up?</h2>
     <p>
-        Yes. There is no card at sign-up, no charge per invoice and no feature behind a paywall. Paid plans for larger
-        businesses will come later. If you join during beta, the free plan stays yours for everything it covers today.
+        No. Sign-up asks for no card, and no feature is locked. Paid plans will be announced with at least 30 days'
+        notice, as the <a href="{{ route('pages.terms') }}">terms</a> set out.
     </p>
 
     <h2>Is there a limit on invoices or users?</h2>
@@ -146,19 +141,18 @@
     <h2>Who is it for?</h2>
     <p>
         Shops, wholesalers, traders, manufacturers, service businesses, freelancers and CAs across India, registered
-        under GST or not. Composition dealers get a bill of supply. Exports and SEZ supplies are billed in ₹; billing in
-        a foreign currency is not available yet.
+        under GST or not. Composition dealers get a bill of supply. Exports and SEZ supplies are billed in ₹.
     </p>
 
     <h2>What if I pay for something later and change my mind?</h2>
     <p>
-        Nothing is chargeable during beta, so there is nothing to refund today. When paid plans arrive, the
-        <a href="{{ route('pages.refund') }}">refund policy</a> sets out how cancellations and refunds work.
+        The <a href="{{ route('pages.refund') }}">refund policy</a> sets out how cancellations and refunds work.
+        No payment is taken at sign-up, so there is nothing to refund until you buy a plan.
     </p>
 
     <h2>Get started</h2>
     <p>
-        <a href="{{ route('register') }}">Create your free account</a> and issue your first GST invoice today. To see how
+        <a href="{{ route('register') }}">Create your account</a> and issue your first GST invoice today. To see how
         it works first, read the <a href="{{ route('pages.how-to-use') }}">step-by-step guide</a> or the
         <a href="{{ route('pages.faq') }}">FAQ</a>.
     </p>

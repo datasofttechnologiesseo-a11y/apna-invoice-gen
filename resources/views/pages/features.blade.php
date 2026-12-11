@@ -7,7 +7,7 @@
         ['Wholesalers and distributors', 'IGST is charged automatically when goods go to another state. Add the transporter and e-way bill number, and track who still owes you.'],
         ['Service businesses and freelancers', 'Bill with SAC codes, record TDS your client deducts, send the invoice on WhatsApp and get paid by UPI.'],
         ['Traders and manufacturers', 'Enter supplier bills, claim input tax credit, keep stock in and out, and see profit and loss for the month.'],
-        ['CAs and accountants', 'Get your client\'s GSTR-1 JSON, 2B match and GSTR-3B figures, registers in Excel, and your own login with the Accountant role.'],
+        ['CAs and accountants', 'Get your client\'s GSTR-1 JSON, 2B match, GSTR-3B and GSTR-9 figures, registers in Excel, and your own login with the Accountant role.'],
     ];
 
     // Feature areas, each shown with a real screen from a sample business.
@@ -17,14 +17,19 @@
             'alt' => 'Invoice form with four items, HSN codes, GST rates and the IGST total',
             'intro' => 'Pick the customer, add items, and the tax works itself out from the place of supply.',
             'features' => [
-                ['CGST and SGST, or IGST', 'Same state or another state, decided from the customer\'s state. UTGST where it applies.'],
+                ['CGST and SGST, or IGST', 'Same state or another state, decided from the place of supply. UTGST where it applies.'],
+                ['Ship-to address and place of supply', 'Bill one address and ship to another. Change the place of supply on the invoice when the law puts it somewhere else.'],
                 ['HSN and SAC on every line', 'A "Find code" link opens the official GST portal search when you are not sure of a code.'],
                 ['Save and issue', 'The invoice gets the next number in your series for the financial year. Drafts stay editable.'],
                 ['Your own numbering', 'Continue the series you already use, within the 16-character limit of Rule 46.'],
                 ['Five PDF styles', 'With your logo and signature, in colour or ink-saving, with original, duplicate and triplicate copies.'],
                 ['Discount before tax', 'One discount on the whole bill, in rupees or percent, applied before GST.'],
                 ['Export, SEZ and reverse charge', 'Zero-rated supplies under LUT or with IGST, and reverse-charge invoices with the declaration.'],
-                ['Quotations and credit notes', 'Turn an accepted quotation into an invoice in one click. Credit notes follow Section 34.'],
+                ['Quotations, proforma and challans', 'Quotations, proforma invoices and delivery challans, each with its own number series. Convert any of them to a draft invoice without retyping.'],
+                ['Credit and debit notes', 'Credit notes within the Section 34 time limit, and debit notes when you billed too little. Both go to GSTR-1 Table 9B, or are netted in Table 7 for small B2C sales.'],
+                ['Recurring invoices', 'Rent, retainers and AMC: a draft copy is made every week, month, quarter or year for you to check and issue.'],
+                ['E-invoice and e-way bill', 'Download the e-invoice or e-way bill file, upload it on the government portal, and bring the IRN, signed QR or e-way bill number back. The QR prints on the invoice.'],
+                ['Exempt, nil rated and cess', 'Mark an item exempt, nil rated or outside GST, or add compensation cess, as a percent or per unit. Each lands in its own GSTR-1 and GSTR-3B row.'],
             ],
         ],
         [
@@ -34,8 +39,12 @@
             'features' => [
                 ['WhatsApp, email or a link', 'WhatsApp opens with the message ready. Email goes with the PDF. A link stays valid for 30 days.'],
                 ['UPI QR on the invoice', 'Add your UPI ID once. Customers scan and pay the balance from any UPI app.'],
+                ['Due dates that follow your terms', 'Bills are due 15 days after the invoice date unless you set other terms, for the business or for one customer.'],
+                ['Paid on the spot?', 'Right after you issue a bill, one tap records the payment and makes the receipt.'],
                 ['Part payments and TDS', 'Record what came in, by cash, UPI, NEFT or cheque, and TDS the customer deducted. Receipts are numbered.'],
                 ['Reminders', 'Email reminders go after the due date. A WhatsApp reminder is one tap from the invoice.'],
+                ['Many at once', 'Tick invoices in the list to download their PDFs together or email reminders to each customer.'],
+                ['Advances and refunds', 'Take an advance before the invoice and set it off later (GSTR-1 Table 11). Pay back a customer after a credit note with a refund voucher.'],
                 ['Counter bills', 'Walk-in customers and 80 mm thermal printing for shops.'],
             ],
         ],
@@ -46,8 +55,11 @@
             'features' => [
                 ['Purchase invoices', 'Items and GST as on the supplier\'s bill. The supplier\'s state is read from the GSTIN.'],
                 ['Input tax credit', 'Eligible credit goes to GSTR-3B. Blocked credit under Section 17(5) stays out.'],
+                ['Supplier credit and debit notes', 'Enter them against the bill. What you owe, your credit and the P&L adjust, and GSTR-2B matching checks them. Goods sent back come out of stock.'],
+                ['Opening balances', 'What each customer owed you and what you owed each supplier on the day you started, in their ledgers and aging.'],
+                ['Imports and ISD', 'Import of goods with the bill of entry, import of services under reverse charge, and ISD invoices, each in its own row of GSTR-3B Table 4.'],
                 ['180-day rule', 'Credit on a bill unpaid for 180 days is reversed, and claimed again once you pay (Rule 37).'],
-                ['Payments made', 'What you have paid each supplier and what is still due, with payables aging.'],
+                ['Payments made and vendor ledger', 'What you have paid each supplier and what is still due, with payables aging and a running ledger for each vendor.'],
                 ['Expenses and cash memos', 'Rent, electricity, transport and other costs, and cash purchases where the seller gave no bill.'],
             ],
         ],
@@ -74,14 +86,19 @@
         ],
         [
             'id' => 'gst', 'title' => 'GST returns', 'screen' => 'gstr1.webp', 'url' => 'apnainvoice.com/finance/gstr1',
-            'alt' => 'GSTR-1 summary for October with B2B, B2C and HSN tables',
-            'intro' => 'Prepared from your own invoices and bills. You or your CA file them on the GST portal.',
+            'alt' => 'GSTR-1 summary for November with B2B, B2C and HSN tables',
+            'intro' => 'Prepared from your own invoices and bills. You or your CA file them on the GST portal with your own login.',
             'features' => [
-                ['GSTR-1', 'Every table, with a JSON file to upload on the portal and an Excel file for the offline tool.'],
+                ['Filing centre', 'Each period\'s returns in order, with due dates, the checks a CA runs before filing, and a record of the date and ARN once filed.'],
+                ['GSTR-1', 'B2B, B2C, exports, notes, amendments, HSN and documents issued, with a JSON file to upload on the portal and an Excel file for the offline tool.'],
                 ['GSTR-2B match', 'Upload the 2B file. Each supplier bill shows as matched, mismatched, missing or not yet in 2B.'],
-                ['GSTR-3B', 'Tables 3.1, 4 and 6.1, with credit set off in the Rule 88A order and unused credit carried to the next month.'],
-                ['HSN summary', 'Table 12, split for B2B and B2C.'],
-                ['Monthly or quarterly', 'For monthly filers and the QRMP scheme, with due dates on the dashboard.'],
+                ['GSTR-3B', 'Tables 3.1, 4, 5 and 6.1, to the paisa, with credit set off in the Rule 88A order and Rule 37 reversals in the right month.'],
+                ['Rules 42 and 43 reversal', 'If you also make exempt sales, the credit to reverse on common purchases and capital goods is worked out for you to add to Table 4(B)(1).'],
+                ['Amendments', 'Correct a GSTIN or place of supply on a filed invoice or credit note, or nil a cancelled one, in Tables 9A, 9C and 10.'],
+                ['Late bills handled', 'An invoice issued after its month was filed goes in the next open GSTR-1 with its own date, so nothing is reported twice.'],
+                ['Quarterly (QRMP)', 'IFF file for the first two months, PMT-06 cash for each month, and a quarterly GSTR-1 that leaves out what IFF already sent.'],
+                ['Composition scheme', 'CMP-08 every quarter at your Rule 7 rate, and GSTR-4 for the year.'],
+                ['Annual return', 'GSTR-9 Tables 4 to 9 and 17, from the same figures as the year\'s GSTR-1 and GSTR-3B.'],
             ],
         ],
         [
@@ -93,6 +110,7 @@
                 ['Aging', 'Who owes you and whom you owe, by 0 to 30, 31 to 60, 61 to 90 and over 90 days.'],
                 ['Registers and ledgers', 'Sales, purchases, receipts, credit notes and a running ledger for each customer.'],
                 ['Excel, CSV, PDF, print', 'Every report and list, for any month, quarter or year.'],
+                ['Tally XML', 'Sales, credit and debit notes and receipts of any period, with their ledgers, ready to import into Tally.'],
             ],
         ],
         [
@@ -117,10 +135,12 @@
         'UTGST in Union Territories, IGST across states',
         'Invoice numbers within 16 characters',
         'Input tax credit set off in the Rule 88A order',
+        'Credit kept within the Section 16(4) time limit',
+        'Receipt vouchers for advances (Rule 50)',
         'Amounts in lakh and crore, with the amount in words',
     ];
 
-    $notYet = ['E-invoice (IRN) generation', 'E-way bill generation', 'Filing returns from the app', 'Tally export', 'Hindi screens', 'Recurring invoices'];
+    $notYet = ['Filing returns or getting an IRN without visiting the government portal', 'Hindi screens', 'Purchases in the Tally export', 'Issuing recurring invoices automatically (each one is a draft you check)'];
 
     $origin = rtrim(config('app.url'), '/');
     $appSchema = [
@@ -136,9 +156,7 @@
         'operatingSystem' => 'Any (web-based)',
         'browserRequirements' => 'Requires JavaScript',
         'inLanguage' => 'en-IN',
-        'isAccessibleForFree' => true,
         'featureList' => collect($sections)->flatMap(fn ($s) => array_column($s['features'], 0))->values()->all(),
-        'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR'],
         'publisher' => [
             '@type' => 'Organization',
             '@id' => $origin . '#organization',
@@ -151,9 +169,9 @@
 <x-layouts.marketing
     title="Features: GST billing, stock and returns"
     eyebrow="Features"
-    lead="GST invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account. Free during beta."
-    description="GST invoices, quotations, purchases, stock, bank matching, GSTR-1 JSON, GSTR-2B match and GSTR-3B. Free billing software for Indian businesses."
-    keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, bank reconciliation, inventory, free billing software"
+    lead="GST invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account. No card required to sign up."
+    description="GST invoices, purchases, stock, bank matching, GSTR-1, GSTR-2B match, GSTR-3B and GSTR-9, e-invoice and e-way bill files."
+    keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, GSTR-9, CMP-08, IFF, e-invoice JSON, e-way bill JSON, bank reconciliation, inventory, billing software for small business"
     :wide="true"
     :json-ld="[$appSchema]">
 
@@ -162,7 +180,7 @@
         <x-screen src="invoice-view.webp" :eager="true" url="apnainvoice.com/invoices/SE-26-27-0001"
                   alt="An issued GST tax invoice with CGST and SGST, receipt and share options"
                   class="lg:w-[86%]" />
-        <x-screen src="m-invoice-form.webp" :mobile="true" :eager="true"
+        <x-screen src="m-invoice-form.webp" :mobile="true"
                   alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
                   class="hidden sm:block absolute right-0 bottom-0 !w-[190px] lg:!w-[230px] !max-w-none" />
     </div>
@@ -233,17 +251,17 @@
         <h2 id="not-yet-title" class="font-display text-xl font-bold text-gray-900">Not in {{ $appName }} yet</h2>
         <p class="mt-2 text-gray-600 leading-relaxed">
             {{ implode(' · ', $notYet) }}.
-            Returns are prepared here and filed on the GST portal, and e-way bills are generated on the free government portal, with the number typed on the invoice.
+            Returns, e-invoices and e-way bills are prepared here as upload files. You upload them on the government portals with your own login, and the ARN, IRN or e-way bill number comes back into {{ $appName }}.
         </p>
     </section>
 
     {{-- Where to read more. --}}
     <nav aria-label="Read more" class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
-            [route('pages.pricing'), 'Pricing', 'Free during beta, and what that covers.'],
+            [route('pages.pricing'), 'Pricing', 'What your account includes.'],
             [route('pages.faq'), 'FAQ', 'GSTIN, IGST, e-way bills, Tally, phone use.'],
             [route('pages.gst-invoice-format'), 'GST invoice format', 'What Rule 46 asks a tax invoice to show.'],
-            [route('pages.gst-calculator'), 'GST calculator', 'Add or remove GST, free and without sign-up.'],
+            [route('pages.gst-calculator'), 'GST calculator', 'Add or remove GST, without sign-up.'],
         ] as [$href, $label, $hint])
             <a href="{{ $href }}" class="block rounded-xl bg-white ring-1 ring-gray-200 hover:ring-brand-300 p-4 transition">
                 <span class="font-semibold text-brand-800">{{ $label }}</span>
@@ -255,14 +273,14 @@
     {{-- Start --}}
     <section aria-labelledby="start-title" class="mt-8 rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-6 sm:p-8 md:flex md:items-center md:justify-between md:gap-10">
         <div class="max-w-2xl">
-            <h2 id="start-title" class="font-display text-2xl font-bold leading-tight text-gray-900">Start billing free</h2>
-            <p class="mt-2 text-gray-600 leading-relaxed">No card needed and no limit on invoices. Refer a friend who issues their first invoice, and your account stays free for life.</p>
+            <h2 id="start-title" class="font-display text-2xl font-bold leading-tight text-gray-900">Start billing today</h2>
+            <p class="mt-2 text-gray-600 leading-relaxed">No card required to sign up, and no limit on invoices.</p>
         </div>
         <div class="mt-6 md:mt-0 flex flex-wrap gap-3 md:shrink-0">
             @auth
                 <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Go to dashboard</a>
             @else
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Create free account</a>
+                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Create account</a>
             @endauth
             <a href="{{ route('pages.how-to-use') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-white ring-1 ring-gray-300 hover:ring-gray-400 text-gray-800 font-semibold transition">How to use</a>
         </div>

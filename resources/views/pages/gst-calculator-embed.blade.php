@@ -12,9 +12,9 @@
          is the point of handing the embed out. --}}
     <meta name="robots" content="noindex, follow">
     <title>GST Calculator · Apna Invoice</title>
-    <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48 64x64">
-    <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=3">
+    <link rel="icon" href="/favicon.ico?v=4" sizes="16x16 32x32 48x48 64x64">
+    <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=4">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>body { background: transparent; }</style>
 </head>
@@ -83,9 +83,9 @@
     </div>
 
     <div class="mt-2 text-center">
-        <a href="{{ url('/gst-calculator') }}?utm_source=embed&utm_medium=widget&utm_campaign=powered_by"
+        <a href="{{ rtrim(config('app.url'), '/') }}/gst-calculator?utm_source=embed&utm_medium=widget&utm_campaign=powered_by"
            target="_blank" rel="noopener"
-           class="text-xs text-gray-500 hover:text-brand-700">Powered by <strong>Apna Invoice</strong> · free GST calculator &amp; invoicing</a>
+           class="text-xs text-gray-500 hover:text-brand-700">Powered by <strong>Apna Invoice</strong> · GST calculator and billing software</a>
     </div>
 </div>
 

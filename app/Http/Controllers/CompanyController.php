@@ -71,6 +71,21 @@ class CompanyController extends Controller
         return view('company.edit', compact('company', 'states'));
     }
 
+    /**
+     * "Don't ask after issuing" on the payment question. Turned back on in
+     * Business settings > Invoice defaults.
+     */
+    public function askPaymentOff(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $company = $request->user()->ensureCompany();
+        if ($company->ask_payment_on_issue) {
+            $company->update(['ask_payment_on_issue' => false]);
+            \App\Models\AuditLog::record('company.updated', 'Turned off the payment question after issuing an invoice', $company);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     public function update(Request $request, Company $company): RedirectResponse
     {
         abort_unless($company->user_id === $request->user()->id, 403);
@@ -236,10 +251,11 @@ class CompanyController extends Controller
             'bank_account_type' => 'account type', 'bank_ifsc' => 'IFSC', 'bank_branch' => 'branch', 'upi_id' => 'UPI ID',
         ];
         $labels = [
-            'name' => 'business name', 'gstin' => 'GSTIN', 'pan' => 'PAN', 'composition_dealer' => 'composition scheme',
-            'lut_number' => 'LUT number', 'address_line1' => 'address', 'address_line2' => 'address', 'city' => 'city',
+            'name' => 'business name', 'gstin' => 'GSTIN', 'pan' => 'PAN', 'composition_dealer' => 'composition scheme', 'composition_scheme' => 'composition category',
+            'lut_number' => 'LUT number', 'einvoice_enabled' => 'e-invoicing', 'address_line1' => 'address', 'address_line2' => 'address', 'city' => 'city',
             'state_id' => 'state', 'postal_code' => 'PIN code', 'country' => 'country', 'phone' => 'phone', 'email' => 'email',
             'website' => 'website', 'default_terms' => 'terms', 'declaration' => 'declaration',
+            'default_due_days' => 'payment terms', 'ask_payment_on_issue' => 'payment question after issue',
             'invoice_prefix' => 'invoice prefix', 'invoice_number_padding' => 'number padding',
             'invoice_number_format' => 'number format', 'books_locked_until' => 'books lock',
         ];
@@ -331,12 +347,7 @@ class CompanyController extends Controller
             return $prefix . '-' . $padded;
         }
 
-        return strtr($format, [
-            '{FY}' => sprintf('%04d-%02d', $fyStart, $fyEnd % 100),
-            '{FY_SHORT}' => sprintf('%02d-%02d', $fyStart % 100, $fyEnd % 100),
-            '{YYYY}' => $on->format('Y'),
-            '{N}' => $padded,
-        ]);
+        return strtr($format, \App\Models\Company::numberTokens($fyStart, $fyEnd) + ['{N}' => $padded]);
     }
 
     private function validated(Request $request, ?Company $company = null): array
@@ -354,10 +365,13 @@ class CompanyController extends Controller
                 ? ['nullable', 'string', 'max:15']
                 : ['nullable', 'string', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null)],
             'composition_dealer' => ['nullable', 'boolean'],
+            'composition_scheme' => ['nullable', 'in:' . implode(',', array_keys(\App\Services\CompositionReturns::SCHEMES))],
             'books_locked_until' => ['nullable', 'date'],
             // Letter of Undertaking for zero-rated supplies without IGST (Rule 96A);
             // printed on every export / SEZ invoice issued under it.
             'lut_number' => ['nullable', 'string', 'max:40'],
+            // Turnover above Rs 5 crore: shows the e-invoice (IRN) steps.
+            'einvoice_enabled' => ['nullable', 'boolean'],
             'pan' => ['nullable', 'string', new ValidPan],
             'address_line1' => ['nullable', 'string', 'max:255'],
             'address_line2' => ['nullable', 'string', 'max:255'],
@@ -375,6 +389,9 @@ class CompanyController extends Controller
             'signature' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
             'default_currency' => ['required', 'string', 'size:3'],
             'default_terms' => ['nullable', 'string'],
+            // Days customers get to pay; sets the due date on new invoices.
+            'default_due_days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'ask_payment_on_issue' => ['nullable', 'boolean'],
             'declaration' => ['nullable', 'string'],
             'bank_name' => ['nullable', 'string', 'max:120'],
             'bank_account_name' => ['nullable', 'string', 'max:120'],
@@ -433,6 +450,16 @@ class CompanyController extends Controller
         }
         if ($errors) {
             throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+
+        // Forms that do not show these (onboarding) leave them as they are.
+        if (! $request->has('default_due_days') || $data['default_due_days'] === null) {
+            unset($data['default_due_days']);
+        }
+        if ($request->has('ask_payment_on_issue')) {
+            $data['ask_payment_on_issue'] = $request->boolean('ask_payment_on_issue');
+        } else {
+            unset($data['ask_payment_on_issue']);
         }
 
         return $data;

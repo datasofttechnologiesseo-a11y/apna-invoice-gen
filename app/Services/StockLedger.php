@@ -41,9 +41,16 @@ class StockLedger
         if ($sold->isEmpty() || $invoice->stockMovements()->where('kind', 'sale_cancelled')->exists()) {
             return;
         }
+        // Dated the day of the sale, not the day of cancelling. A cancelled
+        // invoice drops out of the sales register and GSTR-1 for its own
+        // month, so the goods must be back on the shelf for that month too.
+        // Dated today, an invoice of 20 October cancelled on 5 November left
+        // October's closing stock (and so October's profit) short by goods
+        // that were never sold. A locked month cannot be reached this way:
+        // an invoice dated in one cannot be cancelled.
         foreach ($sold as $m) {
-            $this->post($invoice->company_id, $m->product_id, -(float) $m->quantity, 'sale_cancelled', $invoice, now(),
-                'Invoice ' . $invoice->invoice_number . ' cancelled');
+            $this->post($invoice->company_id, $m->product_id, -(float) $m->quantity, 'sale_cancelled', $invoice, $m->moved_on,
+                'Invoice ' . $invoice->invoice_number . ' cancelled on ' . now()->format('d M Y'));
         }
     }
 
@@ -98,6 +105,57 @@ class StockLedger
         }
         Product::where('company_id', $companyId)->whereNull('purchase_rate')->whereIn('id', array_keys($cost))->get()
             ->each(fn (Product $p) => $p->forceFill(['purchase_rate' => $cost[$p->id]])->saveQuietly());
+    }
+
+    /**
+     * Tracked lines of a purchase bill and how much of each can still go back
+     * to the supplier: bought less what earlier notes already returned.
+     *
+     * @return array<int, array{item: \App\Models\PurchaseBillItem, product: Product, left: float}> keyed by bill item id
+     */
+    public function returnableLines(PurchaseBill $bill): array
+    {
+        $items = $bill->items()->get();
+        $tracked = collect($this->trackedLines($items, $bill->company_id))->keyBy(fn ($pair) => $pair[0]->id);
+        if ($tracked->isEmpty()) {
+            return [];
+        }
+        $noteIds = \App\Models\SupplierNote::where('purchase_bill_id', $bill->id)->pluck('id');
+        $returned = StockMovement::where('kind', 'purchase_return')
+            ->where('source_type', (new \App\Models\SupplierNote)->getMorphClass())
+            ->whereIn('source_id', $noteIds)
+            ->selectRaw('product_id, SUM(quantity) as q')->groupBy('product_id')->pluck('q', 'product_id');
+
+        $out = [];
+        $used = [];
+        foreach ($items as $item) {
+            if (! $item->product_id || ! $tracked->has($item->product_id) || (float) $item->quantity <= 0) {
+                continue;
+            }
+            // Earlier returns of the item come off its lines in order.
+            $back = abs((float) ($returned[$item->product_id] ?? 0)) - ($used[$item->product_id] ?? 0);
+            $take = max(0.0, min((float) $item->quantity, $back));
+            $used[$item->product_id] = ($used[$item->product_id] ?? 0) + $take;
+            $out[$item->id] = ['item' => $item, 'product' => $tracked[$item->product_id][0], 'left' => round((float) $item->quantity - $take, 3)];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Goods returned to the supplier on a credit note: stock out, dated the
+     * note's date. $quantities is keyed by purchase bill item id.
+     */
+    public function recordPurchaseReturn(\App\Models\SupplierNote $note, array $lines, array $quantities): void
+    {
+        foreach ($quantities as $itemId => $qty) {
+            $qty = round((float) $qty, 3);
+            if ($qty <= 0 || ! isset($lines[$itemId])) {
+                continue;
+            }
+            $this->post($note->company_id, $lines[$itemId]['product'], -$qty, 'purchase_return', $note, $note->note_date,
+                'Supplier credit note ' . $note->note_number);
+        }
     }
 
     public function removePurchase(PurchaseBill $bill): void

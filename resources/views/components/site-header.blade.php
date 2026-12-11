@@ -2,7 +2,7 @@
      One copy so the three templates that used to carry their own header
      cannot drift apart. Not sticky: /features pins its own category bar to
      the top of the viewport. Below lg the links fold into a menu, which the
-     old header never had (phones saw only "Log in" and "Start free"). --}}
+     old header never had (phones saw only "Log in" and "Start now"). --}}
 @php
     $links = [
         ['route' => 'pages.features', 'label' => 'Features', 'match' => 'pages.features'],
@@ -15,7 +15,7 @@
 <header class="relative z-30 bg-white border-b border-gray-200" x-data="{ open: false }" @keydown.escape.window="open = false">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[4.5rem] flex items-center justify-between gap-4">
         <a href="{{ url('/') }}" class="shrink-0 flex items-center" aria-label="Apna Invoice home">
-            <x-brand-logo class="h-9 md:h-10 w-auto block" />
+            <x-brand-logo class="h-11 md:h-12 w-auto block" />
         </a>
 
         <nav aria-label="Main" class="hidden lg:flex items-center gap-1">
@@ -34,7 +34,7 @@
                 </a>
             @else
                 <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center min-h-[44px] px-3 text-[15px] font-semibold text-gray-800 hover:text-brand-700 transition-colors">Log in</a>
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">Start free</a>
+                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">Start now</a>
             @endauth
             <button type="button"
                     class="lg:hidden inline-flex items-center justify-center w-[44px] h-[44px] -mr-2 rounded-lg text-gray-700 hover:bg-gray-100"

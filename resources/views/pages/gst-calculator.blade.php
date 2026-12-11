@@ -28,8 +28,7 @@
         'operatingSystem' => 'Any (web-based)',
         'browserRequirements' => 'Requires JavaScript',
         'inLanguage' => 'en-IN',
-        'isAccessibleForFree' => true,
-        'description' => 'Free online GST calculator for India. Add or remove GST at 5%, 18% or 40%, or any custom rate, with automatic CGST, SGST and IGST split for intra-state and inter-state supply.',
+        'description' => 'Online GST calculator for India. Add or remove GST at 5%, 18% or 40%, or any custom rate, with automatic CGST, SGST and IGST split for intra-state and inter-state supply.',
         // Only what the widget on this page actually does.
         'featureList' => [
             'Add GST to an amount (GST exclusive)',
@@ -41,7 +40,6 @@
             'Embed on your own website',
             'No sign-up needed',
         ],
-        'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR'],
         'creator' => $orgRef,
         'publisher' => $orgRef,
     ];
@@ -57,8 +55,8 @@
          'a' => 'Exclusive means GST is added on top of the amount you enter. Inclusive means the amount you enter already contains GST, and the tool works backwards to find the base value and the tax inside it. Switch the toggle to do either.'],
         ['q' => 'How do I do a reverse GST calculation?',
          'a' => 'A reverse GST calculation removes GST from a price that already includes it. Divide the inclusive amount by 1 plus the rate. For example, Rs 1,180 inclusive of 18% GST gives a base of Rs 1,000 (1,180 divided by 1.18) and GST of Rs 180. Switch this calculator to "GST inclusive" to do it automatically.'],
-        ['q' => 'Is this GST calculator free?',
-         'a' => 'Yes. It is free, works in your browser and needs no sign up. When you are ready to turn a calculation into a proper GST invoice, you can create one free with ' . $appName . '.'],
+        ['q' => 'Do I need to sign up to use this GST calculator?',
+         'a' => 'No. It works in your browser with no sign-up. When you are ready to turn a calculation into a proper GST invoice, you can create one with ' . $appName . '.'],
     ];
 
     $faqSchema = [
@@ -73,11 +71,11 @@
 @endphp
 
 <x-layouts.marketing
-    title="Free GST calculator for India"
-    eyebrow="Free tool"
+    title="GST calculator for India"
+    eyebrow="GST tool"
     lead="Add or remove GST at 5%, 18% or 40% in one tap. See the CGST and SGST split for same-state sales, or IGST for inter-state, with no sign up."
-    description="Free online GST calculator for India. Add or remove GST at 5, 18 or 40% with automatic CGST, SGST and IGST split, inclusive or exclusive, no sign-up."
-    keywords="free GST calculator, GST calculator, free GST calculator India, online GST calculator, CGST SGST IGST calculator, GST inclusive calculator, GST exclusive calculator, reverse GST calculator, GST calculator 5 12 18 28, GST percentage calculator"
+    description="Online GST calculator for India. Add or remove GST at 5, 18 or 40% with automatic CGST, SGST and IGST split, inclusive or exclusive, no sign-up."
+    keywords="GST calculator, GST calculator India, online GST calculator, CGST SGST IGST calculator, GST inclusive calculator, GST exclusive calculator, reverse GST calculator, GST calculator 5 12 18 28, GST percentage calculator"
     :json-ld="[$appSchema, $faqSchema]">
 
     {{-- ===== The calculator widget ===== --}}
@@ -170,7 +168,7 @@
                     </div>
                 </div>
                 <a href="{{ route('register') }}" class="mt-6 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white text-brand-800 font-semibold text-sm hover:bg-brand-50 transition">
-                    Turn this into a GST invoice, free
+                    Turn this into a GST invoice
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                 </a>
                 {{-- Share-the-result loop: the calculation travels to another
@@ -187,7 +185,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
                     <span x-text="copied ? 'Link copied' : 'Share…'">Share…</span>
                 </button>
-                <p class="mt-2 text-center text-[11px] text-brand-100">No card. Unlimited invoices during beta.</p>
+                <p class="mt-2 text-center text-[11px] text-brand-100">No card required. Unlimited invoices.</p>
             </div>
         </div>
     </div>
@@ -262,9 +260,9 @@
         the CGST, SGST and IGST split happens automatically from your customer's state, the HSN or SAC code sits on each
         line, and you get a PDF ready to share on WhatsApp. See the
         <a href="{{ route('pages.gst-invoice-format') }}">GST invoice format guide</a>, explore
-        <a href="{{ route('pages.billing-software') }}">free billing software</a> for your shop, or read how a
+        <a href="{{ route('pages.billing-software') }}">billing software</a> for your shop, or read how a
         <a href="{{ route('pages.credit-note-format') }}">GST credit note</a> reverses a bill.
-        <a href="{{ route('register') }}">Create your first GST invoice free</a>, or
+        <a href="{{ route('register') }}">Create your first GST invoice</a>, or
         <a href="{{ url('/') }}">see everything {{ $appName }} does</a>.
     </p>
 
@@ -281,9 +279,15 @@
     {{-- Embeddable widget: give bloggers/CAs a copy-paste iframe. Each embed is
          a live referral + backlink surface pointing back at the tool. --}}
     <h2>Embed this GST calculator on your site</h2>
-    <p>For CA practices, tax blogs and MSME portals. Add this free calculator to any page by copying the snippet below. No fees, no sign-up.</p>
-    <div class="mt-4" x-data="{ copied: false, code: '<iframe src=&quot;{{ rtrim(config('app.url'), '/') }}/gst-calculator/embed&quot; width=&quot;100%&quot; height=&quot;520&quot; style=&quot;border:1px solid #e5e7eb;border-radius:12px;max-width:480px&quot; title=&quot;GST Calculator by Apna Invoice&quot; loading=&quot;lazy&quot;></iframe>
-<p style=&quot;font-size:12px;margin:6px 0 0&quot;><a href=&quot;{{ rtrim(config('app.url'), '/') }}/gst-calculator&quot;>GST calculator by Apna Invoice</a></p>' }">
+    <p>For CA practices, tax blogs and MSME portals. Add this calculator to any page by copying the snippet below. No sign-up needed.</p>
+    @php
+        $siteUrl = rtrim(config('app.url'), '/');
+        // Built here, not inside the Alpine attribute: a line break inside a
+        // JavaScript string there stopped the whole widget from working.
+        $embedCode = '<iframe src="' . $siteUrl . '/gst-calculator/embed" width="100%" height="520" style="border:1px solid #e5e7eb;border-radius:12px;max-width:480px" title="GST calculator by Apna Invoice" loading="lazy"></iframe>' . "\n"
+            . '<p style="font-size:12px;margin:6px 0 0"><a href="' . $siteUrl . '/gst-calculator">GST calculator by Apna Invoice</a></p>';
+    @endphp
+    <div class="mt-4" x-data="{ copied: false, code: @js($embedCode) }">
         <pre class="text-[13px] leading-relaxed bg-gray-900 text-gray-100 rounded-xl p-4 overflow-x-auto"><code x-text="code"></code></pre>
         <button type="button"
                 @click="navigator.clipboard.writeText(code); copied = true; setTimeout(() => copied = false, 2000)"
@@ -358,7 +362,7 @@
                  * the exact calculation travel together between traders.
                  */
                 whatsAppShare() {
-                    const text = `${this.shareText()}\n\nCalculated free at ${this.deepLink('whatsapp')}`;
+                    const text = `${this.shareText()}\n\nCalculated at ${this.deepLink('whatsapp')}`;
                     return 'https://wa.me/?text=' + encodeURIComponent(text);
                 },
                 /**

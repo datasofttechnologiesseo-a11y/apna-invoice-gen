@@ -20,7 +20,12 @@ class Vendor extends Model
     protected $fillable = [
         'user_id', 'company_id', 'name', 'gstin',
         'address_line1', 'address_line2', 'city', 'state_id', 'postal_code', 'country',
-        'phone', 'email', 'notes',
+        'phone', 'email', 'notes', 'opening_balance', 'opening_balance_on',
+    ];
+
+    protected $casts = [
+        'opening_balance' => 'decimal:2',
+        'opening_balance_on' => 'date',
     ];
 
     // Same normalisation as Customer: the statutory form is upper case.

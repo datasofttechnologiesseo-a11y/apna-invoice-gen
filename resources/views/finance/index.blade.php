@@ -9,6 +9,15 @@
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Profit &amp; loss</h1>
                 <p class="text-sm text-gray-500 mt-1 truncate">{{ $company->name }} · {{ $periodLabel }}</p>
             </div>
+            @php $pnlQuery = array_filter(['period' => $periodKey, 'from' => request('from'), 'to' => request('to')]); @endphp
+            <div class="self-start sm:self-auto flex flex-wrap items-center gap-2 print:hidden">
+            <x-export-toolbar
+                :pdf="route('finance.pnl.export.pdf', $pnlQuery)"
+                :csv="route('finance.pnl.export.csv', $pnlQuery)"
+                :print="route('finance.pnl.export.pdf', $pnlQuery + ['inline' => 1])" />
+            <a href="{{ route('finance.export.tally', $pnlQuery) }}" class="inline-flex items-center min-h-[40px] px-3 rounded-md bg-white ring-1 ring-gray-300 text-sm font-semibold text-gray-800 hover:bg-gray-50 print:hidden"
+               title="Sales, debit and credit notes and receipts of this period as a Tally XML file. In Tally: Import, Transactions.">Tally XML</a>
+            </div>
         </div>
     </x-slot>
 
@@ -71,6 +80,21 @@
                         <div class="mt-1 text-xs text-gray-500">Margin: <strong class="{{ $netProfit >= 0 ? 'text-money-700' : 'text-danger-700' }}">{{ number_format($margin, 1) }}%</strong></div>
                     </div>
                 </div>
+                {{-- Purchases are expensed when booked; the stock still on the
+                     shelf is not a cost yet. Shown whenever it moves the profit. --}}
+                @if (abs((float) $stock['change']) >= 0.01 || (float) $stock['closing'] > 0)
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-700">
+                        <span class="font-semibold text-gray-900">Stock at cost</span>
+                        <span>Opening <strong class="tabular-nums">₹{{ rupees($stock['opening']) }}</strong></span>
+                        @if ((float) $stock['added'] > 0)
+                            <span>Added by stock count <strong class="tabular-nums">₹{{ rupees($stock['added']) }}</strong></span>
+                        @endif
+                        <span>Closing <strong class="tabular-nums">₹{{ rupees($stock['closing']) }}</strong></span>
+                        <span>{{ $stock['change'] >= 0 ? 'Added to profit' : 'Taken from profit' }} <strong class="tabular-nums">₹{{ rupees(abs($stock['change'])) }}</strong></span>
+                        <a href="{{ route('reports.show', ['report' => 'stock-summary', 'to' => $periodEnd->toDateString()]) }}" class="ml-auto font-semibold text-brand-700 hover:underline">Stock summary</a>
+                    </div>
+                    <p class="-mt-2 text-xs text-gray-500">Net profit is revenue less expenses, plus closing stock, less opening stock and stock added by a count. Stock is valued at weighted average purchase cost.</p>
+                @endif
                 {{-- Working-capital cue on the main P&L view too - profit on paper
                      means little if it's stuck in unpaid invoices. --}}
                 @if ((float) $revenue['outstanding'] > 0)
@@ -83,8 +107,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-money-600">
                         <div class="text-sm font-medium text-gray-600">Cash received</div>
-                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['received']) }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Paid amounts incl. GST</div>
+                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['cash_in']) }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Receipts and advances, incl. GST{{ (float) $revenue['tds_deducted'] > 0 ? ', after ₹' . rupees($revenue['tds_deducted']) . ' TDS deducted by customers' : '' }}</div>
                     </div>
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-danger-500">
                         <div class="text-sm font-medium text-gray-600">Cash spent</div>
@@ -105,8 +129,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-brand-500">
                         <div class="text-sm font-medium text-gray-600">GST collected</div>
-                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['gst_collected']) }}</div>
-                        <div class="mt-1 text-xs text-gray-500">From customers on issued invoices</div>
+                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['gst_collected'] + $revenue['gst_on_advances']) }}</div>
+                        <div class="mt-1 text-xs text-gray-500">On issued invoices{{ abs((float) $revenue['gst_on_advances']) >= 0.01 ? ' and advances received' : '' }}, net of credit notes</div>
                     </div>
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-brand-500">
                         <div class="text-sm font-medium text-gray-600">Input tax credit (ITC)</div>

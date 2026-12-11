@@ -24,6 +24,9 @@ class ReceiptRegister extends Report
             ['key' => 'amount', 'label' => 'Amount Received', 'type' => 'money', 'total' => true],
             ['key' => 'tds', 'label' => 'TDS Deducted', 'type' => 'money', 'total' => true],
             ['key' => 'tds_section', 'label' => 'TDS Section'],
+            // What reached the bank or the cash box: amount less TDS kept back
+            // by the customer. Refunds paid back show as minus amounts.
+            ['key' => 'net', 'label' => 'Net Received', 'type' => 'money', 'total' => true],
         ];
     }
 
@@ -52,13 +55,15 @@ class ReceiptRegister extends Report
                 '_url' => route('payments.receipt', $p),
                 'number' => $p->receipt_number,
                 'date' => $p->received_at,
-                'customer' => $p->invoice?->customer?->name,
+                // The party as billed on the invoice, as the sales register names it.
+                'customer' => ($p->invoice?->billedCustomer() ?? $p->invoice?->customer)?->name,
                 'invoice' => $p->invoice?->invoice_number,
-                'method' => $methods[$p->method]['label'] ?? ucfirst((string) $p->method),
+                'method' => ((float) $p->amount < 0 ? 'Refund · ' : '') . ($methods[$p->method]['label'] ?? ucfirst((string) $p->method)),
                 'reference' => $p->reference_number,
                 'amount' => (float) $p->amount,
                 'tds' => (float) ($p->tds_amount ?? 0),
                 'tds_section' => $p->tds_section,
+                'net' => round((float) $p->amount - (float) ($p->tds_amount ?? 0), 2),
             ];
         }
     }

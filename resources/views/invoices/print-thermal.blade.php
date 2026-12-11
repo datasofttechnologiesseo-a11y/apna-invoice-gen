@@ -186,13 +186,15 @@
         <div class="center bold" style="margin:3px 0; border:2px solid #000; padding:2px; font-size:14px; letter-spacing:2px;">CANCELLED</div>
         <div class="center xs">on {{ $invoice->cancelled_at?->format('d/m/Y') }}</div>
     @endif
+    {{-- The number on its own line (a long series no longer pushes the date
+         off the edge), then the dates, each with its label. --}}
+    <div class="small">No: <span class="bold">{{ $invoice->invoice_number ?: 'DRAFT #' . $invoice->id }}</span></div>
     <div class="row small">
-        <span>No: <span class="bold">{{ $invoice->invoice_number ?: 'DRAFT #' . $invoice->id }}</span></span>
-        <span>{{ $invoice->invoice_date?->format('d/m/Y') }}</span>
+        <span>Date: {{ $invoice->invoice_date?->format('d/m/Y') }}</span>
+        @if ($invoice->due_date && (float) $invoice->balance > 0)
+            <span>Due: {{ $invoice->due_date->format('d/m/Y') }}</span>
+        @endif
     </div>
-    @if ($invoice->due_date && (float) $invoice->balance > 0)
-        <div class="small">Due: {{ $invoice->due_date->format('d/m/Y') }}</div>
-    @endif
 
     <hr class="dash">
 
@@ -254,7 +256,7 @@
     </div>
 
     @if ($reverseCharge)
-        <div class="xs" style="margin-top:2px;">Reverse charge - GST payable by recipient (Sec 9(3)/9(4))</div>
+        <div class="xs" style="margin-top:2px;">Reverse charge: GST payable by recipient (Sec 9(3)/9(4))</div>
     @else
         @if ($invoice->is_interstate)
             <div class="row small">
@@ -269,6 +271,12 @@
             <div class="row small">
                 <span>{{ $invoice->stateTaxLabel() }}</span>
                 <span>₹{{ inr((float) $invoice->total_sgst) }}</span>
+            </div>
+        @endif
+        @if ((float) ($invoice->total_cess ?? 0) > 0)
+            <div class="row small">
+                <span>Cess</span>
+                <span>₹{{ inr((float) $invoice->total_cess) }}</span>
             </div>
         @endif
     @endif
@@ -328,7 +336,7 @@
 
     @if ($invoice->isDraft())
         <div class="center xs" style="margin-top:4px; border:1px dashed #000; padding:2px;">
-            *** DRAFT - not a tax invoice ***
+            *** DRAFT, not a tax invoice ***
         </div>
     @endif
 </div>
@@ -337,7 +345,20 @@
      receipt prints → done. Short delay so the user can see the preview if
      they want to cancel. --}}
 <script>
-    window.addEventListener('load', () => setTimeout(() => window.print(), 350));
+    // The slip is as long as its contents. "80mm auto" above is not a size a
+    // browser accepts, so on its own the slip printed on whatever sheet the
+    // printer defaulted to. Measure the slip and name the exact paper size,
+    // then print: a receipt printer cuts where the slip ends, and "Save as
+    // PDF" gives an 80 mm page instead of a full sheet.
+    function fitPaper() {
+        var slip = document.querySelector('.receipt');
+        if (! slip) return;
+        var mm = Math.ceil(slip.offsetHeight * 25.4 / 96) + 4;
+        var rule = document.getElementById('paper-size') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'paper-size' }));
+        rule.textContent = '@page { size: 80mm ' + Math.max(mm, 40) + 'mm; margin: 0; }';
+    }
+    window.addEventListener('beforeprint', fitPaper);
+    window.addEventListener('load', () => { fitPaper(); setTimeout(() => window.print(), 350); });
 </script>
 
 </body>

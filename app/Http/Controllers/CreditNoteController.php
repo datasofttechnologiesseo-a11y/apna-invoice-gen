@@ -265,7 +265,7 @@ class CreditNoteController extends Controller
             ->setOption(['isRemoteEnabled' => true]);
 
         $safeNumber = preg_replace('~[\\\\/\\:\\*\\?"<>\\|\\s]+~', '-', $creditNote->credit_note_number);
-        return $pdf->download('credit-note-' . $safeNumber . '.pdf');
+        return $request->boolean('inline') ? $pdf->stream('credit-note-' . $safeNumber . '.pdf') : $pdf->download('credit-note-' . $safeNumber . '.pdf');
     }
 
     /**

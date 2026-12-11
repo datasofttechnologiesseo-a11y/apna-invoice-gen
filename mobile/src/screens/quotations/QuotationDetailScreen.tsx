@@ -12,6 +12,7 @@ import {
   sendQuotation,
 } from '../../api/endpoints';
 import { apiErrorMessage } from '../../api/client';
+import { showSmsPremium } from '../../premium';
 import { Button, Card, Centered, StatusBadge } from '../../components/ui';
 import { colors, formatINR } from '../../theme';
 import type { QuotationsStackParamList } from '../../navigation/types';
@@ -147,6 +148,9 @@ export default function QuotationDetailScreen({ route, navigation }: Props) {
             onPress={() => Linking.openURL(quote.whatsapp_link!)}
             style={{ marginTop: 10 }}
           />
+        ) : null}
+        {quote.status !== 'draft' ? (
+          <Button title="Send by SMS (Premium)" variant="secondary" onPress={showSmsPremium} style={{ marginTop: 10 }} />
         ) : null}
         {quote.can.accept ? (
           <Button

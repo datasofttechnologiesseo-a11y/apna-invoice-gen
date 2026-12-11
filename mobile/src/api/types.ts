@@ -591,6 +591,44 @@ export interface Paginated<T> {
   };
 }
 
+// "Speak the bill": what POST /invoices/spoken reads out of one sentence.
+export interface SpokenBillOptions {
+  /** Read the price the other way when the first reading was not what was meant. */
+  amount?: 'each' | 'total';
+  gst?: 'included' | 'extra';
+}
+
+export interface SpokenBillLine {
+  product_id: number | null;
+  description: string;
+  hsn_sac: string | null;
+  unit: string | null;
+  quantity: number;
+  rate: number;
+  gst_rate: number;
+  amount_said: number | null;
+  amount_is: 'each' | 'total' | null;
+}
+
+export interface SpokenBillDraft {
+  heard: string;
+  /** False when no item was heard: there is nothing to fill. */
+  ok: boolean;
+  customer: {
+    id: number | null;
+    name: string | null;
+    /** For a new name: the business's own state, offered as the customer's. */
+    state_id: number | null;
+    is_new: boolean;
+    suggestions: { id: number; name: string }[];
+  };
+  lines: SpokenBillLine[];
+  gst: { rate: number | null; said: boolean; included: boolean };
+  amount: { can_switch: boolean; can_switch_gst: boolean };
+  /** What to check, in plain words. */
+  notes: string[];
+}
+
 // New invoice payload sent to POST /invoices.
 export interface InvoiceItemInput {
   product_id?: number | null;

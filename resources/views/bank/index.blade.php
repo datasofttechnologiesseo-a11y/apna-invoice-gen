@@ -1,16 +1,31 @@
 <x-app-layout title="Bank reconciliation">
     <x-slot name="header">
+        <x-breadcrumbs :items="[['label' => 'Bank reconciliation']]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Bank reconciliation</h1>
-                <p class="text-sm text-gray-500 mt-1">Match bank statement lines with payments received, payments made and expenses.</p>
+                <p class="text-sm text-gray-500 mt-1">Match bank statement lines with payments received, payments made and expenses, or record them on open invoices.</p>
             </div>
-            @if ($counts['unmatched'])
-                <form method="POST" action="{{ route('bank.auto-match') }}" class="self-start sm:self-auto">
-                    @csrf
-                    <button class="inline-flex items-center justify-center h-10 px-4 bg-white ring-1 ring-inset ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">Match automatically</button>
-                </form>
-            @endif
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                @if ($counts['unmatched'] + $counts['matched'] + $counts['ignored'] > 0)
+                    {{-- The lines of the tab in view, with what each is matched to. --}}
+                    <x-export-toolbar report="bank-lines" />
+                @endif
+                @if ($anySure)
+                    {{-- Records every line that pays exactly one open bill in full and names its
+                         party or number: the receipt or payment is recorded and matched. --}}
+                    <form method="POST" action="{{ route('bank.settle-sure') }}">
+                        @csrf
+                        <button class="inline-flex items-center justify-center h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md whitespace-nowrap">Record sure payments on bills</button>
+                    </form>
+                @endif
+                @if ($counts['unmatched'])
+                    <form method="POST" action="{{ route('bank.auto-match') }}">
+                        @csrf
+                        <button class="inline-flex items-center justify-center h-10 px-4 bg-white ring-1 ring-inset ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">Match automatically</button>
+                    </form>
+                @endif
+            </div>
         </div>
     </x-slot>
 
@@ -223,13 +238,42 @@
                                                 </fieldset>
                                                 <button class="mt-2 inline-flex items-center justify-center h-9 px-4 bg-white ring-1 ring-brand-300 text-brand-800 hover:bg-brand-50 text-sm font-semibold rounded-md">Match</button>
                                             </form>
-                                        @elseif ($line->isCredit())
-                                            <div class="text-sm text-gray-600">No receipt for this amount yet.</div>
-                                            @foreach ($invoiceHints[$line->id] ?? [] as $inv)
-                                                <a href="{{ route('invoices.show', ['invoice' => $inv, 'pay_amount' => $line->credit, 'pay_date' => $line->txn_date->toDateString(), 'pay_method' => 'neft', 'pay_ref' => $line->reference]) }}#record-payment"
-                                                   class="mt-1 inline-flex items-center min-h-[36px] px-3 rounded-md bg-brand-50 text-brand-800 text-sm font-semibold hover:bg-brand-100">Record receipt on {{ $inv->invoice_number }} · {{ $inv->billedCustomer()?->name }}</a>
-                                            @endforeach
-                                            @if (empty($invoiceHints[$line->id]) || $invoiceHints[$line->id]->isEmpty())
+                                        @else
+                                            @php $bills = $openBills[$line->id] ?? collect(); @endphp
+                                            @if ($bills->isNotEmpty())
+                                                {{-- Nothing recorded for this money yet, but an open bill it
+                                                     pays is in the books: one click records the receipt or
+                                                     payment on it, dated the bank date, and ticks the line. --}}
+                                                <form method="POST" action="{{ route('bank.lines.match', $line) }}">
+                                                    @csrf
+                                                    <fieldset>
+                                                        <legend class="text-xs font-semibold text-gray-600">{{ $line->isCredit() ? 'Payment for an invoice?' : 'Payment of a purchase invoice?' }}</legend>
+                                                        <div class="mt-1 space-y-1">
+                                                            @foreach ($bills as $i => $b)
+                                                                <label class="flex items-start gap-2 rounded-md px-2 py-1.5 -mx-2 hover:bg-gray-50 cursor-pointer">
+                                                                    <input type="radio" name="candidate" value="{{ $b['key'] }}" @checked($i === 0 && empty($alreadyEntered[$line->id])) class="mt-1 border-gray-300 text-brand-700 focus:ring-brand-600">
+                                                                    <span class="min-w-0 text-sm">
+                                                                        <span class="block text-gray-900 break-words">{{ $line->isCredit() ? 'Invoice' : 'Purchase invoice' }} {{ $b['number'] }} · {{ $b['party'] }}</span>
+                                                                        <span class="block text-xs text-gray-500 break-words">{{ $b['date'] }} · balance {{ $money($b['balance']) }}{{ $b['tds'] !== null ? ' · ' . $money($b['tds']) . ' TDS kept by the customer (' . rtrim(rtrim(number_format($b['tds_rate'], 1), '0'), '.') . '%)' : ($b['exact'] ? '' : ' · part payment') }}{{ $b['named'] ? ' · named in the narration' : '' }}</span>
+                                                                    </span>
+                                                                </label>
+                                                            @endforeach
+                                                        </div>
+                                                    </fieldset>
+                                                    @if (! empty($alreadyEntered[$line->id]))
+                                                        <p class="mt-2 p-2 text-xs text-accent-900 bg-accent-50 border border-accent-200 rounded-md">{{ $alreadyEntered[$line->id] }}</p>
+                                                    @endif
+                                                    <button class="mt-2 inline-flex items-center justify-center h-9 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md">{{ $line->isCredit() ? 'Record receipt' : 'Record payment' }}</button>
+                                                    <p class="mt-1 text-xs text-gray-500">{{ $money($line->amount()) }} on {{ $line->txn_date->format('d M Y') }}{{ $line->reference ? ', ref ' . $line->reference : '' }}.</p>
+                                                    @if ($line->isCredit())
+                                                        {{-- TDS of another rate, a discount or a note: the invoice's own payment form has every field. --}}
+                                                        <a href="{{ route('invoices.show', ['invoice' => $bills[0]['model']->id, 'pay_amount' => $line->credit, 'pay_date' => $line->txn_date->toDateString(), 'pay_method' => \App\Services\BankSettlement::method($line->description . ' ' . $line->reference), 'pay_ref' => $line->reference]) }}#record-payment" class="mt-1 inline-flex items-center min-h-[32px] text-xs font-semibold text-brand-700 hover:underline">Record on {{ $bills[0]['number'] }} with TDS or other details</a>
+                                                    @endif
+                                                </form>
+                                            @endif
+                                        @if ($line->isCredit())
+                                            @if ($bills->isEmpty())
+                                                <div class="text-sm text-gray-600">No receipt or open invoice for this amount.</div>
                                                 <a href="{{ route('invoices.index', ['status' => 'outstanding']) }}" class="mt-1 inline-flex items-center min-h-[36px] text-sm text-brand-700 hover:underline font-semibold">Find the invoice and record the receipt</a>
                                             @endif
                                         @else
@@ -237,7 +281,9 @@
                                                 $mine = (string) old('line_id') === (string) $line->id;
                                                 $defaultCategory = $isCharge($line) && $bankChargeCategory ? $bankChargeCategory : 'misc';
                                             @endphp
+                                            @if ($bills->isEmpty())
                                             <div class="text-sm text-gray-600">No payment or expense for this amount yet.</div>
+                                            @endif
                                             {{-- Quick entry: saved for this date and amount, matched to this
                                                  line, and the page stays here. --}}
                                             <div x-data="{ open: {{ $mine ? 'true' : 'false' }} }" class="mt-1">
@@ -281,6 +327,7 @@
                                                         then match it here.</p>
                                                 </form>
                                             </div>
+                                        @endif
                                         @endif
                                         <form method="POST" action="{{ route('bank.lines.ignore', $line) }}" class="mt-1">@csrf
                                             <button class="inline-flex items-center min-h-[36px] text-sm text-gray-600 hover:text-gray-900 hover:underline" title="For bank charges you do not book, transfers between your own accounts and cash withdrawals">Ignore line</button>

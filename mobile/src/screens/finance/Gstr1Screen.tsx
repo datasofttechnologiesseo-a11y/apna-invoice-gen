@@ -79,7 +79,7 @@ export default function Gstr1Screen() {
 
           <Button title="Export GSTR-1 CSV" variant="secondary" style={{ marginTop: 8 }} onPress={exportCsv} />
           <Text style={styles.note}>
-            The CSV maps to the GSTR-1 B2B / B2C sections — hand it to your CA to file.
+            The CSV follows the GSTR-1 B2B and B2C sections. Give it to your CA to file.
           </Text>
           <View style={{ height: 40 }} />
         </>

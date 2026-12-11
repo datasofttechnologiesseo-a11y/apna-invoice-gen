@@ -9,11 +9,11 @@ return [
     // Appended after the site name when a page passes no title of its own -
     // must NOT contain the brand again (the component prepends it).
     // No "Best": an unbacked superlative in a title reads as spam.
-    'title_suffix' => ' | Free GST Invoice and Bill Generator for India',
+    'title_suffix' => ' | GST billing software for Indian businesses',
 
     // Kept under ~160 chars - Google truncates around there, so the value
     // proposition and CTA must fit inside the visible snippet.
-    'description' => 'Free GST invoice generator for India. Auto CGST/SGST/IGST, HSN/SAC, UPI QR & WhatsApp share in 60 seconds. Unlimited invoices, no card needed.',
+    'description' => 'GST billing software for Indian businesses. CGST, SGST and IGST worked out, HSN/SAC, UPI QR and WhatsApp share. No card required to sign up.',
 
     // Fallback meta keywords for indexable pages that pass none. Google
     // ignores the tag and Bing reads a long one as a spam signal, so this is
@@ -21,9 +21,9 @@ return [
     // ~90 terms ("best ...", "top ...", six city names), which is stuffing.
     'keywords' => implode(', ', [
         'GST invoice generator',
-        'free GST invoice generator India',
+        'GST invoice software India',
         'GST billing software',
-        'free billing software India',
+        'billing software for small business',
         'online invoice generator',
         'GST bill generator',
         'tax invoice format India',
@@ -31,7 +31,7 @@ return [
         'CGST SGST IGST invoice',
         'GST credit note',
         'GSTR-1 export',
-        'free GST calculator',
+        'GST calculator',
         'UPI QR invoice',
         'WhatsApp invoice',
         'invoice software for MSME',

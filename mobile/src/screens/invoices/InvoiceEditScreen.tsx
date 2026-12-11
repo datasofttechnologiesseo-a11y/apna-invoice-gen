@@ -21,7 +21,8 @@ import {
 import { apiErrorMessage } from '../../api/client';
 import { Button, Card, Centered, TextField } from '../../components/ui';
 import { colors, formatINR } from '../../theme';
-import type { InvoiceItemInput } from '../../api/types';
+import SpokenBillCard from './SpokenBillCard';
+import type { InvoiceItemInput, SpokenBillDraft } from '../../api/types';
 import type { InvoicesStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<InvoicesStackParamList, 'InvoiceEdit'>;
@@ -109,6 +110,8 @@ export default function InvoiceEditScreen({ route, navigation }: Props) {
           description: it.description,
           hsn_sac: it.hsn_sac,
           quantity: Number(it.quantity),
+          // Only a spoken line carries a unit here; left out, the server keeps its own.
+          ...(it.unit ? { unit: it.unit } : {}),
           rate: Number(it.rate),
           gst_rate: Number(it.gst_rate),
           discount: Number(it.discount) || 0,
@@ -132,6 +135,24 @@ export default function InvoiceEditScreen({ route, navigation }: Props) {
     setItems((prev) => (prev.length === 1 ? prev : prev.filter((it) => it._key !== key)));
   }
 
+  // "Speak the bill": the sentence was read, so the screen is filled with it.
+  function fillFromSpoken(draft: SpokenBillDraft) {
+    // A name that is not on the books selects nobody: the card offers to add it.
+    if (draft.customer.id || draft.customer.is_new) setCustomerId(draft.customer.id);
+    setItems(
+      draft.lines.map((l) => ({
+        _key: Math.random().toString(36).slice(2),
+        product_id: l.product_id,
+        description: l.description,
+        hsn_sac: l.hsn_sac ?? '',
+        unit: l.unit ?? undefined,
+        quantity: l.quantity,
+        rate: l.rate,
+        gst_rate: l.gst_rate,
+      })),
+    );
+  }
+
   function onSave() {
     if (!customerId) return Alert.alert('Pick a customer first');
     if (items.some((it) => !it.rate || it.rate <= 0)) {
@@ -149,8 +170,14 @@ export default function InvoiceEditScreen({ route, navigation }: Props) {
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: 16 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ padding: 16 }}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.title}>{isEdit ? 'Edit invoice' : 'New invoice'}</Text>
+
+      {isEdit ? null : <SpokenBillCard onDraft={fillFromSpoken} onCustomer={setCustomerId} />}
 
       <Card>
         <Text style={styles.label}>Customer</Text>
@@ -210,7 +237,7 @@ export default function InvoiceEditScreen({ route, navigation }: Props) {
           />
           <Text style={styles.label}>GST rate</Text>
           <View style={styles.gstRow}>
-            {GST_RATES.map((r) => (
+            {(GST_RATES.includes(Number(it.gst_rate)) ? GST_RATES : [...GST_RATES, Number(it.gst_rate)]).map((r) => (
               <Pressable
                 key={r}
                 onPress={() => updateItem(it._key, { gst_rate: r })}
@@ -231,7 +258,7 @@ export default function InvoiceEditScreen({ route, navigation }: Props) {
         <Row label="Subtotal" value={formatINR(preview.subtotal)} />
         <Row label="GST" value={formatINR(preview.tax)} />
         <Row label="Grand total (approx)" value={formatINR(preview.grand)} bold />
-        <Text style={styles.previewNote}>Final totals are computed on the server.</Text>
+        <Text style={styles.previewNote}>Totals are worked out again when you save.</Text>
       </Card>
 
       <Button

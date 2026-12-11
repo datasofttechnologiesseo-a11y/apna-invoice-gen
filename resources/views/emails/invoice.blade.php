@@ -54,12 +54,12 @@
 
                         @if ($publicUrl)
                             <div style="text-align: center; margin-top: 24px;">
-                                <a href="{{ $publicUrl }}" style="display: inline-block; padding: 12px 24px; background: #167c88; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">View invoice online</a>
+                                <a href="{{ $publicUrl }}" style="display: inline-block; padding: 12px 24px; background: #167c88; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">View online</a>
                             </div>
                         @endif
 
                         <p style="margin-top: 24px; font-size: 13px; color: #6b7280;">
-                            The invoice PDF is attached.
+                            The {{ $invoice->docWord() }} PDF is attached.
                             @if ($c->upi_id)
                                 You can also pay by UPI to <strong style="color: #111;">{{ $c->upi_id }}</strong>.
                             @endif
@@ -69,7 +69,7 @@
                 <tr>
                     <td style="padding: 16px 32px; background: #f9fafb; color: #6b7280; font-size: 11px; text-align: center;">
                         Sent from {{ $c->name }} · Powered by <a href="{{ url('/') }}?utm_source=invoice_email&utm_medium=email&utm_campaign=powered_by" style="color: #4b5563; font-weight: bold; text-decoration: underline;">{{ config('app.name') }}</a>
-                        <br><span style="color: #9ca3af;">GST billing software for Indian businesses · <a href="{{ route('register') }}?utm_source=invoice_email&utm_medium=email&utm_campaign=powered_by" style="color: #9ca3af; text-decoration: underline;">Sign up free</a></span>
+                        <br><span style="color: #9ca3af;">GST billing software for Indian businesses · <a href="{{ route('register') }}?utm_source=invoice_email&utm_medium=email&utm_campaign=powered_by" style="color: #9ca3af; text-decoration: underline;">Sign up</a></span>
                     </td>
                 </tr>
             </table>

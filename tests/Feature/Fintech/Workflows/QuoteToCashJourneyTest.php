@@ -164,7 +164,9 @@ class QuoteToCashJourneyTest extends TestCase
         $this->assertSame($this->customer->id, (int) $invoice->customer_id);
         $this->assertFalse((bool) $invoice->is_interstate);
         $this->assertSame('2026-10-12', $invoice->invoice_date->toDateString());
-        $this->assertSame('2026-11-11', $invoice->due_date->toDateString());
+        // Due by the payment terms (15 days by default), not the quote's
+        // "valid until" date, which is how long the offer stood.
+        $this->assertSame('2026-10-27', $invoice->due_date->toDateString());
         // Identical money to the quote, head by head.
         foreach (['subtotal', 'total_cgst', 'total_sgst', 'total_igst', 'total_tax', 'round_off', 'grand_total'] as $f) {
             $this->assertMoney((float) $quote->$f, $invoice->$f, "invoice {$f} must equal the quote's");

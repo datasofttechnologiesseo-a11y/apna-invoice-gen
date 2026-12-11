@@ -66,6 +66,14 @@ class ReceivablesAging extends Report
                     'balance' => (float) $inv->balance,
                 ];
             });
+        // Opening balances still owed count as one document each, aged from their date.
+        $opening = app(\App\Services\OpeningBalances::class)->agingDocs($this->company, 'customer');
+        if ($opening->isNotEmpty()) {
+            foreach (\App\Models\Customer::with('state')->whereIn('id', $opening->pluck('party_id'))->get() as $c) {
+                $customers[$c->id] ??= $c;
+            }
+            $invoices = $invoices->concat($opening);
+        }
         $rows = $invoices->groupBy('party_id')->map(fn ($docs) => Aging::byParty($docs)[0]);
 
         // Refunds owed: issued invoices whose credit notes exceed what was

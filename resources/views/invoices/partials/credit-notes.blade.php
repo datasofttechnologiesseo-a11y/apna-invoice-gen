@@ -45,6 +45,7 @@
                         <div class="mt-0.5 text-xs text-gray-600">{{ $cn->credit_note_date?->format('d M Y') }} · {{ $cn->reasonLabel() }}</div>
                         <div class="mt-1 flex items-center gap-4">
                             <a href="{{ route('credit-notes.pdf', $cn) }}" class="inline-flex items-center min-h-[40px] text-brand-700 font-medium hover:underline">PDF</a>
+                            <a href="{{ route('credit-notes.pdf', ['creditNote' => $cn, 'inline' => 1]) }}" target="_blank" rel="noopener" class="inline-flex items-center min-h-[40px] text-brand-700 font-medium hover:underline">Print<span class="sr-only"> {{ $cn->credit_note_number }} (opens in a new tab)</span></a>
                             <x-confirm-form
                                 :action="route('credit-notes.destroy', $cn)"
                                 method="DELETE"

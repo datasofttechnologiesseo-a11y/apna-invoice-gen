@@ -46,6 +46,6 @@ class PayablesAging extends Report
                 'balance' => (float) $bill->balance,
             ]);
 
-        return Aging::byParty($bills);
+        return Aging::byParty($bills->concat(app(\App\Services\OpeningBalances::class)->agingDocs($this->company, 'vendor')));
     }
 }

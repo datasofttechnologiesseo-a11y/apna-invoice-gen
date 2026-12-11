@@ -29,7 +29,7 @@ class ReferralController extends Controller
         ];
 
         $shareUrl = url('/register?ref=' . $code);
-        $shareText = "I use Apna Invoice for GST billing. It is free to use. Sign up with my code: {$code}\n\n{$shareUrl}";
+        $shareText = "I use Apna Invoice for GST billing. Sign up with my code: {$code}\n\n{$shareUrl}";
 
         return response()->json([
             'code' => $code,
@@ -37,8 +37,8 @@ class ReferralController extends Controller
             'share_text' => $shareText,
             'wa_share' => 'https://wa.me/?text=' . rawurlencode($shareText),
             // The offer: a referred friend who issues their first invoice earns
-            // the referrer lifetime free access.
-            'offer' => 'Refer a friend and get lifetime free access. It counts when they issue their first invoice.',
+            // the referrer lifetime access with no subscription fee.
+            'offer' => 'Refer a friend and never pay a subscription fee. It counts when they issue their first invoice.',
             'lifetime_free' => $user->hasLifetimeFreeAccess(),
             'lifetime_free_since' => optional($user->lifetime_free_at)->toDateString(),
             'stats' => $stats,

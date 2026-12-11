@@ -183,9 +183,9 @@ function renderCard(array $card, string $out, string $fontBold, string $fontReg,
 $cards = [
     // The default card (config/seo.php), used by the home page and any page without its own.
     'og-card' => [
-        'eyebrow' => 'FREE GST BILLING SOFTWARE  ·  INDIA',
+        'eyebrow' => 'GST BILLING SOFTWARE  ·  INDIA',
         'headline' => ['GST invoices,', 'returns and stock.'],
-        'tagline' => ['Invoices, purchases, bank and GSTR-1.', 'Free during beta. No card.'],
+        'tagline' => ['Invoices, purchases, bank and GSTR-1.', 'No card required to sign up.'],
         'screen' => 'invoice-view.webp',
     ],
     'og/features' => [
@@ -195,25 +195,25 @@ $cards = [
         'screen' => 'dashboard.webp',
     ],
     'og/gst-calculator' => [
-        'eyebrow' => 'FREE TOOL  ·  NO SIGN-UP',
+        'eyebrow' => 'GST TOOL  ·  NO SIGN-UP',
         'headline' => ['GST calculator', 'for India.'],
         'tagline' => ['Add or remove GST at 5%, 18% or 40%.', 'CGST and SGST, or IGST, worked out for you.'],
     ],
     'og/gst-invoice-format' => [
         'eyebrow' => 'RULE 46  ·  FORMAT AND TEMPLATE',
         'headline' => ['GST invoice format', 'and what it must show.'],
-        'tagline' => ['Every detail the law asks for, field by field.', 'Make one free, with no watermark.'],
+        'tagline' => ['Every detail the law asks for, field by field.', 'Make one online, with no watermark.'],
     ],
     'og/billing-software' => [
-        'eyebrow' => 'FREE DURING BETA',
-        'headline' => ['Free billing software', 'for Indian business.'],
+        'eyebrow' => 'NO CARD REQUIRED',
+        'headline' => ['GST billing software', 'for Indian businesses.'],
         'tagline' => ['Invoices, purchases, stock, P&L', 'and GST returns.'],
         'screen' => 'invoice-form.webp',
     ],
     'og/cash-memo-format' => [
         'eyebrow' => 'CASH MEMO  ·  FORMAT AND MAKER',
         'headline' => ['Cash memo format,', 'ready to print.'],
-        'tagline' => ['For cash purchases where the seller gives no bill.', 'Make one free.'],
+        'tagline' => ['For cash purchases where the seller gives no bill.', 'Make one online.'],
     ],
     'og/credit-note-format' => [
         'eyebrow' => 'SECTION 34  ·  FORMAT AND RULES',
@@ -222,24 +222,24 @@ $cards = [
     ],
     'og/pricing' => [
         'eyebrow' => 'PRICING  ·  NO CARD',
-        'headline' => ['Free during beta.', 'Beta users keep it.'],
+        'headline' => ['No card required', 'to sign up.'],
         'tagline' => ['No limit on invoices, customers or users.', 'For shops, traders, service firms and CAs.'],
     ],
     'og/how-to-use' => [
         'eyebrow' => 'STEP BY STEP GUIDE',
-        'headline' => ['How to make a', 'GST invoice free.'],
+        'headline' => ['How to make a', 'GST invoice online.'],
         'tagline' => ['Set up, bill, share on WhatsApp,', 'get paid and file on time.'],
         'screen' => 'invoice-form.webp',
     ],
     'og/faq' => [
         'eyebrow' => 'QUESTIONS AND ANSWERS',
         'headline' => ['Apna Invoice', 'FAQ.'],
-        'tagline' => ['Price, GSTIN, IGST, e-way bills, GSTR-1,', 'phone use and backups, answered plainly.'],
+        'tagline' => ['Sign-up, GSTIN, IGST, e-way bills, GSTR-1,', 'phone use and backups, answered plainly.'],
     ],
     'og/about' => [
         'eyebrow' => 'ABOUT US',
         'headline' => ['Made in India', 'for small businesses.'],
-        'tagline' => ['GST billing by Datasoft Technologies.', 'Free during beta.'],
+        'tagline' => ['GST billing by Datasoft Technologies.', 'No card required to sign up.'],
     ],
     'og/contact' => [
         'eyebrow' => 'CONTACT',

@@ -86,7 +86,7 @@
                 <tr>
                     <td style="padding: 16px 32px; background: #f9fafb; color: #6b7280; font-size: 11px; text-align: center;">
                         Sent from {{ $c->name }} · Powered by <a href="{{ url('/') }}?utm_source=reminder_email&utm_medium=email&utm_campaign=powered_by" style="color: #4b5563; font-weight: bold; text-decoration: underline;">{{ config('app.name') }}</a>
-                        <br><span style="color: #9ca3af;">GST billing software for Indian businesses · <a href="{{ route('register') }}?utm_source=reminder_email&utm_medium=email&utm_campaign=powered_by" style="color: #9ca3af; text-decoration: underline;">Sign up free</a></span>
+                        <br><span style="color: #9ca3af;">GST billing software for Indian businesses · <a href="{{ route('register') }}?utm_source=reminder_email&utm_medium=email&utm_campaign=powered_by" style="color: #9ca3af; text-decoration: underline;">Sign up</a></span>
                     </td>
                 </tr>
             </table>

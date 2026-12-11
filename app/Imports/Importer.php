@@ -21,6 +21,9 @@ abstract class Importer
     /** Hard limits so one upload cannot stall the server. */
     public const MAX_ROWS = 2000;
 
+    /** GSTINs already saved in this business, read once per import. */
+    protected ?array $gstinsOnRecord = null;
+
     public function __construct(protected Company $company, protected User $user) {}
 
     abstract public function key(): string;
@@ -125,19 +128,30 @@ abstract class Importer
         return [$state, null];
     }
 
-    /** Upper-cased GSTIN or null, with an error when it is not a valid one. */
-    protected function checkGstin(?string $gstin): array
+    /**
+     * Upper-cased GSTIN or null, with an error when it is not a valid one.
+     *
+     * @param  array<int, string>  $onRecord  GSTINs already saved in this
+     *     business. One of those is taken as it stands, so the row is
+     *     reported as "already exists" even when the saved number would not
+     *     pass today's check.
+     */
+    protected function checkGstin(?string $gstin, array $onRecord = []): array
     {
         $gstin = strtoupper(preg_replace('/\s+/', '', (string) $gstin));
         if ($gstin === '') {
             return [null, null];
         }
+        if (in_array($gstin, $onRecord, true)) {
+            return [$gstin, null];
+        }
         $error = null;
         (new ValidGstin())->validate('gstin', $gstin, function ($msg) use (&$error) {
-            $error = is_string($msg) ? $msg : 'GSTIN is not valid.';
+            // The rule words its messages for a form field ("The :attribute has ...").
+            $error = is_string($msg) ? trim(str_replace(['The :attribute ', ':attribute'], ['', 'GSTIN'], $msg)) : 'is not valid.';
         });
 
-        return [$error ? null : $gstin, $error ? "GSTIN \"{$gstin}\": {$error}" : null];
+        return [$error ? null : $gstin, $error ? "GSTIN \"{$gstin}\" {$error}" : null];
     }
 
     protected static function digits(?string $v): string

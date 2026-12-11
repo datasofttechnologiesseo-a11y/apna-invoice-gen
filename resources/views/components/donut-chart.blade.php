@@ -51,7 +51,7 @@
             @endif
         </div>
         @if ($href)
-            <a href="{{ $href }}" class="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap">{{ $hrefLabel }}</a>
+            <a href="{{ $href }}" class="text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap py-3 -my-3 sm:py-0 sm:my-0">{{ $hrefLabel }}</a>
         @endif
     </div>
 

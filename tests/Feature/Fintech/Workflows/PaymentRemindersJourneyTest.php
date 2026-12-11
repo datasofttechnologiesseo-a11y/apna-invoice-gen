@@ -332,6 +332,30 @@ class PaymentRemindersJourneyTest extends TestCase
         $this->assertSame('Payment reminder: invoice INV-0001 is 11 days overdue', $sent->first()->envelope()->subject);
     }
 
+    public function test_a_customer_without_email_is_noted_once_per_stage_and_reminded_once_an_email_is_added(): void
+    {
+        $noEmail = $this->customerOf($this->biz, '27', ['name' => 'Walk-in Kirana', 'email' => null, 'phone' => '9876500002']);
+        $invoice = $this->webIssued($this->owner, $noEmail);
+
+        // Due 11 Nov. The daily job runs on 11, 12 and 13 Nov: still the
+        // "due today" stage, so one note, not three red lines on the bill.
+        foreach (['2026-11-11', '2026-11-12', '2026-11-13'] as $day) {
+            $this->runJobOn($day);
+        }
+        $this->assertSame(1, InvoiceReminder::where('invoice_id', $invoice->id)->count());
+
+        // 14 Nov reaches the 3-day stage: one more note.
+        $this->runJobOn('2026-11-14');
+        $this->assertSame(2, InvoiceReminder::where('invoice_id', $invoice->id)->count());
+        $this->assertCount(0, $this->mailsFor($invoice));
+
+        // The owner adds the customer's email; the next run sends the reminder.
+        $noEmail->update(['email' => 'kirana@example.com']);
+        $this->runJobOn('2026-11-15');
+        $this->assertCount(1, $this->mailsFor($invoice));
+        $this->assertSame(1, InvoiceReminder::where('invoice_id', $invoice->id)->where('status', 'sent')->count());
+    }
+
     public function test_the_dry_run_and_the_off_switch_send_nothing(): void
     {
         $invoice = $this->webIssued($this->owner, $this->customer);
@@ -438,8 +462,15 @@ class PaymentRemindersJourneyTest extends TestCase
     {
         $html = $this->actingAs($this->owner)->get(route('invoices.show', $invoice))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#href="https://wa\.me/(\d+)\?text=([^"]+)"#', $html, 'the invoice page offers a WhatsApp link');
-        preg_match('#href="https://wa\.me/(\d+)\?text=([^"]+)"#', $html, $m);
-
-        return [$m[1], rawurldecode(html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5))];
+        preg_match_all('#href="https://wa\.me/(\d+)\?text=([^"]+)"#', $html, $all, PREG_SET_ORDER);
+        // Right after a payment the page also offers to share the receipt;
+        // the reminder is the other link.
+        foreach ($all as $m) {
+            $text = rawurldecode(html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5));
+            if (! str_starts_with($text, 'Received with thanks')) {
+                return [$m[1], $text];
+            }
+        }
+        $this->fail('no reminder link on the invoice page');
     }
 }

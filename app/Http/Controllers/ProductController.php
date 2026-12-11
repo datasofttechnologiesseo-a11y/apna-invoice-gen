@@ -68,9 +68,12 @@ class ProductController extends Controller
             ->withSum('stockMovements', 'quantity')
             ->get(['id', 'is_active', 'opening_stock', 'low_stock_level', 'purchase_rate', 'rate']);
         $tracked = $allTracked->where('is_active', true);
+        // At weighted average cost, or sale price when no cost is known, the
+        // same figure as the Stock summary the card opens.
+        $costs = $tracked->isEmpty() ? [] : app(\App\Services\StockValuation::class)->asOn($company, now('Asia/Kolkata'), $allTracked->pluck('id')->all());
         $inventory = $tracked->isEmpty() ? null : [
             'items' => $tracked->filter(fn ($p) => $p->stockOnHand() > 0)->count(),
-            'value' => round($allTracked->sum(fn ($p) => round(max(0, $p->stockOnHand()) * (float) ($p->purchase_rate ?? $p->rate), 2)), 2),
+            'value' => round($allTracked->sum(fn ($p) => round(max(0, $p->stockOnHand()) * (float) ($costs[$p->id]['cost'] ?? $p->rate), 2)), 2),
             'low' => $tracked->filter(fn ($p) => $p->low_stock_level !== null && $p->stockOnHand() > 0 && $p->stockOnHand() <= (float) $p->low_stock_level)->count(),
             'out' => $tracked->filter(fn ($p) => $p->stockOnHand() <= 0)->count(),
         ];
@@ -111,7 +114,8 @@ class ProductController extends Controller
 
         $product = Product::create($data);
         return redirect()->route('products.index')
-            ->with('status', "Item '{$product->name}' added.");
+            ->with('status', "Item '{$product->name}' added.")
+            ->with('status_action', ['label' => 'Bill it on a new invoice', 'href' => route('invoices.create')]);
     }
 
     public function edit(Request $request, Product $product): View
@@ -148,10 +152,15 @@ class ProductController extends Controller
             return ['movement' => $m, 'balance' => $running];
         })->reverse()->values();
 
+        // Valued the way the Stock summary and the P&L value it: weighted
+        // average purchase cost, or the sale price when no cost is known.
+        $cost = app(\App\Services\StockValuation::class)->asOn($product->company, now('Asia/Kolkata'), [$product->id])[$product->id]['cost'] ?? null;
+
         return view('products.stock', [
             'product' => $product,
             'rows' => $rows,
             'onHand' => $running,
+            'cost' => $cost,
         ]);
     }
 
@@ -267,6 +276,8 @@ class ProductController extends Controller
             ->map(fn ($p) => [
                 'id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'hsn_sac' => $p->hsn_sac, 'unit' => $p->unit,
                 'rate' => $p->rate, 'gst_rate' => $p->gst_rate, 'purchase_rate' => $p->purchase_rate,
+                'tax_category' => $p->tax_category ?? 'taxable', 'cess_rate' => (float) ($p->cess_rate ?? 0),
+                'cess_per_unit' => (float) ($p->cess_per_unit ?? 0),
                 'stock' => $p->track_stock ? $p->stockOnHand() : null,
             ]);
 
@@ -359,6 +370,15 @@ class ProductController extends Controller
             'unit' => ['required', 'string', Rule::in($uqcCodes)],
             'rate' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'gst_rate' => ['required', 'numeric', Rule::in($gstRates)],
+            // Nil rated / exempt / non-GST, and compensation cess: copied onto
+            // new invoice lines when the item is picked.
+            ...(\App\Support\TaxCategory::columnsReady() ? [
+                'tax_category' => ['nullable', 'string', Rule::in(\App\Support\TaxCategory::ALL)],
+                'cess_rate' => ['nullable', 'numeric', 'min:0', 'max:400'],
+            ] : []),
+            ...(\App\Support\TaxCategory::perUnitCessReady() ? [
+                'cess_per_unit' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            ] : []),
             'is_active' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
             // Stock (optional). Services never track stock.

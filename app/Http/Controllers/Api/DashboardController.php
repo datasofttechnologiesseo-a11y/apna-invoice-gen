@@ -16,8 +16,9 @@ class DashboardController extends Controller
     {
         $company = $request->user()->ensureCompany();
         $now = now();
-        $fyStart = ($now->month >= 4 ? $now->copy()->month(4) : $now->copy()->subYear()->month(4))
-            ->startOfMonth()->startOfDay();
+        // Built from the year, not by setting the month: on the 31st,
+        // month(4) rolls over to 1 May and April's sales dropped out.
+        $fyStart = \Illuminate\Support\Carbon::create($now->month >= 4 ? $now->year : $now->year - 1, 4, 1)->startOfDay();
 
         $issued = ['final', 'partially_paid', 'paid'];
 
@@ -27,22 +28,21 @@ class DashboardController extends Controller
             ->sum('balance');
 
         $overdue = (float) $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid'])
-            ->where('balance', '>', 0)
-            ->whereNotNull('due_date')
-            ->whereDate('due_date', '<', $now->toDateString())
+            ->overdueOn(\App\Models\Invoice::todayInIndia())
             ->sum('balance');
 
+        // Incl. GST and net of credit notes, as the website's sales tile.
+        $net = \Illuminate\Support\Facades\DB::raw('grand_total - credited_amount');
         $revenueFy = (float) $company->invoices()
             ->whereIn('status', $issued)
             ->whereDate('invoice_date', '>=', $fyStart->toDateString())
-            ->sum('grand_total');
+            ->sum($net);
 
         $revenueThisMonth = (float) $company->invoices()
             ->whereIn('status', $issued)
             ->whereYear('invoice_date', $now->year)
             ->whereMonth('invoice_date', $now->month)
-            ->sum('grand_total');
+            ->sum($net);
 
         $recent = $company->invoices()
             ->with('customer:id,name')

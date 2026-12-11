@@ -16,15 +16,15 @@
      clips overflow-y too). Positioned with `position: fixed` using coords
      computed from the input's getBoundingClientRect() in productRowCombobox. --}}
 <template x-teleport="body">
-<div x-show="combo.open" x-cloak
-     :style="`position: fixed; top: ${panel.top}px; left: ${panel.left}px; width: ${panel.width}px;`"
+<div x-show="combo.open" x-cloak data-item-list
+     :style="`position: fixed; top: ${panel.top}px; left: ${panel.left}px; width: ${panel.width}px; max-height: ${panel.maxHeight}px;`"
      {{-- z-30: above page content but below the sticky nav (z-40) and modals (z-50). --}}
-     class="z-30 bg-white border border-gray-200 rounded-md shadow-lg max-h-72 overflow-y-auto">
+     class="z-30 bg-white border border-gray-200 rounded-md shadow-lg overflow-y-auto">
 
     {{-- Loading: only while there is nothing to show yet. Over a list that is
          already on screen it read as stuck, so the old list stays until the
          new one replaces it. --}}
-    <div x-show="combo.loading && combo.results.length === 0" x-cloak class="px-3 py-3 text-xs text-gray-600 flex items-center gap-2">
+    <div x-show="combo.loading && combo.results.length === 0 && !quickAdd.open" x-cloak class="px-3 py-3 text-xs text-gray-600 flex items-center gap-2">
         <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/><path fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"/></svg>
         Searching…
     </div>

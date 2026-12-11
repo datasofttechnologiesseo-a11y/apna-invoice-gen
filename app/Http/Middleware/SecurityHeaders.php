@@ -42,9 +42,13 @@ class SecurityHeaders
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        // The microphone is for "Speak the bill" only: this site's own pages,
+        // for a signed-in user. Everywhere else, and for every embedded
+        // frame, it stays off.
+        $microphone = $request->user() ? 'microphone=(self)' : 'microphone=()';
         $response->headers->set(
             'Permissions-Policy',
-            'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'
+            "camera=(), {$microphone}, geolocation=(), payment=(), usb=(), interest-cohort=()"
         );
 
         if (! $embeddable) {

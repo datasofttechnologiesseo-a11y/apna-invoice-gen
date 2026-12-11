@@ -5,7 +5,12 @@
             ['label' => 'Cash memos', 'href' => route('finance.cash-memos.index')],
             ['label' => ($isEdit ?? false) ? $memo->memo_number : 'New cash memo'],
         ]" />
-        <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">{{ ($isEdit ?? false) ? 'Edit cash memo' : 'New cash memo' }}</h1>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">{{ ($isEdit ?? false) ? 'Edit cash memo' : 'New cash memo' }}</h1>
+            @unless ($isEdit ?? false)
+                <x-speak-bill kind="cash_memo" :open="request()->boolean('speak')" />
+            @endunless
+        </div>
     </x-slot>
 
     @php
@@ -19,6 +24,9 @@
 
     <div class="py-6 sm:py-8" x-data='cashMemoForm(@json($oldItems), {{ (int) old('is_interstate', $isInterstate ?? 0) }}, {{ (float) old('gst_rate', $gstRate ?? 0) }}, {{ (float) old('discount', $discount ?? 0) }}, @json(old('seller_state', $memo->seller_state ?? null)), @json($companyStateName))'>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            @if (! empty($spoken) && ! $errors->any())
+                <div class="max-w-5xl mb-6">@include('invoices.partials.spoken-notice')</div>
+            @endif
             <div class="max-w-5xl p-4 sm:p-8 bg-white rounded-xl ring-1 ring-gray-200">
                 <form method="POST" action="{{ ($isEdit ?? false) ? route('finance.cash-memos.update', $memo) : route('finance.cash-memos.store') }}" class="space-y-8">
                     @csrf

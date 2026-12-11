@@ -29,16 +29,18 @@
             'pill_color' => '#111111',
             'pill_border' => '1px solid #111111',
             'body_color' => '#111111',
-            'muted' => '#555555',
+            'muted' => '#444444',
         ]);
     }
+    // Rules that carry the layout (under the header, around the item table).
+    $strongRule = $print ? '1px solid #111111' : '1px solid ' . $t['table_head_color'];
 
     $c = $invoice->company;
     // The recipient as issued (snapshot), or the live customer on a draft.
     $cust = $invoice->billedCustomer();
     $currencySymbol = '₹';
     $invoiceNumber = $invoice->isDraft()
-        ? 'DRAFT · ' . ($invoice->company->nextInvoiceNumber() ?? 'preview')
+        ? 'DRAFT · ' . ($invoice->nextNumberPreview() ?? 'preview')
         : $invoice->invoice_number;
 
     $hasTransporter = $invoice->transporter_name || $invoice->vehicle_number || $invoice->eway_bill_number || $invoice->transporter_id || $invoice->transport_mode;
@@ -82,19 +84,30 @@
     <meta charset="utf-8">
     <title>{{ $invoice->documentTitle() }} {{ $invoice->invoice_number }}</title>
     <style>
-        @page { size: A4; margin: 0; }
+        /* The margins belong to the sheet, not to the first page's box: a bill
+           that runs onto a second sheet used to start it at the very top
+           edge, where printers cannot print. */
+        @page { size: A4; margin: 11mm 12mm 10mm; }
         * { box-sizing: border-box; }
-        html, body { margin: 0; padding: 0; }
+        /* No margin rule on html: dompdf takes the sheet margins from it. */
+        body { margin: 0; padding: 0; }
+        /* The coloured band across the top of every sheet (left out of the
+           ink-saving print version). */
+        .top-band { position: fixed; top: -11mm; left: -12mm; right: -12mm; height: 0; border-top: {{ $t['top_rule'] }}; }
         body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: {{ $t['body_color'] }}; line-height: 1.45; }
-        .page { padding: 10mm 11mm 8mm; border-top: {{ $t['top_rule'] }}; }
+        .page { padding: 0; }
 
         h1, h2, h3 { margin: 0; }
         .title { font-size: {{ $t['title_size'] }}; font-weight: 700; letter-spacing: {{ $t['title_letter_spacing'] }}; text-transform: uppercase; color: {{ $t['title_color'] }}; line-height: 1; }
-        .co-name { font-weight: 700; font-size: 15px; color: {{ $t['body_color'] }}; }
-        .small { font-size: 9px; }
+        .co-name { font-weight: 700; font-size: 16px; line-height: 1.2; color: {{ $t['body_color'] }}; }
+        .small { font-size: 9.5px; }
         .x-small { font-size: 8.5px; }
         .muted { color: {{ $t['muted'] }}; }
-        .mono { font-family: DejaVu Sans Mono, monospace; }
+        /* Figures and codes in the document's own face. Its digits are all one
+           width, so right-aligned columns still line up, and the page reads as
+           one typeface instead of two. */
+        .mono { font-family: DejaVu Sans, sans-serif; letter-spacing: 0.2px; }
+        .num { white-space: nowrap; }
         .tr { text-align: right; }
         .tl { text-align: left; }
         .tc { text-align: center; }
@@ -133,32 +146,49 @@
         }
 
         /* Header */
-        .hero { padding-bottom: 8px; border-bottom: {{ $t['header_rule'] }}; }
+        .hero { padding-bottom: 10px; border-bottom: {{ $t['header_rule'] }}; }
+
+        /* Key facts: the dates, place of supply and amount due in one band,
+           so nobody has to hunt for them in small print. */
+        table.facts { width: 100%; border-collapse: collapse; margin-top: 10px; background: {{ $t['accent_soft'] }}; border: 1px solid {{ $t['divider'] }}; }
+        table.facts td { padding: 6px 10px 7px; vertical-align: top; border-left: 1px solid {{ $t['divider'] }}; }
+        table.facts td.first { border-left: 0; }
+        .fact-lbl { font-size: 7.5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.9px; color: {{ $t['muted'] }}; }
+        .fact-val { font-size: 11px; font-weight: bold; color: {{ $t['body_color'] }}; margin-top: 2px; white-space: nowrap; }
+        td.fact-due { text-align: right; }
+        td.fact-due .fact-val { font-size: 13px; color: {{ $t['total_color'] }}; }
 
         /* Parties */
-        .parties { margin-top: 10px; padding-bottom: 8px; border-bottom: 1px solid {{ $t['divider'] }}; }
+        .parties { margin-top: 12px; }
+        .party-name { font-weight: bold; font-size: 12px; line-height: 1.3; }
+        .party-lines { font-size: 9.5px; line-height: 1.5; margin-top: 2px; }
 
         /* Items table */
-        table.items { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        table.items { width: 100%; border-collapse: collapse; margin-top: 12px; }
         table.items th {
             background: {{ $t['table_head_bg'] }};
             color: {{ $t['table_head_color'] }};
-            padding: 6px 5px;
+            padding: 7px 5px;
             text-align: left;
-            font-size: 9px;
+            font-size: 8.5px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.6px;
             font-weight: bold;
-            border-top: 1px solid {{ $t['divider'] }};
-            border-bottom: 1px solid {{ $t['divider'] }};
+            white-space: nowrap;
+            border-top: {{ $strongRule }};
+            border-bottom: {{ $strongRule }};
         }
         table.items td {
-            padding: 5px 5px;
+            padding: 7px 5px;
             border-bottom: 1px solid {{ $t['table_row_border'] }};
             vertical-align: top;
             font-size: 10px;
+            line-height: 1.4;
         }
-        table.items tr:last-child td { border-bottom: 1px solid {{ $t['divider'] }}; }
+        table.items td.tr { white-space: nowrap; }
+        table.items tr:last-child td { border-bottom: {{ $strongRule }}; }
+        .item-name { font-weight: bold; }
+        .item-note { font-size: 9px; color: {{ $t['muted'] }}; margin-top: 2px; }
 
         /* Column HEADERS must adopt the same alignment as their cells. Without
            this, `table.items th { text-align: left }` out-specifies the .tr/.tc
@@ -190,28 +220,33 @@
 
         /* Totals */
         .totals-box {
-            padding: 10px 12px;
+            padding: 6px 1px 1px;
             border: {{ $t['totals_border'] }};
             border-radius: 3px;
         }
         table.totals { width: 100%; border-collapse: collapse; }
-        table.totals td { padding: 3px 0; font-size: 10px; }
+        table.totals td { padding: 4px 12px; font-size: 10px; }
+        table.totals td.tr { white-space: nowrap; }
         table.totals tr.total td {
             border-top: {{ $t['total_rule'] }};
+            background: {{ $t['accent_soft'] }};
             font-weight: 700;
-            font-size: 12px;
-            padding-top: 7px;
+            font-size: 11px;
+            padding-top: 8px;
+            padding-bottom: 8px;
             color: {{ $t['total_color'] }};
             text-transform: uppercase;
             letter-spacing: 0.6px;
         }
-        table.totals tr.total td:last-child { font-size: 13px; text-transform: none; letter-spacing: 0; }
+        table.totals tr.total td:last-child { font-size: 14px; text-transform: none; letter-spacing: 0; }
+        table.totals tr.after td { padding-top: 5px; }
+        table.totals tr.last td { padding-bottom: 8px; }
 
-        .aiw-text { font-style: italic; font-size: 10px; color: {{ $t['body_color'] }}; margin-top: 2px; line-height: 1.4; }
+        .aiw-text { font-style: italic; font-size: 10.5px; color: {{ $t['body_color'] }}; margin-top: 2px; line-height: 1.4; }
 
         .pay-box {
-            margin-top: 8px;
-            padding: 7px 9px;
+            margin-top: 10px;
+            padding: 8px 10px;
             border: 1px solid {{ $t['divider'] }};
             border-radius: 3px;
         }
@@ -238,8 +273,8 @@
         }
 
         .foot {
-            margin-top: 8px;
-            padding-top: 4px;
+            margin-top: 12px;
+            padding-top: 5px;
             border-top: 1px solid {{ $t['divider'] }};
             text-align: center;
             color: {{ $t['muted'] }};
@@ -290,6 +325,9 @@
     $copyLabels = $copyLabels ?? $invoice->copyLabels($copies ?? 1);
 @endphp
 
+@unless ($print)
+    <div class="top-band"></div>
+@endunless
 @if ($isCancelled)
     <div class="cancel-mark">CANCELLED</div>
 @endif
@@ -321,8 +359,8 @@
                 @endif
                 <td style="vertical-align: top; padding: 0;">
                 <div class="co-name">{{ $c->name }}</div>
-                <div class="small muted" style="margin-top: 3px; line-height: 1.45;">
-                    {!! nl2br(e(trim($c->address_line1 . ($c->address_line2 ? ', ' . $c->address_line2 : '') . "\n" . trim(($c->city ?? '') . ($c->city && $c->state?->name ? ', ' : '') . ($c->state?->name ?? '') . ($c->state?->gst_code ? ' · State ' . $c->state->gst_code : '') . ' ' . ($c->postal_code ?? '')) . "\n" . $c->country))) !!}
+                <div class="small" style="margin-top: 4px; line-height: 1.5;">
+                    {!! nl2br(e(trim($c->address_line1 . ($c->address_line2 ? ', ' . $c->address_line2 : '') . "\n" . place_line($c->city, $c->state?->name, $c->postal_code) . "\n" . $c->country))) !!}
                 </div>
                 <div class="x-small muted" style="margin-top: 3px;">
                     @if ($c->phone){{ $c->phone }}@endif
@@ -339,6 +377,13 @@
                     @endif
                     @if ($c->pan)
                         <span class="muted upper">PAN</span> <span class="mono bold">{{ $c->pan }}</span>
+                    @endif
+                    {{-- Rule 46 asks for the State and its code: a labelled figure, not part of the address. --}}
+                    @if ($c->state?->gst_code)
+                        {{-- Beside a square logo the column is narrower: the code
+                             takes its own line instead of breaking mid-label. --}}
+                        @if ($logoBeside && $c->gstin && $c->pan)<br>@elseif ($c->gstin || $c->pan)<span class="muted"> · </span>@endif
+                        <span class="muted upper">State code</span> <span class="mono bold">{{ $c->state->gst_code }}</span>
                     @endif
                 </div>
                 </td>
@@ -370,30 +415,91 @@
                 <div style="margin-top: 4px;">
                     <span class="copy-label">{{ $copyLabel }}</span>
                 </div>
-                <div style="margin-top: 6px;">
+                <div style="margin-top: 7px;">
                     <span class="pill">#{{ $invoiceNumber }}</span>
                 </div>
-                <div class="x-small muted" style="margin-top: 6px; line-height: 1.6;">
-                    <strong>Date:</strong> {{ $invoice->invoice_date?->format('d M Y') }}
-                    @if ($invoice->due_date) · <strong>Due:</strong> {{ $invoice->due_date->format('d M Y') }}@endif
-                    @if ($invoice->placeOfSupply?->name)
-                        <br><strong>Place of supply:</strong> {{ $invoice->placeOfSupply->name }}@if ($invoice->placeOfSupply->gst_code) ({{ $invoice->placeOfSupply->gst_code }})@endif
-                    @endif
-                    {{-- Rule 46(p): every tax invoice states whether tax is payable on
-                         reverse charge - "No" is a required statement, not an omission. --}}
-                    @if ($invoice->reverse_charge)
-                        <br><strong class="accent">Reverse charge: Yes - Section 9(3)/9(4)</strong>
-                    @else
-                        <br><strong>Reverse charge:</strong> No
-                    @endif
-                    @if ($invoice->isExport() && ($invoice->export_port_code || $invoice->shipping_bill_number))
-                        <br><strong>Port:</strong> {{ $invoice->export_port_code ?: '-' }}
-                        · <strong>Shipping bill:</strong> {{ $invoice->shipping_bill_number ?: '-' }}@if ($invoice->shipping_bill_date) dt. {{ $invoice->shipping_bill_date->format('d M Y') }}@endif
-                    @endif
-                </div>
+                @if (($invoice->isDebitNote() && $invoice->originalInvoice) || ($invoice->isExport() && ($invoice->export_port_code || $invoice->shipping_bill_number)))
+                    <div class="x-small muted" style="margin-top: 6px; line-height: 1.6;">
+                        @if ($invoice->isDebitNote() && $invoice->originalInvoice)
+                            <strong>Against invoice:</strong> {{ $invoice->originalInvoice->invoice_number }} dated {{ $invoice->originalInvoice->invoice_date?->format('d M Y') }}
+                        @endif
+                        @if ($invoice->isExport() && ($invoice->export_port_code || $invoice->shipping_bill_number))
+                            @if ($invoice->isDebitNote() && $invoice->originalInvoice)<br>@endif
+                            <strong>Port:</strong> {{ $invoice->export_port_code ?: '-' }}
+                            · <strong>Shipping bill:</strong> {{ $invoice->shipping_bill_number ?: '-' }}@if ($invoice->shipping_bill_date) dt. {{ $invoice->shipping_bill_date->format('d M Y') }}@endif
+                        @endif
+                    </div>
+                @endif
             </td>
         </tr>
     </table>
+
+    {{-- ========== KEY FACTS ==========
+         Dates, place of supply, reverse charge and what is owed, each under
+         its own label. They used to sit in one small grey paragraph. --}}
+    @php
+        // What is still owed, shown only while something is: not on a
+        // cancelled bill, and not once it is settled.
+        $showDue = ! $isCancelled && $payableAmount > 0;
+        $dueLabel = $invoice->isDraft() ? 'Total' : ((float) $invoice->paid_amount > 0 || (float) $invoice->credited_amount > 0 ? 'Balance due' : 'Amount due');
+    @endphp
+    <table class="facts no-break">
+        <tr>
+            <td class="first">
+                <div class="fact-lbl">{{ $invoice->isDebitNote() ? 'Date' : ucfirst($invoice->docWord()) . ' date' }}</div>
+                <div class="fact-val">{{ $invoice->invoice_date?->format('d M Y') }}</div>
+            </td>
+            @if ($invoice->due_date)
+                <td>
+                    <div class="fact-lbl">Due date</div>
+                    <div class="fact-val">{{ $invoice->due_date->format('d M Y') }}</div>
+                </td>
+            @endif
+            @if ($invoice->placeOfSupply?->name)
+                <td>
+                    <div class="fact-lbl">Place of supply</div>
+                    <div class="fact-val" style="white-space: normal;">{{ $invoice->placeOfSupply->name }}@if ($invoice->placeOfSupply->gst_code) ({{ $invoice->placeOfSupply->gst_code }})@endif</div>
+                </td>
+            @endif
+            {{-- Rule 46(p): every tax invoice states whether tax is payable on
+                 reverse charge - "No" is a required statement, not an omission. --}}
+            <td>
+                <div class="fact-lbl">Reverse charge</div>
+                @if ($invoice->reverse_charge)
+                    <div class="fact-val accent">Yes · Section 9(3)/9(4)</div>
+                @else
+                    <div class="fact-val">No</div>
+                @endif
+            </td>
+            @if ($showDue)
+                <td class="fact-due">
+                    <div class="fact-lbl">{{ $dueLabel }}</div>
+                    <div class="fact-val">{{ $currencySymbol }}{{ $inr($payableAmount) }}</div>
+                </td>
+            @endif
+        </tr>
+    </table>
+
+    {{-- ========== E-INVOICE (Rule 48(4)) ========== --}}
+    @if ($invoice->irn)
+        <table class="no-break" style="width: 100%; margin-top: 8px; border-collapse: collapse; border: 1px solid {{ $t['divider'] ?? '#cccccc' }};">
+            <tr>
+                <td style="vertical-align: middle; padding: 6px 8px;">
+                    <div class="x-small"><span class="muted upper">IRN</span> <span class="mono">{{ $invoice->irn }}</span></div>
+                    <div class="x-small" style="margin-top: 3px;">
+                        @if ($invoice->irn_ack_number)<span class="muted upper">Ack no.</span> <span class="mono">{{ $invoice->irn_ack_number }}</span>@endif
+                        @if ($invoice->irn_ack_number && $invoice->irn_ack_date)<span class="muted"> · </span>@endif
+                        @if ($invoice->irn_ack_date)<span class="muted upper">Ack date</span> {{ $invoice->irn_ack_date->format('d M Y, h:i A') }}@endif
+                    </div>
+                </td>
+                @if ($invoice->irn_signed_qr)
+                    <td style="width: 96px; padding: 4px; text-align: right; vertical-align: middle;">
+                        <img src="{{ \App\Support\EInvoiceQr::svgDataUri($invoice->irn_signed_qr, 88) }}" alt="E-invoice QR code" width="88" height="88" style="width: 88px; height: 88px;">
+                    </td>
+                @endif
+            </tr>
+        </table>
+    @endif
 
     {{-- ========== BILL TO + TRANSPORTER ========== --}}
     @php
@@ -407,9 +513,9 @@
 
     <table class="parties" style="width:100%;">
         <tr>
-            <td style="vertical-align: top; width: {{ $colWidth }}; padding-right: 14px;">
+            <td style="vertical-align: top; width: {{ $colWidth }}; padding: 0 14px 0 0;">
                 <div class="label">Billed to</div>
-                <div class="bold" style="font-size: 11px;">{{ $cust->name }}</div>
+                <div class="party-name">{{ $cust->name }}</div>
                 @php
                     // A buyer outside India has no Indian state: print city and
                     // country only, not "Foreign Country · State 96". Empty
@@ -419,15 +525,20 @@
                     $custStreet = trim(($cust->address_line1 ?? '') . ($cust->address_line2 ? ', ' . $cust->address_line2 : ''), ' ,');
                     $custPlace = $custForeign
                         ? trim(($cust->city ?? '') . ' ' . ($cust->postal_code ?? ''))
-                        : trim(($cust->city ?? '') . ($cust->city && $cust->state?->name ? ', ' : '') . ($cust->state?->name ?? '') . ($cust->state?->gst_code ? ' · State ' . $cust->state->gst_code : '') . ' ' . ($cust->postal_code ?? ''));
+                        : place_line($cust->city, $cust->state?->name, $cust->postal_code);
+                    $custStateCode = $custForeign ? null : $cust->state?->gst_code;
                 @endphp
-                <div class="small muted" style="margin-top: 2px; line-height: 1.45;">
+                <div class="party-lines">
                     @if ($custStreet !== ''){{ $custStreet }}<br>@endif
                     @if ($custPlace !== ''){{ $custPlace }}<br>@endif
                     {{ $cust->country }}
                 </div>
-                @if ($cust->gstin)
-                    <div class="x-small" style="margin-top: 3px;"><span class="muted upper">GSTIN</span> <span class="mono bold">{{ $cust->gstin }}</span></div>
+                @if ($cust->gstin || $custStateCode)
+                    <div class="x-small" style="margin-top: 3px;">
+                        @if ($cust->gstin)<span class="muted upper">GSTIN</span> <span class="mono bold">{{ $cust->gstin }}</span>@endif
+                        @if ($cust->gstin && $custStateCode)<span class="muted"> · </span>@endif
+                        @if ($custStateCode)<span class="muted upper">State code</span> <span class="mono bold">{{ $custStateCode }}</span>@endif
+                    </div>
                 @endif
                 @if ($cust->phone || $cust->email)
                     <div class="x-small muted" style="margin-top: 2px;">{{ $cust->phone }}{{ $cust->phone && $cust->email ? ' · ' : '' }}{{ $cust->email }}</div>
@@ -437,21 +548,25 @@
                 <td style="vertical-align: top; width: {{ $colWidth }}; padding: 0 14px; border-left: 1px solid {{ $t['divider'] }};">
                     <div class="label">Ship to</div>
                     @if ($invoice->ship_to_name)
-                        <div class="bold" style="font-size: 11px;">{{ $invoice->ship_to_name }}</div>
+                        <div class="party-name">{{ $invoice->ship_to_name }}</div>
                     @endif
-                    <div class="small muted" style="margin-top: 2px; line-height: 1.45;">
+                    <div class="party-lines">
                         @if ($invoice->ship_to_address_line1){{ $invoice->ship_to_address_line1 }}@endif
                         @if ($invoice->ship_to_address_line2), {{ $invoice->ship_to_address_line2 }}@endif
                         @if ($invoice->ship_to_address_line1)<br>@endif
-                        {{ trim(($invoice->ship_to_city ?? '') . ($invoice->ship_to_city && $shipState?->name ? ', ' : '') . ($shipState?->name ?? '') . ($shipState?->gst_code ? ' · State ' . $shipState->gst_code : '') . ' ' . ($invoice->ship_to_postal_code ?? '')) }}
+                        {{ place_line($invoice->ship_to_city, $shipState?->name, $invoice->ship_to_postal_code) }}
                     </div>
-                    @if ($invoice->ship_to_gstin)
-                        <div class="x-small" style="margin-top: 3px;"><span class="muted upper">GSTIN</span> <span class="mono bold">{{ $invoice->ship_to_gstin }}</span></div>
+                    @if ($invoice->ship_to_gstin || $shipState?->gst_code)
+                        <div class="x-small" style="margin-top: 3px;">
+                            @if ($invoice->ship_to_gstin)<span class="muted upper">GSTIN</span> <span class="mono bold">{{ $invoice->ship_to_gstin }}</span>@endif
+                            @if ($invoice->ship_to_gstin && $shipState?->gst_code)<span class="muted"> · </span>@endif
+                            @if ($shipState?->gst_code)<span class="muted upper">State code</span> <span class="mono bold">{{ $shipState->gst_code }}</span>@endif
+                        </div>
                     @endif
                 </td>
             @endif
             @if ($hasTransporter)
-                <td style="vertical-align: top; width: {{ $colWidth }}; padding-left: 14px; border-left: 1px solid {{ $t['divider'] }};">
+                <td style="vertical-align: top; width: {{ $colWidth }}; padding: 0 0 0 14px; border-left: 1px solid {{ $t['divider'] }};">
                     <div class="label">Transporter</div>
                     <table style="width: 100%; margin-top: 2px;">
                         @if ($invoice->transporter_name)
@@ -467,7 +582,7 @@
                             <tr><td class="x-small muted" style="padding: 1px 8px 1px 0;">Mode</td><td class="small">{{ $invoice->transport_mode }}</td></tr>
                         @endif
                         @if ($invoice->eway_bill_number)
-                            <tr><td class="x-small muted" style="padding: 1px 8px 1px 0;">E-way bill</td><td class="small mono">{{ $invoice->eway_bill_number }}</td></tr>
+                            <tr><td class="x-small muted" style="padding: 1px 8px 1px 0;">E-way bill</td><td class="small mono">{{ $invoice->eway_bill_number }}@if ($invoice->eway_bill_date) <span class="muted">dt. {{ $invoice->eway_bill_date->format('d M Y') }}</span>@endif</td></tr>
                         @endif
                     </table>
                 </td>
@@ -484,21 +599,23 @@
     <table class="items">
         <thead>
             <tr>
-                <th style="width: 14px;">#</th>
+                <th style="width: 10px;">#</th>
+                {{-- The widths below are what the figures need (padding comes on
+                     top); the description takes everything that is left. --}}
                 <th>Description</th>
-                <th style="width: 46px;">HSN/SAC</th>
-                <th class="tr" style="width: 40px;">Qty</th>
-                <th class="tr" style="width: 48px;">Rate</th>
+                <th style="width: 48px;">HSN/SAC</th>
+                <th class="tr" style="width: 46px;">Qty</th>
+                <th class="tr" style="width: 56px;">Rate {{ $currencySymbol }}</th>
                 @if ($hasDiscount)
-                    <th class="tr" style="width: 44px; white-space: nowrap;">Discount</th>
+                    <th class="tr" style="width: 46px;">Discount</th>
                 @endif
-                <th class="tr" style="width: 56px; white-space: nowrap;">Taxable {{ $currencySymbol }}</th>
+                <th class="tr" style="width: 62px;">Taxable {{ $currencySymbol }}</th>
                 {{-- Rate and tax side by side, so every line is one row: stacked
                      in one column they doubled each row's height and a long
                      invoice ran onto more pages. --}}
-                <th class="tr" style="width: 30px; white-space: nowrap;">{{ $invoice->is_interstate ? 'IGST' : 'GST' }} %</th>
-                <th class="tr" style="width: 50px; white-space: nowrap;">{{ $invoice->is_interstate ? 'IGST' : 'GST' }} {{ $currencySymbol }}</th>
-                <th class="tr" style="width: 58px; white-space: nowrap;">Amount {{ $currencySymbol }}</th>
+                <th class="tr" style="width: 30px;">{{ $invoice->is_interstate ? 'IGST' : 'GST' }} %</th>
+                <th class="tr" style="width: 50px;">{{ $invoice->is_interstate ? 'IGST' : 'GST' }} {{ $currencySymbol }}</th>
+                <th class="tr" style="width: 66px;">Amount {{ $currencySymbol }}</th>
             </tr>
         </thead>
         <tbody>
@@ -519,12 +636,12 @@
                 <tr>
                     <td class="muted">{{ $idx + 1 }}</td>
                     <td>
-                        <div style="font-weight: bold;">{{ $primary }}</div>
+                        <div class="item-name">{{ $primary }}</div>
                         @if ($secondary)
-                            <div style="font-size: 9px; color: #555; margin-top: 2px;">{{ $secondary }}</div>
+                            <div class="item-note">{{ $secondary }}</div>
                         @endif
                     </td>
-                    <td class="mono x-small">{{ $item->hsn_sac }}</td>
+                    <td class="mono">{{ $item->hsn_sac }}</td>
                     <td class="tr mono">{{ rtrim(rtrim(number_format((float) $item->quantity, 3), '0'), '.') }} {{ $item->unit }}</td>
                     <td class="tr mono">{{ $inr($item->rate) }}</td>
                     @if ($hasDiscount)
@@ -532,8 +649,14 @@
                     @endif
                     @php $lineTax = (float) $item->cgst_amount + (float) $item->sgst_amount + (float) $item->igst_amount; @endphp
                     <td class="tr mono">{{ $inr($item->amount) }}</td>
-                    <td class="tr mono">{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}{{ $invoice->reverse_charge ? ' RCM' : '' }}</td>
-                    <td class="tr mono">{{ $invoice->reverse_charge ? '-' : $inr($lineTax) }}</td>
+                    @php
+                        // Exempt and non-GST lines say so instead of "0" (nil rated
+                        // and every older 0% line print as before).
+                        $lineCategory = in_array($item->tax_category ?? null, ['exempt', 'non_gst'], true) ? \App\Support\TaxCategory::label($item->tax_category) : null;
+                        $lineCess = (float) ($item->cess_amount ?? 0);
+                    @endphp
+                    <td class="tr mono">@if ($lineCategory)<span class="x-small">{{ $lineCategory }}</span>@else{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}{{ $invoice->reverse_charge ? ' RCM' : '' }}@endif</td>
+                    <td class="tr mono">{{ $invoice->reverse_charge ? '-' : $inr($lineTax) }}@if ($lineCess > 0)<div class="x-small muted">Cess {{ rtrim(rtrim(number_format((float) $item->cess_rate, 3), '0'), '.') }}%: {{ $inr($lineCess) }}</div>@endif</td>
                     <td class="tr mono bold">{{ $inr($item->total) }}</td>
                 </tr>
             @endforeach
@@ -599,9 +722,9 @@
                 @if ($invoice->reverse_charge)
                     {{-- Section 9(3)/9(4) CGST + Rule 46(p): mandatory declaration
                          that the recipient is liable for tax on RCM supply. --}}
-                    <div style="margin-top: 6px; padding: 6px 9px; border: 1.5px solid #b45309; background: #fef3c7; border-radius: 3px;">
-                        <div style="font-size: 9px; font-weight: bold; color: #78350f; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Tax payable on reverse charge basis</div>
-                        <div style="font-size: 9px; color: #78350f;">
+                    <div style="margin-top: 6px; padding: 6px 9px; border: 1.5px solid {{ $print ? '#111111' : '#b45309' }}; background: {{ $print ? '#ffffff' : '#fef3c7' }}; border-radius: 3px;">
+                        <div style="font-size: 9px; font-weight: bold; color: {{ $print ? '#111111' : '#78350f' }}; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Tax payable on reverse charge basis</div>
+                        <div style="font-size: 9px; color: {{ $print ? '#111111' : '#78350f' }};">
                             GST on this supply is to be paid by the recipient directly to the
                             government under <strong>Section 9(3)/9(4) of the CGST Act 2017</strong>.
                             The supplier is not collecting tax on this invoice; the rate is shown
@@ -693,6 +816,9 @@
                             <tr><td class="muted">CGST</td><td class="tr mono">{{ $currencySymbol }}{{ $inr($invoice->total_cgst) }}</td></tr>
                             <tr><td class="muted">{{ $invoice->stateTaxLabel() }}</td><td class="tr mono">{{ $currencySymbol }}{{ $inr($invoice->total_sgst) }}</td></tr>
                         @endif
+                        @if ((float) ($invoice->total_cess ?? 0) > 0)
+                            <tr><td class="muted">Compensation cess</td><td class="tr mono">{{ $currencySymbol }}{{ $inr($invoice->total_cess) }}</td></tr>
+                        @endif
                         @if ((float) $invoice->round_off != 0)
                             <tr><td class="muted x-small">Round off</td><td class="tr mono x-small">{{ $inr($invoice->round_off) }}</td></tr>
                         @endif
@@ -711,19 +837,19 @@
                             {{-- Every amount that moves the balance is listed, so the rows add up. --}}
                             @if ((float) $invoice->credited_amount > 0)
                                 <tr>
-                                    <td class="muted" style="padding-top: 5px;">Less credit notes</td>
-                                    <td class="tr mono muted" style="padding-top: 5px;">{{ $currencySymbol }}{{ $inr($invoice->credited_amount) }}</td>
+                                    <td class="muted" style="padding-top: 7px;">Less credit notes</td>
+                                    <td class="tr mono muted" style="padding-top: 7px;">{{ $currencySymbol }}{{ $inr($invoice->credited_amount) }}</td>
                                 </tr>
                             @endif
                             @if ((float) $invoice->paid_amount > 0)
                                 <tr>
-                                    <td class="muted" style="padding-top: {{ (float) $invoice->credited_amount > 0 ? '2' : '5' }}px;">Paid</td>
-                                    <td class="tr mono muted" style="padding-top: {{ (float) $invoice->credited_amount > 0 ? '2' : '5' }}px;">{{ $currencySymbol }}{{ $inr($invoice->paid_amount) }}</td>
+                                    <td class="muted" style="padding-top: {{ (float) $invoice->credited_amount > 0 ? '3' : '7' }}px;">Paid</td>
+                                    <td class="tr mono muted" style="padding-top: {{ (float) $invoice->credited_amount > 0 ? '3' : '7' }}px;">{{ $currencySymbol }}{{ $inr($invoice->paid_amount) }}</td>
                                 </tr>
                             @endif
-                            <tr>
-                                <td class="bold" style="padding-top: 4px; border-top: 1px solid {{ $t['divider'] }};">{{ $balanceLabel }}</td>
-                                <td class="tr mono bold accent" style="padding-top: 4px; border-top: 1px solid {{ $t['divider'] }};">{{ $balanceStr }}</td>
+                            <tr class="last">
+                                <td class="bold" style="padding-top: 5px; border-top: 1px solid {{ $t['divider'] }};">{{ $balanceLabel }}</td>
+                                <td class="tr mono bold accent" style="padding-top: 5px; border-top: 1px solid {{ $t['divider'] }}; font-size: 11px;">{{ $balanceStr }}</td>
                             </tr>
                         @endif
                     </table>
@@ -760,11 +886,11 @@
         </tr>
     </table>
 
-    {{-- One footer line. The byline is the free-tier trade (every invoice
+    {{-- One footer line. The byline is the trade for the service (every invoice
          reaches another business owner); dompdf renders the link as a real
          clickable annotation, attributable via UTM. --}}
-    <div class="foot">This is a computer-generated invoice.@if (! $invoice->company->signature_path) It does not require a physical signature.@endif
-        <a href="https://apnainvoice.com/?utm_source=invoice_pdf&utm_medium=pdf&utm_campaign=byline" style="color: #9ca3af; text-decoration: none;">· Made free with Apna Invoice · apnainvoice.com</a></div>
+    <div class="foot">This is a computer-generated {{ $invoice->docWord() }}.@if (! $invoice->company->signature_path) It does not require a physical signature.@endif
+        <a href="https://apnainvoice.com/?utm_source=invoice_pdf&utm_medium=pdf&utm_campaign=byline" style="color: #9ca3af; text-decoration: none;">· Made with Apna Invoice · apnainvoice.com</a></div>
 </div>
 @endforeach
 

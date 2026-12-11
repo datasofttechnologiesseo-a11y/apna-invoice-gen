@@ -1,4 +1,4 @@
-<x-app-layout title="Quotation">
+<x-app-layout :title="$quotation->docTitle()">
     @php
         $eff = $quotation->effectiveStatus();
         $btnPrimary = 'inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white shadow-sm transition';
@@ -15,7 +15,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight flex flex-wrap items-center gap-2">
                 @if ($quotation->quote_number)
-                    <span>Quotation {{ $quotation->quote_number }}</span>
+                    <span>{{ $quotation->docTitle() }} {{ $quotation->quote_number }}</span>
                 @else
                     <span class="text-gray-600">Draft #{{ $quotation->id }}</span>
                 @endif
@@ -30,7 +30,7 @@
                         :action="route('quotations.send', $quotation)"
                         method="POST"
                         title="Mark as sent?"
-                        message="This assigns the quote number and locks the quotation. You can still mark it accepted or declined, or convert it to an invoice."
+                        :message="'This assigns the ' . $quotation->docWord() . ' number and locks it. You can still ' . ($quotation->isQuote() ? 'mark it accepted or declined, or ' : '') . 'convert it to an invoice.'"
                         confirm-label="Mark as sent"
                         confirm-class="bg-brand-700 hover:bg-brand-800"
                         tone="default">
@@ -43,7 +43,7 @@
                         :action="route('quotations.convert', $quotation)"
                         method="POST"
                         title="Convert to tax invoice?"
-                        message="A draft invoice is created with these line items and the quote is locked. Review the draft, then issue it."
+                        :message="'A draft invoice is created with these line items and the ' . $quotation->docWord() . ' is locked. Review the draft, then issue it.'"
                         confirm-label="Convert to invoice"
                         confirm-class="bg-brand-700 hover:bg-brand-800"
                         tone="default">
@@ -72,6 +72,17 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
                     Download PDF
                 </a>
+                <a href="{{ route('quotations.pdf', ['quotation' => $quotation, 'inline' => 1]) }}" target="_blank" rel="noopener" class="{{ $btnSecondary }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    Print<span class="sr-only"> (opens in a new tab)</span>
+                </a>
+                <form method="POST" action="{{ route('quotations.duplicate', $quotation) }}" class="contents">
+                    @csrf
+                    <button type="submit" class="{{ $btnSecondary }}" title="Start a new draft with the same customer and items">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        Duplicate
+                    </button>
+                </form>
 
                 @if ($quotation->isSent())
                     <button type="button" onclick="document.getElementById('decline-quote-modal').showModal()" class="{{ $btnDangerOutline }}">Decline</button>
@@ -82,7 +93,7 @@
                         :action="route('quotations.destroy', $quotation)"
                         method="DELETE"
                         title="Delete this draft?"
-                        message="The draft quotation and its line items will be deleted. This cannot be undone."
+                        message="The draft and its line items will be deleted. This cannot be undone."
                         confirm-label="Delete draft"
                         confirm-class="bg-danger-600 hover:bg-danger-700"
                         tone="danger">
@@ -159,7 +170,7 @@
             @if ($quotation->isConverted() && $quotation->convertedInvoice)
                 <div class="p-4 bg-brand-50 border border-brand-200 text-brand-900 rounded-lg flex items-center justify-between gap-4">
                     <div class="text-sm">
-                        <div class="font-semibold">This quotation has been converted.</div>
+                        <div class="font-semibold">This {{ $quotation->docWord() }} has been converted.</div>
                         <div class="mt-0.5">A draft invoice was created from these line items.</div>
                     </div>
                     <a href="{{ route('invoices.show', $quotation->convertedInvoice) }}" class="shrink-0 inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">Open invoice</a>
@@ -180,7 +191,7 @@
 
             @if ($eff === 'expired')
                 <div class="p-4 bg-accent-50 border border-accent-200 text-accent-900 rounded-lg text-sm">
-                    <span class="font-semibold">This quotation has expired.</span>
+                    <span class="font-semibold">This {{ $quotation->docWord() }} has expired.</span>
                     Validity ended on {{ $quotation->valid_until->format('d M Y') }}. You can still mark it accepted or convert it if the customer agrees.
                 </div>
             @endif
@@ -201,10 +212,15 @@
                 </div>
 
                 <div>
-                    <div class="text-xs font-semibold text-gray-600">Quote date</div>
+                    <div class="text-xs font-semibold text-gray-600">{{ $quotation->isQuote() ? 'Quote date' : 'Date' }}</div>
                     <div class="mt-1 text-gray-900">{{ $quotation->quote_date?->format('d M Y') }}</div>
-                    <div class="mt-3 text-xs font-semibold text-gray-600">Valid until</div>
-                    <div class="mt-1 text-gray-900">{{ $quotation->valid_until?->format('d M Y') ?? 'No expiry' }}</div>
+                    @if ($quotation->docType() === 'challan')
+                        <div class="mt-3 text-xs font-semibold text-gray-600">Purpose</div>
+                        <div class="mt-1 text-gray-900">{{ $quotation->challanPurposeLabel() ?? 'Not given' }}</div>
+                    @else
+                        <div class="mt-3 text-xs font-semibold text-gray-600">Valid until</div>
+                        <div class="mt-1 text-gray-900">{{ $quotation->valid_until?->format('d M Y') ?? 'No expiry' }}</div>
+                    @endif
                     @if ($quotation->reference)
                         <div class="mt-3 text-xs font-semibold text-gray-600">Customer reference</div>
                         <div class="mt-1 text-gray-900 text-sm">{{ $quotation->reference }}</div>
@@ -312,7 +328,7 @@
                             <div class="flex justify-between text-gray-600"><span>Round off</span><span class="font-mono">{{ (float) $quotation->round_off < 0 ? '-' : '' }}₹{{ inr(abs((float) $quotation->round_off)) }}</span></div>
                         @endif
                         <div class="flex justify-between border-t pt-2 text-lg font-bold"><span>Grand total</span><span class="font-mono">₹{{ inr($quotation->grand_total) }}</span></div>
-                        <p class="pt-3 text-xs text-gray-500">This is a quotation, not a tax invoice. GST is charged on the invoice, once the order is confirmed.</p>
+                        <p class="pt-3 text-xs text-gray-500">This is a {{ $quotation->docWord() }}, not a tax invoice. GST is charged on the invoice.</p>
                     </div>
                 </div>
             </div>

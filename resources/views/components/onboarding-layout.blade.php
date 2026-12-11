@@ -16,7 +16,7 @@
 <header class="bg-white border-b border-gray-100">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between py-3">
         <a href="{{ url('/') }}" class="inline-flex items-center bg-white rounded" aria-label="Apna Invoice home">
-            <x-brand-logo class="h-10 w-auto block" />
+            <x-brand-logo class="h-11 w-auto block" />
         </a>
         <div class="flex items-center gap-4 text-sm">
             <span class="hidden md:inline text-gray-500">Signed in as {{ auth()->user()->name }}</span>

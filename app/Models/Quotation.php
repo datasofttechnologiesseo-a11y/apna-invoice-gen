@@ -34,7 +34,103 @@ class Quotation extends Model
         'sent_at', 'accepted_at', 'declined_at', 'decline_reason',
         'converted_to_invoice_id', 'converted_at',
         'notes', 'terms', 'style',
+        'doc_type', 'challan_purpose',
     ];
+
+    /**
+     * The kinds of document kept on this table. None is a tax invoice and
+     * none goes to a GST return: a proforma invoice asks for payment before
+     * supply, and a delivery challan moves goods without a sale (Rule 55).
+     */
+    public const DOC_TYPES = [
+        'quotation' => ['title' => 'Quotation', 'word' => 'quotation', 'prefix' => null],
+        'proforma' => ['title' => 'Proforma Invoice', 'word' => 'proforma invoice', 'prefix' => 'PI'],
+        'challan' => ['title' => 'Delivery Challan', 'word' => 'delivery challan', 'prefix' => 'DC'],
+    ];
+
+    /** Rule 55(1): why goods move on a challan. */
+    public const CHALLAN_PURPOSES = [
+        'job_work' => 'Job work',
+        'approval' => 'Supply on approval',
+        'unknown_qty' => 'Liquid gas, quantity not known at removal',
+        'own_use' => 'Own use or transfer',
+        'other' => 'Other',
+    ];
+
+    public static function docTypesReady(): bool
+    {
+        static $ready = null;
+
+        return $ready ??= \Illuminate\Support\Facades\Schema::hasColumn('quotations', 'doc_type');
+    }
+
+    public function docType(): string
+    {
+        return array_key_exists((string) $this->doc_type, self::DOC_TYPES) ? $this->doc_type : 'quotation';
+    }
+
+    public function docTitle(): string
+    {
+        return self::DOC_TYPES[$this->docType()]['title'];
+    }
+
+    public function docWord(): string
+    {
+        return self::DOC_TYPES[$this->docType()]['word'];
+    }
+
+    public function isQuote(): bool
+    {
+        return $this->docType() === 'quotation';
+    }
+
+    public function challanPurposeLabel(): ?string
+    {
+        return self::CHALLAN_PURPOSES[$this->challan_purpose] ?? null;
+    }
+
+    /**
+     * Number a draft and mark it sent, under the company row lock. A number
+     * typed on the draft is kept; otherwise the series of its type. A second
+     * request (a double-click, Email after Mark as sent) finds it already
+     * sent and changes nothing. Returns false when it was already sent.
+     */
+    public function markSent(): bool
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () {
+            $company = $this->company()->lockForUpdate()->first();
+            $this->refresh();
+            if (! $this->isDraft()) {
+                return false;
+            }
+            $number = filled($this->quote_number)
+                ? $this->quote_number
+                : ($this->isQuote()
+                    ? $company->bumpQuoteCounter($this->quote_date)
+                    : self::nextDocNumber($company, $this->docType(), $this->quote_date));
+            $this->update(['quote_number' => $number, 'status' => 'sent', 'sent_at' => now()]);
+
+            return true;
+        });
+    }
+
+    /** Next number of a proforma or challan series: PI/26-27/0001, DC/26-27/0001. */
+    public static function nextDocNumber(Company $company, string $type, $date = null): string
+    {
+        $prefix = self::DOC_TYPES[$type]['prefix'] ?? null;
+        if (! $prefix) {
+            return $company->nextQuoteNumber($date ? \Illuminate\Support\Carbon::parse($date)->toDateString() : null);
+        }
+        $d = \Illuminate\Support\Carbon::parse($date ?? now());
+        $fy = $d->month >= 4 ? $d->year : $d->year - 1;
+        $series = $prefix . '/' . substr((string) $fy, 2) . '-' . substr((string) ($fy + 1), 2) . '/';
+        $n = self::where('company_id', $company->id)->where('quote_number', 'like', $series . '%')->count();
+        do {
+            $number = $series . str_pad((string) ++$n, 4, '0', STR_PAD_LEFT);
+        } while (self::where('company_id', $company->id)->where('quote_number', $number)->exists());
+
+        return $number;
+    }
 
     protected $casts = [
         'quote_date' => 'date',
@@ -150,6 +246,14 @@ class Quotation extends Model
         return $this->quote_number ?: 'Draft #' . $this->id;
     }
 
+    /** PDF file name: a number like PI/26-27/0001 cannot carry "/" in a download name. */
+    public function pdfFilename(): string
+    {
+        $base = $this->quote_number ?: $this->docType() . '-draft-' . $this->id;
+
+        return str_replace(['/', '\\'], '-', $base) . '.pdf';
+    }
+
     /**
      * Days remaining until the quote expires. Returns null if no validity is
      * set, negative when already expired, 0 on the last day. Used by the UI
@@ -189,7 +293,9 @@ class Quotation extends Model
 
         $lines = ["Hi {$name},", ''];
 
-        if ($this->isAccepted() || $this->isConverted()) {
+        $title = $this->docTitle();
+        // Accepted, declined and expired are a quotation's states only.
+        if ($this->isQuote() && ($this->isAccepted() || $this->isConverted())) {
             $lines[] = "Thank you for accepting Quotation {$number}.";
             $lines[] = 'We will proceed with the next steps and keep you informed.';
             $lines[] = '';
@@ -198,7 +304,7 @@ class Quotation extends Model
             return implode("\n", $lines);
         }
 
-        if ($this->isDeclined()) {
+        if ($this->isQuote() && $this->isDeclined()) {
             $lines[] = "Quotation {$number} has been marked as declined. Contact us any time for a revised quotation.";
             $lines[] = '';
             $lines[] = 'Regards,';
@@ -206,7 +312,7 @@ class Quotation extends Model
             return implode("\n", $lines);
         }
 
-        if ($this->isExpired()) {
+        if ($this->isQuote() && $this->isExpired()) {
             $lines[] = "Quotation {$number} for ₹{$grand} has expired.";
             $lines[] = 'We can send a revised quotation on request.';
             $lines[] = '';
@@ -215,8 +321,8 @@ class Quotation extends Model
             return implode("\n", $lines);
         }
 
-        $lines[] = "Sharing Quotation {$number} for ₹{$grand}.";
-        if ($this->valid_until) {
+        $lines[] = "Sharing {$title} {$number} for ₹{$grand}.";
+        if ($this->valid_until && $this->docType() !== 'challan') {
             $lines[] = "Valid until: " . $this->valid_until->format('d M Y') . ".";
         }
         if ($url) {
@@ -224,7 +330,11 @@ class Quotation extends Model
             $lines[] = "View & download: {$url}";
         }
         $lines[] = '';
-        $lines[] = 'Please let us know if you would like to proceed or have any questions.';
+        $lines[] = match ($this->docType()) {
+            'proforma' => 'Please arrange the payment, or let us know if you have any questions.',
+            'challan' => 'Please check the goods when they reach you.',
+            default => 'Please let us know if you would like to proceed or have any questions.',
+        };
         $lines[] = '';
         $lines[] = 'Regards,';
         $lines[] = $business;

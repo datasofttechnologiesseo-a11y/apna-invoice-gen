@@ -46,7 +46,7 @@ export default function SettingsScreen() {
 
       <Card style={{ marginBottom: 16 }}>
         <Text style={styles.label}>More</Text>
-        <Button title="Refer & earn" variant="secondary" onPress={() => navigation.navigate('Referrals')} style={{ marginTop: 14 }} />
+        <Button title="Refer a friend" variant="secondary" onPress={() => navigation.navigate('Referrals')} style={{ marginTop: 14 }} />
         <Button title="Guides & blog" variant="secondary" onPress={() => navigation.navigate('Blog')} style={{ marginTop: 10 }} />
       </Card>
 

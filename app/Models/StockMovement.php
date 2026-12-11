@@ -18,6 +18,7 @@ class StockMovement extends Model
         'sale_cancelled' => 'Sale cancelled',
         'purchase' => 'Purchased',
         'sale_return' => 'Sales return',
+        'purchase_return' => 'Returned to supplier',
         'adjustment' => 'Adjustment',
     ];
 

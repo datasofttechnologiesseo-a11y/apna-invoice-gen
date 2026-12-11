@@ -46,9 +46,9 @@ export default function AgingScreen() {
             <Text style={styles.summarySub}>{s.invoices} invoices · {s.customers} customers</Text>
             <View style={styles.buckets}>
               <Bucket label="Current" value={s.current} color={colors.success} />
-              <Bucket label="30–60d" value={s.b30_60} color={colors.warning} />
-              <Bucket label="60–90d" value={s.b60_90} color="#ea580c" />
-              <Bucket label="90+ d" value={s.b90_plus} color={colors.danger} />
+              <Bucket label="31–60 days" value={s.b30_60} color={colors.warning} />
+              <Bucket label="61–90 days" value={s.b60_90} color="#ea580c" />
+              <Bucket label="Over 90 days" value={s.b90_plus} color={colors.danger} />
             </View>
           </Card>
 
@@ -72,9 +72,9 @@ export default function AgingScreen() {
             {item.invoice_count} invoices · oldest {item.oldest_days}d
           </Text>
           <View style={styles.miniBuckets}>
-            {item.current > 0 ? <Mini label="Cur" value={item.current} color={colors.success} /> : null}
-            {item.b30_60 > 0 ? <Mini label="30-60" value={item.b30_60} color={colors.warning} /> : null}
-            {item.b60_90 > 0 ? <Mini label="60-90" value={item.b60_90} color="#ea580c" /> : null}
+            {item.current > 0 ? <Mini label="Current" value={item.current} color={colors.success} /> : null}
+            {item.b30_60 > 0 ? <Mini label="31–60" value={item.b30_60} color={colors.warning} /> : null}
+            {item.b60_90 > 0 ? <Mini label="61–90" value={item.b60_90} color="#ea580c" /> : null}
             {item.b90_plus > 0 ? <Mini label="90+" value={item.b90_plus} color={colors.danger} /> : null}
           </View>
         </Card>

@@ -54,7 +54,7 @@ export default function DashboardScreen({ navigation }: Props) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <AppHeader
-        title={`Hi ${user?.name?.split(' ')[0] ?? ''} 👋`}
+        title={`Hi ${user?.name?.split(' ')[0] ?? ''}`}
         subtitle={company?.name ?? data?.company.name}
       />
       <ScrollView

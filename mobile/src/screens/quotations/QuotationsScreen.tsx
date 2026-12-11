@@ -77,7 +77,7 @@ export default function QuotationsScreen({ navigation }: Props) {
           refreshing={isRefetching}
           onRefresh={refetch}
           ListEmptyComponent={
-            <EmptyState title="No quotations" subtitle="Tap + New to create a proposal." />
+            <EmptyState title="No quotations" subtitle="Tap + New to create a quotation." />
           }
           renderItem={({ item }) => (
             <Pressable onPress={() => navigation.navigate('QuotationDetail', { id: item.id })}>

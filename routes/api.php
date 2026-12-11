@@ -84,6 +84,8 @@ Route::middleware(['auth:sanctum', 'team'])->group(function () {
 
     // Invoices
     Route::get('invoices', [InvoiceController::class, 'index']);
+    Route::post('invoices/spoken', [\App\Http\Controllers\Api\SpokenBillController::class, 'read'])
+        ->middleware('throttle:30,1,api-invoices-spoken')->name('api.invoices.spoken');
     Route::post('invoices', [InvoiceController::class, 'store']);
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show']);
     Route::match(['put', 'patch'], 'invoices/{invoice}', [InvoiceController::class, 'update']);
