@@ -220,6 +220,18 @@ class SpokenBillTest extends TestCase
         $this->assertSame(['Rajesh Kumar'], array_column($r['customer']['suggestions'], 'name'));
     }
 
+    public function test_a_shared_word_like_traders_is_not_enough_to_offer_a_customer(): void
+    {
+        Customer::factory()->recycle($this->user)->recycle($this->company)->create(['name' => 'Kolhapur Traders', 'state_id' => $this->mh->id]);
+
+        $r = $this->read('Mehta Traders ko 5 kilo sugar 48 rupaye kilo ke hisab se diya');
+
+        // Sharma Traders and Kolhapur Traders are on the books; only "Traders" is alike.
+        $this->assertTrue($r['customer']['is_new']);
+        $this->assertSame('Mehta Traders', $r['customer']['name']);
+        $this->assertSame([], $r['customer']['suggestions']);
+    }
+
     public function test_a_price_that_could_be_for_one_or_for_all_can_be_read_the_other_way(): void
     {
         $r = $this->read('sold 3 computers to Sharma Traders worth 80000 rupees with 18% GST');

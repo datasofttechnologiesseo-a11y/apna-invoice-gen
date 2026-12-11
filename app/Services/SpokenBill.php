@@ -578,7 +578,21 @@ class SpokenBill
 
             return ['id' => $c->id, 'name' => $c->name, 'said' => $said, 'state_id' => $c->state_id] + $none;
         }
-        $suggestions = $scored->filter(fn ($s) => $s >= 0.6)->take(3)->keys()
+        // Offer only names that are alike in their own part: "Kolhapur Traders"
+        // is not offered for "Sharma Traders" just because both are traders.
+        $core = $this->coreName($key);
+        $suggestions = $scored->filter(function ($s, $id) use ($norm, $core) {
+            if ($s < 0.6) {
+                return false;
+            }
+            $theirs = $this->coreName($norm[$id]);
+            if ($core === '' || $theirs === '' || $s >= 0.9) {
+                return true;
+            }
+            similar_text($core, $theirs, $pct);
+
+            return $pct >= 60;
+        })->take(3)->keys()
             ->map(fn ($id) => ['id' => $id, 'name' => $customers->firstWhere('id', $id)->name])->values()->all();
 
         return ['name' => $said, 'said' => $said, 'is_new' => true, 'suggestions' => $suggestions] + $none;
@@ -590,6 +604,17 @@ class SpokenBill
         $n = trim(preg_replace('/\s+/', ' ', $n));
 
         return $dropTitles ? trim(preg_replace('/^(?:(?:mr|mrs|ms|miss|shri|shree|sri|smt|m s) )+|(?: ji)+$/', '', $n)) : $n;
+    }
+
+    /** A business name without the words many businesses share. */
+    private function coreName(string $name): string
+    {
+        $common = ['traders', 'trader', 'trading', 'enterprises', 'enterprise', 'industries', 'industry', 'stores', 'store',
+            'agency', 'agencies', 'company', 'co', 'pvt', 'private', 'ltd', 'limited', 'llp', 'and', 'sons', 'brothers', 'bros',
+            'corporation', 'corp', 'solutions', 'services', 'international', 'india', 'impex', 'exports', 'suppliers',
+            'distributors', 'mart', 'emporium', 'works', 'associates', 'constructions', 'builders', 'electricals', 'hardware'];
+
+        return implode(' ', array_diff(explode(' ', $name), $common));
     }
 
     /** How a name sounds, so "Dhiraj" finds "Dheeraj". */
