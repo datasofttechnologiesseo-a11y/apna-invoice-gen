@@ -59,7 +59,7 @@
         <div class="px-3 pt-3 pb-3 border-b border-gray-800">
             <div class="flex items-center gap-2">
                 <a href="{{ route('admin.dashboard') }}" class="flex-1 min-w-0 flex items-center justify-center rounded-md bg-white h-11 px-2 shadow-sm" aria-label="Apna Invoice admin panel">
-                    <x-brand-logo class="h-9 w-auto max-w-full" />
+                    <x-brand-logo class="h-10 w-auto max-w-full" />
                 </a>
                 <button type="button" @click="sidebarOpen = false" class="lg:hidden p-2.5 -mr-1 text-gray-400 hover:text-white" aria-label="Close menu">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>

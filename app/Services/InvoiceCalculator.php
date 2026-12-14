@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Invoice;
+use App\Support\TaxCategory;
 
 class InvoiceCalculator
 {
@@ -23,6 +24,7 @@ class InvoiceCalculator
         $totalCgst = 0.0;
         $totalSgst = 0.0;
         $totalIgst = 0.0;
+        $totalCess = 0.0;
 
         $computed = [];
 
@@ -39,10 +41,16 @@ class InvoiceCalculator
             $qty = round((float) ($item['quantity'] ?? 0), 3);
             $rate = round((float) ($item['rate'] ?? 0), 2);
             $gstRate = (float) ($item['gst_rate'] ?? 0);
+            // Nil rated, exempt and non-GST lines carry no GST: rate 0.
+            $taxCategory = TaxCategory::normalise($item['tax_category'] ?? null);
+            if (TaxCategory::chargesNoTax($taxCategory)) {
+                $gstRate = 0.0;
+            }
             // Section 15(3) CGST: pre-tax discount reduces the *taxable value*.
             // Clamped to the line subtotal so a discount can't go negative.
             $gross = round($qty * $rate, 2);
-            $discount = max(0.0, min((float) ($item['discount'] ?? 0), $gross));
+            // In paise, as stored and printed, so gross - discount = taxable.
+            $discount = max(0.0, min(round((float) ($item['discount'] ?? 0), 2), $gross));
             $amount = round($gross - $discount, 2);
 
             $cgst = 0.0;
@@ -64,9 +72,18 @@ class InvoiceCalculator
                 }
             }
 
-            $total = round($amount + $cgst + $sgst + $igst, 2);
+            // Compensation cess on the taxable value, plus any fixed amount
+            // per unit (coal, cigarettes). Like the GST, none is collected
+            // under reverse charge or a LUT; the rates stay on the line.
+            $cessRate = $gstRate > 0 ? TaxCategory::cessRate($item['cess_rate'] ?? 0) : 0.0;
+            $cessPerUnit = $gstRate > 0 ? TaxCategory::cessPerUnit($item['cess_per_unit'] ?? 0) : 0.0;
+            $cess = (($cessRate > 0 || $cessPerUnit > 0) && ! $reverseCharge)
+                ? round($amount * $cessRate / 100 + $qty * $cessPerUnit, 2) : 0.0;
+
+            $total = round($amount + $cgst + $sgst + $igst + $cess, 2);
 
             $subtotal += $amount;
+            $totalCess += $cess;
             $totalCgst += $cgst;
             $totalSgst += $sgst;
             $totalIgst += $igst;
@@ -89,6 +106,16 @@ class InvoiceCalculator
                 // otherwise stamp from the position so order is stable across saves.
                 'sort_order' => (int) ($item['sort_order'] ?? $position),
             ];
+            if (TaxCategory::columnsReady()) {
+                $computed[array_key_last($computed)] += [
+                    'tax_category' => TaxCategory::effective($taxCategory, $gstRate),
+                    'cess_rate' => $cessRate,
+                    'cess_amount' => $cess,
+                ];
+                if (TaxCategory::perUnitCessReady()) {
+                    $computed[array_key_last($computed)]['cess_per_unit'] = $cessPerUnit;
+                }
+            }
         }
 
         $subtotal = round($subtotal, 2);
@@ -97,7 +124,8 @@ class InvoiceCalculator
         $totalIgst = round($totalIgst, 2);
         $totalTax = round($totalCgst + $totalSgst + $totalIgst, 2);
 
-        $rawGrandTotal = $subtotal + $totalTax;
+        $totalCess = round($totalCess, 2);
+        $rawGrandTotal = $subtotal + $totalTax + $totalCess;
         $grandTotal = round($rawGrandTotal);
         $roundOff = round($grandTotal - $rawGrandTotal, 2);
 
@@ -111,7 +139,7 @@ class InvoiceCalculator
                 'total_tax' => $totalTax,
                 'round_off' => $roundOff,
                 'grand_total' => $grandTotal,
-            ],
+            ] + (TaxCategory::columnsReady() ? ['total_cess' => $totalCess] : []),
         ];
     }
 

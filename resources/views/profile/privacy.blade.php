@@ -1,7 +1,7 @@
 <x-app-layout title="Privacy & data">
     <x-slot name="header">
         <div class="min-w-0">
-            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">{{ __('Data & Privacy') }}</h1>
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">{{ __('Data and privacy') }}</h1>
             <p class="text-sm text-gray-500 mt-1">Your rights under the Digital Personal Data Protection Act, 2023.</p>
         </div>
     </x-slot>
@@ -101,7 +101,7 @@
 
             {{-- Grievance officer --}}
             <section class="bg-gray-50 ring-1 ring-gray-200 sm:rounded-lg p-6">
-                <h2 class="font-semibold text-gray-900">Grievance Officer</h2>
+                <h2 class="font-semibold text-gray-900">Grievance officer</h2>
                 <p class="text-sm text-gray-500 mt-1">
                     Operated by {{ config('legal.operator') }}. For data protection concerns, contact our
                     Grievance Officer. We respond within {{ config('legal.request_response_days', 30) }} days.

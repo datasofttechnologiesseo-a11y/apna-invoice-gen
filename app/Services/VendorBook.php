@@ -32,9 +32,13 @@ class VendorBook
 
     public function validated(Request $request): array
     {
+        // On edit ({vendor} in the route, web and API alike) a GSTIN left as it
+        // was saved is not checked again.
+        $existing = $request->route('vendor');
+        $existing = $existing instanceof Vendor ? $existing : null;
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
-            'gstin' => ['nullable', 'string', 'max:15', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null)],
+            'gstin' => ['nullable', 'string', 'max:15', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null, $existing?->gstin)],
             'address_line1' => ['nullable', 'string', 'max:255'],
             'address_line2' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:100'],
@@ -44,7 +48,8 @@ class VendorBook
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        ] + OpeningBalances::rules());
+        unset($data['opening_balance'], $data['opening_balance_on']);
 
         $data['country'] = $data['country'] ?? 'India';
         // State left blank but a GSTIN given: the GSTIN says where they are,
@@ -56,7 +61,9 @@ class VendorBook
             }
         }
 
-        return $data;
+        // Opening balance owed to the vendor (nothing when its columns are not
+        // there yet); refused below what is already paid against it.
+        return array_merge($data, app(OpeningBalances::class)->fieldsFor($existing, $request->only('opening_balance', 'opening_balance_on')));
     }
 
     public function create(Company $company, User $user, array $data): Vendor

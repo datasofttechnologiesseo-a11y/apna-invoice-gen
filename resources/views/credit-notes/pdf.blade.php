@@ -8,10 +8,17 @@
     // Rule 53(1A): the rate of tax on what is credited. A note without lines
     // is spread over the invoice pro rata (as GSTR-1 reports it), so its
     // rates are the invoice's own, in proportion.
-    $fraction = (float) $invoice->subtotal > 0 ? min(1.0, (float) $creditNote->taxable_value / (float) $invoice->subtotal) : 0.0;
+    // After a sales return the spread is over what each line still had
+    // left when this note was issued (CreditNoteSplit::leftByLine), the
+    // basis the note was split and reported on: a price cut after the 18%
+    // goods came back is all 5%.
+    $leftByLine = $lines->isEmpty() ? app(\App\Services\CreditNoteSplit::class)->leftByLine($invoice, $creditNote->id) : null;
+    $baseByItem = collect($invoice->items ?? [])->mapWithKeys(fn ($i) => [$i->id => $leftByLine !== null ? max(0.0, (float) ($leftByLine[$i->id]['taxable_value'] ?? 0)) : (float) $i->amount]);
+    $baseTotal = (float) $baseByItem->sum();
+    $fraction = $baseTotal > 0 ? min(1.0, (float) $creditNote->taxable_value / $baseTotal) : 0.0;
     $rateRows = $lines->isNotEmpty()
         ? $lines->groupBy(fn ($l) => (string) (0 + (float) $l->gst_rate))->map(fn ($g) => round($g->sum(fn ($l) => (float) $l->taxable_value), 2))
-        : collect($invoice->items ?? [])->groupBy(fn ($i) => (string) (0 + (float) $i->gst_rate))->map(fn ($g) => round($g->sum(fn ($i) => (float) $i->amount) * $fraction, 2));
+        : collect($invoice->items ?? [])->filter(fn ($i) => $baseByItem[$i->id] > 0)->groupBy(fn ($i) => (string) (0 + (float) $i->gst_rate))->map(fn ($g) => round($g->sum(fn ($i) => $baseByItem[$i->id]) * $fraction, 2));
     // Palette - black/white for print-friendly PDF.
     $accent = $print ? '#111111' : '#78350f';
     $divider = $print ? '#cccccc' : '#e5e7eb';
@@ -116,12 +123,16 @@
                 @include('partials.pdf-logo', ['c' => $c])
                 <div class="co-name">{{ $c->name }}</div>
                 <div class="small muted" style="margin-top: 3px; line-height: 1.45;">
-                    {!! nl2br(e(trim($c->address_line1 . ($c->address_line2 ? ', ' . $c->address_line2 : '') . "\n" . trim(($c->city ?? '') . ($c->city && $c->state?->name ? ', ' : '') . ($c->state?->name ?? '') . ($c->state?->gst_code ? ' · State ' . $c->state->gst_code : '') . ' ' . ($c->postal_code ?? '')) . "\n" . $c->country))) !!}
+                    {!! nl2br(e(trim($c->address_line1 . ($c->address_line2 ? ', ' . $c->address_line2 : '') . "\n" . place_line($c->city, $c->state?->name, $c->postal_code) . "\n" . $c->country))) !!}
                 </div>
                 <div class="x-small" style="margin-top: 3px;">
                     @if ($c->gstin)<span class="muted upper">GSTIN</span> <span class="mono bold">{{ $c->gstin }}</span>@endif
                     @if ($c->gstin && $c->pan)<span class="muted"> · </span>@endif
                     @if ($c->pan)<span class="muted upper">PAN</span> <span class="mono bold">{{ $c->pan }}</span>@endif
+                    @if ($c->state?->gst_code)
+                        @if ($c->gstin || $c->pan)<span class="muted"> · </span>@endif
+                        <span class="muted upper">State code</span> <span class="mono bold">{{ $c->state->gst_code }}</span>
+                    @endif
                 </div>
             </td>
             <td style="vertical-align: top; text-align: right; width: 42%;">
@@ -144,11 +155,16 @@
         <div class="bold" style="font-size: 11px;">{{ $cust->name }}</div>
         <div class="small muted" style="margin-top: 2px; line-height: 1.45;">
             {{ $cust->address_line1 }}{{ $cust->address_line2 ? ', ' . $cust->address_line2 : '' }}<br>
-            {{ trim(($cust->city ?? '') . ($cust->city && $cust->state?->name ? ', ' : '') . ($cust->state?->name ?? '') . ($cust->state?->gst_code ? ' · State ' . $cust->state->gst_code : '') . ' ' . ($cust->postal_code ?? '')) }}<br>
+            {{ place_line($cust->city, $cust->state?->name, $cust->postal_code) }}<br>
             {{ $cust->country }}
         </div>
-        @if ($cust->gstin)
-            <div class="x-small" style="margin-top: 3px;"><span class="muted upper">GSTIN</span> <span class="mono bold">{{ $cust->gstin }}</span></div>
+        @php $custStateCode = in_array((string) $cust->state?->gst_code, ['96', '97'], true) ? null : $cust->state?->gst_code; @endphp
+        @if ($cust->gstin || $custStateCode)
+            <div class="x-small" style="margin-top: 3px;">
+                @if ($cust->gstin)<span class="muted upper">GSTIN</span> <span class="mono bold">{{ $cust->gstin }}</span>@endif
+                @if ($cust->gstin && $custStateCode)<span class="muted"> · </span>@endif
+                @if ($custStateCode)<span class="muted upper">State code</span> <span class="mono bold">{{ $custStateCode }}</span>@endif
+            </div>
         @endif
     </div>
 
@@ -253,7 +269,7 @@
     </div>
 
     <div class="foot">
-        <strong>E. &amp; O.E.</strong> · Subject to {{ $c->city ?: 'India' }} jurisdiction · Generated by {{ config('app.name') }}
+        <strong>E. &amp; O.E.</strong> · Subject to {{ $c->city ?: 'India' }} jurisdiction · Made with {{ config('app.name') }}
     </div>
 
 </div>

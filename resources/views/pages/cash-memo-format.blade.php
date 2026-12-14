@@ -7,7 +7,7 @@
     $articleSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Article',
-        'headline' => 'Cash Memo Format: What It Is, What It Must Contain, and a Free Way to Make One',
+        'headline' => 'Cash Memo Format: What It Is, What It Must Contain, and How to Make One',
         'inLanguage' => 'en-IN',
         'mainEntityOfPage' => $url,
         'image' => $origin . '/brand/og/cash-memo-format.png',
@@ -23,7 +23,7 @@
             'name' => config('seo.organization.name'),
             'logo' => ['@type' => 'ImageObject', 'url' => $origin . config('seo.organization.logo'), 'width' => 512, 'height' => 512],
         ],
-        'description' => 'Cash memo format explained for Indian businesses: mandatory fields, cash memo vs invoice vs receipt, GST treatment, and a free online cash memo maker.',
+        'description' => 'Cash memo format explained for Indian businesses: mandatory fields, cash memo vs invoice vs receipt, GST treatment, and an online cash memo maker.',
     ];
 
     $faqs = [
@@ -35,7 +35,7 @@
          'a' => 'Seller name and address (plus GSTIN if registered), a serial number and date, item-wise description with quantity, rate and amount, any discount, the GST rate and split if tax is charged, the grand total (ideally in words), and the payment mode. A signature or stamp adds authenticity.'],
         ['q' => 'Is a cash memo valid for GST?',
          'a' => 'For B2C sales below ₹200 a registered seller need not issue a full tax invoice for each sale (a consolidated invoice at day-end is allowed). Above that, or when the buyer asks, a tax invoice with GSTIN and HSN/SAC is the safe course. If the seller charges GST on a cash memo, the CGST/SGST or IGST split must be shown.'],
-        ['q' => 'Can I make a cash memo online for free?',
+        ['q' => 'Can I make a cash memo online?',
          'a' => 'Yes. For a counter sale, bill the walk-in customer in ' . $appName . ': itemised lines with HSN/SAC, automatic GST split, discount, payment mode and amount in words, printed on A4 or an 80 mm thermal printer. For a cash purchase where the seller gives no bill, record a cash memo; it goes straight into your expenses with the GST input tracked.'],
     ];
 
@@ -50,10 +50,10 @@
 @endphp
 
 <x-layouts.marketing
-    title="Cash memo format and free maker"
+    title="Cash memo format and online maker"
     eyebrow="Guide"
-    lead="What a cash memo must contain, how it differs from an invoice and a receipt, when GST applies, and a free way to make printable cash memos online."
-    description="Cash memo format for India: the fields every cash memo needs, cash memo vs invoice vs receipt, GST on cash sales, plus a free online cash memo maker."
+    lead="What a cash memo must contain, how it differs from an invoice and a receipt, when GST applies, and how to make printable cash memos online."
+    description="Cash memo format for India: the fields every cash memo needs, cash memo vs invoice vs receipt, GST on cash sales, plus an online cash memo maker."
     keywords="cash memo format, cash memo bill format, cash memo format in word, cash memo vs invoice, cash memo GST, cash memo maker online, cash memo format for shop, kirana cash memo, cash bill format India"
     type="article"
     :json-ld="[$articleSchema, $faqSchema]">
@@ -61,7 +61,7 @@
     <p>
         A <strong>cash memo</strong> records a sale paid for on the spot: what was sold, and that the cash was
         received. This guide covers the standard cash memo format, how it differs from an invoice and a receipt,
-        what GST expects of it, and how to make printable cash memos free.
+        what GST expects of it, and how to make printable cash memos.
     </p>
 
     <h2>The standard cash memo format</h2>
@@ -138,16 +138,16 @@
         buyer and seller are in the same state, IGST across states. For small B2C sales under ₹200, GST law permits a
         consolidated invoice at the end of the day instead of one per sale. Unregistered sellers issue plain cash memos
         with no tax fields at all. To check the maths on any amount, use the
-        <a href="{{ route('pages.gst-calculator') }}">free GST calculator</a>.
+        <a href="{{ route('pages.gst-calculator') }}">GST calculator</a>.
     </p>
 
-    <h2>Make cash memos online, free</h2>
+    <h2>Make cash memos online</h2>
     <p>
         {{ $appName }} handles both sides of a cash deal. For a <strong>counter sale</strong>, bill the walk-in
         customer with itemised lines, HSN/SAC, automatic CGST/SGST or IGST split, discount, payment mode and amount in
         words, then print it on A4 or an 80 mm thermal printer, or share it on WhatsApp. For a <strong>cash
         purchase</strong> where the seller gives no bill, record a cash memo in your own books: it goes straight into
-        your expenses, with the GST input tracked for GSTR-3B. <a href="{{ route('register') }}">Create a free account</a>
+        your expenses, with the GST input tracked for GSTR-3B. <a href="{{ route('register') }}">Create an account</a>
         and make your first bill.
     </p>
 

@@ -26,6 +26,10 @@
             // so they don't retype. Empty/null detail just opens an empty modal.
             form.name = $event.detail.name;
         }
+        if ($event.detail && $event.detail.state_id && ! form.state_id) {
+            // A spoken bill offers the business own state for a new name.
+            form.state_id = String($event.detail.state_id);
+        }
         $nextTick(() => $refs.nameInput?.focus());
      "
      @keydown.escape.window="open = false"

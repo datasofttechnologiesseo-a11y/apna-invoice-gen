@@ -21,6 +21,7 @@
         'declined' => 'bg-danger-50 text-danger-700 ring-danger-200',
         'cancelled' => 'bg-gray-100 text-gray-500 ring-gray-200 line-through decoration-gray-400',
         'expired' => 'bg-gray-100 text-gray-500 ring-gray-200',
+        'credited' => 'bg-gray-100 text-gray-700 ring-gray-200',
     ];
     $key = strtolower((string) $status);
     $text = $label ?? ucfirst(str_replace('_', ' ', $key));

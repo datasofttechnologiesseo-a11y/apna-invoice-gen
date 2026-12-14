@@ -12,7 +12,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One bank matcher per request: it keeps what is already matched in
+        // memory, and the bill settler works from the same copy.
+        $this->app->scoped(\App\Services\BankReconciler::class);
+        $this->app->scoped(\App\Services\BankSettlement::class);
     }
 
     /**
@@ -32,6 +35,22 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Database\Query\Builder::macro('orWhereLiteralLike', function (string $column, ?string $value) {
             return $this->whereLiteralLike($column, $value, 'or');
         });
+
+        // Date rules name the other date the way the screens do: "Payment date
+        // cannot be before 05 Dec 2026", not "before 2026-12-05". Another field
+        // is named by its label, and "today" stays as it is.
+        foreach (['after', 'after_or_equal', 'before', 'before_or_equal'] as $dateRule) {
+            \Illuminate\Support\Facades\Validator::replacer($dateRule, function ($message, $attribute, $rule, $parameters, $validator) {
+                $other = (string) ($parameters[0] ?? '');
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $other)) {
+                    $other = \Illuminate\Support\Carbon::parse($other)->format('d M Y');
+                } elseif (strtotime($other) === false) {
+                    $other = lcfirst($validator->getDisplayableAttribute($other));
+                }
+
+                return str_replace(':date', $other, $message);
+            });
+        }
 
         // In production, pin every generated URL (route(), url(), signed links,
         // sitemap, canonicals) to the configured APP_URL origin regardless of

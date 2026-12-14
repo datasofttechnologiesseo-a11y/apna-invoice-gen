@@ -70,6 +70,21 @@ class CompanyController extends Controller
         return view('company.edit', compact('company', 'states'));
     }
 
+    /**
+     * "Don't ask after issuing" on the payment question. Turned back on in
+     * Business settings > Invoice defaults.
+     */
+    public function askPaymentOff(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $company = $request->user()->ensureCompany();
+        if ($company->ask_payment_on_issue) {
+            $company->update(['ask_payment_on_issue' => false]);
+            \App\Models\AuditLog::record('company.updated', 'Turned off the payment question after issuing an invoice', $company);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     public function update(Request $request, Company $company): RedirectResponse
     {
         abort_unless($company->user_id === $request->user()->id, 403);
@@ -173,10 +188,11 @@ class CompanyController extends Controller
             'bank_account_type' => 'account type', 'bank_ifsc' => 'IFSC', 'bank_branch' => 'branch', 'upi_id' => 'UPI ID',
         ];
         $labels = [
-            'name' => 'business name', 'gstin' => 'GSTIN', 'pan' => 'PAN', 'composition_dealer' => 'composition scheme',
-            'lut_number' => 'LUT number', 'address_line1' => 'address', 'address_line2' => 'address', 'city' => 'city',
+            'name' => 'business name', 'gstin' => 'GSTIN', 'pan' => 'PAN', 'composition_dealer' => 'composition scheme', 'composition_scheme' => 'composition category',
+            'lut_number' => 'LUT number', 'einvoice_enabled' => 'e-invoicing', 'address_line1' => 'address', 'address_line2' => 'address', 'city' => 'city',
             'state_id' => 'state', 'postal_code' => 'PIN code', 'country' => 'country', 'phone' => 'phone', 'email' => 'email',
             'website' => 'website', 'default_terms' => 'terms', 'declaration' => 'declaration',
+            'default_due_days' => 'payment terms', 'ask_payment_on_issue' => 'payment question after issue',
             'invoice_prefix' => 'invoice prefix', 'invoice_number_padding' => 'number padding',
             'invoice_number_format' => 'number format', 'books_locked_until' => 'books lock',
         ];
@@ -268,12 +284,7 @@ class CompanyController extends Controller
             return $prefix . '-' . $padded;
         }
 
-        return strtr($format, [
-            '{FY}' => sprintf('%04d-%02d', $fyStart, $fyEnd % 100),
-            '{FY_SHORT}' => sprintf('%02d-%02d', $fyStart % 100, $fyEnd % 100),
-            '{YYYY}' => $on->format('Y'),
-            '{N}' => $padded,
-        ]);
+        return strtr($format, \App\Models\Company::numberTokens($fyStart, $fyEnd) + ['{N}' => $padded]);
     }
 
     private function validated(Request $request, ?Company $company = null): array

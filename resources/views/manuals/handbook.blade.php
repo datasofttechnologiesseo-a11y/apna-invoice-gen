@@ -70,7 +70,7 @@
         <div class="kicker">User Handbook</div>
         <h1>{{ $appName }}</h1>
         <div class="rule"></div>
-        <div class="sub">Free GST invoicing for Indian businesses</div>
+        <div class="sub">GST billing software for Indian businesses</div>
         <div class="sub" style="font-size:10px; margin-top:4px;">
             Every feature, from your first bill to your GST returns.
         </div>
@@ -99,7 +99,7 @@
     @endforeach
 
     <div class="end">
-        Need help? Message us on WhatsApp or email {{ $supportEmail }}. Support is free, and we can set up your first
+        Need help? Message us on WhatsApp or email {{ $supportEmail }}. We can set up your first
         invoice with you over the phone. &nbsp;&middot;&nbsp; {{ $siteUrl }}
     </div>
 

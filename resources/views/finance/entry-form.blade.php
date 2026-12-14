@@ -19,7 +19,13 @@
                 </div>
             @endif
 
-            @unless ($expense->exists)
+            @isset($duplicateOf)
+                <div class="p-3 bg-brand-50 border border-brand-200 text-brand-900 rounded-lg text-sm" role="status">
+                    Copy of the expense dated {{ $duplicateOf->entry_date?->format('d M Y') }}. Check the date and amount, then save.
+                </div>
+            @endisset
+
+            @unless ($expense->exists || isset($duplicateOf))
                 {{-- ─── Chooser: which kind of expense are you recording? ─── --}}
                 <div>
                     <div class="mb-3">

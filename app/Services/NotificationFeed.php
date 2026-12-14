@@ -29,14 +29,13 @@ class NotificationFeed
         // 1. ACTION NEEDED - overdue, unpaid invoices.
         $overdue = Invoice::query()
             ->where('user_id', $user->id)->where('company_id', $companyId)
-            ->whereNotIn('status', ['cancelled', 'draft'])
-            ->whereNotNull('due_date')
-            ->whereDate('due_date', '<', now())
-            ->where('balance', '>', 0)
+            // Same overdue rule as everywhere else: India's date, and a bill
+            // with no due date falls due on its invoice date.
+            ->overdueOn(Invoice::todayInIndia())
             ->with('customer:id,name')
-            ->orderBy('due_date')
+            ->orderByRaw(Invoice::DUE_ON_SQL)
             ->limit(5)
-            ->get(['id', 'invoice_number', 'customer_id', 'due_date', 'balance']);
+            ->get(['id', 'invoice_number', 'customer_id', 'invoice_date', 'due_date', 'balance', 'status']);
 
         // 2. RECENT - payments received in the last 7 days.
         $recentPayments = Payment::query()
@@ -52,6 +51,8 @@ class NotificationFeed
         $recentFinalized = Invoice::query()
             ->where('user_id', $user->id)->where('company_id', $companyId)
             ->where('finalized_at', '>=', now()->subDay())
+            // A bill issued and then cancelled is not news.
+            ->where('status', '!=', 'cancelled')
             ->with('customer:id,name')
             ->latest('finalized_at')
             ->limit(5)

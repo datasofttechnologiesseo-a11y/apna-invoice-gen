@@ -70,31 +70,7 @@
             <x-input-error :messages="$errors->get('password')" :for="$id('password')" class="mt-2" />
         </div>
 
-        {{-- DPDP Act 2023 s.6 / GDPR Art.7: explicit, unbundled, affirmative
-             consent. Pre-ticked boxes are not valid consent, so both default off. --}}
-        <div class="mt-5 space-y-3">
-            <label class="flex items-start gap-2.5 text-sm text-gray-700 leading-snug">
-                <input id="{{ $id('terms_accepted') }}" name="terms_accepted" type="checkbox" value="1"
-                    @checked(old('terms_accepted'))
-                    required
-                    class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
-                <span>
-                    I have read and agree to the
-                    <a href="{{ route('pages.terms') }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 hover:underline">Terms of Service</a>
-                    and
-                    <a href="{{ route('pages.privacy') }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 hover:underline">Privacy Policy</a>,
-                    and I am at least 18 years old.
-                </span>
-            </label>
-            <x-input-error :messages="$errors->get('terms_accepted')" :for="$id('terms_accepted')" class="!mt-1" />
-
-            <label class="flex items-start gap-2.5 text-sm text-gray-600 leading-snug">
-                <input id="{{ $id('marketing_opt_in') }}" name="marketing_opt_in" type="checkbox" value="1"
-                    @checked(old('marketing_opt_in'))
-                    class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
-                <span>Email me product updates and GST compliance news (optional). You can unsubscribe at any time.</span>
-            </label>
-        </div>
+        <x-signup-consent :prefix="$idPrefix" />
 
         <x-turnstile />
 

@@ -67,7 +67,7 @@ class RegisteredUserController extends Controller
             'marketing_opt_in' => ['nullable', 'boolean'],
             'cf-turnstile-response' => ['nullable', 'string', new TurnstileValid($request->ip())],
         ], [
-            'terms_accepted.accepted' => 'Accept the Terms of Service and Privacy Policy to continue.',
+            'terms_accepted.accepted' => 'Accept the Terms of Service, Privacy Policy and Refund Policy to continue.',
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
         ]);
@@ -146,12 +146,18 @@ class RegisteredUserController extends Controller
 
         $request->validate([
             'phone' => ['required', 'string', 'regex:/^[6-9]\d{9}$/'],
+            // The same explicit consent as the email sign-up form: "By
+            // continuing with Google" alone is not a clear affirmative act.
+            'terms_accepted' => ['accepted'],
+            'marketing_opt_in' => ['nullable', 'boolean'],
         ], [
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
+            'terms_accepted.accepted' => 'Accept the Terms of Service, Privacy Policy and Refund Policy to continue.',
         ]);
 
         $reg['phone'] = $otp->normalizeIndianMobile($request->phone);
+        $reg['marketing_opt_in'] = $request->boolean('marketing_opt_in');
 
         // This path is only reached after Google OAuth, where the email is
         // already verified — so no OTP is needed. Create the account now with
@@ -241,7 +247,7 @@ class RegisteredUserController extends Controller
             $request->session()->put(self::SESSION_KEY, $reg);
             $remaining = (int) config('otp.max_attempts', 5) - $reg['attempts'];
             return back()->withErrors([
-                'code' => "Incorrect code. {$remaining} attempt(s) left.",
+                'code' => 'Incorrect code. ' . $remaining . ($remaining === 1 ? ' try left.' : ' tries left.'),
             ]);
         }
 

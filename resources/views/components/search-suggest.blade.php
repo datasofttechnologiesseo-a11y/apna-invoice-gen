@@ -112,7 +112,7 @@
      * compiles a component tag wherever it finds one, comment or not.)
      *
      * Config arrives on the root element's data attributes rather than as call
-     * arguments, so this block stays free of Blade and the inline-script syntax
+     * arguments, so this block has no Blade in it and the inline-script syntax
      * test can parse it as ordinary JavaScript.
      */
     function searchSuggest() {

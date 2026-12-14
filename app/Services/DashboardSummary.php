@@ -97,7 +97,7 @@ class DashboardSummary
                 'received_total' => (clone $payments)->sum('amount'),
                 'received_this_month' => (clone $payments)
                     ->whereBetween('received_at', [$monthStart, $monthEnd])->sum('amount'),
-                'receipts_issued' => (clone $payments)->count(),
+                'receipts_issued' => (clone $payments)->where('amount', '>', 0)->count(),
                 // Two halves of one card: what this month's bills add up to, and
                 // how much of it has come in. Both exclude drafts (not issued) and
                 // cancelled bills (not owed), so the pair is comparable.
@@ -115,23 +115,46 @@ class DashboardSummary
                     ->whereNotIn('status', ['draft', 'cancelled'])
                     ->whereBetween('invoice_date', [$monthStart, $monthEnd])
                     ->sum('credited_amount'),
-                'received_count_this_month' => (clone $payments)
+                'received_count_this_month' => (clone $payments)->where('amount', '>', 0)
                     ->whereBetween('received_at', [$monthStart, $monthEnd])->count(),
             ];
+
+            // The same days of last month (the 1st up to today's date), so "sales
+            // this month" has something fair to stand against: a part month beside
+            // a full one always looks like a fall. Same rules as the figures above.
+            $prevStart = now()->subMonthNoOverflow()->startOfMonth();
+            $prevTo = (clone $prevStart)->addDays(min(now()->day, $prevStart->daysInMonth) - 1)->endOfDay();
+            $prevSales = (clone $invoices)->where('currency', $currency)
+                ->whereNotIn('status', ['draft', 'cancelled'])
+                ->whereBetween('invoice_date', [$prevStart, $prevTo]);
+            $stats['sales_prev_span'] = (float) (clone $prevSales)->sum('grand_total') - (float) (clone $prevSales)->sum('credited_amount');
+            $salesToDate = (clone $invoices)->where('currency', $currency)
+                ->whereNotIn('status', ['draft', 'cancelled'])
+                ->whereBetween('invoice_date', [$monthStart, now()->endOfDay()]);
+            $stats['sales_to_date'] = (float) (clone $salesToDate)->sum('grand_total') - (float) (clone $salesToDate)->sum('credited_amount');
+            $stats['received_prev_span'] = (float) (clone $payments)
+                ->whereBetween('received_at', [$prevStart, $prevTo])->sum('amount');
+            $stats['prev_span_label'] = $prevStart->format('j') === $prevTo->format('j')
+                ? $prevTo->format('j M')
+                : $prevStart->format('j').'–'.$prevTo->format('j M');
 
             // The key-figure row. Each figure is the total of the report its
             // tile opens, so the dashboard and the report never disagree.
             $todayDate = now()->toDateString();
             $stats['outstanding_overdue'] = (float) (clone $invoices)->where('currency', $currency)
-                ->whereIn('status', self::OPEN)
-                ->where('balance', '>', 0)
-                ->whereNotNull('due_date')->where('due_date', '<', $todayDate)
+                ->overdueOn(Invoice::todayInIndia())
                 ->sum('balance');
             $payablesQ = $this->company->purchaseBills()->where('balance', '>', 0);
             $stats['payables'] = (float) (clone $payablesQ)->sum('balance');
             $stats['payables_count'] = (clone $payablesQ)->count();
             $stats['payables_overdue'] = (float) (clone $payablesQ)
                 ->whereNotNull('due_date')->where('due_date', '<', $todayDate)->sum('balance');
+            // Opening balances still owed, as the aging reports count them (rupees).
+            if ($currency === 'INR' && \App\Services\OpeningBalances::available()) {
+                $openingBalances = app(\App\Services\OpeningBalances::class);
+                $stats['outstanding'] = (float) $stats['outstanding'] + $openingBalances->total($this->company, 'customer');
+                $stats['payables'] += $openingBalances->total($this->company, 'vendor');
+            }
 
             return $stats;
         });
@@ -172,8 +195,7 @@ class DashboardSummary
             $owedQ = (clone $issuedQ)->where('balance', '>', 0);
             $owed = (float) (clone $owedQ)->sum('balance');
             $owedOverdue = (float) (clone $owedQ)
-                ->whereNotNull('due_date')
-                ->where('due_date', '<', now()->toDateString())
+                ->whereRaw('DATE('.Invoice::DUE_ON_SQL.') < ?', [Invoice::todayInIndia()])
                 ->sum('balance');
 
             return [
@@ -344,10 +366,13 @@ class DashboardSummary
     public function gstCalendar(): ?array
     {
         return $this->remember('gstCalendar', function () {
-            if (! $this->company->gstin || $this->isFirstRun()) {
+            // A composition dealer files CMP-08 (see actionItems), not GSTR-1 / 3B.
+            if (! $this->company->gstin || $this->isFirstRun() || $this->company->composition_dealer) {
                 return null;
             }
             $period = ReturnPeriod::for(now()->subMonthNoOverflow());
+            $filings = \App\Models\GstReturnFiling::where('company_id', $this->company->id)->where('quarterly', false)
+                ->whereDate('period_start', $period->start->toDateString())->get()->keyBy('return_type');
             $g3b = app(Gstr3bBuilder::class)->build($this->company, $period->start, $period->end);
 
             return [
@@ -359,6 +384,8 @@ class DashboardSummary
                 'gstr3b_due' => $period->gstr3bDue($this->company->state?->gst_code),
                 'cash' => (float) $g3b['netCash']['total'],
                 'invoices' => (int) $g3b['invoiceCount'],
+                'gstr1_filed' => $filings->get('gstr1')?->filed_on,
+                'gstr3b_filed' => $filings->get('gstr3b')?->filed_on,
             ];
         });
     }
@@ -375,14 +402,9 @@ class DashboardSummary
     public function actionItems(): array
     {
         return $this->remember('actionItems', function () {
-            $todayDate = now()->toDateString();
             $items = [];
 
-            $overdueQ = $this->invoices()
-                ->whereIn('status', self::OPEN)
-                ->where('balance', '>', 0)
-                ->whereNotNull('due_date')
-                ->where('due_date', '<', $todayDate);
+            $overdueQ = $this->invoices()->overdueOn(Invoice::todayInIndia());
             $overdueCount = (clone $overdueQ)->count();
             $overdueAmount = (float) (clone $overdueQ)->sum('balance');
             if ($overdueCount > 0) {
@@ -446,9 +468,29 @@ class DashboardSummary
                 }
             }
 
+            // A composition dealer files CMP-08 by the 18th after each quarter,
+            // not GSTR-1 or GSTR-3B.
+            if ($this->company->gstin && ! $this->isFirstRun() && $this->company->composition_dealer) {
+                $quarter = ReturnPeriod::for(now()->subMonthsNoOverflow(3), true);
+                $cmpDue = $quarter->end->copy()->addDay()->startOfDay()->day(18);
+                $days = (int) now()->startOfDay()->diffInDays($cmpDue, false);
+                $filed = \App\Models\GstReturnFiling::where('company_id', $this->company->id)->where('return_type', 'cmp08')
+                    ->whereDate('period_start', $quarter->start->toDateString())->exists();
+                if (! $filed && $days <= 7 && $days >= -5) {
+                    $items[] = [
+                        'tone' => $days <= 0 ? 'danger' : 'accent',
+                        'icon' => 'gst',
+                        'title' => 'CMP-08 for '.$quarter->label(),
+                        'sub' => $days < 0 ? 'Was due '.$cmpDue->format('d M').'. File it if you have not yet.' : ($days === 0 ? 'Due today' : 'Due '.$cmpDue->format('d M')),
+                        'cta' => 'Open',
+                        'link' => ['route' => 'finance.returns', 'params' => $quarter->query()],
+                    ];
+                }
+            }
+
             // A return joins the list a week before it is due and stays for a
-            // few days after. We cannot see the portal, so after that the GST
-            // card still shows the date, without nagging.
+            // few days after, unless it is marked filed. We cannot see the
+            // portal, so after that the GST card still shows the date.
             $gst = $this->gstCalendar();
             if ($gst) {
                 $startOfToday = now()->startOfDay();
@@ -461,7 +503,7 @@ class DashboardSummary
                 };
                 $label = $gst['label'];
                 $d1 = $daysTo($gst['gstr1_due']);
-                if ($d1 <= 7 && $d1 >= -5) {
+                if (! $gst['gstr1_filed'] && $d1 <= 7 && $d1 >= -5) {
                     $items[] = [
                         'tone' => $d1 <= 0 ? 'danger' : 'accent',
                         'icon' => 'gst',
@@ -472,7 +514,7 @@ class DashboardSummary
                     ];
                 }
                 $d3 = $daysTo($gst['gstr3b_due']);
-                if (! $gst['gstr2b_uploaded'] && now()->gte($gst['gstr2b_from']) && $d3 >= 0) {
+                if (! $gst['gstr3b_filed'] && ! $gst['gstr2b_uploaded'] && now()->gte($gst['gstr2b_from']) && $d3 >= 0) {
                     $items[] = [
                         'tone' => 'accent',
                         'icon' => 'gst',
@@ -482,7 +524,7 @@ class DashboardSummary
                         'link' => ['route' => 'finance.gstr2b', 'params' => ['month' => $gst['query']['month']]],
                     ];
                 }
-                if ($d3 <= 7 && $d3 >= -5) {
+                if (! $gst['gstr3b_filed'] && $d3 <= 7 && $d3 >= -5) {
                     $items[] = [
                         'tone' => $d3 <= 0 ? 'danger' : 'accent',
                         'icon' => 'gst',
@@ -523,7 +565,7 @@ class DashboardSummary
                 ->whereHas('invoices', $owing)
                 ->withSum(['invoices as owed' => $owing], 'balance')
                 ->withMin(['invoices as oldest_overdue_due' => fn ($q) => $owing($q)
-                    ->whereNotNull('due_date')->where('due_date', '<', $indiaToday)], 'due_date')
+                    ->whereRaw('DATE('.Invoice::DUE_ON_SQL.') < ?', [$indiaToday])], \Illuminate\Support\Facades\DB::raw(Invoice::DUE_ON_SQL))
                 ->withMin(['invoices as oldest_due' => $owing], 'due_date')
                 ->orderByDesc('owed')
                 ->orderBy('name')

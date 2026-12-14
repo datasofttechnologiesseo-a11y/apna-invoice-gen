@@ -41,7 +41,7 @@
     <div class="head">
         <div class="kicker">{{ $quick['title'] }}</div>
         <h1>{{ $quick['subtitle'] }}</h1>
-        <div class="sub">{{ $appName }} &middot; free GST invoicing for Indian businesses</div>
+        <div class="sub">{{ $appName }} &middot; GST billing software for Indian businesses</div>
     </div>
 
     <table class="steps">

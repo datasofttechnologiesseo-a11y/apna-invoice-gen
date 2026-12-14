@@ -42,7 +42,7 @@
                     <div class="w-10 h-10 rounded-lg bg-accent-100 text-accent-700 flex items-center justify-center">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 16l4-4 3 3 5-7"/></svg>
                     </div>
-                    <h2 class="mt-3 font-semibold text-gray-900">Profit &amp; Loss</h2>
+                    <h2 class="mt-3 font-semibold text-gray-900">Profit and loss</h2>
                     <p class="text-sm text-gray-600 mt-0.5">Record expenses and cash purchases to see profit</p>
                     <a href="{{ route('finance.index') }}" class="mt-2 inline-block text-xs text-accent-700 hover:underline font-semibold">Open report →</a>
                 </div>

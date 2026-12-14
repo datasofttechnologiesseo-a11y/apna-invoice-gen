@@ -90,7 +90,7 @@ class InternalLinkerTest extends TestCase
 
         $links = $this->links($html);
         $this->assertCount(1, $links);
-        $this->assertSame('/free-gst-invoice-format', $links[0]['url']);
+        $this->assertSame('/gst-invoice-format', $links[0]['url']);
         $this->assertSame('GST invoice format', $links[0]['text']);
     }
 
@@ -111,7 +111,7 @@ class InternalLinkerTest extends TestCase
 
         $urls = array_column($this->links($html), 'url');
         $this->assertSame(
-            ['/free-gst-invoice-format', '/cash-memo-format', '/gst-credit-note-format'],
+            ['/gst-invoice-format', '/cash-memo-format', '/gst-credit-note-format'],
             $urls,
             'links should appear in the order the phrases do'
         );

@@ -118,12 +118,20 @@ class InvoiceController extends Controller
         $customer = $company->customers()->findOrFail($data['customer_id']);
         $supplyType = $data['supply_type'] ?? 'regular';
         \App\Support\ZeroRatedSupply::guard($supplyType, $data, $customer);
-        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, $customer->state_id, $supplyType, (bool) ($data['reverse_charge'] ?? false));
+        // Place of supply: the customer's state, or place_of_supply_override_id.
+        $data[\App\Support\PlaceOfSupply::FIELD] = \App\Support\PlaceOfSupply::overrideFrom($data, $customer->state_id, $supplyType);
+        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, \App\Support\PlaceOfSupply::resolve($data[\App\Support\PlaceOfSupply::FIELD], $customer->state_id), $supplyType, (bool) ($data['reverse_charge'] ?? false));
         // A composition dealer issues a bill of supply and cannot collect tax
         // on it (s.10(4), s.31(3)(c)): the rate stays on the line, the tax is nil.
         $noTax = $noTax || (bool) $company->composition_dealer;
         $calc = $this->calculator->recalculate(new Invoice(), $data['items'], $isInterstate, $noTax);
         $this->guardPaidAmount($data, $calc);
+        // A client that sends no due date gets the payment terms (the
+        // customer's own, else the business's); an explicit null still means
+        // no due date, as before.
+        if (! $request->exists('due_date')) {
+            $data['due_date'] = \Illuminate\Support\Carbon::parse($data['invoice_date'])->addDays($company->creditDaysFor($customer))->toDateString();
+        }
 
         $invoice = DB::transaction(function () use ($user, $company, $customer, $data, $calc, $isInterstate, $supplyType) {
             $invoice = $user->invoices()->create([
@@ -132,7 +140,8 @@ class InvoiceController extends Controller
                 'invoice_number' => null,
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => $data['due_date'] ?? null,
-                'place_of_supply_state_id' => $customer->state_id,
+                'place_of_supply_state_id' => \App\Support\PlaceOfSupply::resolve($data[\App\Support\PlaceOfSupply::FIELD], $customer->state_id),
+                'place_of_supply_override_id' => $data[\App\Support\PlaceOfSupply::FIELD],
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => (bool) ($data['reverse_charge'] ?? false),
                 ...\App\Support\ZeroRatedSupply::attributes($supplyType, $data),
@@ -218,7 +227,10 @@ class InvoiceController extends Controller
         // Left out of an update, the draft keeps its supply type.
         $supplyType = $data['supply_type'] ?? ($invoice->supply_type ?: 'regular');
         \App\Support\ZeroRatedSupply::guard($supplyType, $data, $customer);
-        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, $customer->state_id, $supplyType, (bool) ($data['reverse_charge'] ?? false));
+        // Place of supply: kept as it was when the field is left out.
+        $data[\App\Support\PlaceOfSupply::FIELD] = \App\Support\PlaceOfSupply::overrideFrom($data, $customer->state_id, $supplyType,
+            $invoice->overriddenPlaceOfSupply(), $request->exists(\App\Support\PlaceOfSupply::FIELD));
+        [$isInterstate, $noTax] = $this->calculator->taxBasis($company->state_id, \App\Support\PlaceOfSupply::resolve($data[\App\Support\PlaceOfSupply::FIELD], $customer->state_id), $supplyType, (bool) ($data['reverse_charge'] ?? false));
         // A composition dealer issues a bill of supply and cannot collect tax
         // on it (s.10(4), s.31(3)(c)): the rate stays on the line, the tax is nil.
         $noTax = $noTax || (bool) $company->composition_dealer;
@@ -231,7 +243,8 @@ class InvoiceController extends Controller
                 'customer_id' => $customer->id,
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => $data['due_date'] ?? null,
-                'place_of_supply_state_id' => $customer->state_id,
+                'place_of_supply_state_id' => \App\Support\PlaceOfSupply::resolve($data[\App\Support\PlaceOfSupply::FIELD], $customer->state_id),
+                'place_of_supply_override_id' => $data[\App\Support\PlaceOfSupply::FIELD],
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => (bool) ($data['reverse_charge'] ?? false),
                 ...\App\Support\ZeroRatedSupply::attributes($supplyType, $data),
@@ -338,7 +351,9 @@ class InvoiceController extends Controller
 
         if ($invoice->taxBasisIsStale()) {
             return response()->json([
-                'message' => "The customer's state or your business state has changed since this draft was saved. Save the draft again to update the GST split, then issue it.",
+                'message' => $invoice->company?->composition_dealer && (float) $invoice->total_tax > 0
+                    ? 'This draft was saved with GST, and your business is now in the composition scheme, which issues a bill of supply without tax. Save the draft again to remove the tax, then issue it.'
+                    : "The customer's state or your business state has changed since this draft was saved. Save the draft again to update the GST split, then issue it.",
             ], 422);
         }
 
@@ -394,7 +409,7 @@ class InvoiceController extends Controller
         }
 
         AuditLog::record('invoice.finalized',
-            "Invoice {$invoice->fresh()->invoice_number} finalized · ₹" . inr($invoice->grand_total),
+            "Invoice {$invoice->fresh()->invoice_number} issued · ₹" . inr($invoice->grand_total),
             $invoice
         );
 
@@ -744,6 +759,7 @@ class InvoiceController extends Controller
             'ship_to_address_line2' => ['nullable', 'string', 'max:255'],
             'ship_to_city' => ['nullable', 'string', 'max:100'],
             'ship_to_state_id' => ['nullable', 'exists:states,id'],
+            ...\App\Support\PlaceOfSupply::rules(),
             'ship_to_postal_code' => ['nullable', 'string', 'max:10'],
             'ship_to_gstin' => ['nullable', 'string', new \App\Rules\ValidGstin(
                 $request->input('ship_to_state_id') ? (int) $request->input('ship_to_state_id') : null
@@ -765,6 +781,8 @@ class InvoiceController extends Controller
             'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.gst_rate' => ['required', 'numeric', 'in:' . implode(',', config('gst.allowed_values'))],
+            // Tax category (nil / exempt / non-GST) and compensation cess.
+            ...\App\Support\TaxCategory::itemRules(),
         ]);
     }
 }

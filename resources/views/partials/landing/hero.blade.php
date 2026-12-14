@@ -1,6 +1,7 @@
 {{--
     Landing hero, shared by the home page and the ads page (/start): the
-    headline, the sign-up form itself, and real screens below.
+    headline, the sign-up form itself, and real screens below (a laptop and
+    a phone, HD copies picked by the browser on sharp displays).
 
     Takes: $h1, $sub (message-matched on /start), $formPrefix (id prefix for
     the form fields, unique per page copy).
@@ -17,8 +18,8 @@
     Apna Invoice users.
 --}}
 @php
-    $h1 = $h1 ?? 'Free GST billing software for Indian businesses';
-    $sub = $sub ?? 'GST worked out from the place of supply. Bills shared on WhatsApp with a UPI QR to pay. GSTR-1 ready for the portal. Free during beta, no card needed.';
+    $h1 = $h1 ?? 'GST billing software for Indian businesses';
+    $sub = $sub ?? 'GST worked out from the place of supply. Bills shared on WhatsApp with a UPI QR to pay. GSTR-1 ready for the portal. No card required to sign up.';
     $formPrefix = $formPrefix ?? 'hero-';
     // [icon, tint, text]
     $points = [
@@ -62,13 +63,13 @@
                     <p class="mt-1 text-sm text-gray-600">Your invoices, returns and reports are on the dashboard.</p>
                     <a href="{{ route('dashboard') }}" class="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-lg bg-brand-700 px-5 text-base font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Go to dashboard</a>
                 @else
-                    {{-- The price, where the decision is made. --}}
+                    {{-- No card, said where the decision is made. --}}
                     <div class="absolute -top-3.5 right-5 inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-accent-950 shadow-md">
-                        <span class="font-display">₹0</span><span class="font-semibold">during beta</span>
+                        <span class="font-semibold">No card required</span>
                     </div>
-                    <h2 class="font-display text-xl font-bold text-gray-900">Create your free account</h2>
-                    <p class="mt-1 text-sm font-medium text-gray-600">Takes about a minute · No card</p>
-                    <x-signup-form :compact="true" :id-prefix="$formPrefix" submit-label="Create free account" class="mt-5" />
+                    <h2 class="font-display text-xl font-bold text-gray-900">Create your account</h2>
+                    <p class="mt-1 text-sm font-medium text-gray-600">Takes about a minute</p>
+                    <x-signup-form :compact="true" :id-prefix="$formPrefix" submit-label="Create account" class="mt-5" />
                 @endauth
             </div>
         </div>
@@ -106,12 +107,13 @@
 
     {{-- Real screens, below the form so the form stays on the first screen. --}}
     <div class="relative mx-auto max-w-5xl px-4 pb-14 sm:px-6 md:pb-20 lg:px-8">
-        <div class="relative sm:pb-10 sm:pr-[16%] lg:pr-[12%]">
-            <x-screen src="invoice-view.webp" :eager="true" url="apnainvoice.com/invoices/SE-26-27-0001"
-                      alt="An issued GST tax invoice with CGST and SGST, the amount received and share buttons" />
-            <x-screen src="m-invoice-form.webp" :mobile="true"
+        {{-- The same business on a laptop and on a phone, on every screen size. --}}
+        <div class="relative pb-6 pr-[7%] sm:pb-10 sm:pr-[14%] lg:pr-[11%]">
+            <x-screen src="invoice-view.webp" frame="laptop" :eager="true" sizes="(min-width: 1024px) 800px, 90vw"
+                      alt="An issued GST tax invoice on a laptop with CGST and SGST, the amount received and share buttons" />
+            <x-screen src="m-invoice-form.webp" :mobile="true" sizes="(min-width: 640px) 220px, 27vw"
                       alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
-                      class="absolute bottom-0 right-0 hidden sm:block !w-[30%] !max-w-[220px]" />
+                      class="absolute bottom-0 right-0 !w-[27%] sm:!w-[28%] !max-w-[220px]" />
 
             {{-- What happened to this sample bill. Decorative: the alt text above carries it. --}}
             <div class="pointer-events-none absolute -left-3 top-[18%] hidden md:block motion-safe:animate-float" aria-hidden="true">
@@ -140,7 +142,7 @@
                         <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     </span>
                     <span class="text-left">
-                        <span class="block text-xs text-gray-500">GSTR-1 for September</span>
+                        <span class="block text-xs text-gray-500">GSTR-1 for November</span>
                         <span class="block text-sm font-semibold text-gray-900">JSON ready for the portal</span>
                     </span>
                 </div>
@@ -152,7 +154,7 @@
 
 @guest
 <script>
-    // Every [data-lp-signup] link ("Start free", the sticky bar, the closing
+    // Every [data-lp-signup] link ("Start now", the sticky bar, the closing
     // section) brings the sign-up card into view and puts the cursor in the
     // name field. Without JavaScript the href="#signup" jump still works.
     (function () {

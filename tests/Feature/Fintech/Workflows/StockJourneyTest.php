@@ -37,7 +37,8 @@ use Tests\TestCase;
  *   in      = 20 + 3 + 4 (+ 2 cancelled sale) = 27 (29)
  *   out     = 24 + 1     (+ 2 sale)           = 25 (27)
  *   closing = 15 + 27 - 25 = 17 (15 + 29 - 27 = 17)
- *   value   = 17 x 8,000 (first purchase price, never overwritten) = 1,36,000
+ *   value   = 17 x 8,114.29 (weighted average: opening 10 at 8,000 + 5 at 8,000
+ *             + 20 at 8,200 = 2,84,000 for 35) = 1,37,942.86
  */
 class StockJourneyTest extends TestCase
 {
@@ -200,9 +201,10 @@ class StockJourneyTest extends TestCase
         ])->assertSessionHas('status', 'Added 4 NOS. In stock now: 17.');
         $this->actingAs($this->owner)->get(route('dashboard'))->assertOk()->assertDontSee('Steel almirah is low on stock');
 
-        // 10. The October summary ties: 15 + 27 - 25 = 17, valued 17 x 8,000 = 1,36,000.
+        // 10. The October summary ties: 15 + 27 - 25 = 17, valued at weighted average
+        //     cost 2,84,000 / 35 = 8,114.29: 17 x 8,114.2857 = 1,37,942.86.
         $row = $this->stockSummaryRow(['from' => '2026-10-01', 'to' => '2026-10-31']);
-        $this->assertSame(['94032010', 'NOS', '15', '27', '25', '17', 'OK', '8000.00', '136000.00'], array_slice($row, 2));
+        $this->assertSame(['94032010', 'NOS', '15', '27', '25', '17', 'OK', '8114.29', '137942.86'], array_slice($row, 2));
         // September: 10 + 5 - 0 = 15.
         $row = $this->stockSummaryRow(['from' => '2026-09-01', 'to' => '2026-09-30']);
         $this->assertSame(['10', '5', '0', '15'], array_slice($row, 4, 4));
@@ -231,7 +233,7 @@ class StockJourneyTest extends TestCase
         $this->assertSame(['15', '29', '27', '17'], array_slice($row, 4, 4));
 
         // Items list and the mobile app see the same stock and value.
-        $this->actingAs($this->owner)->get(route('products.index'))->assertOk()->assertSee('Stock value')->assertSee('1,36,000');
+        $this->actingAs($this->owner)->get(route('products.index'))->assertOk()->assertSee('Stock value')->assertSee('1,37,943');
         $this->apiAs($this->owner)->getJson("/api/products/{$almirah->id}")->assertOk()
             ->assertJsonPath('data.track_stock', true)->assertJsonPath('data.stock', 17)
             ->assertJsonPath('data.low_stock_level', 12);

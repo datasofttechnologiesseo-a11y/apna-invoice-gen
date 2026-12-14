@@ -50,7 +50,8 @@ class VendorImporter extends Importer
         } elseif (mb_strlen($name) > 160) {
             $errors[] = 'Vendor Name is longer than 160 characters.';
         }
-        [$gstin, $gstinError] = $this->checkGstin($row['gstin'] ?? null);
+        $this->gstinsOnRecord ??= $this->company->vendors()->whereNotNull('gstin')->pluck('gstin')->map(fn ($g) => strtoupper((string) $g))->all();
+        [$gstin, $gstinError] = $this->checkGstin($row['gstin'] ?? null, $this->gstinsOnRecord);
         if ($gstinError) {
             $errors[] = $gstinError;
         }

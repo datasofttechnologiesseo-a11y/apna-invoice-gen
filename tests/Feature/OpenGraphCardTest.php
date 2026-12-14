@@ -31,8 +31,8 @@ class OpenGraphCardTest extends TestCase
     {
         return [
             'calculator'  => ['/gst-calculator', 'og/gst-calculator.png'],
-            'invoice fmt' => ['/free-gst-invoice-format', 'og/gst-invoice-format.png'],
-            'software'    => ['/free-billing-software', 'og/billing-software.png'],
+            'invoice fmt' => ['/gst-invoice-format', 'og/gst-invoice-format.png'],
+            'software'    => ['/billing-software', 'og/billing-software.png'],
             'cash memo'   => ['/cash-memo-format', 'og/cash-memo-format.png'],
             'credit note' => ['/gst-credit-note-format', 'og/credit-note-format.png'],
             'pricing'     => ['/pricing', 'og/pricing.png'],
@@ -69,7 +69,7 @@ class OpenGraphCardTest extends TestCase
     {
         // The fallback is what makes the convention safe: a missing card must
         // give a generic image, never a broken one.
-        foreach (['/partners', '/press', '/security'] as $uri) {
+        foreach (['/press', '/security'] as $uri) {
             $this->assertStringContainsString('og-card.png', $this->ogImage($uri),
                 "{$uri} should fall back to the default card");
         }
@@ -78,8 +78,8 @@ class OpenGraphCardTest extends TestCase
     public function test_no_page_ever_points_at_a_card_that_is_missing(): void
     {
         $uris = ['/', '/features', '/pricing', '/how-to-use', '/faq', '/about', '/contact',
-            '/gst-calculator', '/free-gst-invoice-format', '/free-billing-software',
-            '/cash-memo-format', '/gst-credit-note-format', '/blog', '/partners'];
+            '/gst-calculator', '/gst-invoice-format', '/billing-software',
+            '/cash-memo-format', '/gst-credit-note-format', '/blog'];
 
         foreach ($uris as $uri) {
             $img = $this->ogImage($uri);

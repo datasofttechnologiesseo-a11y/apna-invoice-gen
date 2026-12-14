@@ -40,6 +40,23 @@ class Expense extends Model
         return $this->belongsTo(CashMemo::class);
     }
 
+    public function purchaseBill(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseBill::class);
+    }
+
+    /**
+     * A purchase invoice nothing has been paid on is bought on credit. Its
+     * row carries the form's default payment method ("Bank"), which would
+     * tell the reader of the expense list that money has left the bank.
+     */
+    public function isOnCredit(): bool
+    {
+        return $this->purchase_bill_id !== null
+            && $this->purchaseBill !== null
+            && (float) $this->purchaseBill->paid_amount <= 0;
+    }
+
     public function categoryLabel(): string
     {
         return config('expense_categories.' . $this->category . '.label', ucfirst($this->category));

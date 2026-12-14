@@ -35,7 +35,7 @@ class QuotationShareController extends Controller
 
         // Don't allow sending an already-converted or declined quote.
         abort_if(in_array($quotation->status, ['converted', 'declined']), 422,
-            'This quotation has been ' . $quotation->status . ' and cannot be shared again.');
+            'This has been ' . $quotation->status . ' and cannot be shared again.');
 
         $data = $request->validate([
             'to' => ['required', 'email', 'max:255'],
@@ -48,17 +48,7 @@ class QuotationShareController extends Controller
         // user typed on the draft is kept, as in "Mark as sent".
         $firstSend = $quotation->isDraft();
         if ($firstSend) {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($quotation) {
-                $company = $quotation->company()->lockForUpdate()->first();
-                $number = filled($quotation->quote_number)
-                    ? $quotation->quote_number
-                    : $company->bumpQuoteCounter($quotation->quote_date);
-                $quotation->update([
-                    'quote_number' => $number,
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            });
+            $firstSend = $quotation->markSent();
             $quotation->refresh();
         }
 
@@ -84,12 +74,12 @@ class QuotationShareController extends Controller
         }
 
         AuditLog::record('quotation.emailed',
-            "Quotation {$quotation->quote_number} emailed to {$data['to']}",
+            $quotation->docTitle() . " {$quotation->quote_number} emailed to {$data['to']}",
             $quotation,
             ['to' => $data['to'], 'cc' => $ccEmails]
         );
 
-        return back()->with('status', "Quotation emailed to {$data['to']}.");
+        return back()->with('status', ucfirst($quotation->docWord()) . " emailed to {$data['to']}.");
     }
 
     /**
@@ -134,7 +124,7 @@ class QuotationShareController extends Controller
             ->setPaper('A4')
             ->setOption(['isRemoteEnabled' => true]);
 
-        $filename = ($quotation->quote_number ?: 'quotation-draft-' . $quotation->id) . '.pdf';
+        $filename = $quotation->pdfFilename();
 
         $response = $pdf->stream($filename);
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

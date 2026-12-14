@@ -339,7 +339,7 @@ class AdminAndMiscRoutesTest extends TestCase
     {
         return array_combine($p = [
             'about', 'faq', 'features', 'how-to-use', 'pricing', 'privacy', 'terms', 'refund', 'cookies',
-            'security', 'press', 'partners', 'billing-software', 'gst-invoice-format', 'credit-note-format', 'cash-memo-format',
+            'security', 'press', 'billing-software', 'gst-invoice-format', 'credit-note-format', 'cash-memo-format',
         ], array_map(fn ($n) => [$n], $p));
     }
 

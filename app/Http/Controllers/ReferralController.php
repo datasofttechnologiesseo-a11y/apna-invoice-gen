@@ -27,7 +27,7 @@ class ReferralController extends Controller
         $rewardedBy = $referrals->where('reward_status', 'rewarded')->sortBy('rewarded_at')->first();
 
         $shareUrl = url('/register?ref=' . $code);
-        $shareText = "I use Apna Invoice for GST billing. It is free to use. Sign up with my code: {$code}\n\n{$shareUrl}";
+        $shareText = "I use Apna Invoice for GST billing. Sign up with my code: {$code}\n\n{$shareUrl}";
 
         return view('referrals.index', [
             'code' => $code,

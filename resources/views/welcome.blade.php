@@ -85,7 +85,7 @@
         // node here, with another name and URL, conflicted with it.
         // SoftwareApplication schema, declares the invoicing/billing tool
         // itself. Targets rich-result eligibility for "online invoice generator",
-        // "free bill generator", "GST bill generator", "invoice generator India".
+        // "GST billing software", "GST bill generator", "invoice generator India".
         // Single canonical node (@id) - Google drops an entity described by two
         // conflicting SoftwareApplication nodes. /features reuses this @id
         // for the same app rather than declaring a second one.
@@ -97,14 +97,14 @@
             // alternateName and description, not stuffed into the name.
             'name' => $siteName,
             'alternateName' => [
-                'Free GST Invoice & Bill Generator',
+                'GST Invoice and Bill Generator',
                 'Online Invoice Generator',
-                'Free Bill Generator',
+                'GST Bill Generator',
                 'GST Invoice Generator India',
                 'GST Bill Generator',
                 'Invoice Generator India',
                 'Online Bill Generator',
-                'Free Invoice Maker',
+                'GST Invoice Maker',
             ],
             'url' => $appUrl . '/',
             // The app icon (square), not the wide wordmark.
@@ -114,24 +114,22 @@
             'operatingSystem' => 'Any (web-based · PWA installable)',
             'browserRequirements' => 'Requires JavaScript',
             'inLanguage' => 'en-IN',
-            'isAccessibleForFree' => true,
-            'description' => 'Free online invoice generator and bill generator for Indian businesses. Issue GST-compliant tax invoices, bills, credit notes and receipts with auto CGST/SGST/IGST split, HSN/SAC, UPI QR and WhatsApp share. CGST Rule 46/49 compliant, GSTR-1 export, multi-copy printing per Rule 48 for goods. Built for SMEs, MSMEs, startups, freelancers, shops and CAs.',
+            'description' => 'GST billing software for Indian businesses: an online invoice and bill generator. Issue GST-compliant tax invoices, bills, credit notes and receipts with auto CGST/SGST/IGST split, HSN/SAC, UPI QR and WhatsApp share. CGST Rule 46/49 compliant, GSTR-1 export, multi-copy printing per Rule 48 for goods. Built for SMEs, MSMEs, startups, freelancers, shops and CAs.',
             'featureList' => [
-                'Free online GST invoice generator (no signup for the calculator)',
+                'Online GST invoice generator (no signup for the calculator)',
                 'Bill generator for goods and services with auto CGST/SGST/IGST',
-                'Quotation → Invoice in one click with separate FY-aware numbering',
+                'Quotation to invoice without retyping',
                 'Credit notes per Section 34 of the CGST Act',
                 'Counter bills on 80 mm thermal paper',
-                'GSTR-1 + GSTR-3B export · Receivables aging report',
+                'GSTR-1 JSON for the GST portal, GSTR-2B match and GSTR-3B summary',
+                'E-invoice and e-way bill files for the government portals',
+                'Purchase invoices, expenses and input tax credit',
+                'Bank statement matching',
+                'Stock summary and low-stock alerts',
+                'Receivables and payables aging reports',
                 'WhatsApp + email + 30-day signed public-link sharing',
                 'Multi-copy invoice PDFs (Original / Duplicate / Triplicate) per CGST Rule 48',
                 'PWA, installable on any phone or desktop',
-            ],
-            'offers' => [
-                '@type' => 'Offer',
-                'price' => '0',
-                'priceCurrency' => 'INR',
-                'description' => 'Free during beta · Unlimited invoices, customers and quotations',
             ],
             'creator' => $orgRef,
             'publisher' => $orgRef,
@@ -145,9 +143,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-seo
-        title="Free GST Invoice Generator India"
-        description="Free GST billing software and invoice generator for India. CGST, SGST and IGST worked out, HSN/SAC, UPI QR and WhatsApp share, GSTR-1 JSON for the portal. Unlimited invoices, no card needed."
-        keywords="free GST calculator, free GST calculator India, online GST calculator, CGST SGST IGST calculator, GST inclusive calculator, GST exclusive calculator, reverse GST calculator, GST calculator 5 18 40, free GST billing software India, online GST invoice generator, GST bill maker, GSTR-1 export, HSN SAC search, GST invoice format India, free invoicing app for SMEs, MSME billing software, freelancer invoice India, shop billing software, composition dealer Bill of Supply, audit defensible invoicing, GSTR-3B summary, UPI QR invoice, WhatsApp invoice share"
+        title="GST billing software for Indian businesses"
+        description="GST billing software for India. GST invoices with UPI QR, WhatsApp share, e-invoice and e-way bill files, and GSTR-1 JSON for the GST portal."
+        keywords="GST billing software, GST invoice software India, billing software for small business, online GST invoice India, GST bill maker, GSTR-1 JSON, e-invoice JSON, e-way bill JSON, UPI QR invoice, WhatsApp invoice share"
         type="website"
         :json-ld="$jsonLd" />
     {{-- PWA manifest + theme-color come from <x-seo>; a second theme-color
@@ -158,7 +156,7 @@
 
     {{-- The logo is the one image in the first view (the sign-up form
          fills the hero; the screens sit below it). --}}
-    <link rel="preload" href="{{ asset('brand/apna-invoice-logo-sm.webp') }}" as="image" type="image/webp" fetchpriority="high">
+    <link rel="preload" href="{{ asset('brand/apna-invoice-logo-sm.webp') }}?v=4" as="image" type="image/webp">
     <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -192,25 +190,26 @@
 
 <main id="main">
 
-{{-- Hero with the sign-up form, who it is for, what it does, what is free,
+{{-- Hero with the sign-up form, who it is for, what it does, what is included,
      and the three steps: the same sections as the ads page (/start), from
      partials/landing. Ad and campaign tags on the URL are kept server-side
      (CaptureAttribution), so the form needs nothing extra for them. --}}
 @include('partials.landing.hero', ['formPrefix' => 'home-'])
 @include('partials.landing.india')
 @include('partials.landing.audience')
+@include('partials.landing.devices')
 @include('partials.landing.usp')
 @include('partials.landing.features-grid')
 @include('partials.landing.compare')
 @include('partials.landing.included')
 @include('partials.landing.steps')
 
-{{-- Free GST calculator, kept for organic search. Works without an account; the WebApplication
+{{-- GST calculator, kept for organic search. Works without an account; the WebApplication
      schema above points at #gst-calculator. --}}
-<section id="free-gst-calculator" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
+<section id="gst-calculator-tool" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
     <div class="mx-auto grid max-w-6xl items-start gap-10 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
         <div class="lg:col-span-5">
-            <h2 id="gst-calculator" class="{{ $h2 }}">Free GST calculator</h2>
+            <h2 id="gst-calculator" class="{{ $h2 }}">GST calculator</h2>
             <p class="mt-3 text-gray-600">Add GST to an amount, or take it out of a GST-inclusive price. No login needed.</p>
             <dl class="mt-6 space-y-4 text-sm">
                 <div>
@@ -274,7 +273,7 @@
                         amount: this.amount, rate: this.rate, mode: this.mode, supply: this.scope,
                         utm_source: 'whatsapp', utm_medium: 'share', utm_campaign: 'gst_calculator',
                     });
-                    lines.push(`Calculated free at {{ url('/gst-calculator') }}?${p.toString()}`);
+                    lines.push(`Calculated at {{ url('/gst-calculator') }}?${p.toString()}`);
                     return 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
                 }
              }">

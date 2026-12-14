@@ -28,8 +28,9 @@ class NotificationController extends Controller
                 'invoice_id' => $inv->id,
                 'invoice_number' => $inv->invoice_number,
                 'customer_name' => $inv->customer?->name,
-                'due_date' => $inv->due_date?->toDateString(),
-                'days_overdue' => $inv->due_date ? (int) $inv->due_date->diffInDays(today()) : null,
+                // A bill with no due date falls due on its invoice date (Invoice::effectiveDueDate).
+                'due_date' => $inv->effectiveDueDate()?->toDateString(),
+                'days_overdue' => $inv->effectiveDueDate() ? (int) $inv->effectiveDueDate()->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse(\App\Models\Invoice::todayInIndia())) : null,
                 'balance' => (float) $inv->balance,
             ])->values(),
             'recent_payments' => $f['recentPayments']->map(fn ($p) => [

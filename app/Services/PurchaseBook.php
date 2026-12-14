@@ -56,8 +56,10 @@ class PurchaseBook
             ->when($request->status === 'unpaid', fn ($q) => $q->where('balance', '>', 0))
             ->when($request->status === 'paid', fn ($q) => $q->where('balance', '<=', 0))
             ->when($request->status === 'overdue', fn ($q) => $q->where('balance', '>', 0)->whereDate('due_date', '<', today()))
-            ->when($request->from, fn ($q, $d) => $q->whereDate('bill_date', '>=', $d))
-            ->when($request->to, fn ($q, $d) => $q->whereDate('bill_date', '<=', $d))
+            // By the date a bill counts in the books, as the purchase register,
+            // GSTR-3B and the P&L: a bill booked late counts when it was booked.
+            ->when($request->from, fn ($q, $d) => $q->whereDate(DB::raw('COALESCE(booked_on, bill_date)'), '>=', $d))
+            ->when($request->to, fn ($q, $d) => $q->whereDate(DB::raw('COALESCE(booked_on, bill_date)'), '<=', $d))
             ->orderByDesc('bill_date')
             ->orderByDesc('id');
     }
@@ -126,8 +128,10 @@ class PurchaseBook
     /** What the page says after a bill is recorded (late booking, time bar). */
     public function createdMessage(PurchaseBill $bill): string
     {
-        // A new bill carries a booked date only when its own date was locked.
-        $lateBooking = $bill->booked_on !== null;
+        // A new bill carries a booked date when its own date was locked, or
+        // when it came in after its s.16(4) credit limit (see create()).
+        $lateBooking = $bill->booked_on !== null && $bill->company->isBooksLockedOn($bill->bill_date);
+        $pastLimit = $bill->booked_on !== null && ! $lateBooking;
 
         $status = $lateBooking
             ? "Purchase invoice {$bill->bill_number} recorded. Its date ({$bill->bill_date->format('d M Y')}) is in a locked period, so it is booked on {$bill->booked_on->format('d M Y')} and its input tax credit counts in ".$bill->booked_on->format('F Y')."'s GSTR-3B."
@@ -135,7 +139,8 @@ class PurchaseBook
         // Recorded all the same (it is a real cost), but its credit is lost.
         if ($bill->itc_eligible && $bill->isItcTimeBarred()) {
             $status = "Purchase invoice {$bill->bill_number} recorded"
-                .($lateBooking ? " and booked on {$bill->booked_on->format('d M Y')}, as its date is in a locked period. " : ' and added to expenses. ')
+                .($lateBooking ? " and booked on {$bill->booked_on->format('d M Y')}, as its date is in a locked period. "
+                    : ($pastLimit ? " and booked on {$bill->booked_on->format('d M Y')}, so the return already filed for ".$bill->bill_date->format('F Y').' does not change. ' : ' and added to expenses. '))
                 .$this->timeBarNote($bill);
         }
 
@@ -166,6 +171,11 @@ class PurchaseBook
             'is_interstate' => ['nullable', 'boolean'],
             'reverse_charge' => ['nullable', 'boolean'],
             'itc_eligible' => ['nullable', 'boolean'],
+            // Import of goods, import of services, ISD invoice (GSTR-3B 4(A)(1), (2), (4)).
+            'bill_type' => ['nullable', 'string', 'in:'.implode(',', array_keys(PurchaseBill::TYPES))],
+            'bill_of_entry_number' => ['nullable', 'required_if:bill_type,import_goods', 'string', 'max:20'],
+            'bill_of_entry_date' => ['nullable', 'required_if:bill_type,import_goods', 'date', 'before_or_equal:today'],
+            'port_code' => ['nullable', 'required_if:bill_type,import_goods', 'string', 'regex:/^[A-Za-z0-9]{6}$/'],
             'expense_category' => ['nullable', 'string', 'in:'.implode(',', $categories)],
             'reference_number' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -183,6 +193,8 @@ class PurchaseBook
             'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.gst_rate' => ['required', 'numeric', 'in:'.implode(',', config('gst.allowed_values'))],
+            // Rule 42: what the line's credit is used for (common by default).
+            'items.*.itc_use' => ['nullable', 'in:'.implode(',', \App\Support\TaxCategory::ITC_USES)],
         ], [
             // Shown under the field, so they name the problem and the fix.
             'vendor_id.required' => 'Select the vendor.',
@@ -191,6 +203,11 @@ class PurchaseBook
             'bill_date.before_or_equal' => 'The invoice date cannot be in the future.',
             'due_date.after_or_equal' => 'The due date cannot be before the invoice date.',
             'paid_on.before_or_equal' => 'The payment date cannot be in the future.',
+            'bill_of_entry_number.required_if' => 'Enter the bill of entry number.',
+            'bill_of_entry_date.required_if' => 'Enter the bill of entry date.',
+            'bill_of_entry_date.before_or_equal' => 'The bill of entry date cannot be in the future.',
+            'port_code.required_if' => 'Enter the 6 character port code, as on the bill of entry.',
+            'port_code.regex' => 'The port code has 6 letters or digits, such as INNSA1.',
             'items.required' => 'Add at least one line.',
             'items.*.description.required' => 'Enter a description.',
             'items.*.quantity.min' => 'Quantity must be more than 0.',
@@ -239,6 +256,7 @@ class PurchaseBook
             'paid_on' => ['required', 'date', 'before_or_equal:today'],
             'reference_number' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'confirm_duplicate' => ['nullable', 'boolean'],
         ];
     }
 
@@ -291,6 +309,14 @@ class PurchaseBook
             }
             $data['booked_on'] = now()->toDateString();
         }
+        // Entered after the s.16(4) limit for its credit (30 November after
+        // its financial year): no return can carry that credit any more, and
+        // the return for its own month was filed long ago. It is booked
+        // today, where its GST counts as a cost, and the old return is left
+        // as it was filed.
+        elseif (now('Asia/Kolkata')->endOfMonth()->gt(PurchaseBill::itcPeriodDeadline(Carbon::parse($data['bill_date'])))) {
+            $data['booked_on'] = now('Asia/Kolkata')->toDateString();
+        }
         // A payment made with the bill is checked like any other payment.
         if ((float) ($data['paid_now'] ?? 0) > 0 && $company->isBooksLockedOn($data['paid_on'] ?? ($data['booked_on'] ?? $data['bill_date']))) {
             throw new BooksLockedException("Books are locked up to {$company->books_locked_until->format('d M Y')}. Date the payment after that.", 'paid_on');
@@ -342,13 +368,14 @@ class PurchaseBook
             $bill->syncPaymentTotals();
             // Cutting the bill below what is already paid would leave a
             // negative balance that no payables list or aging shows.
-            if ((float) $bill->paid_amount > (float) $bill->grand_total + 0.004) {
+            if ((float) $bill->paid_amount > $bill->netTotal() + 0.004) {
                 throw ValidationException::withMessages([
                     'items' => 'Payments of ₹'.inr((float) $bill->paid_amount)
-                        .' are more than the new total of ₹'.inr((float) $bill->grand_total)
+                        .' are more than the new total of ₹'.inr($bill->netTotal())
                         .'. Remove a payment on the purchase invoice page first, then edit.',
                 ]);
             }
+            $this->refuseEditBelowNotes($bill);
         });
 
         // The bill carries input tax credit, so an edit is logged with the
@@ -377,9 +404,17 @@ class PurchaseBook
         if ($company->isBooksLockedOn($bill->bookedDate())) {
             throw new BooksLockedException("Books are locked up to {$company->books_locked_until->format('d M Y')}. This purchase invoice cannot be deleted.");
         }
-        // Deleting the bill deletes its payments too - not if one sits in the closed period.
-        if ($company->books_locked_until && $bill->payments()->whereDate('paid_on', '<=', $company->books_locked_until)->exists()) {
-            throw new BooksLockedException("Books are locked up to {$company->books_locked_until->format('d M Y')}. This purchase invoice has a payment in that period and cannot be deleted.");
+        // Money already paid to the supplier cannot vanish with the bill: it
+        // would drop out of cash paid, the vendor's account and the bank
+        // match. The same rule as a paid sales invoice, which cannot be
+        // cancelled. Remove the payments first (each one is logged).
+        if ($bill->payments()->exists()) {
+            throw ValidationException::withMessages(['bill' => 'This purchase invoice has payments of ₹'.inr((float) $bill->payments()->sum('amount'))
+                .' recorded. Remove the payments first if they were entered by mistake, then delete the invoice.']);
+        }
+        // The supplier's notes count in the returns of their own months.
+        if (\App\Models\SupplierNote::available() && $bill->supplierNotes()->exists()) {
+            throw ValidationException::withMessages(['bill' => 'This purchase invoice has supplier credit or debit notes recorded. Remove the notes first, then delete the invoice.']);
         }
 
         $label = "{$bill->bill_number} from {$bill->vendor->name}";
@@ -419,7 +454,23 @@ class PurchaseBook
                     'reference_number' => "A payment with reference {$reference} is already recorded on this purchase invoice.",
                 ]);
             }
-            $owed = round((float) $bill->grand_total - (float) $bill->payments()->sum('amount'), 2);
+            // Without a reference, the same amount, method and date a moment
+            // ago is the same payment sent twice (a double click), unless the
+            // user says it is a second payment. The same rule as sales receipts.
+            if ($reference === '' && empty($data['confirm_duplicate'])) {
+                $repeat = $bill->payments()->where('method', $data['method'])
+                    ->whereDate('paid_on', Carbon::parse($data['paid_on'])->toDateString())
+                    ->whereRaw('ABS(amount - ?) < 0.005', [round((float) $data['amount'], 2)])
+                    ->where('created_at', '>=', now()->subMinutes(Invoice::DUPLICATE_PAYMENT_MINUTES))
+                    ->latest('id')->first();
+                if ($repeat) {
+                    throw ValidationException::withMessages([
+                        'confirm_duplicate' => 'A payment of ₹'.inr($data['amount']).' by '.$this->methodLabel($data['method'])
+                            .' on this date was recorded '.$repeat->created_at->diffForHumans().'. If this is a second payment, tick "Record as a separate payment" and save again.',
+                    ]);
+                }
+            }
+            $owed = round($bill->netTotal() - (float) $bill->payments()->sum('amount'), 2);
             if ((float) $data['amount'] > $owed + 0.001) {
                 throw ValidationException::withMessages([
                     'amount' => $owed > 0
@@ -428,6 +479,7 @@ class PurchaseBook
                 ]);
             }
 
+            unset($data['confirm_duplicate']);
             $payment = $bill->payments()->create(array_merge($data, [
                 'user_id' => $user->id,
                 'company_id' => $bill->company_id,
@@ -487,12 +539,32 @@ class PurchaseBook
             : $this->calculator->isInterstate($company->state_id, $vendorStateId);
         $reverseCharge = (bool) ($data['reverse_charge'] ?? false);
 
+        // The kind of inward document. An import is an inter-State supply
+        // (s.7(2) and 7(4) IGST Act), so its tax is IGST; import of services
+        // is taxed under reverse charge (s.5(3) IGST Act); IGST on imported
+        // goods is paid at customs and an ISD invoice is a distribution of
+        // credit, neither under reverse charge.
+        $type = PurchaseBill::typesAvailable() ? ($data['bill_type'] ?? $bill->type()) : PurchaseBill::TYPE_REGULAR;
+        if (in_array($type, [PurchaseBill::TYPE_IMPORT_GOODS, PurchaseBill::TYPE_IMPORT_SERVICES], true)) {
+            $isInterstate = true;
+        }
+        if ($type !== PurchaseBill::TYPE_REGULAR) {
+            $reverseCharge = $type === PurchaseBill::TYPE_IMPORT_SERVICES;
+        }
+
         // Under reverse charge the heads are the tax YOU pay, so they are
         // computed normally; only the amount owed to the vendor leaves them out.
         $calc = $this->calculator->recalculate(new Invoice, $data['items'], $isInterstate, false);
         $t = $calc['totals'];
 
-        $owedToVendor = $reverseCharge ? $t['subtotal'] : $t['subtotal'] + $t['total_tax'];
+        // Owed to the vendor: the value only when the tax is paid elsewhere
+        // (by you under reverse charge, or at customs on imported goods);
+        // nothing on an ISD invoice, which only passes on credit.
+        $owedToVendor = match (true) {
+            $type === PurchaseBill::TYPE_ISD => 0.0,
+            $reverseCharge, $type === PurchaseBill::TYPE_IMPORT_GOODS => $t['subtotal'],
+            default => $t['subtotal'] + $t['total_tax'],
+        };
         $grandTotal = round($owedToVendor);
         $roundOff = round($grandTotal - $owedToVendor, 2);
 
@@ -518,9 +590,19 @@ class PurchaseBook
             'reference_number' => $data['reference_number'] ?? null,
             'notes' => $data['notes'] ?? null,
         ]);
+        if (PurchaseBill::typesAvailable()) {
+            $import = $type === PurchaseBill::TYPE_IMPORT_GOODS;
+            $bill->fill([
+                'bill_type' => $type,
+                'bill_of_entry_number' => $import ? strtoupper(trim((string) ($data['bill_of_entry_number'] ?? ''))) ?: null : null,
+                'bill_of_entry_date' => $import ? ($data['bill_of_entry_date'] ?? null) : null,
+                'port_code' => $import ? strtoupper(trim((string) ($data['port_code'] ?? ''))) ?: null : null,
+            ]);
+        }
         if (! $bill->exists) {
             $bill->balance = $grandTotal;
-            $bill->status = PurchaseBill::STATUS_UNPAID;
+            // An ISD invoice owes nothing to anyone.
+            $bill->status = $type === PurchaseBill::TYPE_ISD ? PurchaseBill::STATUS_PAID : PurchaseBill::STATUS_UNPAID;
         }
         $bill->save();
 
@@ -528,11 +610,16 @@ class PurchaseBook
         // Lines linked to an item of this company keep the link: that is what
         // brings stock in for items that track it.
         $ownProducts = $company->products()->pluck('id')->all();
-        $bill->items()->createMany(array_map(function ($row) use ($ownProducts) {
+        // Rule 42: how each line's credit is used, as picked on the form.
+        $itcUses = array_map(fn ($i) => \App\Support\TaxCategory::itcUse($i['itc_use'] ?? null), array_values($data['items']));
+        $bill->items()->createMany(array_map(function ($row, $k) use ($ownProducts, $itcUses) {
             $row['product_id'] = in_array((int) ($row['product_id'] ?? 0), $ownProducts, true) ? (int) $row['product_id'] : null;
+            if (\App\Support\TaxCategory::columnsReady()) {
+                $row['itc_use'] = $itcUses[$k] ?? \App\Support\TaxCategory::ITC_COMMON;
+            }
 
             return $row;
-        }, $calc['items']));
+        }, $calc['items'], array_keys($calc['items'])));
         $this->stock->syncPurchase($bill);
 
         // Mirror into the expense ledger so the P&L and expense exports see
@@ -546,7 +633,9 @@ class PurchaseBook
             'category' => $bill->expense_category ?: 'misc',
             'vendor_name' => $vendor->name,
             'description' => "Purchase invoice {$bill->bill_number} from {$vendor->name}",
-            'amount' => $t['subtotal'],
+            // An ISD invoice passes on credit only; the cost is in the books
+            // of the office that bought the service.
+            'amount' => $type === PurchaseBill::TYPE_ISD ? 0 : $t['subtotal'],
             'gst_amount' => $t['total_tax'],
             'is_interstate' => $isInterstate,
             // Credit past the s.16(4) time limit is not claimable either: its
@@ -569,6 +658,48 @@ class PurchaseBook
         }
 
         return $bill->load('vendor');
+    }
+
+    /**
+     * After an edit, the supplier's notes must still fit the bill: a bill
+     * with notes stays a supplier tax invoice outside reverse charge, and its
+     * credit notes cannot come to more than the bill and its debit notes.
+     */
+    private function refuseEditBelowNotes(PurchaseBill $bill): void
+    {
+        if (! \App\Models\SupplierNote::available() || ! $bill->supplierNotes()->exists()) {
+            return;
+        }
+        if (! $bill->takesSupplierNotes()) {
+            throw ValidationException::withMessages([
+                'bill_type' => 'The supplier has issued notes on this invoice. Remove the notes first to mark it reverse charge, import or ISD.',
+            ]);
+        }
+        if ((float) $bill->credited_amount > (float) $bill->grand_total + (float) $bill->debited_amount + 0.5) {
+            throw ValidationException::withMessages([
+                'items' => 'Credit notes of ₹'.inr((float) $bill->credited_amount).' are more than the new total of ₹'
+                    .inr((float) $bill->grand_total + (float) $bill->debited_amount).'. Remove a credit note first, then edit.',
+            ]);
+        }
+        $notes = $bill->supplierNotes()->get();
+        $wrongHeads = $notes->contains(fn ($n) => $bill->is_interstate
+            ? (float) $n->total_cgst + (float) $n->total_sgst > 0
+            : (float) $n->total_igst > 0);
+        if ($wrongHeads) {
+            throw ValidationException::withMessages([
+                'items' => "The supplier's notes on this invoice were booked with its present tax type. Remove the notes first to change between IGST and CGST + SGST.",
+            ]);
+        }
+        // The notes' expense entries follow the bill's category and credit.
+        foreach ($notes as $note) {
+            $note->setRelation('purchaseBill', $bill);
+            if ($note->expense_id) {
+                Expense::whereKey($note->expense_id)->update([
+                    'category' => $bill->expense_category ?: 'misc',
+                    'itc_eligible' => $note->movesItc(),
+                ]);
+            }
+        }
     }
 
     /**

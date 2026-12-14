@@ -223,4 +223,35 @@ class ImportExportTest extends TestCase
         $this->assertStringNotContainsString('Beta Stores', $csv);
         $this->assertStringContainsString('Search: ""Alpha""', $csv, 'the filter is printed on the export (CSV doubles quotes)');
     }
+
+    /**
+     * Found by importing real files (December 2026): a wrong GSTIN was shown
+     * as "The :attribute has an invalid checksum", and a customer or vendor
+     * already on record with a GSTIN that fails today's check was reported as
+     * an error, not as already there.
+     */
+    public function test_a_wrong_gstin_is_explained_and_a_record_with_an_old_gstin_counts_as_existing(): void
+    {
+        Customer::factory()->recycle($this->user)->recycle($this->company)->create([
+            'name' => 'Old Record Traders', 'gstin' => '27AAACO1234A1Z9', 'state_id' => $this->mh->id,
+        ]);
+        Vendor::create(['user_id' => $this->user->id, 'company_id' => $this->company->id, 'name' => 'Old Vendor', 'gstin' => '27AAACV1234A1Z9', 'state_id' => $this->mh->id]);
+
+        $preview = $this->actingAs($this->user)->post(route('imports.preview', 'customers'), [
+            'file' => $this->csv("Customer Name,GSTIN,State\nOld Record Traders,27aaaco1234a1z9,Maharashtra\nTypo Traders,27ABCDE1234F1Z9,Maharashtra\n"),
+        ]);
+        $preview->assertOk()
+            ->assertSee('Already a customer with GSTIN 27AAACO1234A1Z9', false)
+            ->assertSee('GSTIN "27ABCDE1234F1Z9" has an invalid checksum')
+            ->assertDontSee(':attribute');
+
+        $this->post(route('imports.preview', 'vendors'), [
+            'file' => $this->csv("Vendor Name,GSTIN\nOld Vendor,27AAACV1234A1Z9\nTypo Supplies,27ABCDE1234F1Z9\n"),
+        ])->assertOk()
+            ->assertSee('27AAACV1234A1Z9')
+            ->assertSee('GSTIN "27ABCDE1234F1Z9" has an invalid checksum')
+            ->assertDontSee(':attribute');
+        $this->assertSame(1, Customer::count());
+        $this->assertSame(1, Vendor::count());
+    }
 }

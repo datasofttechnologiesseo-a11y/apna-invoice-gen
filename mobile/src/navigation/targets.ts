@@ -21,6 +21,8 @@ export function hrefFor(t: DashboardTarget): Href {
       return '/quotations';
     case 'customers':
       return '/parties';
+    case 'gst':
+      return `/gst${q(p)}` as Href;
     case 'gstr1':
     case 'gstr3b':
     case 'gstr2b':

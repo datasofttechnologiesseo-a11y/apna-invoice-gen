@@ -132,7 +132,9 @@ class InvoiceShareController extends Controller
         // A draft is not a bill yet: its number, amounts and customer can still change.
         abort_if($invoice->isDraft(), 404);
 
-        $invoice->load(['customer:id,name', 'company:id,name,upi_id']);
+        // gstin and the scheme decide the document's title (Tax Invoice or
+        // Bill of Supply), as on the PDF behind this page.
+        $invoice->load(['customer:id,name', 'company:id,name,upi_id,gstin,composition_dealer']);
 
         // Sign a fresh PDF link with the same TTL — the recipient reached this
         // page through a valid signature, so they're entitled to the document.

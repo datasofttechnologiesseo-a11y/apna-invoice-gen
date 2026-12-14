@@ -7,7 +7,7 @@
     // The first-invoice path, used for the HowTo rich result. Same steps as
     // the first two sections of the page, in the words the app uses.
     $howToSteps = [
-        ['Create your free account', 'Choose Continue with Google, or enter your name, mobile number, email and a password and type the 6-digit code sent to your email.', 'sign-up'],
+        ['Create your account', 'Choose Continue with Google, or enter your name, mobile number, email and a password and type the 6-digit code sent to your email.', 'sign-up'],
         ['Set up your business', 'Enter the business name and state. GSTIN, address, logo, bank and UPI details are optional. Tap Save and continue.', 'sign-up'],
         ['Add the customer', 'Pick a saved customer or tap + New. The customer\'s state decides whether the invoice has CGST and SGST or IGST.', 'first-invoice'],
         ['Add the items', 'Type each item with its HSN or SAC code, quantity, rate and GST rate. Find code opens the HSN search on the GST portal.', 'first-invoice'],
@@ -19,9 +19,8 @@
         '@context' => 'https://schema.org',
         '@type' => 'HowTo',
         'name' => 'How to make a GST invoice with ' . $appName,
-        'description' => 'Make a GST tax invoice online for free: set up your business, add the customer and items with HSN/SAC codes, issue the invoice with CGST, SGST or IGST worked out from the place of supply, then share it on WhatsApp and record the payment.',
+        'description' => 'Make a GST tax invoice online: set up your business, add the customer and items with HSN/SAC codes, issue the invoice with CGST, SGST or IGST worked out from the place of supply, then share it on WhatsApp and record the payment.',
         'inLanguage' => 'en-IN',
-        'estimatedCost' => ['@type' => 'MonetaryAmount', 'currency' => 'INR', 'value' => '0'],
         'tool' => [['@type' => 'HowToTool', 'name' => 'A phone or computer with a web browser']],
         'step' => array_map(fn ($i, $s) => [
             '@type' => 'HowToStep',
@@ -39,21 +38,21 @@
 @endphp
 
 <x-layouts.marketing
-    title="How to make a GST invoice for free"
+    title="How to make a GST invoice online"
     eyebrow="How to use Apna Invoice"
     lead="A step-by-step guide for shop owners, traders and their accountants. From sign-up to your first invoice, payments, purchases and the monthly GST returns."
-    description="Make a free GST invoice step by step: set up your business, issue and share on WhatsApp, record payments, match your bank and prepare GSTR-1 and 3B."
-    keywords="how to make GST invoice, how to create GST invoice online free, GST billing software India how to use, GSTR-1 JSON download, GSTR-2B match, bank reconciliation"
+    description="Make a GST invoice step by step: set up your business, issue and share on WhatsApp, record payments, match your bank and prepare GSTR-1 and 3B."
+    keywords="how to make GST invoice, how to create GST invoice online, GST billing software India how to use, GSTR-1 JSON download, GSTR-2B match, bank reconciliation"
     type="article"
     :json-ld="[$howToSchema]">
 
     <p>
-        Apna Invoice works in the browser on your phone or computer. It is free during beta, with no card and no
+        Apna Invoice works in the browser on your phone or computer. No card is required to sign up, and there is no
         limit on invoices. Button names in this guide are in bold, exactly as they appear on screen.
     </p>
     <p>
         The screens shown are from a sample business, Sharma Electricals in Pune. To read on paper, the same steps
-        are in the <a href="#downloads">free handbook</a>.
+        are in the <a href="#downloads">handbook</a>.
     </p>
 
     {{-- 1. Sign-up and setup --}}
@@ -114,6 +113,16 @@
         <li>If the customer deducted TDS, open <strong>TDS deducted by customer</strong> on the same form and enter it. Each payment gets a numbered receipt, and <strong>Receipt PDF</strong> downloads it.</li>
     </ol>
     <p>
+        Paid at the counter? Right after you issue a bill, the app asks whether the customer has paid. Tap
+        <strong>Yes, paid in full</strong> or <strong>Part payment</strong>, pick Cash or UPI, and the receipt is made there and then.
+        Bills are due 15 days after the invoice date unless you set other terms in <strong>Company settings</strong> or on the customer.
+    </p>
+    <p>
+        A customer paid before the invoice? Record it under <strong>Advances received</strong>. You get a receipt voucher, and
+        you set the advance against the invoice when you issue it. When a credit note leaves money owed to the customer,
+        the invoice shows <strong>Refund to customer</strong>; record what you pay back and a refund voucher is made.
+    </p>
+    <p>
         Add your UPI ID in <strong>Company settings</strong> and a UPI QR prints on every invoice. The customer scans it
         with any UPI app and pays the balance.
     </p>
@@ -133,6 +142,8 @@
         <li>Enter the supplier's bill number and date, then the items and GST as printed on their bill. Tap <strong>Record purchase invoice</strong>.</li>
         <li>For rent, electricity, transport and other running costs, go to <strong>Expenses</strong> and tap <strong>New expense</strong>.</li>
         <li>For a cash purchase where the seller gave no bill, go to <strong>Cash memos</strong> and tap <strong>New cash memo</strong>.</li>
+        <li>Goods returned to a supplier, or a rate changed? Open the purchase invoice and add the supplier's credit or debit note there.</li>
+        <li>For imports, pick <strong>Import of goods</strong> (with the bill of entry) or <strong>Import of services</strong> as the invoice type. ISD invoices have their own type too.</li>
     </ol>
     <p>
         Credit blocked under Section 17(5) is kept out of GSTR-3B. If a supplier bill stays unpaid for 180 days, its
@@ -143,8 +154,21 @@
     <h2 id="month-end">Month-end: GSTR-1, 2B match and GSTR-3B</h2>
     <p>
         Apna Invoice prepares the returns from your invoices and bills. Filing is done on the GST portal, by you or
-        your CA. For monthly filers, GSTR-1 is due by the 11th and GSTR-3B by the 20th. Under QRMP, GSTR-3B is due on
+        your CA, with your own login. For monthly filers, GSTR-1 is due by the 11th and GSTR-3B by the 20th. Under QRMP, GSTR-3B is due on
         the 22nd or 24th, depending on your state. The next due dates are shown on the dashboard.
+    </p>
+
+    <h3>Start in the filing centre</h3>
+    <ol>
+        <li>Go to <strong>GST returns &rsaquo; Filing centre</strong> and pick the month, or the quarter if you file under QRMP.</li>
+        <li>Read <strong>Before you file</strong>. It lists drafts dated in the period, missing or short HSN codes, customer GSTINs that fail the check digit, credit not yet in GSTR-2B and anything else a CA would check first. Each item links to the page that fixes it.</li>
+        <li>File in order: GSTR-1, then GSTR-3B. <strong>Open GST portal</strong> takes you to the login page.</li>
+        <li>After filing, tap <strong>Mark as filed</strong> and enter the date and the ARN from the acknowledgement. If an invoice in that period changes later, the filing centre shows the difference to report.</li>
+    </ol>
+    <p>
+        Quarterly filers also see the first two months of the quarter: the IFF file for B2B invoices (by the 13th) and the
+        PMT-06 cash to pay (by the 25th). Composition dealers see CMP-08 in place of GSTR-1 and GSTR-3B. The
+        <strong>Annual return</strong> page has GSTR-9, or GSTR-4 for composition dealers.
     </p>
 
     <h3>GSTR-1</h3>
@@ -153,8 +177,15 @@
         <li>Check the summary by table: B2B, B2C, exports, credit notes, HSN and documents issued. Drafts are left out. Cancelled invoices appear only in Table 13.</li>
         <li>Tap <strong>JSON for the portal</strong> and upload the file in GSTR-1 on the GST portal. If your CA uses the offline tool, send the Excel file from <strong>Export</strong> instead.</li>
     </ol>
+    <p>
+        Above ₹5 crore turnover, B2B invoices need an e-invoice. Turn it on in <strong>Company settings</strong>, then on an
+        issued invoice download the e-invoice file, upload it on the e-invoice portal with your own login, and record
+        the IRN and signed QR it gives back; the QR then prints on the invoice. <strong>GST returns &rsaquo; E-invoices</strong>
+        does the same for a whole month at once. The <strong>E-way bill</strong> box on the invoice works the same way for
+        the e-way bill portal.
+    </p>
     <x-screen src="gstr1.webp" url="apnainvoice.com/finance/gstr1" class="mt-6"
-              alt="GSTR-1 summary for October 2026 with invoices issued, credit notes and the B2B and B2C tables"
+              alt="GSTR-1 summary for November 2026 with invoices issued, credit notes and the B2B and B2C tables"
               caption="GSTR-1 summary, with the JSON download at the top right" />
 
     <h3>GSTR-2B match</h3>
@@ -218,8 +249,8 @@
     {{-- 8. Phone --}}
     <h2 id="phone">Use it on your phone</h2>
     <p>
-        There is no Play Store app. The website works in your phone's browser and can be added to the home screen,
-        where it opens like an app.
+        Open apnainvoice.com in your phone's browser and add it to the home screen. It opens like an app, with the
+        same account as your computer.
     </p>
     <div class="mt-4 grid gap-8 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-start">
         <div>
@@ -241,7 +272,7 @@
             </p>
         </div>
         <x-screen src="m-dashboard.webp" :mobile="true"
-                  alt="The dashboard on a phone with sales this month, amounts due, and GSTR-1 for October due on 11 Nov"
+                  alt="The dashboard on a phone with sales this month, amounts due, and GSTR-1 for November due on 11 Dec"
                   caption="Dashboard on a phone" />
     </div>
 
@@ -285,19 +316,19 @@
     {{-- 10. Manuals (route names and anchor used elsewhere) --}}
     <h2 id="downloads">Download the handbook</h2>
     <p>
-        Print a copy for the shop or send one to your accountant. Both are free PDFs and need no sign-up.
+        Print a copy for the shop or send one to your accountant. Both are PDFs and need no sign-up.
     </p>
     <div class="mt-6 grid gap-4 sm:grid-cols-2">
         @foreach ([
             [
                 'href'  => route('pages.manuals.handbook'),
-                'name'  => 'Apna Invoice Handbook',
-                'meta'  => 'PDF · 12 chapters',
+                'name'  => 'Apna Invoice handbook',
+                'meta'  => 'PDF · 13 chapters',
                 'blurb' => 'The full manual, from your first bill to your GST returns, with a glossary.',
             ],
             [
                 'href'  => route('pages.manuals.quick-start'),
-                'name'  => 'Quick Start Guide',
+                'name'  => 'Quick-start guide',
                 'meta'  => 'PDF · 1 page',
                 'blurb' => 'Your first GST invoice in five steps, on one page to keep at the billing counter.',
             ],
@@ -325,8 +356,8 @@
         app covers each screen.
     </p>
     <p>
-        To start, <a href="{{ route('register') }}">create your free account</a>, or work out a tax amount
-        first with the <a href="{{ route('pages.gst-calculator') }}">free GST calculator</a>. The full
+        To start, <a href="{{ route('register') }}">create your account</a>, or work out a tax amount
+        first with the <a href="{{ route('pages.gst-calculator') }}">GST calculator</a>. The full
         <a href="{{ route('pages.features') }}">feature list</a> and <a href="{{ route('pages.pricing') }}">pricing</a>
         are on their own pages.
     </p>

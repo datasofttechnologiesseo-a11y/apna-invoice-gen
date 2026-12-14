@@ -26,6 +26,8 @@
             'payables-aging' => 'What you owe vendors, by age',
             'hsn-summary' => 'Sales by HSN/SAC code for GSTR-1 Table 12',
             'stock-summary' => 'Opening, in, out and closing stock, with value',
+            'expenses' => 'Expenses by date and category, with GST and payment mode',
+            'cash-memos' => 'Cash purchases recorded on your own voucher',
         ];
 
         // Every row on the page: [id, group, name, purpose, href, downloads].

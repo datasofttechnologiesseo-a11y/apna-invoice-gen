@@ -2,8 +2,8 @@
 <x-layouts.marketing
     title="Refund policy"
     eyebrow="Legal"
-    lead="How cancellations and refunds work. The Service is free during beta, so this policy applies once paid plans launch."
-    description="Our refund policy: 14-day money-back on annual plans, rules for monthly cancellations and duplicate charges, GST credit notes, and how long refunds take."
+    lead="How cancellations and refunds work. No fees are collected at present, so this policy applies once paid plans launch."
+    description="Refund policy for Apna Invoice. No fees are collected at present; this is how refunds and cancellations will work once paid plans start."
     keywords="Apna Invoice refund policy, SaaS refund India, invoice software money-back, GST credit note, Datasoft Technologies billing"
     type="article"
     :legal="true">
@@ -12,7 +12,7 @@
 
     <h2>Beta period</h2>
     <p>
-        Apna Invoice is <strong>free during public beta</strong>. No fees are collected, so no refunds apply.
+        Apna Invoice collects <strong>no fees during public beta</strong>, so no refunds apply.
         This policy takes effect when paid plans are introduced.
     </p>
 

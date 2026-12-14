@@ -23,7 +23,7 @@
             'name' => config('seo.organization.name'),
             'logo' => ['@type' => 'ImageObject', 'url' => $origin . config('seo.organization.logo'), 'width' => 512, 'height' => 512],
         ],
-        'description' => 'GST credit note format under Section 34 of the CGST Act: when to issue one, the mandatory fields, the 30 November deadline, and a free way to issue compliant credit notes.',
+        'description' => 'GST credit note format under Section 34 of the CGST Act: when to issue one, the mandatory fields, the 30 November deadline, and how to issue compliant credit notes.',
     ];
 
     $faqs = [
@@ -54,8 +54,8 @@
 <x-layouts.marketing
     title="GST credit note format and rules"
     eyebrow="Guide"
-    lead="When to issue a credit note, what it must contain under Section 34 of the CGST Act, the 30 November deadline, and a free way to issue compliant credit notes."
-    description="GST credit note format under Section 34: mandatory fields, the 30 November deadline, credit note vs debit note, and how the tax reversal works. Issue them free."
+    lead="When to issue a credit note, what it must contain under Section 34 of the CGST Act, the 30 November deadline, and how to issue compliant credit notes."
+    description="GST credit note format under Section 34: mandatory fields, the 30 November deadline, credit note vs debit note, and how the tax reversal works."
     keywords="credit note format GST, GST credit note, credit note under GST, section 34 CGST credit note, credit note format India, credit note time limit GST, credit note against invoice, sales return GST credit note"
     type="article"
     :json-ld="[$articleSchema, $faqSchema]">
@@ -145,15 +145,15 @@
         same-state supply, IGST for inter-state), in proportion to the amount credited. It reduces your outward liability
         in GSTR-1 and GSTR-3B for the period you declare it, and the buyer (if registered) must reverse the matching
         input tax credit. To check a split, use the
-        <a href="{{ route('pages.gst-calculator') }}">free GST calculator</a>.
+        <a href="{{ route('pages.gst-calculator') }}">GST calculator</a>.
     </p>
 
-    <h2>Issue compliant credit notes, free</h2>
+    <h2>Issue compliant credit notes</h2>
     <p>
         In {{ $appName }}, you raise a credit note from the invoice it corrects: pick a reason, enter the amount
         (full or partial), and the CGST/SGST/IGST reversal, serial numbering, invoice reference and Section 34 deadline
         check are handled for you. The buyer gets a PDF and the reversal flows into your GSTR-1.
-        <a href="{{ route('register') }}">Create a free account</a>, or start from the
+        <a href="{{ route('register') }}">Create an account</a>, or start from the
         <a href="{{ route('pages.gst-invoice-format') }}">GST invoice format guide</a> if you're setting up your
         billing from scratch.
     </p>

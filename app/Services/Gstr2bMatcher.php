@@ -23,7 +23,11 @@ use Illuminate\Support\Carbon;
  *  - no_itc        found, but 2B marks its credit not available (itcavl N,
  *                  s.16(2)(aa) / Rule 36(4)): in 2B, yet not claimable
  *
- * Supplier credit / debit notes from 2B are listed on their own.
+ * Supplier credit / debit notes from 2B (CDNR) are listed on their own,
+ * each matched to the supplier note booked on a purchase invoice by the
+ * same GSTIN + number rule and the kind of note. Notes in the books for this
+ * month that 2B does not show are listed as notes_not_in_2b. Imports and ISD
+ * invoices sit in other parts of 2B (IMPG, ISD) and are listed as not_b2b.
  */
 class Gstr2bMatcher
 {
@@ -47,11 +51,20 @@ class Gstr2bMatcher
             }
         }
 
-        $out = ['matched' => [], 'mismatch' => [], 'missing' => [], 'not_in_2b' => [], 'no_gstin' => [], 'notes' => [], 'no_itc' => []];
+        $out = ['matched' => [], 'mismatch' => [], 'missing' => [], 'not_in_2b' => [], 'no_gstin' => [], 'notes' => [], 'no_itc' => [],
+            'notes_not_in_2b' => [], 'not_b2b' => []];
         $seen = [];
+        $noteIndex = $this->supplierNoteIndex($company, $month);
+        $seenNotes = [];
         foreach ($entries as $e) {
             if ($e->kind !== 'invoice') {
-                $out['notes'][] = ['entry' => $e];
+                $kind = $e->kind === 'debit_note' ? 'debit' : 'credit';
+                $note = $noteIndex[$kind . '|' . $this->key((string) $e->supplier_gstin, (string) $e->document_number)][0] ?? null;
+                if ($note) {
+                    $seenNotes[$note->id] = true;
+                }
+                $out['notes'][] = ['entry' => $e, 'note' => $note,
+                    'tax_diff' => $note ? round($e->tax() - $note->tax(), 2) : null];
 
                 continue;
             }
@@ -80,12 +93,26 @@ class Gstr2bMatcher
             if (isset($seen[$b->id]) || $b->bill_date->format('Y-m') !== $period) {
                 continue;
             }
+            if (! $b->isRegularType()) {
+                $out['not_b2b'][] = ['bill' => $b];
+
+                continue;
+            }
             if (! $b->vendor?->gstin) {
                 $out['no_gstin'][] = ['bill' => $b];
             } else {
                 $out['not_in_2b'][] = ['bill' => $b];
             }
         }
+
+        foreach ($noteIndex as $notes) {
+            foreach ($notes as $n) {
+                if (! isset($seenNotes[$n->id]) && $n->note_date->format('Y-m') === $period) {
+                    $out['notes_not_in_2b'][$n->id] = ['note' => $n];
+                }
+            }
+        }
+        $out['notes_not_in_2b'] = array_values($out['notes_not_in_2b']);
 
         $tax = fn (array $rows, string $from) => round(array_sum(array_map(
             fn ($r) => $from === 'entry' ? $r['entry']->tax() : (float) $r['bill']->total_tax, $rows)), 2);
@@ -106,9 +133,43 @@ class Gstr2bMatcher
             ],
             // Kept out of 'counts' and 'tax', whose keys callers read as they are.
             'no_itc' => ['count' => count($out['no_itc']), 'tax' => $tax($out['no_itc'], 'entry')],
+            // Supplier notes: in 2B and booked, in 2B only, booked only.
+            'supplier_notes' => [
+                'matched' => count(array_filter($out['notes'], fn ($r) => $r['note'] !== null)),
+                'missing' => count(array_filter($out['notes'], fn ($r) => $r['note'] === null)),
+                'not_in_2b' => count($out['notes_not_in_2b']),
+            ],
         ];
 
         return $out;
+    }
+
+    /**
+     * Supplier notes booked on purchase invoices from the last two years, by
+     * kind and the matcher's key, for suppliers with a GSTIN.
+     *
+     * @return array<string, array<int, \App\Models\SupplierNote>>
+     */
+    private function supplierNoteIndex(Company $company, Carbon $month): array
+    {
+        if (! \App\Models\SupplierNote::available()) {
+            return [];
+        }
+        $index = [];
+        \App\Models\SupplierNote::where('company_id', $company->id)
+            ->whereDate('note_date', '>=', $month->copy()->subMonths(24)->startOfMonth())
+            ->whereDate('note_date', '<=', $month->copy()->endOfMonth())
+            ->with('purchaseBill.vendor:id,name,gstin')
+            ->orderBy('note_date')->orderBy('id')
+            ->get()
+            ->each(function ($n) use (&$index) {
+                $gstin = $n->purchaseBill?->vendor?->gstin;
+                if ($gstin) {
+                    $index[$n->kind . '|' . $this->key($gstin, $n->note_number)][] = $n;
+                }
+            });
+
+        return $index;
     }
 
     /** Supplier GSTIN + invoice number, compared loosely. */

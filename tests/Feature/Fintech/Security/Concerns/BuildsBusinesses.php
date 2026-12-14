@@ -8,6 +8,7 @@ use App\Models\CashMemo;
 use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\CreditNote;
+use App\Models\CustomerAdvance;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\Gstr2bEntry;
@@ -17,6 +18,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\PurchaseBill;
 use App\Models\PurchasePayment;
+use App\Models\SupplierNote;
 use App\Models\Quotation;
 use App\Models\State;
 use App\Models\User;
@@ -183,6 +185,26 @@ trait BuildsBusinesses
         $purchaseBill = PurchaseBill::where('company_id', $company->id)->latest('id')->firstOrFail();
         $purchasePayment = PurchasePayment::where('purchase_bill_id', $purchaseBill->id)->firstOrFail();
 
+        // A second bill carrying a supplier credit note (a bill with notes
+        // cannot be deleted, so the first one stays plain).
+        $this->actingAs($owner)->post(route('purchases.store'), [
+            'vendor_id' => $vendor->id, 'bill_number' => "PB-{$tag}-2", 'bill_date' => '2026-09-17', 'itc_eligible' => 1,
+            'expense_category' => 'office_supplies',
+            'items' => [['description' => 'Switch', 'hsn_sac' => '8536', 'quantity' => 1, 'unit' => 'NOS', 'rate' => 1000, 'gst_rate' => 18]],
+        ])->assertSessionHasNoErrors();
+        $notedBill = PurchaseBill::where('company_id', $company->id)->latest('id')->firstOrFail();
+        $this->actingAs($owner)->post(route('purchases.notes.store', $notedBill), [
+            'kind' => 'credit', 'note_number' => "SCN-{$tag}-1", 'note_date' => '2026-09-20',
+            'reason' => 'purchase_return', 'taxable_value' => 200,
+        ])->assertSessionHasNoErrors();
+        $supplierNote = SupplierNote::where('purchase_bill_id', $notedBill->id)->firstOrFail();
+
+        $this->actingAs($owner)->post(route('advances.store'), [
+            'customer_id' => $customer->id, 'received_on' => '2026-09-19', 'amount' => 1180, 'method' => 'upi',
+            'reference_number' => "UTR-{$tag}", 'supply_kind' => 'services', 'gst_rate' => 18, 'description' => 'Annual maintenance',
+        ])->assertSessionHasNoErrors();
+        $advance = CustomerAdvance::where('company_id', $company->id)->latest('id')->firstOrFail();
+
         $this->actingAs($owner)->post(route('products.stock.adjust', $product), [
             'direction' => 'in', 'quantity' => 5, 'moved_on' => '2026-09-18', 'reason' => 'Found in godown',
         ])->assertSessionHasNoErrors();
@@ -223,6 +245,7 @@ trait BuildsBusinesses
             'quoteDraft' => $quoteDraft, 'quoteSent' => $quoteSent, 'quoteAccepted' => $quoteAccepted,
             'cashMemo' => $cashMemo, 'expense' => $expense, 'vendor' => $vendor, 'vendorUnused' => $vendorUnused,
             'purchaseBill' => $purchaseBill, 'purchasePayment' => $purchasePayment,
+            'notedBill' => $notedBill, 'supplierNote' => $supplierNote, 'advance' => $advance,
             'statement' => $statement, 'bankLine' => $bankLine, 'gstr2b' => $gstr2b,
             'memberUser' => $memberUser, 'memberAccepted' => $memberAccepted, 'memberPending' => $memberPending,
         ];

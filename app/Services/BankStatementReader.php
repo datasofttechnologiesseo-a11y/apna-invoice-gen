@@ -120,6 +120,9 @@ class BankStatementReader
                 match (true) {
                     (bool) preg_match('/^(txn |tran |transaction |post(ing)? )?date|^date$|value d(a)?t(e)?/', $t) && ! str_contains($t, 'value') => $set('date'),
                     (bool) preg_match('/value d(a)?t(e)?/', $t) => $set('value_date'),
+                    // The Dr/Cr column, before debit/credit so "Debit/Credit"
+                    // and "Transaction Type" are not read as an amount column.
+                    (bool) preg_match('/^(dr|cr)\s*\/\s*(cr|dr)$|^type$|cr\/dr|dr\/cr|^(txn|tran|trans|transaction)\.?\s*type$|^debit\s*\/\s*credit$|^credit\s*\/\s*debit$|^dr\s*cr$|^(dr|cr)\s*indicator$/', $t) => $set('type'),
                     (bool) preg_match('/withdrawal|debit|^dr\.?$|paid out|amount out/', $t) && ! str_contains($t, 'credit') => $set('debit'),
                     // "Amount in" is money in; "Amount in INR" / "Amount in Rs" is the
                     // one amount column, signed by the Dr/Cr column.
@@ -127,7 +130,6 @@ class BankStatementReader
                     (bool) preg_match('/balance/', $t) => $set('balance'),
                     (bool) preg_match('/narration|description|particulars|remarks|details|transaction remarks/', $t) => $set('description'),
                     (bool) preg_match('/chq|cheque|ref|utr|instrument/', $t) => $set('reference'),
-                    (bool) preg_match('/^(dr|cr)\s*\/\s*(cr|dr)$|^type$|cr\/dr|dr\/cr/', $t) => $set('type'),
                     (bool) preg_match('/^amount|txn amount|transaction amount/', $t) => $set('amount'),
                     default => null,
                 };

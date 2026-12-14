@@ -374,7 +374,7 @@ class GstReturnsReconciliationTest extends TestCase
         $reader->close();
         @unlink($path);
 
-        $this->assertSame(['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'exp', 'exemp', 'hsn(b2b)', 'hsn(b2c)', 'docs', 'Read me'], array_keys($sheets));
+        $this->assertSame(['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'exp', 'at', 'atadj', 'exemp', 'hsn(b2b)', 'hsn(b2c)', 'docs', 'Read me'], array_keys($sheets));
         $this->assertSame('GSTIN/UIN of Recipient', $sheets['b2b'][3][0], 'headings on row 4');
         $this->assertCount(4 + 4, $sheets['b2b'], 'four b2b rows from row 5');
         $s2 = collect(array_slice($sheets['b2b'], 4))->first(fn ($r) => $r[2] === $this->inv['S2']->invoice_number && (float) $r[10] === 18.0);

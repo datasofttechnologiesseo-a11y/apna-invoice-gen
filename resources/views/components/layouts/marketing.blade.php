@@ -220,12 +220,12 @@
                         </nav>
                     @else
                         <div class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5">
-                            <p class="font-display font-bold text-gray-900 leading-snug">GST billing, free during beta</p>
-                            <p class="mt-1.5 text-sm text-gray-600 leading-relaxed">Invoices, purchases, stock and GST returns for your business. No card needed.</p>
+                            <p class="font-display font-bold text-gray-900 leading-snug">GST billing for Indian businesses</p>
+                            <p class="mt-1.5 text-sm text-gray-600 leading-relaxed">Invoices, purchases, stock and GST returns for your business. No card required to sign up.</p>
                             @auth
                                 <a href="{{ route('dashboard') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition-colors">Go to dashboard</a>
                             @else
-                                <a href="{{ route('register') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition-colors">Create free account</a>
+                                <a href="{{ route('register') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition-colors">Create account</a>
                             @endauth
                             <div class="mt-4 pt-4 border-t border-gray-100 text-sm text-gray-600">
                                 Questions? Call or WhatsApp

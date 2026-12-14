@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Support\TaxCategory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 
@@ -34,6 +35,15 @@ class ProductRules
             'unit' => ['required', 'string', Rule::in($uqcCodes)],
             'rate' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'gst_rate' => ['required', 'numeric', Rule::in(config('gst.allowed_values'))],
+            // Nil rated / exempt / non-GST, and compensation cess: copied onto
+            // new invoice lines when the item is picked.
+            ...(TaxCategory::columnsReady() ? [
+                'tax_category' => ['nullable', 'string', Rule::in(TaxCategory::ALL)],
+                'cess_rate' => ['nullable', 'numeric', 'min:0', 'max:400'],
+            ] : []),
+            ...(TaxCategory::perUnitCessReady() ? [
+                'cess_per_unit' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            ] : []),
             'is_active' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
             // Stock (optional). Services never track stock.

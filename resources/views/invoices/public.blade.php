@@ -77,9 +77,25 @@
                 </div>
             @endif
 
+            @if ((float) $invoice->credited_amount > 0)
+                {{-- A credit note lowers what is owed; the customer pays the rest. --}}
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Invoice total</span>
+                    <span class="font-medium text-gray-900">{{ $grand }}</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Less credit notes</span>
+                    <span class="font-medium text-gray-900">{{ $symbol . inr($invoice->credited_amount) }}</span>
+                </div>
+            @endif
             <div class="pt-4 border-t border-gray-100 flex justify-between items-baseline">
-                <span class="text-gray-500 text-sm">{{ $isPaid ? 'Total paid' : 'Amount due' }}</span>
-                <span class="text-3xl font-extrabold text-gray-900">{{ $isPaid ? $grand : $symbol . inr($balance) }}</span>
+                @if ($isPaid && (float) $invoice->paid_amount < 0.005)
+                    <span class="text-gray-500 text-sm">Settled</span>
+                    <span class="text-xl font-bold text-gray-900">By credit note</span>
+                @else
+                    <span class="text-gray-500 text-sm">{{ $isPaid ? 'Total paid' : 'Amount due' }}</span>
+                    <span class="text-3xl font-extrabold text-gray-900">{{ $isPaid ? $symbol . inr($invoice->paid_amount) : $symbol . inr($balance) }}</span>
+                @endif
             </div>
         </div>
 
@@ -103,9 +119,9 @@
     <div class="mt-8 text-center">
         <a href="{{ route('register') }}?utm_source=public_invoice&utm_medium=web&utm_campaign=recipient_cta"
            class="inline-flex items-center gap-2 text-brand-700 hover:text-brand-800 font-semibold">
-            Make your own GST invoices free →
+            Make your own GST invoices →
         </a>
-        <p class="mt-1 text-xs text-gray-500">Powered by Apna Invoice · Free GST invoicing for Indian businesses</p>
+        <p class="mt-1 text-xs text-gray-500">Powered by Apna Invoice · GST billing software for Indian businesses</p>
     </div>
 </main>
 

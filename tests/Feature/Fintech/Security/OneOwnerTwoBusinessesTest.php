@@ -131,7 +131,7 @@ class OneOwnerTwoBusinessesTest extends TestCase
         // shared test session) is not mistaken for activity the member can read.
         $this->flushSession();
         $html = $this->actingAs($qMember->fresh())->get(route('profile.activity'))->assertOk()->getContent();
-        foreach (['Invoice PUN-0005 finalized', 'Receipt PRC-0002'] as $p) {
+        foreach (['Invoice PUN-0005 issued', 'Receipt PRC-0002'] as $p) {
             $this->assertFalse(str_contains($html, $p), "Q's member reads P's activity: {$p}");
         }
     }

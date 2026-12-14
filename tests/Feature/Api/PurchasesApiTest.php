@@ -201,7 +201,14 @@ class PurchasesApiTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('amount');
         $this->deleteJson("/api/purchases/{$id}/payments/{$pay->json('data.id')}")->assertOk()->assertJsonPath('bill.balance', 12700);
 
-        // Delete: expense and stock go with it.
+        // Delete: refused while money paid to the supplier is recorded on it
+        // (the ₹5,000 paid with the bill), as on the web.
+        $this->deleteJson("/api/purchases/{$id}")->assertStatus(422)->assertJsonValidationErrors('bill');
+        foreach ($bill->fresh()->payments as $p) {
+            $this->deleteJson("/api/purchases/{$id}/payments/{$p->id}")->assertOk();
+        }
+
+        // Then it goes, and its expense and stock go with it.
         $this->deleteJson("/api/purchases/{$id}")->assertOk();
         $this->assertNull($bill->fresh());
         $this->assertNull(Expense::where('purchase_bill_id', $id)->first());

@@ -2,7 +2,7 @@
     $appName = config('seo.name', 'Apna Invoice');
     // Schema URLs on APP_URL, like the canonical, never the request host.
     $origin = rtrim(config('app.url'), '/');
-    $url = $origin . '/free-gst-invoice-format';
+    $url = $origin . '/gst-invoice-format';
     // Fixed, real dates - NOT now(). A now()-based value made the Article claim
     // it was published AND modified "today" on every single request, which
     // Google distrusts. Bump dateModified only when this guide's content changes.
@@ -12,7 +12,7 @@
     $articleSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Article',
-        'headline' => 'GST Invoice Format in India: Mandatory Fields, Rules and a Free Template',
+        'headline' => 'GST Invoice Format in India: Mandatory Fields, Rules and a Template',
         'inLanguage' => 'en-IN',
         'mainEntityOfPage' => $url,
         'image' => $origin . '/brand/og/gst-invoice-format.png',
@@ -26,7 +26,7 @@
             'name' => config('seo.organization.name'),
             'logo' => ['@type' => 'ImageObject', 'url' => $origin . config('seo.organization.logo'), 'width' => 512, 'height' => 512],
         ],
-        'description' => 'What a GST-compliant invoice must contain under CGST Rule 46: the mandatory fields, the CGST, SGST and IGST split, HSN and SAC codes, and a free template you can use today.',
+        'description' => 'What a GST-compliant invoice must contain under CGST Rule 46: the mandatory fields, the CGST, SGST and IGST split, HSN and SAC codes, and a template you can use today.',
     ];
 
     // One list for the visible "five steps" and the HowTo, so the markup
@@ -60,11 +60,11 @@
         ['q' => 'When do I charge CGST and SGST versus IGST?',
          'a' => 'When the supplier and the place of supply are in the same state, you charge CGST and SGST. When they are in different states, you charge IGST. The total tax is the same, only the split changes.'],
         ['q' => 'What is the difference between a proforma invoice and a GST tax invoice?',
-         'a' => 'A proforma invoice is a pre-sale quote sent before a deal is confirmed. It carries no GST liability and gives the buyer no input tax credit. The tax invoice under CGST Rule 46 is the legal document raised once the supply happens, and it is what fixes your GST liability and the buyer\'s ITC.'],
+         'a' => 'A proforma invoice is sent before the supply, usually to ask for payment in advance. It carries no GST liability and gives the buyer no input tax credit. The tax invoice under CGST Rule 46 is the legal document raised once the supply happens, and it is what fixes your GST liability and the buyer\'s ITC.'],
         ['q' => 'Do I need to generate an e-invoice (IRN) for my invoices?',
          'a' => 'E-invoicing, where each invoice gets an IRN and QR code from the government portal, applies only to businesses above the notified aggregate-turnover threshold (currently Rs 5 crore; always confirm the latest notification). Below that limit a normal Rule 46 tax invoice, like the format described here, is sufficient.'],
-        ['q' => 'Can I make a GST invoice for free?',
-         'a' => 'Yes. You can create a fully GST-compliant invoice free with ' . $appName . '. The CGST, SGST and IGST split, HSN and SAC fields and a clean PDF are handled for you.'],
+        ['q' => 'How do I make a GST invoice online?',
+         'a' => 'Create it with ' . $appName . '. The CGST, SGST and IGST split, HSN and SAC fields and a clean PDF are handled for you.'],
     ];
 
     // The sample invoice is dated today, so its number carries the current
@@ -87,8 +87,8 @@
 <x-layouts.marketing
     title="GST invoice format: rules and template"
     eyebrow="Guide"
-    lead="Everything a GST invoice must contain under CGST Rule 46, with a sample layout and a free way to make one."
-    description="GST invoice format for India. The mandatory fields under CGST Rule 46, the CGST, SGST and IGST split, HSN and SAC codes, a sample layout and a free template."
+    lead="Everything a GST invoice must contain under CGST Rule 46, with a sample layout and a quick way to make one."
+    description="GST invoice format for India. The mandatory fields under CGST Rule 46, the CGST, SGST and IGST split, HSN and SAC codes, a sample layout and a template."
     keywords="GST invoice format, tax invoice format India, GST compliant invoice, HSN code invoice, SAC code invoice, CGST SGST IGST invoice, GST invoice format download, GST bill format"
     type="article"
     :json-ld="[$articleSchema, $howToSchema, $faqSchema]">
@@ -97,7 +97,7 @@
         A GST invoice is a legal document, and what it must contain is set by
         <strong>CGST Rule 46</strong>. Get the fields right and your customer can claim input tax credit and your books
         stay clean. Get them wrong and you invite queries at filing time. This guide lists what belongs on a GST
-        invoice, shows a sample layout, and shows how to make one free.
+        invoice, shows a sample layout, and shows how to make one.
     </p>
 
     <h2>The mandatory fields on a GST invoice</h2>
@@ -235,13 +235,13 @@
         </ol>
     </div>
 
-    <h2>Make a GST invoice free</h2>
+    <h2>Make a GST invoice</h2>
     <p>
         With <strong>{{ $appName }}</strong> you pick the customer,
         add the items, and the GSTIN, place of supply, CGST, SGST and IGST split and HSN or SAC fields are handled for you.
         You get a compliant PDF, ready to share on WhatsApp.
-        <a href="{{ route('register') }}">Create your first GST invoice free</a>, or try the
-        <a href="{{ route('pages.gst-calculator') }}">free GST calculator</a> first.
+        <a href="{{ route('register') }}">Create your first GST invoice</a>, or try the
+        <a href="{{ route('pages.gst-calculator') }}">GST calculator</a> first.
     </p>
 
     <h2>Frequently asked questions</h2>

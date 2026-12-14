@@ -12,6 +12,10 @@
                 <p class="text-sm text-gray-600 mt-1">{{ $memos->total() }} total · {{ $company->name }}</p>
             </div>
             <div class="flex items-center gap-2 print:hidden">
+                <a href="{{ route('finance.cash-memos.create', ['speak' => 1]) }}" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 bg-white ring-1 ring-gray-300 hover:ring-brand-400 text-gray-700 hover:text-brand-700 text-sm font-medium rounded-md transition">
+                    <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+                    Speak a cash memo
+                </a>
                 <a href="{{ route('finance.cash-memos.create') }}" class="inline-flex items-center justify-center h-10 px-4 rounded-md bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm whitespace-nowrap shadow-sm">New cash memo</a>
             </div>
         </div>
@@ -60,35 +64,18 @@
                     $hasFilter = ! empty($exportQuery);
                     $rangeLabel = $hasFilter
                         ? (request('from') && request('to')
-                            ? \Carbon\Carbon::parse(request('from'))->format('d M Y') . ' → ' . \Carbon\Carbon::parse(request('to'))->format('d M Y')
+                            ? \Carbon\Carbon::parse(request('from'))->format('d M Y') . ' to ' . \Carbon\Carbon::parse(request('to'))->format('d M Y')
                             : 'Filtered')
-                        : now()->format('F Y') . ' (current month; set From and To for another range)';
+                        : 'All cash memos';
                 @endphp
                 <div class="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
                     <div class="text-sm">
                         <span class="text-gray-600">Export range:</span>
                         <strong class="text-gray-900 ml-1">{{ $rangeLabel }}</strong>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <a href="{{ route('finance.cash-memos.export.pdf', $exportQuery) }}"
-                           class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50"
-                           title="Summary PDF of all cash memos in this range">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            Download PDF
-                        </a>
-                        <a href="{{ route('finance.cash-memos.export.csv', $exportQuery) }}"
-                           class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50"
-                           title="CSV for Excel or your accounting software">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6h13M3 7h13v6m0 0H3"/></svg>
-                            CSV
-                        </a>
-                        <button type="button" onclick="window.print()"
-                                class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50"
-                                title="Print the list on this page">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                            Print
-                        </button>
-                    </div>
+                    {{-- Excel, CSV, PDF and Print of the list as filtered here. --}}
+                    <x-export-toolbar report="cash-memos"
+                        :items="[['label' => 'Cash memo statement (PDF)', 'hint' => $hasFilter ? 'With totals by payment mode' : 'This month, with totals by payment mode', 'href' => route('finance.cash-memos.export.pdf', $exportQuery)]]" />
                 </div>
             </div>
 
@@ -174,31 +161,31 @@
             {{-- Desktop table --}}
             <div class="printable hidden md:block bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden print:shadow-none print:rounded-none print:block">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm min-w-[700px]">
+                    <table class="list-table w-full text-sm min-w-[640px]">
                         <thead class="bg-gray-50 text-xs text-gray-600 uppercase">
                             <tr>
-                                <th class="px-5 py-3 text-left font-semibold">Memo no.</th>
-                                <th class="px-5 py-3 text-left font-semibold">Date</th>
-                                <th class="px-5 py-3 text-left font-semibold">Purchased from</th>
-                                <th class="px-5 py-3 text-right font-semibold">Total</th>
-                                <th class="px-5 py-3 text-left font-semibold">Mode</th>
-                                <th class="px-5 py-3 text-right font-semibold print:hidden">Actions</th>
+                                <th class="px-3 xl:px-5 py-3 text-left font-semibold">Memo no.</th>
+                                <th class="px-3 xl:px-5 py-3 text-left font-semibold">Date</th>
+                                <th class="px-3 xl:px-5 py-3 text-left font-semibold">Purchased from</th>
+                                <th class="px-3 xl:px-5 py-3 text-right font-semibold">Total</th>
+                                <th class="px-3 xl:px-5 py-3 text-left font-semibold">Mode</th>
+                                <th class="px-3 xl:px-5 py-3 text-right font-semibold print:hidden">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @forelse ($memos as $m)
                                 <tr class="hover:bg-gray-50">
-                                    <td class="px-5 py-3 whitespace-nowrap font-mono font-semibold text-gray-900">{{ $m->memo_number }}</td>
-                                    <td class="px-5 py-3 whitespace-nowrap text-gray-700">{{ $m->memo_date->format('d M Y') }}</td>
-                                    <td class="px-5 py-3">
+                                    <td class="px-3 xl:px-5 py-3 whitespace-nowrap font-mono font-semibold text-gray-900">{{ $m->memo_number }}</td>
+                                    <td class="px-3 xl:px-5 py-3 whitespace-nowrap text-gray-700">{{ $m->memo_date->format('d M Y') }}</td>
+                                    <td class="px-3 xl:px-5 py-3">
                                         <div class="font-medium text-gray-900">{{ $m->seller_name }}</div>
                                         @if ($m->seller_address)
                                             <div class="text-xs text-gray-500 truncate max-w-xs">{{ $m->seller_address }}</div>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-3 text-right font-mono font-semibold tabular-nums">₹{{ rupees($m->grand_total) }}</td>
-                                    <td class="px-5 py-3 text-sm text-gray-700">{{ ucfirst($m->payment_mode) }}</td>
-                                    <td class="px-5 py-3 text-right text-sm whitespace-nowrap print:hidden">
+                                    <td class="px-3 xl:px-5 py-3 text-right font-mono font-semibold tabular-nums">₹{{ rupees($m->grand_total) }}</td>
+                                    <td class="px-3 xl:px-5 py-3 text-sm text-gray-700">{{ ucfirst($m->payment_mode) }}</td>
+                                    <td class="px-3 xl:px-5 py-3 text-right text-sm whitespace-nowrap print:hidden">
                                         <a href="{{ route('finance.cash-memos.show', $m) }}" class="text-brand-700 hover:underline font-medium" title="Open memo">View</a>
                                         <span class="text-gray-400 mx-1" aria-hidden="true">·</span>
                                         <a href="{{ route('finance.cash-memos.pdf', $m) }}"
@@ -235,9 +222,9 @@
                         @if ($memos->count() > 0)
                             <tfoot class="hidden print:table-footer-group bg-gray-50 border-t-2 border-gray-900">
                                 <tr>
-                                    <td class="px-5 py-3 font-bold uppercase text-gray-700 text-xs" colspan="3">Page total ({{ $memos->count() }} {{ Str::plural('memo', $memos->count()) }})</td>
-                                    <td class="px-5 py-3 text-right font-mono font-bold tabular-nums">₹{{ rupees($pageGrand) }}</td>
-                                    <td class="px-5 py-3" colspan="2"></td>
+                                    <td class="px-3 xl:px-5 py-3 font-bold uppercase text-gray-700 text-xs" colspan="3">Page total ({{ $memos->count() }} {{ Str::plural('memo', $memos->count()) }})</td>
+                                    <td class="px-3 xl:px-5 py-3 text-right font-mono font-bold tabular-nums">₹{{ rupees($pageGrand) }}</td>
+                                    <td class="px-3 xl:px-5 py-3" colspan="2"></td>
                                 </tr>
                             </tfoot>
                         @endif

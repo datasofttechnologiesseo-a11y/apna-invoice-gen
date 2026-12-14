@@ -75,6 +75,25 @@
                             <x-input-error :messages="$errors->get('email')" for="email" class="mt-1" />
                         </div>
                         <input type="hidden" name="country" value="{{ old('country', $vendor->country ?? 'India') }}">
+                        @if (\App\Services\OpeningBalances::available())
+                            <div>
+                                <x-input-label for="opening_balance" value="Opening balance (₹)" />
+                                <input id="opening_balance" name="opening_balance" type="number" step="0.01" min="0" inputmode="decimal"
+                                       value="{{ old('opening_balance', (float) ($vendor->opening_balance ?? 0) > 0 ? $vendor->opening_balance : '') }}"
+                                       aria-describedby="opening_balance-hint"
+                                       class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm text-right tabular-nums focus:border-brand-600 focus:ring-brand-600">
+                                <p id="opening_balance-hint" class="mt-1 text-xs text-gray-500">What you owed this vendor on the day you started keeping books here. Leave blank if none.</p>
+                                <x-input-error :messages="$errors->get('opening_balance')" for="opening_balance" class="mt-1" />
+                            </div>
+                            <div>
+                                <x-input-label for="opening_balance_on" value="As on" />
+                                <input id="opening_balance_on" name="opening_balance_on" type="date"
+                                       value="{{ old('opening_balance_on', $vendor->opening_balance_on?->toDateString()) }}" max="{{ now('Asia/Kolkata')->toDateString() }}"
+                                       class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
+                                <p class="mt-1 text-xs text-gray-500">Blank means today.</p>
+                                <x-input-error :messages="$errors->get('opening_balance_on')" for="opening_balance_on" class="mt-1" />
+                            </div>
+                        @endif
                         <div class="md:col-span-2">
                             <x-input-label for="notes" value="Notes" />
                             <textarea id="notes" name="notes" rows="2" maxlength="1000" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-brand-600 focus:ring-brand-600">{{ old('notes', $vendor->notes) }}</textarea>

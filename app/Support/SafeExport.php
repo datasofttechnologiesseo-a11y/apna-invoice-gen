@@ -42,8 +42,11 @@ final class SafeExport
             return $value;
         }
         $first = $value[0];
+        // Text starting with + or - that Excel would work out: a formula, or
+        // a sum like "+91-98765-43210" (shown as -141884). "+91 98765 43210"
+        // is not one and is left as it is.
         $risky = $first === '=' || $first === '@' || $first === "\t" || $first === "\r"
-            || (($first === '+' || $first === '-') && preg_match('/[(!|:"=]/', $value));
+            || (($first === '+' || $first === '-') && preg_match('/[-+*\/^&(!|:"=%@]/', substr($value, 1)));
 
         return $risky ? "'" . $value : $value;
     }

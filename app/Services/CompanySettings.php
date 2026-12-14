@@ -40,10 +40,13 @@ class CompanySettings
                 ? ['nullable', 'string', 'max:15']
                 : ['nullable', 'string', new ValidGstin($request->input('state_id') ? (int) $request->input('state_id') : null)],
             'composition_dealer' => ['nullable', 'boolean'],
+            'composition_scheme' => ['nullable', 'in:' . implode(',', array_keys(\App\Services\CompositionReturns::SCHEMES))],
             'books_locked_until' => ['nullable', 'date'],
             // Letter of Undertaking for zero-rated supplies without IGST (Rule 96A);
             // printed on every export / SEZ invoice issued under it.
             'lut_number' => ['nullable', 'string', 'max:40'],
+            // Turnover above Rs 5 crore: shows the e-invoice (IRN) steps.
+            'einvoice_enabled' => ['nullable', 'boolean'],
             'pan' => ['nullable', 'string', new ValidPan],
             'address_line1' => ['nullable', 'string', 'max:255'],
             'address_line2' => ['nullable', 'string', 'max:255'],
@@ -61,6 +64,9 @@ class CompanySettings
             'signature' => self::SIGNATURE_RULES,
             'default_currency' => ['required', 'string', 'size:3'],
             'default_terms' => ['nullable', 'string'],
+            // Days customers get to pay; sets the due date on new invoices.
+            'default_due_days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'ask_payment_on_issue' => ['nullable', 'boolean'],
             'declaration' => ['nullable', 'string'],
             'bank_name' => ['nullable', 'string', 'max:120'],
             'bank_account_name' => ['nullable', 'string', 'max:120'],
@@ -119,6 +125,16 @@ class CompanySettings
         }
         if ($errors) {
             throw ValidationException::withMessages($errors);
+        }
+
+        // Forms that do not show these (onboarding, an older app) leave them as they are.
+        if (! $request->has('default_due_days') || $data['default_due_days'] === null) {
+            unset($data['default_due_days']);
+        }
+        if ($request->has('ask_payment_on_issue')) {
+            $data['ask_payment_on_issue'] = $request->boolean('ask_payment_on_issue');
+        } else {
+            unset($data['ask_payment_on_issue']);
         }
 
         return $data;

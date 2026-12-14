@@ -363,7 +363,7 @@ class BackupService
         $now = now()->format('d M Y, H:i');
         $app = config('app.name', 'Apna Invoice');
         return <<<TXT
-        {$app} — Data backup
+        {$app} · Data backup
         ===========================
 
         Account: {$user->name} <{$user->email}>
@@ -392,11 +392,11 @@ class BackupService
 
         CSV files open directly in Excel / Google Sheets / any spreadsheet tool.
 
-        Note: this backup is a data export — it does NOT include PDFs. You can
+        Note: this backup is a data export. It does not include PDFs. You can
         re-download any invoice or receipt PDF from {$app} at any time.
 
         Keep this ZIP in a safe place (e.g. encrypted cloud drive). Do not share
-        it publicly — it contains customer GSTINs and payment history.
+        it publicly. It contains customer GSTINs and payment history.
         TXT;
     }
 }

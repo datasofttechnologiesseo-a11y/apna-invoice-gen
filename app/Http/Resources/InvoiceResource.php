@@ -25,6 +25,8 @@ class InvoiceResource extends JsonResource
             // As issued (snapshot) on an issued invoice, like the PDF and the web.
             'customer' => $this->whenLoaded('customer', fn () => new CustomerResource($this->billedCustomer())),
             'place_of_supply_state_id' => $this->place_of_supply_state_id,
+            // Set when the place of supply was chosen instead of the customer's state.
+            'place_of_supply_override_id' => $this->overriddenPlaceOfSupply(),
             'is_interstate' => (bool) $this->is_interstate,
             'reverse_charge' => (bool) $this->reverse_charge,
             'supply_type' => $this->supplyType(),

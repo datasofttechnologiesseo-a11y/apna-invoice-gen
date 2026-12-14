@@ -46,7 +46,7 @@
 <body>
 
     <div class="doc-title">GSTR-3B SUMMARY</div>
-    <div class="doc-sub">Filing month: <strong>{{ $periodLabel }}</strong> · {{ $periodStart->format('d M Y') }} – {{ $periodEnd->format('d M Y') }} · Computed from books</div>
+    <div class="doc-sub">Filing month: <strong>{{ $periodLabel }}</strong> · {{ $periodStart->format('d M Y') }} to {{ $periodEnd->format('d M Y') }} · Computed from books</div>
 
     <table class="meta-table">
         <tr>
@@ -72,7 +72,7 @@
     {{-- Section 3.1 --}}
     <div class="section">
         <div class="section-head">
-            <span class="num">Section 3.1</span><br>
+            <span class="num">Table 3.1</span><br>
             <span class="title">Details of Outward Supplies and Inward Supplies Liable to Reverse Charge</span>
         </div>
         <table class="gstr">
@@ -93,15 +93,15 @@
                     <td class="r">{{ inr($outward['igst']) }}</td>
                     <td class="r">{{ inr($outward['cgst']) }}</td>
                     <td class="r">{{ inr($outward['sgst']) }}</td>
-                    <td class="r muted">0</td>
+                    <td class="r {{ (float) ($outward_cess ?? 0) ? '' : 'muted' }}">{{ inr($outward_cess ?? 0) }}</td>
                 </tr>
                 <tr>
-                    <td><strong>(b)</strong> Outward taxable supplies <span class="label-sub">(zero rated - exports, SEZ)</span></td>
+                    <td><strong>(b)</strong> Outward taxable supplies <span class="label-sub">(zero rated: exports, SEZ)</span></td>
                     <td class="r {{ $outward_zero['taxable'] ? '' : 'muted' }}">{{ inr($outward_zero['taxable']) }}</td>
                     <td class="r {{ $outward_zero['igst'] ? '' : 'muted' }}">{{ inr($outward_zero['igst']) }}</td>
                     <td class="r muted">0</td>
                     <td class="r muted">0</td>
-                    <td class="r muted">0</td>
+                    <td class="r {{ (float) ($outward_zero_cess ?? 0) ? '' : 'muted' }}">{{ inr($outward_zero_cess ?? 0) }}</td>
                 </tr>
                 <tr>
                     <td><strong>(c)</strong> Other outward supplies <span class="label-sub">(Nil rated, exempted)</span></td>
@@ -121,7 +121,7 @@
                 </tr>
                 <tr>
                     <td><strong>(e)</strong> Non-GST outward supplies</td>
-                    <td class="r muted">0</td>
+                    <td class="r {{ (float) ($outward_non_gst ?? 0) ? '' : 'muted' }}">{{ inr($outward_non_gst ?? 0) }}</td>
                     <td class="r muted">-</td>
                     <td class="r muted">-</td>
                     <td class="r muted">-</td>
@@ -130,14 +130,14 @@
             </tbody>
         </table>
         <div class="note">
-            Same figures as GSTR-1 for the month: issued invoices less credit notes dated in the month; 0% lines shown in (c) as nil rated. Sales where the customer pays tax under reverse charge are not part of 3.1 (GSTR-1 only). Exports and SEZ supplies are in (b). Row (e) (non-GST) is not tracked - fill on the portal if applicable.
+            Same figures as GSTR-1 for the month: issued invoices less credit notes dated in the month; 0% lines shown in (c) as nil rated or exempt, or in (e) when marked non-GST. Sales where the customer pays tax under reverse charge are not part of 3.1 (GSTR-1 only). Exports and SEZ supplies are in (b).
         </div>
     </div>
 
     {{-- Section 4 --}}
     <div class="section">
         <div class="section-head">
-            <span class="num">Section 4</span><br>
+            <span class="num">Table 4</span><br>
             <span class="title">Eligible ITC</span>
         </div>
         <table class="gstr">
@@ -151,6 +151,30 @@
                 </tr>
             </thead>
             <tbody>
+                @php
+                    $impGoods = $itc_import_goods ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0];
+                    $impServices = $itc_import_services ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0];
+                    $isdCredit = $itc_isd ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0];
+                    $notesReversed = $itc_reversed_notes ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0, 'total' => 0];
+                @endphp
+                @if ((float) ($impGoods['igst'] ?? 0) + (float) ($impGoods['cgst'] ?? 0) + (float) ($impGoods['sgst'] ?? 0) != 0)
+                    <tr>
+                        <td><strong>(A)(1)</strong> Import of goods</td>
+                        <td class="r">{{ inr($impGoods['igst']) }}</td>
+                        <td class="r">{{ inr($impGoods['cgst']) }}</td>
+                        <td class="r">{{ inr($impGoods['sgst']) }}</td>
+                        <td class="r muted">0</td>
+                    </tr>
+                @endif
+                @if ((float) ($impServices['igst'] ?? 0) + (float) ($impServices['cgst'] ?? 0) + (float) ($impServices['sgst'] ?? 0) != 0)
+                    <tr>
+                        <td><strong>(A)(2)</strong> Import of services</td>
+                        <td class="r">{{ inr($impServices['igst']) }}</td>
+                        <td class="r">{{ inr($impServices['cgst']) }}</td>
+                        <td class="r">{{ inr($impServices['sgst']) }}</td>
+                        <td class="r muted">0</td>
+                    </tr>
+                @endif
                 <tr>
                     <td><strong>(A)(3)</strong> Inward supplies liable to reverse charge</td>
                     <td class="r">{{ inr($itc_rcm['igst']) }}</td>
@@ -158,6 +182,15 @@
                     <td class="r">{{ inr($itc_rcm['sgst']) }}</td>
                     <td class="r muted">0</td>
                 </tr>
+                @if ((float) ($isdCredit['igst'] ?? 0) + (float) ($isdCredit['cgst'] ?? 0) + (float) ($isdCredit['sgst'] ?? 0) != 0)
+                    <tr>
+                        <td><strong>(A)(4)</strong> Inward supplies from ISD</td>
+                        <td class="r">{{ inr($isdCredit['igst']) }}</td>
+                        <td class="r">{{ inr($isdCredit['cgst']) }}</td>
+                        <td class="r">{{ inr($isdCredit['sgst']) }}</td>
+                        <td class="r muted">0</td>
+                    </tr>
+                @endif
                 @php
                     $reversed = $itc_reversed ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0, 'total' => 0];
                     $barred = $itc_time_barred ?? ['total' => 0, 'count' => 0];
@@ -170,6 +203,15 @@
                     <td class="r">{{ inr($itc_other['sgst']) }}</td>
                     <td class="r muted">0</td>
                 </tr>
+                @if ((float) ($itc_reversed_rule42['total'] ?? 0) > 0)
+                    <tr>
+                        <td><strong>(B)(1)</strong> ITC reversed <span class="label-sub">(Rule 42: common credit for exempt sales)</span></td>
+                        @foreach (['igst', 'cgst', 'sgst'] as $head)
+                            <td class="r">{{ inr($itc_reversed_rule42[$head]) }}</td>
+                        @endforeach
+                        <td class="r muted">-</td>
+                    </tr>
+                @endif
                 <tr>
                     <td><strong>(B)(2)</strong> ITC reversed <span class="label-sub">(Rule 37: supplier not paid within 180 days)</span></td>
                     @foreach (['igst', 'cgst', 'sgst'] as $head)
@@ -177,6 +219,15 @@
                     @endforeach
                     <td class="r muted">-</td>
                 </tr>
+                @if ((float) $notesReversed['total'] > 0)
+                    <tr>
+                        <td><strong>(B)(2)</strong> ITC reversed <span class="label-sub">(suppliers' credit notes larger than the month's other credit)</span></td>
+                        @foreach (['igst', 'cgst', 'sgst'] as $head)
+                            <td class="r">{{ inr($notesReversed[$head]) }}</td>
+                        @endforeach
+                        <td class="r muted">-</td>
+                    </tr>
+                @endif
                 <tr class="total">
                     <td>(C) Net ITC available <span class="label-sub">(A − B)</span></td>
                     <td class="r">{{ $signed($itc['igst']) }}</td>
@@ -200,7 +251,7 @@
     {{-- Section 6.1 --}}
     <div class="section">
         <div class="section-head">
-            <span class="num">Section 6.1</span><br>
+            <span class="num">Table 6.1</span><br>
             <span class="title">Payment of Tax</span>
         </div>
         <table class="gstr">
@@ -293,8 +344,30 @@
         </div>
     </div>
 
+    @php $g2b = $itc_2b ?? null; @endphp
+    @if ($g2b && ! $g2b['not_uploaded'])
+        <div class="note" style="font-style: normal; border-left-color: #b45309;">
+            <strong>GSTR-2B check.</strong> GSTR-2B confirms Rs. {{ inr($g2b['confirmed']['total']) }} of the credit in Table 4(A).
+            @if ((float) $g2b['not_in_2b']['total'] > 0)
+                Rs. {{ inr($g2b['not_in_2b']['total']) }} is in your books but not in GSTR-2B yet: hold it until the supplier files (Section 16(2)(aa)). Claiming only the confirmed credit, cash to deposit is Rs. {{ inr($g2b['cash_if_2b_only']['total']) }}.
+            @endif
+            @if ((float) $g2b['unchecked']['total'] > 0)
+                Rs. {{ inr($g2b['unchecked']['total']) }} from expenses and cash memos could not be matched to GSTR-2B.
+            @endif
+        </div>
+    @elseif ((float) $itc_other['igst'] + (float) $itc_other['cgst'] + (float) $itc_other['sgst'] > 0)
+        <div class="note" style="font-style: normal; border-left-color: #b45309;">
+            <strong>GSTR-2B not checked.</strong> Credit is allowed only on supplier invoices that appear in GSTR-2B (Section 16(2)(aa)). Match Table 4 with GSTR-2B before you file.
+        </div>
+    @endif
+    @if ((float) ($itc_no_gstin ?? 0) > 0)
+        <div class="note" style="font-style: normal; border-left-color: #b91c1c;">
+            <strong>Rs. {{ inr($itc_no_gstin) }} of ITC is on bills without a supplier GSTIN.</strong> Credit needs a tax invoice from a registered supplier (imports aside). Add the GSTIN or mark those entries not eligible.
+        </div>
+    @endif
+
     <div class="note">
-        <strong>Disclaimer:</strong> This statement is computed automatically from your books. Verify against your GSTR-1 filings and ITC ledger (GSTR-2B reconciliation) before submitting GSTR-3B on the GST portal. Apna Invoice does not file returns directly.
+        Computed from your books. Check it against your GSTR-1 and GSTR-2B before you file GSTR-3B on the GST portal. Apna Invoice does not file returns; you file with your own login.
     </div>
 
     <div class="footer">

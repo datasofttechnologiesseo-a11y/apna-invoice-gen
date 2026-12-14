@@ -16,6 +16,12 @@ Schedule::command('invoices:send-reminders')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Recurring invoices: today's draft copies, early, before the business opens.
+Schedule::command('invoices:run-recurring')
+    ->dailyAt('06:00')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Weekly user data backup emails. Sunday morning — inbox arrival time that
 // doesn't compete with Monday business emails and gives the user time to
 // download before the week starts.

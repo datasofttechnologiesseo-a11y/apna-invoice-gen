@@ -1,6 +1,6 @@
 @php $effective = '18 April 2026'; @endphp
 <x-layouts.marketing
-    title="Privacy policy, DPDP Act 2023 compliant"
+    title="Privacy policy under the DPDP Act, 2023"
     eyebrow="Legal"
     lead="What data we collect, why we collect it, and the controls you have over it, under the Digital Personal Data Protection Act, 2023."
     description="Our DPDP Act 2023 privacy policy: what we collect, your rights as a Data Principal, how long we keep data, security, and our grievance contact."
@@ -23,7 +23,7 @@
         <li><strong>Invoice &amp; customer data:</strong> records you create in the Service.</li>
         <li><strong>Usage data:</strong> IP, device, browser, session events, product analytics.</li>
         <li><strong>Support data:</strong> messages and attachments you send us.</li>
-        <li><strong>Sign-in data:</strong> if you choose "Sign in with Google", we receive your name, email address and Google profile ID from Google to create or access your account. We also verify your mobile number by one-time code at sign-up.</li>
+        <li><strong>Sign-in data:</strong> if you choose "Sign in with Google", we receive your name, email address and Google profile ID from Google to create or access your account. We also ask for your mobile number at sign-up so our team can help you set up; the one-time sign-up code is sent to your email.</li>
     </ul>
 
     <h2>3. How we use data</h2>
@@ -56,7 +56,7 @@
         <li>Withdraw consent for non-essential processing.</li>
     </ul>
     <p>
-        To exercise these rights, use the in-app <strong>Data &amp; Privacy</strong> centre (Settings → Data &amp; Privacy) or email <a href="mailto:privacy@datasofttechnologies.com">privacy@datasofttechnologies.com</a>.
+        To exercise these rights, use the in-app <strong>Data and privacy</strong> page (Settings, Data and privacy) or email <a href="mailto:privacy@datasofttechnologies.com">privacy@datasofttechnologies.com</a>.
         We respond within 30 days.
     </p>
 

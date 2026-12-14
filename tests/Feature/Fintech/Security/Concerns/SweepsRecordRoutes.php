@@ -63,11 +63,34 @@ trait SweepsRecordRoutes
             'product' => str_contains($name, 'destroy') ? $b['productUnused']->id : $b['product']->id,
             'expense' => $b['expense']->id,
             'cashMemo' => $b['cashMemo']->id,
-            'purchaseBill' => $b['purchaseBill']->id,
+            'purchaseBill' => str_contains($uri, '{supplierNote}') ? $b['notedBill']->id : $b['purchaseBill']->id,
+            'supplierNote' => $b['supplierNote']->id,
+            'advance' => $b['advance']->id,
+            // A refund against that advance.
+            'refund' => \App\Models\AdvanceRefund::firstOrCreate(
+                ['company_id' => $b['company']->id, 'customer_advance_id' => $b['advance']->id],
+                ['voucher_number' => 'RF-' . $b['tag'] . '-1', 'refunded_on' => '2026-09-21', 'amount' => 118, 'method' => 'upi',
+                    'taxable_value' => 100, 'igst' => 0, 'cgst' => 9, 'sgst' => 9, 'reason' => 'Order cancelled'],
+            )->id,
+            // A GSTR-1 amendment recorded on an issued invoice.
+            'amendment' => \App\Models\Gstr1Amendment::firstOrCreate(
+                ['company_id' => $b['company']->id, 'invoice_id' => $b['invoiceOpen']->id],
+                ['amended_on' => '2026-10-05', 'kind' => 'details', 'original' => [], 'revised' => [], 'reason' => 'Wrong GSTIN'],
+            )->id,
+            // A recurring schedule on an issued invoice.
+            'recurring' => \App\Models\RecurringInvoice::firstOrCreate(
+                ['company_id' => $b['company']->id, 'source_invoice_id' => $b['invoiceOpen']->id],
+                ['user_id' => $b['owner']->id, 'frequency' => 'monthly', 'next_on' => '2026-10-31', 'anchor_day' => 31],
+            )->id,
             'purchasePayment' => $b['purchasePayment']->id,
             'vendor' => str_contains($name, 'destroy') ? $b['vendorUnused']->id : $b['vendor']->id,
             'line' => $b['bankLine']->id,
             'statement' => $b['statement']->id,
+            // A GST return the target business marked filed.
+            'filing' => \App\Models\GstReturnFiling::firstOrCreate(
+                ['company_id' => $b['company']->id, 'return_type' => 'gstr1', 'period_start' => '2026-08-01', 'quarterly' => false],
+                ['filed_on' => '2026-09-11', 'arn' => 'AA2708260012345'],
+            )->id,
             'company' => $b['company']->id,
             'member' => $b['memberPending']->id,
             'user', 'id' => $b['owner']->id,

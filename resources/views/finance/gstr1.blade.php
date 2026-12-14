@@ -1,7 +1,7 @@
 <x-app-layout title="GSTR-1 summary">
     <x-slot name="header">
         <x-breadcrumbs :items="[
-            ['label' => 'Reports', 'href' => route('reports.index')],
+            ['label' => 'GST returns', 'href' => route('finance.returns')],
             ['label' => 'GSTR-1 summary'],
         ]" />
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -10,6 +10,7 @@
                 <p class="text-sm text-gray-500 mt-1">{{ $period->label() }} · {{ $company->name }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 print:hidden">
+                @include('finance.partials.portal-button', ['href' => \App\Support\GstPortal::RETURNS_DASHBOARD, 'label' => 'File on GST portal'])
                 <x-export-toolbar
                     :items="[
                         ['label' => 'Excel for the offline tool', 'hint' => 'One sheet per table', 'href' => route('finance.gstr1.export.xlsx', $period->query())],
@@ -40,6 +41,32 @@
             </div>
 
             @include('finance.partials.return-period', ['period' => $period, 'due' => $dueDate, 'return' => 'GSTR-1'])
+
+            @php
+                // Table 12 codes the portal rejects: not digits, or not 4, 6 or 8 long.
+                $badHsn = collect($hsn)->filter(fn ($r) => ! preg_match('/^(\d{4}|\d{6}|\d{8})$/', (string) $r['hsn']))->pluck('hsn')->unique()->values();
+            @endphp
+            @if ($badHsn->isNotEmpty())
+                <div class="p-4 rounded-xl bg-accent-50 border border-accent-200 text-sm text-accent-900" role="alert">
+                    <strong>{{ $badHsn->count() }} HSN {{ \Illuminate\Support\Str::plural('code', $badHsn->count()) }} will be rejected in Table 12:</strong>
+                    {{ $badHsn->map(fn ($c) => $c === '' ? '(blank)' : $c)->take(8)->join(', ') }}.
+                    A code has 4, 6 or 8 digits. Correct it on the item and on the invoices before you upload.
+                </div>
+            @endif
+            @if ($iffMonths)
+                <div class="p-4 rounded-xl bg-money-50 border border-money-200 text-sm text-money-900">
+                    IFF is marked filed for {{ collect($iffMonths)->map(fn ($m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->format('F'))->join(' and ') }}. The B2B invoices and credit notes of {{ count($iffMonths) === 1 ? 'that month are' : 'those months are' }} left out of the JSON and Excel below, as the portal already has them. The tables on this page still show the whole quarter.
+                </div>
+            @endif
+            @include('finance.partials.gstr1-late-documents', ['late' => $late ?? []])
+            {{-- QRMP is for turnover up to ₹5 crore; e-invoicing starts above it. --}}
+            @if ($iffValue !== null && request('frequency') !== 'quarterly' && $iffValue > 0 && ! $company->einvoice_enabled)
+                @php $overIff = $iffValue > \App\Http\Controllers\GstReturnsController::IFF_LIMIT; @endphp
+                <div class="p-3 sm:p-4 rounded-xl bg-white ring-1 ring-gray-200 text-sm text-gray-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 print:hidden">
+                    <span>Quarterly (QRMP) filer? File this month's B2B invoices through IFF so your buyers get their credit now.@if ($overIff) <strong class="text-accent-800">IFF takes up to ₹50 lakh a month; this month has ₹{{ inr($iffValue) }}.</strong>@endif</span>
+                    <a href="{{ route('finance.gstr1.export.json', $period->query() + ['iff' => 1]) }}" class="inline-flex items-center justify-center h-9 px-3 rounded-md text-sm font-semibold bg-white ring-1 ring-inset ring-gray-300 text-gray-800 hover:bg-gray-50 shrink-0">Download IFF JSON</a>
+                </div>
+            @endif
 
             <div class="p-4 rounded-xl bg-brand-50 border border-brand-200 text-sm text-brand-900 leading-relaxed">
                 Issued invoices and credit notes for the period. Drafts are excluded; cancelled invoices count only in Table 13.
@@ -132,8 +159,8 @@
                     @endforeach
                 </ul>
                 <div class="px-4 sm:px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
-                    4B: tax is payable by your customer, so IGST/CGST/SGST show as zero. Credit notes on B2C invoices up to ₹1 lakh are netted in Table 7.
-                    Not included (enter on the portal if applicable): deemed exports (6C), advances (11), amendments (9A/9C/10).
+                    4B (reverse charge): the tax shown is what your customer pays; it is not your liability in GSTR-3B. Credit notes on B2C invoices are netted in Table 7, except those on B2C large invoices and exports, which go in 9B.
+                    Not included (enter on the portal if they apply): deemed exports (6C), refund vouchers on advances, and delivery challans in Table 13. Amendments recorded on an invoice are in 9A, 9C and 10 above. Every 0% line is reported as nil rated in Table 8.
                 </div>
             </section>
 
@@ -156,11 +183,17 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             <tr>
-                                <td class="px-4 py-2.5"><strong>3.1(a)</strong> Outward taxable supplies <span class="text-xs text-gray-500">(4A + 5 + 7 − 9B, excluding reverse charge)</span></td>
-                                <td class="{{ $num }} font-semibold">{{ rupees($summary['taxable']) }}</td>
-                                <td class="{{ $num }}">{{ rupees($summary['igst']) }}</td>
-                                <td class="{{ $num }}">{{ rupees($summary['cgst']) }}</td>
-                                <td class="{{ $num }}">{{ rupees($summary['sgst']) }}</td>
+                                {{-- GSTR-3B 3.1(a) also carries tax on advances (11A less 11B).
+                                     Left out, this row and GSTR-3B disagreed in any month with an advance. --}}
+                                @php
+                                    $adv = ['taxable' => (float) ($summary['adv_taxable'] ?? 0), 'igst' => (float) ($summary['adv_igst'] ?? 0), 'cgst' => (float) ($summary['adv_cgst'] ?? 0), 'sgst' => (float) ($summary['adv_sgst'] ?? 0)];
+                                    $hasAdv = array_sum(array_map('abs', $adv)) > 0;
+                                @endphp
+                                <td class="px-4 py-2.5"><strong>3.1(a)</strong> Outward taxable supplies <span class="text-xs text-gray-500">(4A + 5 + 7 − 9B{{ $hasAdv ? ' + 11A − 11B' : '' }}, excluding reverse charge)</span></td>
+                                <td class="{{ $num }} font-semibold">{{ rupees($summary['taxable'] + $adv['taxable']) }}</td>
+                                <td class="{{ $num }}">{{ rupees($summary['igst'] + $adv['igst']) }}</td>
+                                <td class="{{ $num }}">{{ rupees($summary['cgst'] + $adv['cgst']) }}</td>
+                                <td class="{{ $num }}">{{ rupees($summary['sgst'] + $adv['sgst']) }}</td>
                             </tr>
                             <tr>
                                 <td class="px-4 py-2.5"><strong>3.1(b)</strong> Zero rated <span class="text-xs text-gray-500">(6A exports + 6B SEZ, net of 9B)</span></td>
@@ -170,12 +203,21 @@
                                 <td class="{{ $num }} text-gray-400">–</td>
                             </tr>
                             <tr>
-                                <td class="px-4 py-2.5"><strong>3.1(c)</strong> Nil rated <span class="text-xs text-gray-500">(Table 8)</span></td>
+                                <td class="px-4 py-2.5"><strong>3.1(c)</strong> Nil rated{{ (float) ($summary['exempt'] ?? 0) != 0 ? ' and exempt' : '' }} <span class="text-xs text-gray-500">(Table 8)</span></td>
                                 <td class="{{ $num }}">{{ rupees($summary['nil']) }}</td>
                                 <td class="{{ $num }} text-gray-400">–</td>
                                 <td class="{{ $num }} text-gray-400">–</td>
                                 <td class="{{ $num }} text-gray-400">–</td>
                             </tr>
+                            @if ((float) ($summary['non_gst'] ?? 0) != 0)
+                                <tr>
+                                    <td class="px-4 py-2.5"><strong>3.1(e)</strong> Non-GST <span class="text-xs text-gray-500">(Table 8)</span></td>
+                                    <td class="{{ $num }}">{{ rupees($summary['non_gst']) }}</td>
+                                    <td class="{{ $num }} text-gray-400">–</td>
+                                    <td class="{{ $num }} text-gray-400">–</td>
+                                    <td class="{{ $num }} text-gray-400">–</td>
+                                </tr>
+                            @endif
                             <tr class="text-gray-600">
                                 <td class="px-4 py-2.5">Reverse-charge sales <span class="text-xs text-gray-500">(tax paid by your customer, not in 3B)</span></td>
                                 <td class="{{ $num }}">{{ rupees($summary['rcm_taxable']) }}</td>

@@ -22,7 +22,7 @@ class LandingPageTest extends TestCase
         foreach (['name', 'email', 'phone', 'password', 'terms_accepted'] as $field) {
             $this->assertStringContainsString('name="' . $field . '"', $html, "home sign-up form has no {$field}");
         }
-        $this->assertStringContainsString('Create free account', $html);
+        $this->assertStringContainsString('Create account', $html);
         $this->assertSame(1, substr_count($html, '<h1'));
     }
 
@@ -39,7 +39,9 @@ class LandingPageTest extends TestCase
 
         $this->assertStringContainsString('action="' . route('register') . '"', $html);
         $this->assertStringContainsString('<meta name="robots" content="noindex', $html);
-        $this->assertStringContainsString('<link rel="canonical" href="' . rtrim(config('app.url'), '/') . '/">', $html);
+        // Kept out of the index, and canonical to itself: noindex with a
+        // canonical to another page is a mixed signal to Google.
+        $this->assertStringContainsString('<link rel="canonical" href="' . rtrim(config('app.url'), '/') . '/start">', $html);
         // No site navigation leading away from sign-up.
         $this->assertStringNotContainsString(route('pages.features'), $html);
         $this->assertStringNotContainsString(route('blog.index'), $html);
@@ -48,12 +50,12 @@ class LandingPageTest extends TestCase
 
     public function test_the_headline_matches_the_ad_group(): void
     {
-        $this->get('/start?for=wholesale')->assertOk()->assertSee('Free GST billing for wholesalers and distributors');
+        $this->get('/start?for=wholesale')->assertOk()->assertSee('GST billing software for wholesalers and distributors');
         $this->get('/start?for=ca')->assertOk()->assertSee('with GSTR-1 ready for you');
-        $this->get('/start?for=shop')->assertOk()->assertSee('Free billing software for shops, with GST');
+        $this->get('/start?for=shop')->assertOk()->assertSee('GST billing software for shops');
         // Anything else falls back to the default, never echoes the input.
         $this->get('/start?for=%3Cscript%3E')->assertOk()
-            ->assertSee('Free GST billing software for Indian businesses')
+            ->assertSee('GST billing software for Indian businesses')
             ->assertDontSee('<script>alert', false);
     }
 
@@ -165,5 +167,47 @@ class LandingPageTest extends TestCase
     public function test_the_ads_page_is_not_in_the_sitemap(): void
     {
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('/start<', false);
+    }
+
+    public function test_the_home_page_shows_the_product_on_a_computer_and_a_phone(): void
+    {
+        $html = $this->get('/')->assertOk()
+            ->assertSee('One account, on your computer and your phone')
+            ->assertSee('Web software')
+            ->assertSee('Mobile app')
+            // No store listing exists, so the page must not promise one.
+            ->assertDontSee('Download on the')
+            ->assertDontSee('Get it on Google Play')
+            ->getContent();
+
+        // Every screen used on the page exists, with an HD copy the browser can pick.
+        preg_match_all('~brand/screens/([a-z0-9-]+\.webp)~', $html, $m);
+        $files = array_unique($m[1]);
+        $this->assertNotEmpty($files);
+        foreach ($files as $file) {
+            $this->assertFileExists(public_path('brand/screens/' . $file));
+        }
+        foreach (['invoice-view', 'dashboard', 'm-dashboard', 'm-invoice-form', 'gstr1', 'bank', 'stock'] as $name) {
+            $this->assertContains($name . '-2x.webp', $files, "No HD copy of {$name} on the home page.");
+        }
+        $this->assertStringContainsString('2560w', $html);
+        $this->assertStringContainsString('1170w', $html);
+    }
+
+    public function test_each_kind_of_business_has_its_photograph(): void
+    {
+        $response = $this->get('/')->assertOk()
+            // The people in the photographs are not customers, and the page says so.
+            ->assertSee('Photographs are illustrations, not customers.');
+
+        foreach (['shop', 'wholesale', 'services', 'traders', 'ca'] as $key) {
+            $this->assertFileExists(public_path("brand/photos/{$key}.webp"));
+            $this->assertFileExists(public_path("brand/photos/{$key}-2x.webp"));
+            $response->assertSee("brand/photos/{$key}.webp", false)
+                ->assertSee("brand/photos/{$key}-2x.webp", false);
+        }
+
+        // The ads page uses the same panels.
+        $this->get('/start?for=ca')->assertOk()->assertSee('brand/photos/ca.webp', false);
     }
 }

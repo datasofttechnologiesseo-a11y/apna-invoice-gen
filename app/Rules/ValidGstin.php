@@ -19,21 +19,28 @@ class ValidGstin implements ValidationRule
 {
     private const BASE36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-    public function __construct(private readonly ?int $stateId = null) {}
+    /**
+     * @param  string|null  $saved  The GSTIN already on the record being edited.
+     *     A value left as it was is not checked again, so an old record can
+     *     still have its phone or address corrected.
+     */
+    public function __construct(private readonly ?int $stateId = null, private readonly ?string $saved = null) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (empty($value)) return;
         $gstin = strtoupper(trim((string) $value));
+        // Left as it was saved: only the state is checked again.
+        $unchanged = $this->saved !== null && $gstin === strtoupper(trim($this->saved));
 
         // Format check — same regex we've been using.
-        if (! preg_match('/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/', $gstin)) {
+        if (! $unchanged && ! preg_match('/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/', $gstin)) {
             $fail('The :attribute is not a valid 15-character GSTIN.');
             return;
         }
 
         // Checksum check.
-        if (! self::hasValidChecksum($gstin)) {
+        if (! $unchanged && ! self::hasValidChecksum($gstin)) {
             $fail('The :attribute has an invalid checksum. Double-check the last character.');
             return;
         }

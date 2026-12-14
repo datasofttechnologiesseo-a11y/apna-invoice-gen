@@ -72,7 +72,7 @@ final class BrandSchema
                 'caption' => config('seo.organization.name', 'Apna Invoice'),
             ],
             'image' => ['@id' => self::id('logo')],
-            'description' => 'Free GST billing software for Indian businesses: GST invoices, purchases, stock, bank matching and GST returns.',
+            'description' => 'GST billing software for Indian businesses: GST invoices, purchases, stock, bank matching and GST returns.',
             // Profiles only: the site itself is already `url`.
             'sameAs' => array_values(array_filter((array) config('seo.social', []))),
             'parentOrganization' => array_filter([
@@ -129,8 +129,7 @@ final class BrandSchema
             'operatingSystem' => 'Web',
             'browserRequirements' => 'Requires JavaScript',
             'inLanguage' => 'en-IN',
-            'isAccessibleForFree' => true,
-            'description' => 'Free GST billing software for India. GST invoices with CGST, SGST and IGST, quotations, credit notes, purchases, stock, bank reconciliation, GSTR-1 JSON, GSTR-2B match and GSTR-3B.',
+            'description' => 'GST billing software for India. GST invoices with CGST, SGST and IGST, quotations, credit notes, purchases, stock, bank reconciliation, GSTR-1 JSON, GSTR-2B match and GSTR-3B.',
             'featureList' => [
                 'GST tax invoices with CGST, SGST, UTGST and IGST from the place of supply',
                 'HSN and SAC codes, five PDF styles, original, duplicate and triplicate copies',
@@ -142,14 +141,6 @@ final class BrandSchema
                 'GSTR-1 JSON and Excel, GSTR-2B match, GSTR-3B',
                 'Profit and loss, aging and registers in Excel, CSV and PDF',
                 'Several businesses and team roles under one login',
-            ],
-            'offers' => [
-                '@type' => 'Offer',
-                'price' => '0',
-                'priceCurrency' => 'INR',
-                'availability' => 'https://schema.org/InStock',
-                'url' => $o . '/pricing',
-                'description' => 'Free during beta, with no limit on invoices.',
             ],
             'creator' => self::ref('organization'),
             'publisher' => self::ref('organization'),

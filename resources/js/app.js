@@ -28,6 +28,22 @@ window.copyText = async (text) => {
     return ok;
 };
 
+/* A row of a list table opens its record when clicked anywhere that is
+ * not itself a control (link, button, tick box, menu). Ctrl or Cmd click
+ * opens it in a new tab, and selecting text in a row does not navigate.
+ * The document number in the row stays a real link for the keyboard. */
+document.addEventListener('click', (e) => {
+    const row = e.target.closest?.('tr[data-href]');
+    if (!row || e.defaultPrevented || e.button !== 0) return;
+    if (e.target.closest('a, button, input, label, select, textarea, form, [role="menu"]')) return;
+    if (String(window.getSelection?.() || '').trim() !== '') return;
+    if (e.ctrlKey || e.metaKey) {
+        window.open(row.dataset.href, '_blank', 'noopener');
+    } else {
+        window.location.assign(row.dataset.href);
+    }
+});
+
 /* ------------------------------------------------------------------
  * Modal focus management.
  *
@@ -171,6 +187,117 @@ window.addEventListener('pageshow', () => {
         });
     });
 });
+
+/* ------------------------------------------------------------------
+ * Slow and unsteady internet.
+ *
+ * Three things, all additive:
+ *   1. A thin bar across the top from the moment a link or a form is used
+ *      until the next page arrives, so a slow page load does not look like
+ *      a dead button.
+ *   2. A notice when the connection drops and when it returns.
+ *   3. With no connection, a form is not sent and a link is not followed:
+ *      both would end on the browser's error page, and a half-filled
+ *      invoice can be lost with it. The page stays as it is instead.
+ *
+ * "No connection" is only what the browser itself reports
+ * (navigator.onLine === false). On a computer running the app locally the
+ * guards are off, since the app is reachable there without internet.
+ * ---------------------------------------------------------------- */
+(() => {
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || /\.(test|localhost)$/.test(location.hostname);
+    const down = () => !local && navigator.onLine === false;
+
+    let note; let noteTimer;
+    const say = (text, tone) => {
+        if (!note) {
+            note = document.createElement('div');
+            note.className = 'net-note';
+            note.setAttribute('role', 'status');
+            note.setAttribute('aria-live', 'polite');
+            document.body.appendChild(note);
+        }
+        clearTimeout(noteTimer);
+        note.textContent = text;
+        note.dataset.tone = tone;
+        note.hidden = false;
+    };
+    const hush = () => { if (note) note.hidden = true; };
+
+    let bar; let barTimer; let slowTimer;
+    const loading = (on) => {
+        clearTimeout(barTimer);
+        clearTimeout(slowTimer);
+        if (!on) {
+            if (bar) bar.hidden = true;
+            if (note && note.dataset.tone === 'slow') hush();
+            return;
+        }
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.className = 'nav-progress';
+            bar.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(bar);
+        }
+        bar.hidden = false;
+        // A download (PDF, Excel) never leaves the page: stop on our own.
+        barTimer = setTimeout(() => loading(false), 20000);
+    };
+
+    window.addEventListener('offline', () => {
+        if (!local) say('No internet. What you have typed stays on this screen.', 'off');
+    });
+    window.addEventListener('online', () => {
+        if (local) return;
+        say('Back online.', 'on');
+        noteTimer = setTimeout(hush, 3000);
+    });
+    if (down()) say('No internet. What you have typed stays on this screen.', 'off');
+
+    // Capture phase, ahead of every other submit handler: nothing is locked
+    // or sent while there is no connection.
+    document.addEventListener('submit', (e) => {
+        if (!(e.target instanceof HTMLFormElement)) return;
+        if (down()) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            say('No internet. Nothing was sent and what you typed is still here. Press the button again when the connection is back.', 'off');
+        }
+    }, true);
+
+    // After the other handlers: a form that really is on its way.
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement) || e.defaultPrevented) return;
+        if (form.target === '_blank' || form.hasAttribute('data-no-submit-state')) return;
+        loading(true);
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get') {
+            slowTimer = setTimeout(() => say('Slow connection. Still sending, please wait and do not press again.', 'slow'), 8000);
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const a = e.target.closest?.('a[href]');
+        if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+        const href = a.getAttribute('href') || '';
+        if (href === '' || href.startsWith('#') || /^(tel|mailto|sms|whatsapp|javascript|blob|data):/i.test(href)) return;
+        let url;
+        try { url = new URL(a.href); } catch (err) { return; }
+        if (url.origin !== location.origin) return;
+        if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+        if (down()) {
+            e.preventDefault();
+            say('No internet. This page will open when the connection is back.', 'off');
+            return;
+        }
+        // Files that download leave the page where it is.
+        if (/(\/pdf|\/export|\/download|\.(pdf|csv|xlsx?|json|zip))(\/|\?|$)/i.test(url.pathname + url.search)) return;
+        loading(true);
+    });
+
+    window.addEventListener('pageshow', () => loading(false));
+})();
 
 /* ------------------------------------------------------------------
  * PWA — register service worker for offline asset caching + install prompt.

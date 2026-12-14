@@ -172,7 +172,7 @@ export type Quotation = QuotationListItem & {
 
 type Window = { label: string; full: string; from: string; to: string };
 
-export type DashboardTarget = { screen: 'invoices' | 'invoice' | 'quotations' | 'gstr1' | 'gstr3b' | 'gstr2b' | 'expenses' | 'items' | 'customers' | 'settings' | 'team' | 'purchases'; params?: Record<string, string | number> };
+export type DashboardTarget = { screen: 'invoices' | 'invoice' | 'quotations' | 'gst' | 'gstr1' | 'gstr3b' | 'gstr2b' | 'expenses' | 'items' | 'customers' | 'settings' | 'team' | 'purchases'; params?: Record<string, string | number> };
 
 export type Dashboard = {
   company: { id: number; name: string; gstin?: string | null };

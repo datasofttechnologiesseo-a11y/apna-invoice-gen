@@ -53,12 +53,42 @@ class PurchaseBillController extends Controller
         if ($gstin = strtoupper(trim((string) $request->query('vendor_gstin', '')))) {
             $bill->vendor_id = $company->vendors()->where('gstin', $gstin)->value('id');
         }
+        // Arriving from "Vendor added": that vendor is picked.
+        if (! $bill->vendor_id && $request->integer('vendor_id') > 0) {
+            $bill->vendor_id = $company->vendors()->whereKey($request->integer('vendor_id'))->value('id');
+        }
 
-        return view('purchases.form', $this->formData($company, $bill, false) + [
-            'prefillVendor' => $bill->vendor_id ? null : array_filter([
+        // "Speak the purchase": the supplier and items heard fill the form.
+        $spoken = \App\Http\Controllers\SpokenBillController::draftFor($request, $company, 'purchase');
+        $spokenItems = null;
+        $newVendor = null;
+        if ($spoken) {
+            $bill->vendor_id ??= $spoken['customer']['id'];
+            $spokenItems = collect($spoken['lines'])->map(fn ($l) => [
+                'product_id' => $l['product_id'] ? (string) $l['product_id'] : '', 'product_name' => $l['product_id'] ? $l['description'] : null,
+                'description' => $l['description'], 'hsn_sac' => (string) $l['hsn_sac'], 'quantity' => (float) $l['quantity'],
+                'unit' => (string) $l['unit'], 'rate' => (float) $l['rate'], 'discount' => 0, 'gst_rate' => (float) $l['gst_rate'], 'itc_use' => 'common',
+            ])->all();
+            if ($bill->vendor_id) {
+                $spoken['notes'] = array_values(array_filter($spoken['notes'], fn ($n) => ! str_starts_with($n, 'No supplier name was heard')));
+            } elseif ($spoken['customer']['is_new']) {
+                // A supplier not saved yet: the new vendor box opens with the name.
+                $newVendor = ['name' => mb_substr((string) $spoken['customer']['name'], 0, 160), 'open' => true];
+            }
+            $spoken['picked_customer'] = $bill->vendor_id;
+        }
+
+        $data = $this->formData($company, $bill, false);
+        if ($spokenItems) {
+            $data['items'] = $spokenItems;
+        }
+
+        return view('purchases.form', $data + [
+            'prefillVendor' => $bill->vendor_id ? null : ($newVendor ?? array_filter([
                 'name' => mb_substr((string) $request->query('vendor_name', ''), 0, 160),
                 'gstin' => $gstin ?: null,
-            ]),
+            ])),
+            'spoken' => $spoken,
         ]);
     }
 
@@ -81,7 +111,105 @@ class PurchaseBillController extends Controller
             'company' => $purchaseBill->company,
             'methods' => config('payment_methods.methods', []),
             'creditNotes' => $this->book->creditNotes($purchaseBill),
+            // The supplier's own credit and debit notes on this invoice (s.34).
+            'supplierNotes' => \App\Models\SupplierNote::available() ? $purchaseBill->supplierNotes()->get() : collect(),
+            'typeNotes' => $this->typeNotes($purchaseBill),
         ]);
+    }
+
+    /**
+     * The supplier's invoice as booked in these books, for the file or the
+     * CA: lines, tax, input credit and what has been paid. ?inline=1 opens
+     * it in the browser to print.
+     */
+    public function pdf(Request $request, PurchaseBill $purchaseBill): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->authorizeBill($request, $purchaseBill);
+        $purchaseBill->load(['vendor.state', 'items', 'payments', 'company.state']);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('purchases.pdf', [
+            'bill' => $purchaseBill,
+            'amountInWords' => \App\Support\NumberToWords::indianRupees((float) $purchaseBill->grand_total),
+        ])->setPaper('a4', 'portrait');
+        $name = 'purchase-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $purchaseBill->bill_number) . '.pdf';
+
+        return $request->boolean('inline') ? $pdf->stream($name) : $pdf->download($name);
+    }
+
+    /** A payment voucher for money paid to the supplier against this bill. */
+    public function paymentVoucher(Request $request, PurchaseBill $purchaseBill, PurchasePayment $purchasePayment): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->authorizeBill($request, $purchaseBill);
+        abort_unless($purchasePayment->purchase_bill_id === $purchaseBill->id, 404);
+        $purchaseBill->load(['vendor.state', 'company.state']);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('purchases.payment-voucher', [
+            'bill' => $purchaseBill,
+            'payment' => $purchasePayment,
+            'amountInWords' => \App\Support\NumberToWords::indianRupees((float) $purchasePayment->amount),
+        ])->setPaper('a5', 'landscape');
+        $name = 'payment-voucher-PV-' . str_pad((string) $purchasePayment->id, 5, '0', STR_PAD_LEFT) . '.pdf';
+
+        return $request->boolean('inline') ? $pdf->stream($name) : $pdf->download($name);
+    }
+
+    /**
+     * Soft checks on an import or ISD invoice, shown on its page and when it
+     * is saved. Nothing is blocked: the user may know something we do not.
+     *
+     * @return array<int, string>
+     */
+    private function typeNotes(PurchaseBill $bill): array
+    {
+        $vendor = $bill->vendor;
+        $abroad = in_array((string) $vendor?->state?->gst_code, ['96', '97'], true);
+        $notes = [];
+        if (in_array($bill->type(), [PurchaseBill::TYPE_IMPORT_GOODS, PurchaseBill::TYPE_IMPORT_SERVICES], true)) {
+            if ($vendor?->gstin) {
+                $notes[] = "This is marked as an import, but {$vendor->name} has an Indian GSTIN. Check the invoice type.";
+            } elseif (! $abroad) {
+                $notes[] = "For an import, set {$vendor?->name}'s state to Foreign Country (96) on the vendor.";
+            }
+        }
+        if ($bill->type() === PurchaseBill::TYPE_ISD && ! $vendor?->gstin) {
+            $notes[] = 'An ISD invoice comes from a registered Input Service Distributor. Add the GSTIN of the ISD to the vendor.';
+        }
+
+        return $notes;
+    }
+
+    /**
+     * A new purchase invoice filled in from this one: same vendor, lines and
+     * tax treatment, dated today, with the invoice number left blank for the
+     * supplier's new number. Purchases are saved straight from the form, so
+     * this opens the form instead of saving a draft (sales: InvoiceController::duplicate).
+     */
+    public function duplicate(Request $request, PurchaseBill $purchaseBill): View
+    {
+        $this->authorizeBill($request, $purchaseBill);
+        $company = $purchaseBill->company;
+        $purchaseBill->load('items.product:id,name');
+
+        $today = now('Asia/Kolkata')->startOfDay();
+        $copy = new PurchaseBill([
+            'vendor_id' => $purchaseBill->vendor_id,
+            'bill_date' => $today->toDateString(),
+            // The same credit period as the original.
+            'due_date' => $purchaseBill->due_date
+                ? $today->copy()->addDays(max(0, (int) $purchaseBill->bill_date->diffInDays($purchaseBill->due_date)))->toDateString()
+                : null,
+            'reverse_charge' => (bool) $purchaseBill->reverse_charge,
+            'itc_eligible' => (bool) $purchaseBill->itc_eligible,
+            'expense_category' => $purchaseBill->expense_category,
+            'notes' => $purchaseBill->notes,
+        ]);
+        if (PurchaseBill::typesAvailable()) {
+            $copy->bill_type = $purchaseBill->type();
+        }
+
+        return view('purchases.form', array_merge($this->formData($company, $copy, false), [
+            'items' => $this->formItems($purchaseBill),
+            'prefillVendor' => null,
+            'duplicateOf' => $purchaseBill,
+        ]));
     }
 
     public function edit(Request $request, PurchaseBill $purchaseBill): View
@@ -104,7 +232,12 @@ class PurchaseBillController extends Controller
     public function destroy(Request $request, PurchaseBill $purchaseBill): RedirectResponse
     {
         $this->authorizeBill($request, $purchaseBill);
-        $label = $this->book->delete($purchaseBill);
+        try {
+            $label = $this->book->delete($purchaseBill);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Payments or supplier notes on it: said at the top of the page.
+            return back()->with('error', collect($e->errors())->flatten()->first());
+        }
 
         return redirect()->route('purchases.index')->with('status', "Purchase invoice {$label} deleted.");
     }
@@ -133,18 +266,7 @@ class PurchaseBillController extends Controller
     private function formData($company, PurchaseBill $bill, bool $isEdit): array
     {
         $vendors = $company->vendors()->with('state:id,name,gst_code')->orderBy('name')->get();
-        if ($bill->exists) {
-            $bill->loadMissing('items.product:id,name');
-        }
-        $items = $bill->exists
-            ? $bill->items->map(fn ($i) => [
-                'product_id' => $i->product_id ? (string) $i->product_id : '',
-                // Shown in the Item box even if the item was archived since.
-                'product_name' => $i->product?->name,
-                'description' => $i->description, 'hsn_sac' => $i->hsn_sac, 'quantity' => (float) $i->quantity,
-                'unit' => $i->unit, 'rate' => (float) $i->rate, 'discount' => (float) $i->discount, 'gst_rate' => (float) $i->gst_rate,
-            ])->values()->all()
-            : [];
+        $items = $bill->exists ? $this->formItems($bill) : [];
 
         return [
             'company' => $company,
@@ -165,9 +287,71 @@ class PurchaseBillController extends Controller
                 ])->values(),
             'categories' => config('expense_categories', []),
             'methods' => config('payment_methods.methods', []),
+            // Supplier invoice, import of goods or services, ISD invoice.
+            'billTypes' => PurchaseBill::typesAvailable() ? PurchaseBill::TYPES : [],
+            // Once the supplier has issued notes on it, the type and reverse
+            // charge stay as they are (the notes were booked on that basis).
+            'hasSupplierNotes' => $bill->exists && \App\Models\SupplierNote::available() && $bill->supplierNotes()->exists(),
             // The form checks the s.16(4) time limit itself as the date is typed.
             'creditNotes' => $bill->exists ? array_diff_key($this->book->creditNotes($bill->loadMissing('payments')), ['time_bar' => true]) : [],
         ];
+    }
+
+    /** A bill's lines as the form edits them. */
+    private function formItems(PurchaseBill $bill): array
+    {
+        $bill->loadMissing('items.product:id,name');
+
+        return $bill->items->map(fn ($i) => [
+            'product_id' => $i->product_id ? (string) $i->product_id : '',
+            // Shown in the Item box even if the item was archived since.
+            'product_name' => $i->product?->name,
+            'description' => $i->description, 'hsn_sac' => $i->hsn_sac, 'quantity' => (float) $i->quantity,
+            'unit' => $i->unit, 'rate' => (float) $i->rate, 'discount' => (float) $i->discount, 'gst_rate' => (float) $i->gst_rate,
+            'itc_use' => $i->itc_use ?? 'common',
+        ])->values()->all();
+    }
+
+    /**
+     * After an edit, the supplier's notes must still fit the bill: a bill
+     * with notes stays a supplier tax invoice outside reverse charge, and its
+     * credit notes cannot come to more than the bill and its debit notes.
+     */
+    private function refuseEditBelowNotes(PurchaseBill $bill): void
+    {
+        if (! \App\Models\SupplierNote::available() || ! $bill->supplierNotes()->exists()) {
+            return;
+        }
+        if (! $bill->takesSupplierNotes()) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'bill_type' => 'The supplier has issued notes on this invoice. Remove the notes first to mark it reverse charge, import or ISD.',
+            ]);
+        }
+        if ((float) $bill->credited_amount > (float) $bill->grand_total + (float) $bill->debited_amount + 0.5) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'items' => 'Credit notes of ₹' . inr((float) $bill->credited_amount) . ' are more than the new total of ₹'
+                    . inr((float) $bill->grand_total + (float) $bill->debited_amount) . '. Remove a credit note first, then edit.',
+            ]);
+        }
+        $notes = $bill->supplierNotes()->get();
+        $wrongHeads = $notes->contains(fn ($n) => $bill->is_interstate
+            ? (float) $n->total_cgst + (float) $n->total_sgst > 0
+            : (float) $n->total_igst > 0);
+        if ($wrongHeads) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'items' => "The supplier's notes on this invoice were booked with its present tax type. Remove the notes first to change between IGST and CGST + SGST.",
+            ]);
+        }
+        // The notes' expense entries follow the bill's category and credit.
+        foreach ($notes as $note) {
+            $note->setRelation('purchaseBill', $bill);
+            if ($note->expense_id) {
+                \App\Models\Expense::whereKey($note->expense_id)->update([
+                    'category' => $bill->expense_category ?: 'misc',
+                    'itc_eligible' => $note->movesItc(),
+                ]);
+            }
+        }
     }
 
     private function salesStats($company): array

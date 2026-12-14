@@ -135,7 +135,7 @@ class NewBusinessJourneyTest extends TestCase
         $this->from(route('register.verify'))
             ->post(route('register.verify.store'), ['code' => $this->wrongCodeFor($code)])
             ->assertRedirect(route('register.verify'))
-            ->assertSessionHasErrors(['code' => 'Incorrect code. 4 attempt(s) left.']);
+            ->assertSessionHasErrors(['code' => 'Incorrect code. 4 tries left.']);
         $this->assertSame(1, session('pending_registration')['attempts']);
         $this->assertGuest();
         $this->assertSame(0, User::count());
@@ -421,7 +421,7 @@ class NewBusinessJourneyTest extends TestCase
         foreach ([4, 3, 2, 1, 0] as $i => $left) {
             $this->from(route('register.verify'))
                 ->post(route('register.verify.store'), ['code' => $wrong])
-                ->assertSessionHasErrors(['code' => "Incorrect code. {$left} attempt(s) left."]);
+                ->assertSessionHasErrors(['code' => "Incorrect code. {$left} " . ($left === 1 ? 'try' : 'tries') . ' left.']);
             $this->assertSame($i + 1, session('pending_registration')['attempts']);
         }
 

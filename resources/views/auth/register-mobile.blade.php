@@ -1,6 +1,6 @@
 <x-guest-layout
     :title="'Add your mobile number, Apna Invoice'"
-    :description="'Add and verify your mobile number to finish creating your free Apna Invoice account.'"
+    :description="'Add and verify your mobile number to finish creating your Apna Invoice account.'"
     :noindex="true">
 
     <div class="mb-7">
@@ -20,6 +20,8 @@
             <span id="phone-hint" class="sr-only">10-digit Indian mobile number, without +91.</span>
         </div>
         <x-input-error :messages="$errors->get('phone')" for="phone" class="mt-2" />
+
+        <x-signup-consent />
 
         <x-primary-button class="w-full mt-6 min-h-[48px] !rounded-lg !text-base">
             {{ __('Create account') }}

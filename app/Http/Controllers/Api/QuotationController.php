@@ -72,8 +72,8 @@ class QuotationController extends Controller
                 'reference' => $data['reference'] ?? null,
                 'delivery_period' => $data['delivery_period'] ?? null,
                 'is_interstate' => $isInterstate,
-                'currency' => $data['currency'] ?? 'INR',
-                'exchange_rate' => 1,
+                // In rupees at rate 1, as the website stores it (see DocumentCurrency).
+                ...\App\Support\DocumentCurrency::attributes(),
                 'status' => 'draft',
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
@@ -145,7 +145,7 @@ class QuotationController extends Controller
                 'reference' => $data['reference'] ?? null,
                 'delivery_period' => $data['delivery_period'] ?? null,
                 'is_interstate' => $isInterstate,
-                'currency' => $data['currency'] ?? 'INR',
+                ...\App\Support\DocumentCurrency::attributes(),
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
                 'style' => $data['style'] ?? 'classic',
@@ -182,17 +182,11 @@ class QuotationController extends Controller
             return response()->json(['message' => 'Only drafts can be sent.'], 422);
         }
 
-        DB::transaction(function () use ($quotation) {
-            $company = $quotation->company()->lockForUpdate()->first();
-            // A number the user chose (typed on the website) is kept, as on
-            // the web; only a draft without one takes the next in the series.
-            $number = filled($quotation->quote_number)
-                ? $quotation->quote_number
-                : $company->bumpQuoteCounter($quotation->quote_date);
-            $quotation->update(['quote_number' => $number, 'status' => 'sent', 'sent_at' => now()]);
-        });
-
-        AuditLog::record('quotation.sent', "Quotation {$quotation->fresh()->quote_number} marked as sent", $quotation);
+        // A number the user chose is kept, as on the web; otherwise the series
+        // of its type (quotation, proforma or challan).
+        if ($quotation->markSent()) {
+            AuditLog::record('quotation.sent', $quotation->docTitle() . " {$quotation->fresh()->quote_number} marked as sent", $quotation);
+        }
 
         return new QuotationResource($quotation->fresh(['items', 'customer.state']));
     }
@@ -220,7 +214,7 @@ class QuotationController extends Controller
         $reason = $request->validate(['decline_reason' => ['nullable', 'string', 'max:500']])['decline_reason'] ?? null;
         $quotation->update(['status' => 'declined', 'declined_at' => now(), 'decline_reason' => $reason]);
         AuditLog::record('quotation.declined',
-            "Quotation {$quotation->quote_number} marked as declined" . ($reason ? " — {$reason}" : ''),
+            "Quotation {$quotation->quote_number} marked as declined" . ($reason ? " · Reason: {$reason}" : ''),
             $quotation
         );
 
@@ -256,7 +250,7 @@ class QuotationController extends Controller
                 'rate' => $qi->rate,
                 'discount' => $qi->discount,
                 'gst_rate' => $qi->gst_rate,
-            ])->all(), $isInterstate, false);
+            ])->all(), $isInterstate, (bool) $quotation->company?->composition_dealer);
             $t = $calc['totals'];
 
             $invoice = Invoice::create([
@@ -264,7 +258,7 @@ class QuotationController extends Controller
                 'company_id' => $quotation->company_id,
                 'customer_id' => $quotation->customer_id,
                 'invoice_date' => now()->toDateString(),
-                'due_date' => now()->addDays(30)->toDateString(),
+                'due_date' => now()->addDays($quotation->company->creditDaysFor($quotation->customer))->toDateString(),
                 'place_of_supply_state_id' => $quotation->customer?->state_id,
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => false,

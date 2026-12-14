@@ -3,7 +3,7 @@
     // (same rule as <x-seo>), so www./preview hosts cannot mint duplicates.
     $origin = rtrim(config('app.url'), '/');
     $blogUrl = $origin . route('blog.index', [], false);
-    $pageUrl = $posts->currentPage() > 1 ? $blogUrl . '?page=' . $posts->currentPage() : $blogUrl;
+    $pageUrl = (! filled(request('search')) && $posts->currentPage() > 1) ? $blogUrl . '?page=' . $posts->currentPage() : $blogUrl;
 
     $blogJsonLd = [
         '@context' => 'https://schema.org',
@@ -51,14 +51,14 @@
              own on the next. Every filtered page now points at /blog and is
              noindex, follow: kept out of the index, still walked through to the
              posts. Unfiltered pagination is unaffected and stands on its own. --}}
-        :url="$filtered ? $blogUrl : $pageUrl"
+        :url="$pageUrl"
         :noindex="$filtered"
         :follow="true"
         {{-- Page 2+ stand on their own canonicals, so each needs its own
              title; otherwise every page of the archive repeats page 1's. --}}
         :title="'GST and invoicing blog for small business' . ($posts->currentPage() > 1 ? ' (Page ' . $posts->currentPage() . ')' : '')"
         description="Guides on GST invoices, HSN codes, GSTR-1, GSTR-3B, credit notes and getting paid on time, for Indian shop owners, traders, freelancers and CAs."
-        keywords="GST blog India, GST invoice rules, HSN SAC guide, GSTR-1 filing, GSTR-3B, free GST invoice software"
+        keywords="GST blog India, GST invoice rules, HSN SAC guide, GSTR-1 filing, GSTR-3B, GST billing software"
         type="website"
         :json-ld="[$blogJsonLd]" />
     <link rel="alternate" type="application/rss+xml" title="{{ config('seo.name', config('app.name')) }} Blog" href="{{ route('blog.feed') }}">
@@ -182,22 +182,22 @@
 
     {{-- Two plain next steps, below the list: the free calculator (no
          account) and sign-up. --}}
-    <aside aria-label="Free tools" class="mt-14 grid gap-4 md:grid-cols-2">
+    <aside aria-label="Tools" class="mt-14 grid gap-4 md:grid-cols-2">
         <a href="{{ route('pages.gst-calculator') }}" class="group flex flex-col rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5 sm:p-6 hover:ring-gray-300 hover:shadow transition">
             <span class="font-display text-lg font-bold text-gray-900 group-hover:text-brand-700 transition-colors">GST calculator</span>
-            <span class="mt-1.5 text-[15px] text-gray-600 leading-relaxed">Add or remove GST on any amount and see the CGST, SGST or IGST split. Free, no account needed.</span>
+            <span class="mt-1.5 text-[15px] text-gray-600 leading-relaxed">Add or remove GST on any amount and see the CGST, SGST or IGST split. No account needed.</span>
             <span class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">Open the calculator
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
             </span>
         </a>
         <div class="flex flex-col rounded-xl bg-brand-900 text-white p-5 sm:p-6">
             <span class="font-display text-lg font-bold">Make your GST invoices on Apna Invoice</span>
-            <span class="mt-1.5 text-[15px] text-brand-100 leading-relaxed">Invoices, payments, purchases and GSTR-1 in one place. Free during beta. No card.</span>
+            <span class="mt-1.5 text-[15px] text-brand-100 leading-relaxed">Invoices, payments, purchases and GSTR-1 in one place. No card required to sign up.</span>
             <span class="mt-4 flex flex-wrap gap-3">
                 @auth
                     <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-5 bg-white hover:bg-brand-50 text-brand-900 rounded-lg font-semibold transition-colors">Go to dashboard</a>
                 @else
-                    <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-5 bg-white hover:bg-brand-50 text-brand-900 rounded-lg font-semibold transition-colors">Create free account</a>
+                    <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-5 bg-white hover:bg-brand-50 text-brand-900 rounded-lg font-semibold transition-colors">Create account</a>
                     <a href="{{ route('pages.how-to-use') }}" class="inline-flex items-center min-h-[44px] px-5 ring-1 ring-white/40 hover:bg-white/10 text-white rounded-lg font-semibold transition-colors">How it works</a>
                 @endauth
             </span>

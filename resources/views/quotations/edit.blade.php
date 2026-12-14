@@ -1,12 +1,18 @@
-<x-app-layout :title="$quotation->exists ? 'Edit quotation' : 'New quotation'">
+@php $docWord = $quotation->docWord(); $isChallan = $quotation->docType() === 'challan'; @endphp
+<x-app-layout :title="$quotation->exists ? 'Edit ' . $docWord : 'New ' . $docWord">
     <x-slot name="header">
         <x-breadcrumbs :items="[
             ['label' => 'Quotations', 'href' => route('quotations.index')],
-            ['label' => $quotation->exists ? $quotation->displayNumber() : 'New quotation'],
+            ['label' => $quotation->exists ? $quotation->displayNumber() : 'New ' . $docWord],
         ]" />
-        <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">
-            {{ $quotation->exists ? 'Edit ' . $quotation->displayNumber() : 'New quotation' }}
-        </h1>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">
+                {{ $quotation->exists ? 'Edit ' . $quotation->displayNumber() : 'New ' . $docWord }}
+            </h1>
+            @unless ($quotation->exists)
+                <x-speak-bill kind="quotation" :doc-word="$docWord" :open="request()->boolean('speak')" class="self-start sm:self-auto" />
+            @endunless
+        </div>
     </x-slot>
 
     @php
@@ -37,6 +43,10 @@
     <div class="py-6 sm:py-8" x-data='quotationForm(@json($oldItems), {{ $customerStateMap }}, {{ $companyStateId ?? 'null' }}, @json($productIndex), {{ $customerHasGstinMap }}, {{ ! empty($company->gstin) ? 'true' : 'false' }}, {{ $company->composition_dealer ? 'true' : 'false' }})'
          @customer-added.window="addCustomer($event.detail)">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @if (! empty($spoken) && ! $errors->any())
+                @include('invoices.partials.spoken-notice')
+            @endif
+            <x-flash />
 
             @if ($errors->any())
                 <div class="p-4 bg-danger-50 border border-danger-200 text-danger-800 rounded">
@@ -44,7 +54,7 @@
                 </div>
             @endif
 
-            @unless ($quotation->exists)
+            @unless ($quotation->exists || ! $quotation->isQuote())
                 <div class="p-4 bg-brand-50 border border-brand-200 text-brand-900 rounded-lg flex items-start gap-3">
                     <svg class="w-5 h-5 mt-0.5 flex-shrink-0 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -59,6 +69,18 @@
             <form method="POST" action="{{ $quotation->exists ? route('quotations.update', $quotation) : route('quotations.store') }}" class="space-y-6">
                 @csrf
                 @if ($quotation->exists) @method('PATCH') @endif
+                @if (\App\Models\Quotation::docTypesReady())
+                    <input type="hidden" name="doc_type" value="{{ $quotation->docType() }}">
+                @endif
+                @if ($quotation->docType() === 'proforma')
+                    <p class="rounded-xl bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900">
+                        A proforma invoice asks for payment before you supply. It is not a tax invoice and is not reported in GST returns. Convert it to an invoice when you supply. If a customer pays for services before you supply them, record it under Advances received so the GST on the advance is reported.
+                    </p>
+                @elseif ($isChallan)
+                    <p class="rounded-xl bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900">
+                        A delivery challan goes with goods that move without a sale, such as job work or supply on approval (Rule 55). If goods are then sold, convert it to an invoice. List challan numbers in GSTR-1 Table 13 (documents issued) on the portal.
+                    </p>
+                @endif
 
                 <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 sm:p-6 space-y-6">
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -79,7 +101,7 @@
                         </div>
 
                         <div>
-                            <x-input-label for="quote_number" value="Quote no." />
+                            <x-input-label for="quote_number" :value="$quotation->isQuote() ? 'Quote no.' : ($isChallan ? 'Challan no.' : 'Proforma no.')" />
                             <x-text-input id="quote_number" name="quote_number" type="text" maxlength="50"
                                           class="mt-1 block w-full font-mono text-sm"
                                           :value="old('quote_number', $quotation->quote_number ?: $previewNumber)" />
@@ -91,12 +113,23 @@
                         <input type="hidden" name="style" value="{{ old('style', $quotation->style ?? 'classic') }}">
 
                         <div>
-                            <x-input-label for="quote_date" value="Quote date *" />
+                            <x-input-label for="quote_date" value="Date *" />
                             <x-text-input id="quote_date" name="quote_date" type="date" class="mt-1 block w-full"
                                           :value="old('quote_date', $quotation->quote_date?->toDateString() ?? now()->toDateString())" required />
                             <x-input-error :messages="$errors->get('quote_date')" for="quote_date" class="mt-1" />
                         </div>
 
+                        @if ($isChallan)
+                        <div>
+                            <x-input-label for="challan_purpose" value="Purpose *" />
+                            <select id="challan_purpose" name="challan_purpose" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                                @foreach (\App\Models\Quotation::CHALLAN_PURPOSES as $k => $v)
+                                    <option value="{{ $k }}" @selected(old('challan_purpose', $quotation->challan_purpose) === $k)>{{ $v }}</option>
+                                @endforeach
+                            </select>
+                            <x-input-error :messages="$errors->get('challan_purpose')" for="challan_purpose" class="mt-1" />
+                        </div>
+                        @else
                         <div x-data="{
                             setValidity(days) {
                                 const d = new Date();
@@ -117,6 +150,7 @@
                                 @endforeach
                             </div>
                         </div>
+                        @endif
 
                         <div>
                             <x-input-label value="Tax mode (auto)" />
@@ -139,8 +173,8 @@
                         <x-input-label for="subject" value="Subject" />
                         <x-text-input id="subject" name="subject" type="text" class="mt-1 block w-full"
                                       :value="old('subject', $quotation->subject)"
-                                      placeholder="e.g. Quotation for supply of office furniture" maxlength="200" />
-                        <p class="mt-1 text-xs text-gray-500">One line, printed at the top of the quotation.</p>
+                                      placeholder="{{ $isChallan ? 'e.g. Goods sent for approval' : 'e.g. Supply of office furniture' }}" maxlength="200" />
+                        <p class="mt-1 text-xs text-gray-500">One line, printed at the top of the {{ $docWord }}.</p>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>

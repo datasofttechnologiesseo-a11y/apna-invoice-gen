@@ -16,7 +16,7 @@
         ['target' => 'search', 'title' => 'Search', 'body' => 'Find an invoice or a customer, or type what you want to do, like "GSTR-1" or "add customer". Press / to jump here.'],
         ['target' => 'nav-sales', 'title' => 'Sales', 'body' => 'Invoices, quotations, credit notes and payments received.'],
         ['target' => 'nav-purchases', 'can' => 'purchases.index', 'title' => 'Purchases', 'body' => 'Supplier invoices, payments made, expenses and cash memos. They feed your input tax credit.'],
-        ['target' => 'nav-gst-returns', 'can' => 'finance.gstr1', 'title' => 'GST returns', 'body' => 'GSTR-1 JSON for the portal, GSTR-2B matching and GSTR-3B, prepared from your books.'],
+        ['target' => 'nav-gst-returns', 'can' => 'finance.returns', 'title' => 'GST returns', 'body' => 'Start in the filing centre: each return for the month with its due date, the checks to run first, and the files for the GST portal.'],
         ['target' => 'nav-reports', 'can' => 'reports.index', 'title' => 'Reports', 'body' => 'Profit and loss, aging and registers, in Excel or PDF for your CA.'],
         ['target' => 'company', 'title' => 'Your business', 'body' => 'Switch between businesses here. GSTIN, logo, signature, bank and UPI details are in Company settings.'],
         ['target' => 'help', 'can' => 'help', 'title' => 'Help', 'body' => 'Opens the guide for the page you are on. For anything else, message us on WhatsApp.'],

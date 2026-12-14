@@ -368,7 +368,7 @@
                         {{-- Preview: shows the picked-but-not-saved file first; falls back
                              to whatever's saved on the server. --}}
                         <template x-if="featuredPreview">
-                            <img :src="featuredPreview" alt="New featured image preview"
+                            <img :src="featuredPreview || false" alt="New featured image preview"
                                  class="w-full rounded-lg ring-1 ring-gray-200 aspect-[16/9] object-cover">
                         </template>
                         @if ($post->featured_image_path)
@@ -396,7 +396,7 @@
                     <div class="bg-white shadow sm:rounded-lg p-5 space-y-3">
                         <h2 class="font-display font-bold text-gray-900">Social card image</h2>
                         <template x-if="ogPreview">
-                            <img :src="ogPreview" alt="New social card image preview"
+                            <img :src="ogPreview || false" alt="New social card image preview"
                                  class="w-full rounded-lg ring-1 ring-gray-200 aspect-[1200/630] object-cover">
                         </template>
                         @if ($post->og_image_path)

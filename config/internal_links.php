@@ -43,7 +43,7 @@ return [
         ],
 
         'pages.cash-memo-format' => [
-            'cash memo format', 'cash memo', 'cash bill', 'bill of supply',
+            'cash memo format', 'cash memo', 'cash bill',
         ],
 
         'pages.credit-note-format' => [
@@ -51,7 +51,7 @@ return [
         ],
 
         'pages.billing-software' => [
-            'free billing software', 'billing software', 'invoicing software',
+            'billing software', 'invoicing software',
             'invoice software', 'accounting software',
         ],
 
@@ -61,15 +61,11 @@ return [
         ],
 
         'pages.pricing' => [
-            'free plan', 'pricing',
+            'pricing',
         ],
 
         'pages.faq' => [
             'frequently asked questions',
-        ],
-
-        'pages.partners' => [
-            'chartered accountant', 'CA partner',
         ],
     ],
 ];

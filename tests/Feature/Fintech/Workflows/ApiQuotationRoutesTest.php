@@ -359,7 +359,9 @@ class ApiQuotationRoutesTest extends TestCase
         $res->assertJsonPath('data.status', 'draft')
             ->assertJsonPath('data.invoice_number', null)
             ->assertJsonPath('data.invoice_date', '2026-10-12')
-            ->assertJsonPath('data.due_date', '2026-11-11');
+            // Due by the business's payment terms (15 days), as on the web.
+            ->assertJsonPath('data.due_date', $webInvoice->due_date->toDateString())
+            ->assertJsonPath('data.due_date', '2026-10-27');
         $this->assertMoney(4427, $res->json('data.grand_total'));
         $this->assertMoney(4427, $res->json('data.balance'));
         $appInvoice = Invoice::findOrFail($res->json('data.id'));

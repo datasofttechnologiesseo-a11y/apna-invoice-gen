@@ -53,7 +53,7 @@ class GoogleSignupTest extends TestCase
         $this->fakeGoogleUser('priya@example.test');
         $this->get('/auth/google/callback');
 
-        $this->post(route('register.mobile.store'), ['phone' => '9876500123'])
+        $this->post(route('register.mobile.store'), ['phone' => '9876500123', 'terms_accepted' => '1'])
             ->assertRedirect(route('onboarding.index'));
 
         $user = User::where('email', 'priya@example.test')->first();
@@ -63,6 +63,26 @@ class GoogleSignupTest extends TestCase
         $this->assertSame('g-123', $user->google_id);
         $this->assertStringContainsString('9876500123', $user->phone);
         $this->assertAuthenticated();
+    }
+
+    public function test_the_mobile_step_needs_the_terms_ticked_and_records_each_consent(): void
+    {
+        $this->fakeGoogleUser('priya@example.test');
+        $this->get('/auth/google/callback');
+
+        $page = $this->get(route('register.mobile'))->assertOk();
+        $page->assertSee('name="terms_accepted"', false)->assertSee(route('pages.refund'), false)
+            ->assertSee(route('pages.privacy'), false)->assertSee(route('pages.terms'), false);
+
+        $this->post(route('register.mobile.store'), ['phone' => '9876500123'])
+            ->assertSessionHasErrors('terms_accepted');
+        $this->assertNull(User::where('email', 'priya@example.test')->first());
+
+        $this->post(route('register.mobile.store'), ['phone' => '9876500123', 'terms_accepted' => '1', 'marketing_opt_in' => '1'])
+            ->assertRedirect(route('onboarding.index'));
+        $user = User::where('email', 'priya@example.test')->firstOrFail();
+        $given = \App\Models\UserConsent::where('user_id', $user->id)->pluck('given', 'consent_type')->map(fn ($g) => (bool) $g)->all();
+        $this->assertEquals(['terms' => true, 'privacy' => true, 'marketing' => true], array_intersect_key($given, array_flip(['terms', 'privacy', 'marketing'])));
     }
 
     public function test_the_mobile_step_rejects_a_number_that_is_not_an_indian_mobile(): void

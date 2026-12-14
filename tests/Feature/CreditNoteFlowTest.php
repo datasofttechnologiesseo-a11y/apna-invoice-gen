@@ -56,6 +56,9 @@ class CreditNoteFlowTest extends TestCase
         // The counter resets each FY but the number carries no FY part, so the
         // first credit note of a new year used to be CRN-0001 again and hit
         // the unique index with a 500.
+        // Dated inside the Section 34 window of the FY 2025-26 note (it closes
+        // on 30 Nov 2026), so the test does not expire with the calendar.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-05-01 11:00:00'));
         $user = User::factory()->create();
         $invoice = $this->finalizedInvoice($user, 11800);
         $invoice->forceFill(['invoice_date' => '2025-06-01'])->save();

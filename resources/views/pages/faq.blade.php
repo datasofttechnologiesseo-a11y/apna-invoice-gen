@@ -23,7 +23,7 @@
     eyebrow="Help"
     lead="Straight answers on price, GST invoices, returns, stock and your data. If your question is not here, call or WhatsApp us."
     description="Apna Invoice FAQ: price, GSTIN, IGST and CGST, e-way bills, GSTR-1 and GSTR-3B, Tally, using it on your phone and keeping a backup of your data."
-    keywords="Apna Invoice FAQ, GST billing software questions, free GST invoice India, GSTR-1 JSON, e-way bill, composition bill of supply, GST billing help"
+    keywords="Apna Invoice FAQ, GST billing software questions, GST invoice software India, GSTR-1 JSON, e-way bill, composition bill of supply, GST billing help"
     type="website"
     :json-ld="[$faqSchema]">
 
@@ -89,7 +89,7 @@
 
     <div class="mt-14 rounded-xl bg-gray-50 ring-1 ring-gray-200 p-6 sm:p-7">
         <h2 id="still-stuck" class="font-display text-xl font-bold text-gray-900">Still stuck?</h2>
-        <p class="mt-2 text-gray-600">Message or call us, 9.30 am to 7 pm, Monday to Saturday. You can also read the <a href="{{ route('pages.manuals.handbook') }}">free PDF handbook</a>.</p>
+        <p class="mt-2 text-gray-600">Message or call us, 9.30 am to 7 pm, Monday to Saturday. You can also read the <a href="{{ route('pages.manuals.handbook') }}">PDF handbook</a>.</p>
         <ul class="mt-5 grid gap-3 sm:grid-cols-3 text-[15px]">
             <li>
                 <a href="{{ $contact['whatsapp_url'] }}?text={{ urlencode('Hi Apna Invoice team, I have a question about') }}" target="_blank" rel="noopener"
@@ -118,7 +118,7 @@
     <div class="mt-8 rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-6 sm:p-7">
         <h2 data-toc="skip" class="font-display text-xl font-bold text-gray-900">Make your first GST invoice</h2>
         <p class="mt-2 text-gray-600">
-            Free during beta, with no card.
+            No card required to sign up.
             <a href="{{ route('register') }}">Create your account</a>, try the
             <a href="{{ route('pages.gst-calculator') }}">GST calculator</a> without signing up, or read
             <a href="{{ route('pages.how-to-use') }}">how to use Apna Invoice</a>.

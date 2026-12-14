@@ -23,6 +23,14 @@ export default {
                 sans: ['Inter', ...defaultTheme.fontFamily.sans],
                 // Plus Jakarta Sans stays on headings so the brand keeps its voice.
                 display: ['"Plus Jakarta Sans"', 'Inter', ...defaultTheme.fontFamily.sans],
+                // Figures and codes (amounts, GSTIN, HSN, document numbers). They
+                // used to be set in the computer's own monospace font, which is a
+                // different face on Windows, Mac and Android and draws a slashed
+                // zero. They are now Inter with fixed-width digits (see app.css),
+                // so money looks the same everywhere and columns still line up.
+                mono: ['Inter', ...defaultTheme.fontFamily.sans],
+                // Real monospace, for the few places that show code or a token.
+                code: defaultTheme.fontFamily.mono,
             },
             colors: {
                 // Apna Invoice primary - deep teal. Same trust as navy, but

@@ -52,12 +52,94 @@ class QuotationController extends Controller
                     ->orWhereHas('customer', fn ($c) => $c->whereLiteralLike('name', $s)
                         ->orWhereLiteralLike('gstin', strtoupper($s)));
             }))
+            // ?from / ?to bound the list by quote date, as on the invoice list.
+            ->when($this->filterDate($request->query('from')), fn ($q, $d) => $q->whereDate('quote_date', '>=', $d->toDateString()))
+            ->when($this->filterDate($request->query('to')), fn ($q, $d) => $q->whereDate('quote_date', '<=', $d->toDateString()))
             ->orderByDesc('quote_date')
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
         return view('quotations.index', compact('company', 'quotations'));
+    }
+
+    /** A ?from / ?to value as a date; anything unreadable widens the list instead of failing. */
+    private function filterDate(mixed $value): ?\Illuminate\Support\Carbon
+    {
+        if (blank($value) || ! is_string($value)) {
+            return null;
+        }
+        try {
+            return \Illuminate\Support\Carbon::parse($value)->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Copy any quotation into a new draft: same customer and lines, dated
+     * today with the same validity gap. Taxes are worked out again as a new
+     * quote would be (the customer may have moved state since). The original
+     * is not touched.
+     */
+    public function duplicate(Request $request, Quotation $quotation): RedirectResponse
+    {
+        abort_unless($quotation->user_id === $request->user()->id, 403);
+        $quotation->load(['items', 'customer', 'company']);
+        $company = $quotation->company;
+        $customer = $quotation->customer;
+
+        $validDays = ($quotation->quote_date && $quotation->valid_until)
+            ? max(0, (int) $quotation->quote_date->diffInDays($quotation->valid_until))
+            : 30;
+        $isInterstate = $this->calculator->isInterstate($company->state_id, $customer?->state_id);
+        $result = $this->calculator->recalculate(new Invoice(), $quotation->items->map(fn ($qi) => [
+            'product_id' => $qi->product_id,
+            'description' => $qi->description,
+            'hsn_sac' => $qi->hsn_sac,
+            'quantity' => $qi->quantity,
+            'unit' => $qi->unit,
+            'rate' => $qi->rate,
+            'discount' => $qi->discount,
+            'gst_rate' => $qi->gst_rate,
+        ])->all(), $isInterstate, (bool) $company->composition_dealer);
+
+        $copy = DB::transaction(function () use ($request, $quotation, $validDays, $isInterstate, $result) {
+            $new = Quotation::create([
+                'user_id' => $request->user()->id,
+                'company_id' => $quotation->company_id,
+                'customer_id' => $quotation->customer_id,
+                // Blank: the next number in the series is given when it is sent.
+                'quote_number' => null,
+                'quote_date' => now()->toDateString(),
+                'valid_until' => now()->addDays($validDays)->toDateString(),
+                'subject' => $quotation->subject,
+                'reference' => $quotation->reference,
+                'delivery_period' => $quotation->delivery_period,
+                'is_interstate' => $isInterstate,
+                'currency' => $quotation->currency ?: 'INR',
+                'exchange_rate' => $quotation->exchange_rate ?: 1,
+                'status' => 'draft',
+                'notes' => $quotation->notes,
+                'terms' => $quotation->terms,
+                'style' => $quotation->style ?: 'classic',
+                ...$result['totals'],
+                ...$this->docFields(['doc_type' => $quotation->docType(), 'challan_purpose' => $quotation->challan_purpose]),
+            ]);
+            foreach ($result['items'] as $row) {
+                $new->items()->create($row);
+            }
+
+            return $new;
+        });
+
+        AuditLog::record('quotation.duplicated',
+            "Draft quotation #{$copy->id} created by copying " . $quotation->displayNumber(),
+            $copy
+        );
+
+        return redirect()->route('quotations.edit', $copy)
+            ->with('status', 'Copied to a new draft. Check the date and items, then save.');
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -67,28 +149,47 @@ class QuotationController extends Controller
 
         if (! $company->state_id) {
             return redirect()->route('company.edit')
-                ->with('warning', 'Set your business state before creating a quotation.');
+                ->with('warning', 'Set your business state first.');
         }
 
         $customers = $company->customers()->orderBy('name')->get();
         if ($customers->isEmpty()) {
             return redirect()->route('customers.create')
-                ->with('warning', 'Add at least one customer before creating a quotation.');
+                ->with('warning', 'Add a customer first.');
         }
 
         $states = State::orderBy('name')->get();
         $productIndex = $company->products()->where('is_active', true)
             ->orderBy('name')->get(['id', 'name', 'sku', 'hsn_sac', 'unit', 'rate', 'gst_rate']);
 
+        $type = Quotation::docTypesReady() && array_key_exists((string) $request->query('type'), Quotation::DOC_TYPES)
+            ? $request->query('type') : 'quotation';
         $quotation = new Quotation([
             'quote_date' => now()->toDateString(),
-            'valid_until' => now()->addDays(30)->toDateString(),
+            'valid_until' => $type === 'challan' ? null : now()->addDays(30)->toDateString(),
             'currency' => $company->default_currency ?? 'INR',
             'terms' => $company->default_terms,
             'status' => 'draft',
             'style' => 'classic',
         ]);
+        $quotation->doc_type = $type;
         $quotation->setRelation('items', collect());
+
+        // "Speak the quotation": the customer and items heard fill the form.
+        $spoken = SpokenBillController::draftFor($request, $company, 'quotation');
+        if ($spoken) {
+            $picked = $customers->firstWhere('id', $request->integer('customer_id'))
+                ?? $customers->firstWhere('id', $spoken['customer']['id']);
+            $quotation->customer_id = $picked?->id;
+            $quotation->setRelation('items', collect($spoken['lines'])->map(fn ($l) => new \App\Models\QuotationItem([
+                'product_id' => $l['product_id'], 'description' => $l['description'], 'hsn_sac' => $l['hsn_sac'],
+                'quantity' => $l['quantity'], 'unit' => $l['unit'], 'rate' => $l['rate'], 'discount' => 0, 'gst_rate' => $l['gst_rate'],
+            ])));
+            if ($picked) {
+                $spoken['notes'] = array_values(array_filter($spoken['notes'], fn ($n) => ! str_starts_with($n, 'No customer name was heard')));
+            }
+            $spoken['picked_customer'] = $picked?->id;
+        }
 
         return view('quotations.edit', [
             'quotation' => $quotation,
@@ -96,7 +197,8 @@ class QuotationController extends Controller
             'customers' => $customers,
             'states' => $states,
             'productIndex' => $productIndex,
-            'previewNumber' => $company->nextQuoteNumber(),
+            'previewNumber' => Quotation::nextDocNumber($company, $type),
+            'spoken' => $spoken,
         ]);
     }
 
@@ -126,13 +228,14 @@ class QuotationController extends Controller
                 'reference' => $data['reference'] ?? null,
                 'delivery_period' => $data['delivery_period'] ?? null,
                 'is_interstate' => $isInterstate,
-                'currency' => $data['currency'] ?? 'INR',
-                'exchange_rate' => 1,
+                // In rupees, as on the API (see DocumentCurrency).
+                ...\App\Support\DocumentCurrency::attributes(),
                 'status' => 'draft',
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
                 'style' => $data['style'] ?? 'classic',
                 ...$result['totals'],
+                ...$this->docFields($data),
             ]);
 
             foreach ($result['items'] as $row) {
@@ -142,11 +245,11 @@ class QuotationController extends Controller
         });
 
         AuditLog::record('quotation.created',
-            "Quotation draft created · ₹" . inr($quotation->grand_total) . " · " . $customer->name,
+            ucfirst($quotation->docWord()) . " draft created · ₹" . inr($quotation->grand_total) . " · " . $customer->name,
             $quotation
         );
 
-        return redirect()->route('quotations.show', $quotation)->with('status', 'Quotation draft saved.');
+        return redirect()->route('quotations.show', $quotation)->with('status', ucfirst($quotation->docWord()) . ' draft saved.');
     }
 
     public function show(Request $request, Quotation $quotation): View
@@ -162,7 +265,7 @@ class QuotationController extends Controller
         abort_unless($quotation->user_id === $request->user()->id, 403);
         if (! $quotation->isEditable()) {
             return redirect()->route('quotations.show', $quotation)
-                ->with('error', 'This quotation can no longer be edited. Only drafts can be changed.');
+                ->with('error', 'Only drafts can be changed. This ' . $quotation->docWord() . ' has been sent.');
         }
 
         $company = $quotation->company;
@@ -184,7 +287,7 @@ class QuotationController extends Controller
     public function update(Request $request, Quotation $quotation): RedirectResponse
     {
         abort_unless($quotation->user_id === $request->user()->id, 403);
-        abort_unless($quotation->isEditable(), 403, 'This quotation can no longer be edited.');
+        abort_unless($quotation->isEditable(), 403, 'Only drafts can be changed.');
 
         $company = $quotation->company;
         $data = $this->validateQuotation($request, $company->id);
@@ -207,11 +310,12 @@ class QuotationController extends Controller
                 'reference' => $data['reference'] ?? null,
                 'delivery_period' => $data['delivery_period'] ?? null,
                 'is_interstate' => $isInterstate,
-                'currency' => $data['currency'] ?? 'INR',
+                ...\App\Support\DocumentCurrency::attributes(),
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
                 'style' => $data['style'] ?? 'classic',
                 ...$result['totals'],
+                ...$this->docFields(['doc_type' => $quotation->docType()] + $data),
             ]);
 
             // Replace items in one shot — quotes are short-lived, no audit
@@ -222,19 +326,19 @@ class QuotationController extends Controller
             }
         });
 
-        return redirect()->route('quotations.show', $quotation)->with('status', 'Quotation updated.');
+        return redirect()->route('quotations.show', $quotation)->with('status', ucfirst($quotation->docWord()) . ' updated.');
     }
 
     public function destroy(Request $request, Quotation $quotation): RedirectResponse
     {
         abort_unless($quotation->user_id === $request->user()->id, 403);
         if (! $quotation->isDraft()) {
-            return redirect()->back()->with('error', 'Only draft quotations can be deleted. Sent quotations are kept on record.');
+            return redirect()->back()->with('error', 'Only drafts can be deleted. Sent documents are kept on record.');
         }
         $snapshot = $quotation->only(['quote_number', 'quote_date', 'grand_total', 'customer_id']);
         $quotation->delete();
         AuditLog::record('quotation.deleted', "Draft quotation deleted", null, $snapshot);
-        return redirect()->route('quotations.index')->with('status', 'Draft quotation deleted.');
+        return redirect()->route('quotations.index')->with('status', 'Draft deleted.');
     }
 
     /**
@@ -248,30 +352,19 @@ class QuotationController extends Controller
         abort_unless($quotation->user_id === $request->user()->id, 403);
         abort_unless($quotation->isDraft(), 422, 'Only drafts can be sent.');
 
-        DB::transaction(function () use ($quotation) {
-            $company = $quotation->company()->lockForUpdate()->first();
+        // A number typed on the draft wins; otherwise the series of its type.
+        if (! $quotation->markSent()) {
+            return redirect()->route('quotations.show', $quotation);
+        }
 
-            // A number the user typed on the draft wins, and the auto counter
-            // is left alone so it is not silently burned. Only fall back to
-            // the generated series when they did not choose one.
-            $number = filled($quotation->quote_number)
-                ? $quotation->quote_number
-                : $company->bumpQuoteCounter($quotation->quote_date);
-
-            $quotation->update([
-                'quote_number' => $number,
-                'status' => 'sent',
-                'sent_at' => now(),
-            ]);
-        });
-
+        $title = $quotation->docTitle();
         AuditLog::record('quotation.sent',
-            "Quotation {$quotation->fresh()->quote_number} marked as sent",
+            "{$title} {$quotation->fresh()->quote_number} marked as sent",
             $quotation
         );
 
         return redirect()->route('quotations.show', $quotation)
-            ->with('status', "Quotation {$quotation->fresh()->quote_number} is ready to share by WhatsApp or email.");
+            ->with('status', "{$title} {$quotation->fresh()->quote_number} is ready to share by WhatsApp or email.");
     }
 
     public function accept(Request $request, Quotation $quotation): RedirectResponse
@@ -316,14 +409,14 @@ class QuotationController extends Controller
     public function convertToInvoice(Request $request, Quotation $quotation): RedirectResponse
     {
         abort_unless($quotation->user_id === $request->user()->id, 403);
-        abort_unless($quotation->canBeConverted(), 422, 'This quotation is already converted or declined, so it cannot be converted.');
+        abort_unless($quotation->canBeConverted(), 422, 'This is already converted or declined, so it cannot be converted.');
 
         $invoice = DB::transaction(function () use ($quotation) {
             // A second tab or a double click sends "convert" again. Re-read the
             // quotation under a lock and check again, or both requests pass the
             // check above and the quotation becomes two invoices.
             $locked = \App\Models\Quotation::whereKey($quotation->id)->lockForUpdate()->first();
-            abort_unless($locked && $locked->canBeConverted(), 422, 'This quotation has just been converted to an invoice.');
+            abort_unless($locked && $locked->canBeConverted(), 422, 'This quotation has already been converted to an invoice.');
             // Taxes are recomputed at conversion, not copied: the quote may be
             // weeks old, and the customer's state - hence CGST/SGST vs IGST and
             // the place of supply - is read as it stands today, exactly as a
@@ -346,7 +439,7 @@ class QuotationController extends Controller
                 'company_id' => $quotation->company_id,
                 'customer_id' => $quotation->customer_id,
                 'invoice_date' => now()->toDateString(),
-                'due_date' => now()->addDays(30)->toDateString(),
+                'due_date' => now()->addDays($quotation->company->creditDaysFor($quotation->customer))->toDateString(),
                 'place_of_supply_state_id' => $quotation->customer?->state_id,
                 'is_interstate' => $isInterstate,
                 'reverse_charge' => false,
@@ -387,7 +480,7 @@ class QuotationController extends Controller
         );
 
         return redirect()->route('invoices.edit', $invoice)
-            ->with('status', "Quotation converted to a draft invoice. Check it, then click Issue.");
+            ->with('status', ucfirst($quotation->docWord()) . ' converted to a draft invoice. Check it, then click Issue.');
     }
 
     public function pdf(Request $request, Quotation $quotation): Response
@@ -403,8 +496,8 @@ class QuotationController extends Controller
         $pdf = Pdf::loadView('quotations.pdf', compact('quotation', 'amountInWords', 'print'))
             ->setPaper('a4');
 
-        $filename = ($quotation->quote_number ?: 'quotation-draft-' . $quotation->id) . '.pdf';
-        return $pdf->download($filename);
+        $filename = $quotation->pdfFilename();
+        return $request->boolean('inline') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     /**
@@ -458,9 +551,25 @@ class QuotationController extends Controller
         return $data;
     }
 
+    /** Kind of document and the challan's purpose, once the columns exist. */
+    private function docFields(array $data): array
+    {
+        if (! Quotation::docTypesReady()) {
+            return [];
+        }
+        $type = $data['doc_type'] ?? 'quotation';
+
+        return [
+            'doc_type' => $type,
+            'challan_purpose' => $type === 'challan' ? ($data['challan_purpose'] ?? 'other') : null,
+        ];
+    }
+
     private function validateQuotation(Request $request, int $companyId): array
     {
         return $request->validate([
+            'doc_type' => ['nullable', Rule::in(array_keys(Quotation::DOC_TYPES))],
+            'challan_purpose' => ['nullable', Rule::in(array_keys(Quotation::CHALLAN_PURPOSES))],
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
             // Quotations are not statutory documents, so the number is the
             // user's to choose. Still unique per company — the quotations

@@ -23,6 +23,7 @@ class Gstr1Json
 
     /** Document-type codes of Table 13 on the portal. */
     private const DOC_INVOICE = 1;
+    private const DOC_DEBIT_NOTE = 4;
     private const DOC_CREDIT_NOTE = 5;
 
     public function build(Company $company, ReturnPeriod $period, array $d): array
@@ -38,7 +39,7 @@ class Gstr1Json
             'iamt' => $money($r['igst'] ?? 0),
             'camt' => $heads ? $money($r['cgst'] ?? 0) : null,
             'samt' => $heads ? $money($r['sgst'] ?? 0) : null,
-            'csamt' => 0.0,
+            'csamt' => $money($r['cess'] ?? 0),
         ], fn ($v) => $v !== null);
 
         $out = [
@@ -91,7 +92,7 @@ class Gstr1Json
                     'iamt' => $intra ? null : $money($r['igst']),
                     'camt' => $intra ? $money($r['cgst']) : null,
                     'samt' => $intra ? $money($r['sgst']) : null,
-                    'csamt' => 0.0,
+                    'csamt' => $money($r['cess'] ?? 0),
                 ], fn ($v) => $v !== null);
             }, $d['b2cs']);
         }
@@ -101,7 +102,7 @@ class Gstr1Json
         foreach ($d['cdnr'] as $r) {
             $nt = &$cdnr[$r['gstin']][$r['number']];
             $nt ??= [
-                'ntty' => 'C', 'nt_num' => (string) $r['number'], 'nt_dt' => $date($r['date']), 'val' => $money($r['value']),
+                'ntty' => $r['type'] ?? 'C', 'nt_num' => (string) $r['number'], 'nt_dt' => $date($r['date']), 'val' => $money($r['value']),
                 'pos' => $pos($r['pos']), 'rchrg' => $r['rcm'], 'inv_typ' => $r['inv_typ'] ?? 'R', 'itms' => [],
             ];
             $nt['itms'][] = ['num' => count($nt['itms']) + 1, 'itm_det' => $det($r)];
@@ -116,7 +117,7 @@ class Gstr1Json
         foreach ($d['cdnur'] as $r) {
             $nt = &$cdnur[$r['number']];
             $nt ??= [
-                'typ' => $r['ur_type'], 'ntty' => 'C', 'nt_num' => (string) $r['number'], 'nt_dt' => $date($r['date']),
+                'typ' => $r['ur_type'], 'ntty' => $r['type'] ?? 'C', 'nt_num' => (string) $r['number'], 'nt_dt' => $date($r['date']),
                 'val' => $money($r['value']), 'pos' => $pos($r['pos']), 'itms' => [],
             ];
             if ($nt['typ'] !== 'B2CL') {
@@ -129,6 +130,73 @@ class Gstr1Json
             $out['cdnur'] = array_values($cdnur);
         }
 
+        // 9A - amended B2B invoices (B2BA), grouped by recipient.
+        $b2ba = [];
+        foreach ($d['b2ba'] ?? [] as $r) {
+            $inv = &$b2ba[$r['gstin']][$r['onumber']];
+            $inv ??= [
+                'oinum' => (string) $r['onumber'], 'oidt' => $date($r['odate']),
+                'inum' => (string) $r['number'], 'idt' => $date($r['date']), 'val' => $money($r['value']),
+                'pos' => $pos($r['pos']), 'rchrg' => $r['rcm'], 'inv_typ' => $r['inv_typ'] ?? 'R', 'itms' => [],
+            ];
+            $inv['itms'][] = ['num' => count($inv['itms']) + 1, 'itm_det' => $det($r)];
+            unset($inv);
+        }
+        if ($b2ba) {
+            $out['b2ba'] = array_map(fn ($ctin) => ['ctin' => (string) $ctin, 'inv' => array_values($b2ba[$ctin])], array_keys($b2ba));
+        }
+
+        // 9A - amended B2C large invoices (B2CLA), by place of supply.
+        $b2cla = [];
+        foreach ($d['b2cla'] ?? [] as $r) {
+            $p = $pos($r['pos']);
+            $inv = &$b2cla[$p][$r['onumber']];
+            $inv ??= ['oinum' => (string) $r['onumber'], 'oidt' => $date($r['odate']),
+                'inum' => (string) $r['number'], 'idt' => $date($r['date']), 'val' => $money($r['value']), 'itms' => []];
+            $inv['itms'][] = ['num' => count($inv['itms']) + 1, 'itm_det' => $det($r, false)];
+            unset($inv);
+        }
+        if ($b2cla) {
+            $out['b2cla'] = array_map(fn ($p) => ['pos' => (string) $p, 'inv' => array_values($b2cla[$p])], array_keys($b2cla));
+        }
+
+        // 10 - B2C others of an earlier month, as revised (B2CSA).
+        $b2csa = [];
+        foreach ($d['b2csa'] ?? [] as $r) {
+            $p = $pos($r['pos']);
+            $intra = $p === $home;
+            $omon = \Illuminate\Support\Carbon::parse($r['omon'] . '-01')->format('mY');
+            $g = &$b2csa[$omon . '|' . $p];
+            $g ??= ['omon' => $omon, 'sply_ty' => $intra ? 'INTRA' : 'INTER', 'pos' => $p, 'typ' => 'OE', 'itms' => []];
+            $g['itms'][] = array_filter([
+                'rt' => $rate($r['rate']), 'txval' => $money($r['taxable']),
+                'iamt' => $intra ? null : $money($r['igst']),
+                'camt' => $intra ? $money($r['cgst']) : null,
+                'samt' => $intra ? $money($r['sgst']) : null,
+                'csamt' => $money($r['cess'] ?? 0),
+            ], fn ($v) => $v !== null);
+            unset($g);
+        }
+        if ($b2csa) {
+            $out['b2csa'] = array_values($b2csa);
+        }
+
+        // 9C - amended credit notes to registered recipients (CDNRA).
+        $cdnra = [];
+        foreach ($d['cdnra'] ?? [] as $r) {
+            $nt = &$cdnra[$r['gstin']][$r['onumber']];
+            $nt ??= [
+                'ntty' => 'C', 'ont_num' => (string) $r['onumber'], 'ont_dt' => $date($r['odate']),
+                'nt_num' => (string) $r['number'], 'nt_dt' => $date($r['date']), 'val' => $money($r['value']),
+                'pos' => $pos($r['pos']), 'rchrg' => $r['rcm'], 'inv_typ' => $r['inv_typ'] ?? 'R', 'itms' => [],
+            ];
+            $nt['itms'][] = ['num' => count($nt['itms']) + 1, 'itm_det' => $det($r)];
+            unset($nt);
+        }
+        if ($cdnra) {
+            $out['cdnra'] = array_map(fn ($ctin) => ['ctin' => (string) $ctin, 'nt' => array_values($cdnra[$ctin])], array_keys($cdnra));
+        }
+
         // 6A - exports, grouped by with / without payment of IGST.
         $exp = [];
         foreach ($d['exp'] ?? [] as $r) {
@@ -138,11 +206,34 @@ class Gstr1Json
                 'sbpcode' => $r['port_code'] ?: null, 'sbnum' => $r['shipping_bill_number'] ?: null,
                 'sbdt' => $date($r['shipping_bill_date'] ?? null),
             ], fn ($v) => $v !== null) + ['itms' => []];
-            $inv['itms'][] = ['txval' => $money($r['taxable']), 'rt' => $rate($r['rate']), 'iamt' => $money($r['igst']), 'csamt' => 0.0];
+            $inv['itms'][] = ['txval' => $money($r['taxable']), 'rt' => $rate($r['rate']), 'iamt' => $money($r['igst']), 'csamt' => $money($r['cess'] ?? 0)];
             unset($inv);
         }
         if ($exp) {
             $out['exp'] = array_map(fn ($t) => ['exp_typ' => $t, 'inv' => array_values($exp[$t])], array_keys($exp));
+        }
+
+        // 11A / 11B - advances received and adjusted, by place of supply.
+        foreach (['at' => 'at', 'atadj' => 'txpd'] as $from => $section) {
+            $groups = [];
+            foreach ($d[$from] ?? [] as $r) {
+                $p = $pos($r['pos']);
+                $intra = ($r['sply_ty'] ?? null) === 'INTRA';
+                $g = &$groups[$p . '|' . ($intra ? 'INTRA' : 'INTER')];
+                $g ??= ['pos' => (string) $p, 'sply_ty' => $intra ? 'INTRA' : 'INTER', 'itms' => []];
+                $g['itms'][] = array_filter([
+                    'rt' => $rate($r['rate']),
+                    'ad_amt' => $money($r['taxable']),
+                    'iamt' => $intra ? null : $money($r['igst']),
+                    'camt' => $intra ? $money($r['cgst']) : null,
+                    'samt' => $intra ? $money($r['sgst']) : null,
+                    'csamt' => 0.0,
+                ], fn ($v) => $v !== null);
+                unset($g);
+            }
+            if ($groups) {
+                $out[$section] = array_values($groups);
+            }
         }
 
         // 8 - nil rated, exempt and non-GST.
@@ -184,7 +275,7 @@ class Gstr1Json
                 'iamt' => $money($r['igst']),
                 'camt' => $money($r['cgst']),
                 'samt' => $money($r['sgst']),
-                'csamt' => 0.0,
+                'csamt' => $money($r['cess'] ?? 0),
             ];
         }
         $hsn = array_filter($hsn);
@@ -196,7 +287,11 @@ class Gstr1Json
         // for each numbering series under it.
         $docs = [];
         foreach ($d['docs'] as $r) {
-            $code = $r['nature'] === 'Credit Note' ? self::DOC_CREDIT_NOTE : self::DOC_INVOICE;
+            $code = match ($r['nature']) {
+                'Credit Note' => self::DOC_CREDIT_NOTE,
+                'Debit Note' => self::DOC_DEBIT_NOTE,
+                default => self::DOC_INVOICE,
+            };
             $docs[$code] ??= ['doc_num' => $code, 'doc_typ' => $r['nature'], 'docs' => []];
             $docs[$code]['docs'][] = [
                 'num' => count($docs[$code]['docs']) + 1, 'from' => (string) $r['from'], 'to' => (string) $r['to'],

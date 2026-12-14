@@ -1,4 +1,4 @@
-<x-app-layout title="Invoice">
+<x-app-layout :title="ucfirst($invoice->docWord())">
     @php
         $payments = $invoice->payments;
         $isDraft = $invoice->isDraft();
@@ -26,7 +26,7 @@
                 @else
                     <span>{{ $invoice->documentTitle() }} {{ $invoice->invoice_number }}</span>
                 @endif
-                <x-status-badge :status="$invoice->status" :label="$invoice->statusLabel()" />
+                <x-status-badge :status="$invoice->isCreditedInFull() ? 'credited' : $invoice->status" :label="$invoice->statusLabel()" />
             </h1>
 
             {{-- One primary action, one secondary, the rest under More. --}}
@@ -35,13 +35,13 @@
                     <x-confirm-form
                         :action="route('invoices.finalize', $invoice)"
                         method="POST"
-                        title="Issue this invoice?"
-                        message="This assigns the next invoice number and locks the amounts, line items and customer. Notes, terms, due date and transporter details stay editable."
-                        confirm-label="Issue invoice"
+                        :title="'Issue this ' . $invoice->docWord() . '?'"
+                        :message="'This assigns the next ' . $invoice->docWord() . ' number and locks the amounts, line items and customer. Notes, terms, due date and transporter details stay editable.'"
+                        :confirm-label="'Issue ' . $invoice->docWord()"
                         confirm-class="bg-brand-700 hover:bg-brand-800"
                         tone="default"
                         :auto-open="request()->boolean('issue') && ! $errors->any() && ! session('error')">
-                        <button type="button" id="issue-invoice-button" class="{{ $btnPrimary }}">Issue invoice</button>
+                        <button type="button" id="issue-invoice-button" class="{{ $btnPrimary }}">Issue {{ $invoice->docWord() }}</button>
                     </x-confirm-form>
                 @elseif ($hasBalance)
                     <a href="#record-payment"
@@ -128,10 +128,20 @@
                                 </a>
                             @endif
                         @endif
+                        @if (\App\Models\Invoice::documentTypesReady() && ! $invoice->isDraft() && ! $invoice->isCancelled() && ! $invoice->isDebitNote() && \App\Support\Team::can('invoices.create'))
+                            <a href="{{ route('invoices.debit-note', $invoice) }}" class="{{ $menuItem }}" title="When the price was higher than billed, or a charge was left out (Section 34(3))">Issue debit note</a>
+                        @endif
                         @if ($invoice->canBeCancelled() && \App\Support\Team::can('invoices.cancel'))
                             <div class="my-1 border-t border-gray-100"></div>
                             <button type="button" @click="open = false; document.getElementById('cancel-invoice-modal').showModal()"
                                     class="{{ $menuItem }} text-danger-700 hover:bg-danger-50">Cancel invoice</button>
+                        @elseif (! $invoice->isCancelled() && $invoice->irnCancelWindowClosed())
+                            <div class="my-1 border-t border-gray-100"></div>
+                            <span class="{{ $menuItem }} text-gray-400 cursor-not-allowed"
+                                  title="The e-invoice portal cancels an IRN only within 24 hours. Issue a credit note instead (Section 34).">
+                                Cancel invoice
+                                <span class="ml-auto text-xs">Closed</span>
+                            </span>
                         @endif
                         {{-- Only a draft can be deleted. An issued number stays on
                              record, cancelled or not (GSTR-1 Table 13). --}}
@@ -169,6 +179,37 @@
                 <x-flash type="error" :message="$pageErrors->implode(' · ')" :auto="false" />
             @endif
 
+            {{-- Just recorded a payment: the next step is the receipt. --}}
+            @php $justPaid = session('just_paid') ? $payments->firstWhere('id', (int) session('just_paid')) : null; @endphp
+            @if ($justPaid)
+                @php
+                    $jpWa = \App\Models\Invoice::whatsAppNumber($invoice->customer?->phone);
+                    $jpText = 'Received with thanks Rs. ' . inr($justPaid->amount) . ' from ' . ($invoice->billedCustomer()?->name ?? $invoice->customer?->name)
+                        . ' against invoice ' . $invoice->invoice_number . ' on ' . ($justPaid->received_at?->format('d M Y') ?? '') . '. Receipt ' . $justPaid->receipt_number
+                        . ((float) $invoice->balance > 0.004 ? '. Balance due Rs. ' . inr($invoice->balance) . '.' : '. The invoice is fully settled.') . ' ' . $invoice->company->name;
+                @endphp
+                <div class="{{ $card }} p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" role="status">
+                    <div class="text-sm">
+                        <p class="font-semibold text-gray-900">₹{{ inr($justPaid->amount) }} received · Receipt {{ $justPaid->receipt_number }}</p>
+                        <p class="text-gray-600">
+                            @if ((float) $invoice->balance > 0.004)
+                                ₹{{ inr($invoice->balance) }} is still due on this invoice.
+                            @else
+                                This {{ $invoice->docWord() }} is now fully paid.
+                            @endif
+                            Send the receipt to the customer.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        @if ($jpWa)
+                            <a href="https://wa.me/{{ $jpWa }}?text={{ rawurlencode($jpText) }}" target="_blank" rel="noopener" class="{{ $btnPrimary }}">WhatsApp receipt</a>
+                        @endif
+                        <a href="{{ route('payments.receipt', ['payment' => $justPaid, 'inline' => 1]) }}" target="_blank" rel="noopener" class="{{ $btnSecondary }}">Print<span class="sr-only"> receipt (opens in a new tab)</span></a>
+                        <a href="{{ route('payments.receipt', $justPaid) }}" class="{{ $btnSecondary }}">Download</a>
+                    </div>
+                </div>
+            @endif
+
             {{-- First issued invoice: one short line, shown once (server gate:
                  this is the user's only issued invoice; client gate: localStorage). --}}
             @if (! empty($isFirstFinalized) && $isFirstFinalized)
@@ -187,7 +228,7 @@
 
             @if ($isCancelled)
                 <div class="bg-danger-50 border border-danger-200 rounded-xl p-4 text-sm">
-                    <div class="font-semibold text-danger-800">This invoice is cancelled. It is not payable.</div>
+                    <div class="font-semibold text-danger-800">This {{ $invoice->docWord() }} is cancelled. It is not payable.</div>
                     <div class="text-danger-700 mt-1">
                         Cancelled on {{ $invoice->cancelled_at?->format('d M Y, h:i A') }}.
                         @if ($invoice->cancellation_reason)
@@ -209,7 +250,7 @@
                     @if ($isDraft)
                         <div class="{{ $card }} p-4 text-sm">
                             <h2 class="font-semibold text-gray-900">Not issued yet</h2>
-                            <p class="mt-1 text-gray-600">Issue it to assign the invoice number and lock the amounts. Until then you can still change anything.</p>
+                            <p class="mt-1 text-gray-600">Issue it to assign the {{ $invoice->docWord() }} number and lock the amounts. Until then you can still change anything.</p>
                             <a href="{{ route('invoices.edit', $invoice) }}" class="mt-3 w-full {{ $btnSecondary }}">Edit draft</a>
                         </div>
                     @endif
@@ -367,30 +408,77 @@
                             </div>
                             <button type="submit" class="w-full {{ $btnPrimary }}">Record payment</button>
                         </form>
+                        @include('advances.partials.adjust-panel', ['invoice' => $invoice, 'card' => $card, 'btnSecondary' => $btnSecondary])
+                    @endif
+
+                    {{-- Owed to the customer (a credit note larger than the balance, or an
+                         overpayment): pay it back and issue a refund voucher. --}}
+                    @php $refundDue = $isIssued ? round(-(float) $invoice->balance, 2) : 0; @endphp
+                    @if ($refundDue > 0.004)
+                        <form id="record-refund" method="POST" action="{{ route('invoices.refunds', $invoice) }}" class="{{ $card }} p-4 space-y-3 scroll-mt-24">
+                            @csrf
+                            <div class="flex items-baseline justify-between gap-2">
+                                <h2 class="font-semibold text-gray-900">Refund to customer</h2>
+                                <div class="text-sm text-gray-600">Due <span class="font-mono font-semibold text-danger-700 tabular-nums">₹{{ inr($refundDue) }}</span></div>
+                            </div>
+                            <p class="text-xs text-gray-600">{{ (float) $invoice->credited_amount > 0 ? 'Credit notes on this invoice come to more than what was left to pay.' : 'The customer paid more than the invoice total.' }} Record the money you pay back.</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="refund-amount" class="block text-sm font-medium text-gray-700">Amount (₹) *</label>
+                                    <input inputmode="decimal" id="refund-amount" type="number" name="refund_amount" step="0.01" min="0.01" max="{{ $refundDue }}" value="{{ plain_amount(old('refund_amount', $refundDue)) }}" required class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-right font-mono">
+                                    <x-input-error :messages="$errors->get('refund_amount')" for="refund-amount" class="mt-1" />
+                                </div>
+                                <div>
+                                    <label for="refund-method" class="block text-sm font-medium text-gray-700">Paid by *</label>
+                                    <select id="refund-method" name="refund_method" required class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm">
+                                        @foreach (config('payment_methods.methods') as $code => $m)
+                                            <option value="{{ $code }}" @selected(old('refund_method', 'upi') === $code)>{{ $m['label'] }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="refunded-at" class="block text-sm font-medium text-gray-700">Date *</label>
+                                    <input id="refunded-at" type="date" name="refunded_at" value="{{ old('refunded_at', now()->toDateString()) }}" min="{{ $invoice->invoice_date->toDateString() }}" max="{{ now()->toDateString() }}" required class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm">
+                                    <x-input-error :messages="$errors->get('refunded_at')" for="refunded-at" class="mt-1" />
+                                </div>
+                                <div>
+                                    <label for="refund-reference" class="block text-sm font-medium text-gray-700">Reference</label>
+                                    <input id="refund-reference" type="text" name="refund_reference" maxlength="80" value="{{ old('refund_reference') }}" placeholder="UPI txn / cheque no." class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm font-mono text-sm">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full {{ $btnSecondary }}">Record refund</button>
+                        </form>
                     @endif
 
                     @if ($isIssued)
                         <div id="share-panel" class="scroll-mt-24">
                             @include('invoices.partials.share-panel', ['invoice' => $invoice])
                         </div>
+                        @include('invoices.partials.gst-portals-panel', ['invoice' => $invoice])
                         @if ((float) $invoice->balance > 0)
                             @include('invoices.partials.reminder-panel', ['invoice' => $invoice])
                         @endif
                         @include('invoices.partials.credit-notes', ['invoice' => $invoice])
+                        @if (\App\Models\RecurringInvoice::available() && ! $invoice->isDraft() && ! $invoice->isCancelled() && ! $invoice->isDebitNote() && \App\Support\Team::can('invoices.create'))
+                            @include('invoices.partials.recurring-panel', ['invoice' => $invoice])
+                        @endif
                     @endif
+                    @unless ($isDraft)
+                        @include('invoices.partials.gstr1-amendment-panel', ['invoice' => $invoice, 'card' => $card, 'btnSecondary' => $btnSecondary])
+                    @endunless
 
                     @if ($payments->isNotEmpty())
                         <div class="{{ $card }} overflow-hidden">
                             <div class="px-4 py-3 border-b border-gray-100 flex items-baseline justify-between gap-2">
-                                <h2 class="font-semibold text-gray-900">Receipts</h2>
-                                <div class="text-sm text-gray-600">Received <span class="font-mono font-semibold text-gray-900 tabular-nums">₹{{ inr($payments->sum('amount')) }}</span></div>
+                                <h2 class="font-semibold text-gray-900">{{ $payments->contains(fn ($x) => $x->isRefund()) ? 'Receipts and refunds' : 'Receipts' }}</h2>
+                                <div class="text-sm text-gray-600">{{ $payments->contains(fn ($x) => $x->isRefund()) ? 'Net received' : 'Received' }} <span class="font-mono font-semibold text-gray-900 tabular-nums">₹{{ inr($payments->sum('amount')) }}</span></div>
                             </div>
                             <ul class="divide-y divide-gray-100">
                                 @foreach ($payments as $p)
                                     <li class="px-4 py-3 text-sm">
                                         <div class="flex items-baseline justify-between gap-2">
-                                            <span class="font-mono font-semibold text-gray-900">{{ $p->receipt_number }}</span>
-                                            <span class="font-mono font-semibold text-gray-900 tabular-nums">₹{{ inr($p->amount) }}</span>
+                                            <span class="font-mono font-semibold text-gray-900">{{ $p->receipt_number }}@if ($p->isRefund()) <span class="ml-1 font-sans text-xs font-semibold text-danger-700">Refund</span>@endif</span>
+                                            <span class="font-mono font-semibold tabular-nums {{ $p->isRefund() ? 'text-danger-700' : 'text-gray-900' }}">{{ $p->isRefund() ? '-' : '' }}₹{{ inr(abs((float) $p->amount)) }}</span>
                                         </div>
                                         <div class="mt-0.5 text-xs text-gray-600">
                                             {{ $p->received_at?->format('d M Y') }} · {{ $p->methodLabel() }}@if ($p->reference_number) · <span class="font-mono">{{ $p->reference_number }}</span>@endif
@@ -401,7 +489,20 @@
                                             </div>
                                         @endif
                                         <div class="mt-1 flex items-center gap-4">
-                                            <a href="{{ route('payments.receipt', $p) }}" class="inline-flex items-center min-h-[40px] text-brand-700 font-medium hover:underline">Receipt PDF</a>
+                                            <a href="{{ route('payments.receipt', $p) }}" class="inline-flex items-center min-h-[40px] text-brand-700 font-medium hover:underline">{{ $p->isRefund() ? 'Voucher PDF' : 'Receipt PDF' }}</a>
+                                            <a href="{{ route('payments.receipt', ['payment' => $p, 'inline' => 1]) }}" target="_blank" rel="noopener" class="inline-flex items-center min-h-[40px] text-brand-700 font-medium hover:underline">Print<span class="sr-only"> receipt {{ $p->receipt_number }} (opens in a new tab)</span></a>
+                                            @php
+                                                $receiptWa = \App\Models\Invoice::whatsAppNumber($invoice->customer?->phone);
+                                                $receiptText = $p->isRefund()
+                                                    ? 'Refunded Rs. ' . inr(abs((float) $p->amount)) . ' to ' . ($invoice->billedCustomer()?->name ?? $invoice->customer?->name)
+                                                        . ' against invoice ' . $invoice->invoice_number . ' on ' . ($p->received_at?->format('d M Y') ?? '') . '. Voucher ' . $p->receipt_number . '. ' . $invoice->company->name
+                                                    : 'Received with thanks Rs. ' . inr($p->amount) . ' from ' . ($invoice->billedCustomer()?->name ?? $invoice->customer?->name)
+                                                    . ' against invoice ' . $invoice->invoice_number . ' on ' . ($p->received_at?->format('d M Y') ?? '') . '. Receipt ' . $p->receipt_number
+                                                    . ((float) $invoice->balance > 0.004 ? '. Balance due Rs. ' . inr($invoice->balance) . '.' : '. The invoice is fully settled.') . ' ' . $invoice->company->name;
+                                            @endphp
+                                            @if ($receiptWa)
+                                                <a href="https://wa.me/{{ $receiptWa }}?text={{ rawurlencode($receiptText) }}" target="_blank" rel="noopener" class="inline-flex items-center min-h-[40px] text-brand-700 font-medium hover:underline">WhatsApp<span class="sr-only"> receipt to the customer (opens WhatsApp)</span></a>
+                                            @endif
                                             <x-confirm-form
                                                 :action="route('payments.destroy', $p)"
                                                 method="DELETE"
@@ -444,7 +545,7 @@
                         <a href="{{ route('invoices.edit', $invoice) }}" class="{{ $barSecondary }}">Edit draft</a>
                     @endif
                     {{-- Opens the same confirmation as the Issue button at the top. --}}
-                    <button type="button" @click="document.getElementById('issue-invoice-button')?.click()" class="{{ $barPrimary }}">Issue invoice</button>
+                    <button type="button" @click="document.getElementById('issue-invoice-button')?.click()" class="{{ $barPrimary }}">Issue {{ $invoice->docWord() }}</button>
                 @else
                     @if ($waLink)
                         <a href="{{ $waLink }}" target="_blank" rel="noopener" class="{{ $barSecondary }}" aria-label="Send on WhatsApp">
@@ -493,6 +594,12 @@
         </script>
         @endpush
     @endif
+    {{-- Right after issuing: has the customer paid? (InvoiceController::finalize).
+         A review invite due on the same load waits until it is answered. --}}
+    @php $askPayment = (bool) session('ask_payment') && $hasBalance; @endphp
+    @if ($askPayment)
+        <x-payment-received-prompt :invoice="$invoice" :then-review="(bool) session('review_invite')" />
+    @endif
     {{-- Review invite after every second issued invoice (see InvoiceController::finalize). --}}
-    <x-review-invite :show="(bool) session('review_invite')" :delay="1800" />
+    <x-review-invite :show="(bool) session('review_invite')" :delay="1800" :wait-for="$askPayment ? 'payment-prompt-done' : null" />
 </x-app-layout>

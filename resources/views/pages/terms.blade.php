@@ -46,7 +46,7 @@
 
     <h2>6. Fees</h2>
     <p>
-        The Service is currently free during public beta. We will provide at least 30 days' notice before
+        No fees are charged for the Service during public beta. We will provide at least 30 days' notice before
         introducing paid features. Continued use after fees take effect constitutes acceptance of the new pricing.
     </p>
 

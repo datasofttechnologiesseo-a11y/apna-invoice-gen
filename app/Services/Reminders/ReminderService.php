@@ -167,6 +167,17 @@ class ReminderService
             if ($this->alreadySentAutomatic($invoice, $channel, (int) $threshold)) {
                 continue;
             }
+            // No email saved for the customer: the reason is noted once for
+            // this stage, not again on every daily run. Once an email is
+            // added, the reminder goes out on the next run.
+            if (! $this->channels[$channel]->recipientFor($invoice)
+                && InvoiceReminder::where('invoice_id', $invoice->id)
+                    ->where('channel', $channel)
+                    ->where('trigger', 'auto')
+                    ->where('days_past_due', '>=', (int) $threshold)
+                    ->exists()) {
+                continue;
+            }
             $sent[] = $this->send($invoice, $channel, 'auto', (int) $threshold);
         }
 

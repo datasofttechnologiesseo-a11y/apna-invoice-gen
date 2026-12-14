@@ -132,7 +132,7 @@
     // Generator India" with no sign of whose page it was.
     $socialTitle = $ogTitle ?: $fullTitle;
     $socialDescr = $ogDescription ?: $descr;
-    $imageAlt = $plain($ogImageAlt) ?: ($siteName . ': ' . ($title ?: config('seo.tagline', 'free GST billing software for India')));
+    $imageAlt = $plain($ogImageAlt) ?: ($siteName . ': ' . ($title ?: config('seo.tagline', 'GST billing software for India')));
 
     // Brand nodes put right on every page (see App\Support\BrandSchema).
     $jsonLd = \App\Support\BrandSchema::normalise(array_values((array) $jsonLd), ! $noindex);
@@ -146,8 +146,10 @@
 
 <link rel="canonical" href="{{ $canonical }}">
 {{-- Single-locale (en-IN) self-referencing hreflang + x-default. --}}
+@unless ($noindex)
 <link rel="alternate" hreflang="en-in" href="{{ $canonical }}">
 <link rel="alternate" hreflang="x-default" href="{{ $canonical }}">
+@endunless
 
 @if ($noindex)
     <meta name="robots" content="noindex, {{ $follow ? 'follow' : 'nofollow' }}">
@@ -175,12 +177,12 @@
      unreadable at 16-48px. Google wants a square icon in a multiple of 48px,
      hence the 48/96 PNGs. Bump ?v= when the artwork changes so browsers and
      Google's favicon cache drop the old one. --}}
-<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48 64x64">
-<link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=3">
-<link rel="icon" type="image/png" sizes="96x96" href="/brand/favicon-96.png?v=3">
-<link rel="icon" type="image/png" sizes="144x144" href="/brand/favicon-144.png?v=3">
-<link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png?v=3">
-<link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=3">
+<link rel="icon" href="/favicon.ico?v=4" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=4">
+<link rel="icon" type="image/png" sizes="96x96" href="/brand/favicon-96.png?v=4">
+<link rel="icon" type="image/png" sizes="144x144" href="/brand/favicon-144.png?v=4">
+<link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/manifest.json">
 
 {{-- Open Graph --}}
