@@ -1,60 +1,14 @@
 @php
-    use App\Models\Invoice;
-    use App\Models\Payment;
-    use Illuminate\Support\Carbon;
-
-    // Compute everything from existing tables - no schema change, no
-    // background workers. Caller is responsible for gating with @auth.
-    $user = auth()->user();
-    // Only the business that is open: a team member invited to one of the
-    // owner's businesses must not see the other's customers here, and an
-    // owner with two businesses sees each one's alerts in its own place.
-    $bellCompanyId = $user->ensureCompany()->id;
-
-    // 1. ACTION NEEDED - overdue, unpaid invoices.
-    $overdue = Invoice::query()
-        ->where('user_id', $user->id)->where('company_id', $bellCompanyId)
-        ->overdueOn(Invoice::todayInIndia())
-        ->with('customer:id,name')
-        ->orderByRaw(Invoice::DUE_ON_SQL)
-        ->limit(5)
-        ->get(['id', 'invoice_number', 'customer_id', 'invoice_date', 'due_date', 'balance', 'status']);
-
-    // 2. RECENT - payments received in the last 7 days.
-    $recentPayments = Payment::query()
-        ->where('user_id', $user->id)->where('company_id', $bellCompanyId)
-        ->where('created_at', '>=', now()->subDays(7))
-        ->with(['invoice:id,invoice_number'])
-        ->latest('created_at')
-        ->limit(5)
-        ->get(['id', 'invoice_id', 'amount', 'method', 'received_at', 'created_at']);
-
-    // 3. RECENT - invoices finalized in the last 24 h. Useful "what did I do
-    // this morning" peek when a user opens the app on their phone.
-    $recentFinalized = Invoice::query()
-        ->where('user_id', $user->id)->where('company_id', $bellCompanyId)
-        ->where('finalized_at', '>=', now()->subDay())
-        ->where('status', '!=', 'cancelled')
-        ->with('customer:id,name')
-        ->latest('finalized_at')
-        ->limit(5)
-        ->get(['id', 'invoice_number', 'customer_id', 'finalized_at', 'grand_total']);
-
-    $overdueCount = $overdue->count();
-    $totalCount = $overdueCount + $recentPayments->count() + $recentFinalized->count();
-
-    // Is there anything here the user has not already looked at? The dot used
-    // to be driven purely by the time windows above, so it lit up for a week
-    // whether or not you had opened the bell, and there was no way to clear
-    // it. Overdue is deliberately not part of this: a bill that is still
-    // overdue after you have looked is not old news, and its red badge stays.
-    $latestActivity = collect([
-        $recentPayments->max('created_at'),
-        $recentFinalized->max('finalized_at'),
-    ])->filter()->max();
-
-    $hasUnseen = $latestActivity !== null
-        && ($user->notifications_seen_at === null || $latestActivity->gt($user->notifications_seen_at));
+    // Built by App\Services\NotificationFeed, the same feed the mobile app
+    // reads (GET /api/notifications). Caller is responsible for gating with @auth.
+    [
+        'overdue' => $overdue,
+        'recentPayments' => $recentPayments,
+        'recentFinalized' => $recentFinalized,
+        'overdueCount' => $overdueCount,
+        'totalCount' => $totalCount,
+        'hasUnseen' => $hasUnseen,
+    ] = app(\App\Services\NotificationFeed::class)->build(auth()->user());
 @endphp
 
 <div x-data="{ open: false, unseen: {{ $hasUnseen ? 'true' : 'false' }} }"
@@ -122,7 +76,7 @@
                             </div>
                             <div class="flex items-baseline justify-between gap-2 mt-0.5">
                                 <div class="text-xs text-gray-500 truncate">{{ $inv->customer?->name ?? 'No customer' }}</div>
-                                <div class="text-xs text-danger-700 font-medium whitespace-nowrap">{{ $inv->effectiveDueDate()?->diffForHumans() }}</div>
+                                <div class="text-xs text-danger-700 font-medium whitespace-nowrap">{{ $inv->due_date?->diffForHumans() }}</div>
                             </div>
                         </a>
                     @endforeach
