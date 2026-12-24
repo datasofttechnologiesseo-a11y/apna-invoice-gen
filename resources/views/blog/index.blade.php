@@ -81,14 +81,15 @@
         '/\b(gstr-?\w+|gstin|gst|hsn|sac|itc|tds|tcs|upi|msme|b2b|b2c|rcm|lut|sez|pan|igst|cgst|sgst|utgst|ca)\b/u',
         fn ($m) => mb_strtoupper($m[1]), $t));
 @endphp
-<section class="bg-gray-50 border-b border-gray-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-12">
+<section class="relative overflow-hidden bg-brand-950">
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-12">
         <div class="max-w-3xl">
-            <p class="flex items-center gap-2.5 text-sm font-semibold text-brand-700">
+            <p class="flex items-center gap-2.5 text-sm font-semibold text-accent-300">
                 <span class="w-6 h-0.5 rounded-full bg-accent-500" aria-hidden="true"></span>Apna Invoice blog
             </p>
-            <h1 class="mt-3 font-display text-4xl md:text-5xl font-extrabold text-gray-900 leading-[1.12] tracking-tight">GST and billing guides</h1>
-            <p class="mt-4 text-lg md:text-xl text-gray-600 leading-relaxed max-w-2xl">GST rules, invoices, returns and getting paid, explained for shop owners, traders, freelancers and their CAs.</p>
+            <h1 class="mt-3 font-display text-4xl md:text-5xl font-extrabold text-white leading-[1.12] tracking-tight">GST and billing guides</h1>
+            <p class="mt-4 text-lg md:text-xl text-brand-50 leading-relaxed max-w-2xl">GST rules, invoices, returns and getting paid, explained for shop owners, traders, freelancers and their CAs.</p>
 
             <form method="GET" action="{{ route('blog.index') }}" class="mt-7 max-w-md" role="search">
                 <label for="blog-search" class="sr-only">Search articles</label>

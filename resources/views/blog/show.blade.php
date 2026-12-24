@@ -333,6 +333,27 @@
     </aside>
 </article>
 
+{{-- The features this post is about, by the words in its title. --}}
+@php
+    $topics = [
+        'e-invoice' => 'e-?invoic|irn', 'e-way-bill' => 'e-?way|transport', 'gstr-1' => 'gstr-?1\b|hsn|return|b2b|b2c',
+        'gstr-2b-reconciliation' => '2b|2a|input tax|\bitc\b|purchase', 'gstr-3b' => '3b|gstr-?9|composition|cmp|late fee|due date',
+        'inventory' => 'stock|inventor|shop|kirana|retail|wholesale', 'quotations' => 'quotation|estimate|proforma|challan',
+        'whatsapp-invoice' => 'whatsapp|upi|payment|paid|remind|invoice', 'bank-reconciliation' => 'bank|reconcil|tds',
+        'voice-billing' => 'voice|hindi|speak|mobile|phone', 'tally-export' => 'tally|accountant|\bca\b|audit',
+    ];
+    $about = array_keys(array_filter($topics, fn ($re) => preg_match('/' . $re . '/i', $post->title)));
+    $about = array_slice(array_unique([...$about, 'whatsapp-invoice', 'gstr-1', 'inventory']), 0, 3);
+@endphp
+<nav aria-labelledby="post-features-title" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <h2 id="post-features-title" class="font-display text-xl font-bold text-gray-900">Do this in Apna Invoice</h2>
+    <ul class="mt-4 grid gap-4 md:grid-cols-3">
+        @foreach ($about as $slug)
+            <li><x-feature-card :slug="$slug" /></li>
+        @endforeach
+    </ul>
+</nav>
+
 @if ($related->isNotEmpty())
     <section class="bg-gray-50 border-t border-gray-200">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-14">

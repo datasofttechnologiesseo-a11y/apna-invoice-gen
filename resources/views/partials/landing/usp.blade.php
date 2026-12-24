@@ -12,6 +12,7 @@
 @php
     $usps = [
         [
+            'more' => ['whatsapp-invoice', 'voice-billing', 'quotations'],
             'id' => 'lp-billing', 'eyebrow' => 'Billing',
             'title' => 'Bill on your phone and send it on WhatsApp',
             'lead' => 'A hardware shop in Pune can bill a contractor at the counter and send the invoice to his WhatsApp before the goods are loaded.',
@@ -24,6 +25,7 @@
             'phone' => ['m-invoice-form.webp', 'New invoice on a phone with the customer chosen and Save and issue at the bottom'],
         ],
         [
+            'more' => ['gstr-1', 'gstr-2b-reconciliation', 'gstr-3b', 'e-invoice'],
             'id' => 'lp-gst', 'eyebrow' => 'GST returns',
             'title' => 'GST returns prepared from your own books',
             'lead' => 'Every invoice and purchase invoice you enter feeds the return. Nothing is typed in twice.',
@@ -38,6 +40,7 @@
             'phone' => ['m-gst.webp', 'GST filing centre on a phone with the GSTR-1 due date, value of supplies and tax'],
         ],
         [
+            'more' => ['bank-reconciliation', 'tally-export'],
             'id' => 'lp-money', 'eyebrow' => 'Money in and out',
             'title' => 'Know who has paid and who still owes you',
             'lead' => 'Upload the statement you download from net banking. Most lines match on their own.',
@@ -50,6 +53,7 @@
             'phone' => ['m-parties.webp', 'Customers on a phone with the amount each one owes and the days overdue'],
         ],
         [
+            'more' => ['inventory', 'e-way-bill'],
             'id' => 'lp-stock', 'eyebrow' => 'Stock and reports',
             'title' => 'Stock that moves with every bill',
             'lead' => 'Turn on stock for the items you keep and leave it off for services.',
@@ -84,6 +88,14 @@
                     @if (! empty($u['note']))
                         <p class="mt-4 border-l-2 border-accent-500 pl-3 text-sm text-gray-700">{{ $u['note'] }}</p>
                     @endif
+                    {{-- Not on the ads page, where nothing leads away. --}}
+                    @unless (request()->routeIs('pages.start'))
+                        <ul class="mt-5 flex flex-wrap gap-2" aria-label="More about {{ $u['eyebrow'] }}">
+                            @foreach ($u['more'] as $slug)
+                                <li><a href="{{ route('pages.feature', $slug) }}" class="inline-flex min-h-[40px] items-center rounded-full bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 transition hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">{{ config("feature_pages.pages.$slug.nav") }}</a></li>
+                            @endforeach
+                        </ul>
+                    @endunless
                     @guest
                         <a href="#signup" data-lp-signup class="mt-6 inline-flex min-h-[44px] items-center gap-1.5 rounded font-semibold text-brand-700 hover:text-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                             Start now

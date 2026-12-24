@@ -42,6 +42,9 @@ class OpenGraphCardTest extends TestCase
             'about'       => ['/about', 'og/about.png'],
             'contact'     => ['/contact', 'og/contact.png'],
             'blog'        => ['/blog', 'og/blog.png'],
+            // One for each feature page.
+            ...array_map(fn ($slug) => ['/features/' . $slug, 'og/feature-' . $slug . '.png'],
+                array_combine($slugs = array_keys((require __DIR__ . '/../../config/feature_pages.php')['pages']), $slugs)),
         ];
     }
 

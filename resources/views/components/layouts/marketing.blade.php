@@ -13,6 +13,13 @@
     // Policy pages: the side column lists the other policies instead of
     // the sign-up card.
     'legal' => false,
+    // The page above this one, [name, path], for a third breadcrumb level
+    // (Home, Features, E-invoice).
+    'parent' => null,
+    // Short name for the last breadcrumb when the title is a full phrase.
+    'crumb' => null,
+    // <x-slot:hero> replaces the plain grey title band. It must hold the <h1>.
+    'hero' => null,
 ])
 @php
     $appUrl = rtrim(config('app.url'), '/');
@@ -37,15 +44,21 @@
             ],
             [
                 '@type' => 'ListItem',
-                'position' => 2,
+                'position' => $parent ? 3 : 2,
                 // The crumb is the page's short name ("Pricing", not the
                 // whole "Pricing: Free GST Invoice Software for India"): it
                 // is printed as the breadcrumb trail in search results.
-                'name' => str_contains($title, ': ') ? strstr($title, ': ', true) : $title,
+                'name' => $crumb ?: (str_contains($title, ': ') ? strstr($title, ': ', true) : $title),
                 'item' => $canonical,
             ],
         ],
     ];
+
+    if ($parent) {
+        array_splice($breadcrumb['itemListElement'], 1, 0, [[
+            '@type' => 'ListItem', 'position' => 2, 'name' => $parent[0], 'item' => $appUrl . $parent[1],
+        ]]);
+    }
 
     // Auto-generate a WebPage node for every marketing page. Without this, pages
     // that don't pass their own jsonLd (legal/utility pages) emit only a
@@ -162,24 +175,31 @@
 
 <x-site-header />
 
-{{-- Page title. Light and left-aligned, on the same left edge as the header
-     logo and the body text below. The short saffron rule before the eyebrow
-     is the only ornament. --}}
-<section class="bg-gray-50 border-b border-gray-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-14">
+{{-- Page title, left-aligned on the same edge as the header logo and the body
+     text. Brand teal like the home page's closing section; the policy pages
+     stay light and quiet. --}}
+@if ($hero)
+    {{ $hero }}
+@else
+<section class="relative overflow-hidden {{ $legal ? 'bg-gray-50 border-b border-gray-200' : 'bg-brand-950' }}">
+    @unless ($legal)
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
+    @endunless
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-14">
         <div class="max-w-3xl">
             @if ($eyebrow)
-                <p class="flex items-center gap-2.5 text-sm font-semibold text-brand-700">
+                <p class="flex items-center gap-2.5 text-sm font-semibold {{ $legal ? 'text-brand-700' : 'text-accent-300' }}">
                     <span class="w-6 h-0.5 rounded-full bg-accent-500" aria-hidden="true"></span>{{ $eyebrow }}
                 </p>
             @endif
-            <h1 class="{{ $eyebrow ? 'mt-3' : '' }} font-display text-4xl md:text-5xl font-extrabold text-gray-900 leading-[1.12] tracking-tight">{{ $title }}</h1>
+            <h1 class="{{ $eyebrow ? 'mt-3' : '' }} font-display text-4xl md:text-5xl font-extrabold {{ $legal ? 'text-gray-900' : 'text-white' }} leading-[1.12] tracking-tight">{{ $title }}</h1>
             @if ($lead)
-                <p class="mt-4 text-lg md:text-xl text-gray-600 leading-relaxed max-w-2xl">{{ $lead }}</p>
+                <p class="mt-4 text-lg md:text-xl {{ $legal ? 'text-gray-600' : 'text-brand-50' }} leading-relaxed max-w-2xl">{{ $lead }}</p>
             @endif
         </div>
     </div>
 </section>
+@endif
 
 <main id="main-content" tabindex="-1" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 focus:outline-none">
     @if ($wide)

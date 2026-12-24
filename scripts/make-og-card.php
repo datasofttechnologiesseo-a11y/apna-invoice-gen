@@ -88,7 +88,7 @@ function renderCard(array $card, string $out, string $fontBold, string $fontReg,
         $sw = imagesx($shot);
         $sh = imagesy($shot);
         // Leave out the dark sidebar so the screen reads at thumbnail size.
-        $cropX = (int) round($sw * 0.155);
+        $cropX = (int) round($sw * ($card['crop'] ?? 0.155));
         $cropW = $sw - $cropX;
         $cropH = (int) min($sh, round($cropW * 0.78));
         $tw = 560;
@@ -252,6 +252,23 @@ $cards = [
         'tagline' => ['Invoices, HSN codes, GSTR-1, GSTR-3B', 'and getting paid on time.'],
     ],
 ];
+
+// One card per feature page (config/feature_pages.php): brand/og/feature-<slug>.png.
+$features = require __DIR__ . '/../config/feature_pages.php';
+$twoLines = function (string $text, int $width): array {
+    $lines = explode("\n", wordwrap($text, $width, "\n"));
+
+    return [$lines[0], implode(' ', array_slice($lines, 1))];
+};
+foreach ($features['pages'] as $slug => $f) {
+    $cards['og/feature-' . $slug] = [
+        'eyebrow' => mb_strtoupper($features['groups'][$f['group']]),
+        'headline' => $twoLines($f['title'], (int) ceil(mb_strlen($f['title']) / 2) + 3),
+        'tagline' => $twoLines($f['hint'] . '.', 32),
+        'screen' => $f['screen'][0],
+        'crop' => 0.176,
+    ];
+}
 
 $only = $argv[1] ?? null;
 $written = 0;

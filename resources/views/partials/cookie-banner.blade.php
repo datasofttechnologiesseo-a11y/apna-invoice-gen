@@ -13,19 +13,18 @@
          not. A labelled region is what it actually is. --}}
     role="region" aria-labelledby="cookie-banner-title" aria-describedby="cookie-banner-body">
     {{-- max-h + overflow so the banner can't cover form fields when the mobile keyboard pushes it up --}}
-    <div class="pointer-events-auto mx-auto max-w-3xl bg-white rounded-xl shadow-2xl ring-1 ring-gray-200 p-4 sm:p-5 max-h-[50vh] overflow-y-auto">
-        <div class="flex flex-col sm:flex-row sm:items-start gap-4">
-            <div class="flex-1 min-w-0 text-sm leading-relaxed">
-                <p id="cookie-banner-title" class="font-display font-bold text-gray-900">Cookies</p>
-                <p id="cookie-banner-body" class="mt-1 text-gray-600">
-                    Apna Invoice uses essential cookies to keep you signed in and, with your consent, analytics cookies to improve the product. Change this any time in
+    <div class="pointer-events-auto mx-auto max-w-5xl bg-white rounded-xl shadow-2xl ring-1 ring-gray-200 p-3.5 sm:px-5 max-h-[50vh] overflow-y-auto">
+        <div class="flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
+            <div class="flex-1 min-w-0 text-sm leading-snug">
+                <p id="cookie-banner-title" class="font-display sr-only">Cookies</p>
+                <p id="cookie-banner-body" class="text-gray-600">
+                    We use essential cookies to keep you signed in and, if you agree, analytics cookies to improve the product. Choose or change this in
                     <a href="{{ route('pages.cookies') }}" class="underline hover:text-brand-700">cookie settings</a>.
                 </p>
             </div>
-            <div class="flex flex-wrap gap-2 sm:flex-col sm:shrink-0">
-                <button type="button" @click="acceptAll()" class="px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Accept all</button>
-                <button type="button" @click="rejectNonEssential()" class="px-4 py-2 rounded-lg ring-1 ring-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-semibold">Reject non-essential</button>
-                <a href="{{ route('pages.cookies') }}" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold text-center">Customize</a>
+            <div class="grid grid-cols-2 gap-2 md:shrink-0">
+                <button type="button" @click="acceptAll()" class="min-h-[44px] px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Accept all</button>
+                <button type="button" @click="rejectNonEssential()" class="min-h-[44px] px-4 rounded-lg ring-1 ring-gray-400 hover:bg-gray-50 text-gray-800 text-sm font-semibold">Reject non-essential</button>
             </div>
         </div>
     </div>

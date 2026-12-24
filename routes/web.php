@@ -37,6 +37,9 @@ Route::get('/sitemap.xml', function () {
         // auth forms are not. They stay crawlable through the site's links.
         ['loc' => $base . '/',                   'priority' => '1.0', 'changefreq' => 'weekly'],
         ['loc' => $base . '/features',           'priority' => '0.8', 'changefreq' => 'monthly'],
+        // One page per feature, from config/feature_pages.php.
+        ...array_map(fn ($slug) => ['loc' => $base . '/features/' . $slug, 'priority' => '0.8', 'changefreq' => 'monthly'],
+            array_keys(config('feature_pages.pages'))),
         ['loc' => $base . '/how-to-use',         'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/pricing',            'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/faq',                'priority' => '0.7', 'changefreq' => 'monthly'],
@@ -79,6 +82,9 @@ Route::get('/sitemap.xml', function () {
     foreach ($urls as &$u) {
         $path = substr($u['loc'], strlen($base));
         $u['lastmod'] = $ownDates[$path] ?? $siteLastmod;
+        if ($path === '/' || str_starts_with($path, '/features')) {
+            $u['lastmod'] = max($siteLastmod, config('feature_pages.updated'));
+        }
         if ($path === '/blog' && $newestPost) {
             $u['lastmod'] = \Illuminate\Support\Carbon::parse($newestPost)->toDateString();
         }
@@ -220,6 +226,12 @@ Route::prefix('/')->name('pages.')->group(function () {
     // Standalone pages for the main home-page sections (previously #anchors) —
     // each an indexable, separately-rankable page in its own right.
     Route::view('/features', 'pages.features')->name('features');
+    // One page per feature. The words are in config/feature_pages.php.
+    Route::get('/features/{slug}', function (string $slug) {
+        $page = config('feature_pages.pages')[$slug] ?? abort(404);
+
+        return view('pages.feature', compact('slug', 'page'));
+    })->name('feature');
     Route::view('/how-to-use', 'pages.how-to-use')->name('how-to-use');
     // Downloadable manuals. Public and unauthenticated so a prospect can read
     // the whole thing before signing up, and so crawlers can reach them.

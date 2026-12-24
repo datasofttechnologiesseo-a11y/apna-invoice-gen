@@ -13,6 +13,7 @@
     // Feature areas, each shown with a real screen from a sample business.
     $sections = [
         [
+            'more' => ['e-invoice', 'e-way-bill', 'quotations', 'voice-billing'],
             'id' => 'billing', 'title' => 'GST invoices', 'screen' => 'invoice-form.webp', 'url' => 'apnainvoice.com/invoices/create',
             'alt' => 'Invoice form with four items, HSN codes, GST rates and the IGST total',
             'intro' => 'Pick the customer, add items, and the tax works itself out from the place of supply.',
@@ -33,6 +34,7 @@
             ],
         ],
         [
+            'more' => ['whatsapp-invoice'],
             'id' => 'payments', 'title' => 'Share and get paid', 'screen' => 'm-invoice-view.webp', 'mobile' => true,
             'alt' => 'An issued invoice on a phone, with share and payment buttons',
             'intro' => 'Send the bill the way your customer prefers, and keep track of what has come in.',
@@ -49,6 +51,7 @@
             ],
         ],
         [
+            'more' => ['gstr-2b-reconciliation'],
             'id' => 'purchases', 'title' => 'Purchases and expenses', 'screen' => 'purchases.webp', 'url' => 'apnainvoice.com/purchases',
             'alt' => 'List of purchase invoices with amounts due to each supplier',
             'intro' => 'Enter supplier bills once. Input tax credit and profit and loss follow from them.',
@@ -64,6 +67,7 @@
             ],
         ],
         [
+            'more' => ['inventory'],
             'id' => 'stock', 'title' => 'Items and stock', 'screen' => 'stock.webp', 'url' => 'apnainvoice.com/reports/stock-summary',
             'alt' => 'Stock summary with opening, in, out and closing quantity for each item',
             'intro' => 'Turn on stock for the items you keep, and leave it off for services.',
@@ -75,6 +79,7 @@
             ],
         ],
         [
+            'more' => ['bank-reconciliation'],
             'id' => 'banking', 'title' => 'Bank reconciliation', 'screen' => 'bank.webp', 'url' => 'apnainvoice.com/bank',
             'alt' => 'Bank statement lines matched to receipts and payments, with one line left to review',
             'intro' => 'Upload the statement you download from net banking. Most lines match on their own.',
@@ -85,6 +90,7 @@
             ],
         ],
         [
+            'more' => ['gstr-1', 'gstr-2b-reconciliation', 'gstr-3b'],
             'id' => 'gst', 'title' => 'GST returns', 'screen' => 'gstr1.webp', 'url' => 'apnainvoice.com/finance/gstr1',
             'alt' => 'GSTR-1 summary for November with B2B, B2C and HSN tables',
             'intro' => 'Prepared from your own invoices and bills. You or your CA file them on the GST portal with your own login.',
@@ -102,6 +108,7 @@
             ],
         ],
         [
+            'more' => ['tally-export'],
             'id' => 'reports', 'title' => 'Reports for your CA', 'screen' => 'reports.webp', 'url' => 'apnainvoice.com/reports',
             'alt' => 'Reports page listing registers, aging and summary reports',
             'intro' => 'The month-end reports an accountant asks for, in the format they want.',
@@ -114,6 +121,7 @@
             ],
         ],
         [
+            'more' => [],
             'id' => 'business', 'title' => 'Your business and team', 'screen' => 'dashboard.webp', 'url' => 'apnainvoice.com/dashboard',
             'alt' => 'Dashboard with sales, receivables, payables, overdue invoices and GST due dates',
             'intro' => 'One login for every GSTIN you run, and the right access for each person who helps.',
@@ -175,16 +183,47 @@
     :wide="true"
     :json-ld="[$appSchema]">
 
-    {{-- Real screens first: what the product looks like, before what it says. --}}
-    <div class="relative pb-10 sm:pb-14">
-        <x-screen src="invoice-view.webp" :eager="true" url="apnainvoice.com/invoices/SE-26-27-0001"
-                  alt="An issued GST tax invoice with CGST and SGST, receipt and share options"
-                  class="lg:w-[86%]" />
-        <x-screen src="m-invoice-form.webp" :mobile="true"
-                  alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
-                  class="hidden sm:block absolute right-0 bottom-0 !w-[190px] lg:!w-[230px] !max-w-none" />
-    </div>
-    <p class="text-sm text-gray-500">Screens from a sample business, Sharma Electricals in Pune.</p>
+    <x-slot:hero>
+        <section class="relative overflow-hidden bg-brand-950 text-white">
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
+            <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8">
+                <div class="lg:col-span-5">
+                    <h1 class="font-display text-4xl font-extrabold leading-[1.1] tracking-tight md:text-5xl">Features: GST billing, stock and returns</h1>
+                    <div class="mt-5 h-1.5 w-20 rounded-full bg-gradient-to-r from-accent-400 via-brand-400 to-money-400" aria-hidden="true"></div>
+                    <p class="mt-5 text-lg leading-relaxed text-brand-50">Invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account.</p>
+                    <div class="mt-7">
+                        @auth
+                            <a href="{{ route('dashboard') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Go to dashboard</a>
+                        @else
+                            <a href="{{ route('register') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Create account</a>
+                            <p class="mt-3 text-sm text-brand-200">No card required to sign up.</p>
+                        @endauth
+                    </div>
+                </div>
+                <div class="relative pb-8 pr-[9%] lg:col-span-7">
+                    <x-screen src="invoice-view.webp" :eager="true" sizes="(min-width: 1024px) 640px, 92vw" class="text-gray-900"
+                              alt="An issued GST tax invoice with CGST and SGST, receipt and share options" />
+                    <x-screen src="m-invoice-form.webp" :mobile="true" :eager="true" sizes="(min-width: 640px) 170px, 26vw"
+                              alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
+                              class="absolute bottom-0 right-0 !w-[26%] !max-w-[170px]" />
+                </div>
+            </div>
+        </section>
+    </x-slot:hero>
+
+    {{-- Every feature page, grouped the way the menu is. --}}
+    <section aria-labelledby="directory-title">
+        <h2 id="directory-title" class="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-gray-900">Find what you need</h2>
+        @foreach (config('feature_pages.groups') as $group => $groupTitle)
+            <h3 class="mt-8 font-semibold text-gray-600">{{ $groupTitle }}</h3>
+            <ul class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (array_keys(array_filter(config('feature_pages.pages'), fn ($f) => $f['group'] === $group)) as $slug)
+                    <li><x-feature-card :slug="$slug" /></li>
+                @endforeach
+            </ul>
+        @endforeach
+        <p class="mt-6 text-sm text-gray-500">Screens on this page are from a sample business, Sharma Electricals in Pune.</p>
+    </section>
 
     {{-- Who it is for --}}
     <section aria-labelledby="who-title" class="mt-12 md:mt-16">
@@ -225,6 +264,13 @@
                             </div>
                         @endforeach
                     </dl>
+                    @if ($s['more'])
+                        <ul class="mt-6 flex flex-wrap gap-2" aria-label="More about {{ $s['title'] }}">
+                            @foreach ($s['more'] as $slug)
+                                <li><a href="{{ route('pages.feature', $slug) }}" class="inline-flex min-h-[40px] items-center rounded-full bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 transition hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">{{ config("feature_pages.pages.$slug.nav") }}</a></li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </div>
                 <div class="{{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }}">
                     <x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url'] ?? null" :mobile="! empty($s['mobile'])" />
@@ -270,19 +316,5 @@
         @endforeach
     </nav>
 
-    {{-- Start --}}
-    <section aria-labelledby="start-title" class="mt-8 rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-6 sm:p-8 md:flex md:items-center md:justify-between md:gap-10">
-        <div class="max-w-2xl">
-            <h2 id="start-title" class="font-display text-2xl font-bold leading-tight text-gray-900">Start billing today</h2>
-            <p class="mt-2 text-gray-600 leading-relaxed">No card required to sign up, and no limit on invoices.</p>
-        </div>
-        <div class="mt-6 md:mt-0 flex flex-wrap gap-3 md:shrink-0">
-            @auth
-                <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Go to dashboard</a>
-            @else
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Create account</a>
-            @endauth
-            <a href="{{ route('pages.how-to-use') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-white ring-1 ring-gray-300 hover:ring-gray-400 text-gray-800 font-semibold transition">How to use</a>
-        </div>
-    </section>
+    <x-signup-band class="mt-12" />
 </x-layouts.marketing>

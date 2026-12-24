@@ -41,6 +41,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Security response headers on every HTML document.
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
+            // www to the main address, for visitors on public pages only.
+            \App\Http\Middleware\CanonicalHost::class,
             // Remembers the ad click / UTM tags a visitor arrived with, for sign-up attribution.
             \App\Http\Middleware\CaptureAttribution::class,
             // No-op unless APP_ENV=local and LOCAL_AUTO_LOGIN=true.

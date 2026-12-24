@@ -5,20 +5,58 @@
      old header never had (phones saw only "Log in" and "Start now"). --}}
 @php
     $links = [
-        ['route' => 'pages.features', 'label' => 'Features', 'match' => 'pages.features'],
         ['route' => 'pages.how-to-use', 'label' => 'How to use', 'match' => 'pages.how-to-use'],
         ['route' => 'pages.pricing', 'label' => 'Pricing', 'match' => 'pages.pricing'],
         ['route' => 'blog.index', 'label' => 'Blog', 'match' => 'blog.*'],
         ['route' => 'pages.faq', 'label' => 'FAQ', 'match' => 'pages.faq'],
     ];
+    $featureGroups = collect(config('feature_pages.pages'))->groupBy('group', true);
+    $onFeatures = request()->routeIs('pages.features', 'pages.feature');
 @endphp
-<header class="relative z-30 bg-white border-b border-gray-200" x-data="{ open: false }" @keydown.escape.window="open = false">
+<header class="relative z-30 bg-white border-b border-gray-200" x-data="{ open: false, features: false }" @keydown.escape.window="open = false; features = false">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[4.5rem] flex items-center justify-between gap-4">
         <a href="{{ url('/') }}" class="shrink-0 flex items-center" aria-label="Apna Invoice home">
             <x-brand-logo class="h-11 md:h-12 w-auto block" />
         </a>
 
         <nav aria-label="Main" class="hidden lg:flex items-center gap-1">
+            {{-- Features: one panel with every feature page. --}}
+            <div @click.outside="features = false">
+                <button type="button" @click="features = !features" :aria-expanded="features ? 'true' : 'false'" aria-controls="features-menu"
+                        class="inline-flex items-center gap-1 px-3 py-2 rounded-md text-[15px] font-medium transition-colors {{ $onFeatures ? 'text-brand-800 bg-brand-50' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50' }}">
+                    Features
+                    <svg class="h-4 w-4 transition-transform" :class="features && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="features-menu" x-show="features" x-cloak x-transition.opacity.duration.150ms
+                     class="absolute inset-x-0 top-full border-b border-gray-200 bg-white shadow-xl">
+                    <div class="mx-auto grid max-w-6xl grid-cols-3 gap-x-8 px-8 pb-4 pt-6">
+                        @foreach (config('feature_pages.groups') as $group => $groupTitle)
+                            <div>
+                                <p class="px-3 text-sm font-semibold text-gray-500">{{ $groupTitle }}</p>
+                                <ul class="mt-2">
+                                    @foreach ($featureGroups[$group] as $slug => $f)
+                                        <li>
+                                            <a href="{{ route('pages.feature', $slug) }}" @if (request()->is('features/' . $slug)) aria-current="page" @endif
+                                               class="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                                <x-feature-icon :name="$f['icon']" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+                                                <span>
+                                                    <span class="block text-[15px] font-semibold leading-snug text-gray-900">{{ $f['nav'] }}</span>
+                                                    <span class="block text-sm leading-snug text-gray-600">{{ $f['hint'] }}</span>
+                                                </span>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="border-t border-gray-100 bg-gray-50">
+                        <div class="mx-auto max-w-6xl px-11 py-3">
+                            <a href="{{ route('pages.features') }}" class="text-[15px] font-semibold text-brand-700 hover:text-brand-800 hover:underline underline-offset-4">See all features</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
             @foreach ($links as $link)
                 @php $active = request()->routeIs($link['match']); @endphp
                 <a href="{{ route($link['route']) }}"
@@ -52,6 +90,19 @@
          class="lg:hidden absolute inset-x-0 top-full bg-white border-b border-gray-200 shadow-lg">
         <nav aria-label="Main" class="max-w-6xl mx-auto px-4 sm:px-6 py-2">
             <ul class="divide-y divide-gray-100">
+                <li x-data="{ more: false }">
+                    <button type="button" @click="more = !more" :aria-expanded="more ? 'true' : 'false'" aria-controls="site-menu-features"
+                            class="flex min-h-[48px] w-full items-center justify-between text-base font-medium {{ $onFeatures ? 'text-brand-800' : 'text-gray-800' }}">
+                        Features
+                        <svg class="h-5 w-5 text-gray-500 transition-transform" :class="more && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <ul id="site-menu-features" x-show="more" x-cloak class="max-h-[50vh] overflow-y-auto pb-3 pl-3">
+                        <li><a href="{{ route('pages.features') }}" class="flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700">All features</a></li>
+                        @foreach (config('feature_pages.pages') as $slug => $f)
+                            <li><a href="{{ route('pages.feature', $slug) }}" class="flex min-h-[44px] items-center gap-3 text-[15px] text-gray-700 hover:text-brand-700"><x-feature-icon :name="$f['icon']" class="h-5 w-5 shrink-0 text-brand-700" />{{ $f['nav'] }}</a></li>
+                        @endforeach
+                    </ul>
+                </li>
                 @foreach ($links as $link)
                     @php $active = request()->routeIs($link['match']); @endphp
                     <li>

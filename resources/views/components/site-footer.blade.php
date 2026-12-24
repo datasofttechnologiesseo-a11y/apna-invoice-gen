@@ -18,7 +18,7 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
             <div class="grid grid-cols-2 md:grid-cols-12 gap-x-8 gap-y-10">
                 {{-- Brand and contact --}}
-                <div class="col-span-2 md:col-span-4">
+                <div class="col-span-2 md:col-span-3">
                     <a href="{{ url('/') }}" aria-label="Apna Invoice home" class="inline-block">
                         <x-brand-logo class="h-11 w-auto block" />
                     </a>
@@ -45,15 +45,19 @@
                 {{-- Link columns --}}
                 @foreach ([
                     ['title' => 'Product', 'span' => 'md:col-span-2', 'links' => [
-                        ['href' => route('pages.features'), 'label' => 'Features'],
+                        ['href' => route('pages.features'), 'label' => 'All features'],
                         ['href' => route('pages.how-to-use'), 'label' => 'How to use'],
                         ['href' => route('pages.pricing'), 'label' => 'Pricing'],
                         ['href' => route('register'), 'label' => 'Sign up'],
                         ['href' => route('login'), 'label' => 'Log in'],
                     ]],
+                    // Every feature page: the steady internal links search
+                    // engines follow to them from each page of the site.
+                    ['title' => 'Features', 'span' => 'md:col-span-3', 'links' => collect(config('feature_pages.pages'))
+                        ->map(fn ($f, $slug) => ['href' => route('pages.feature', $slug), 'label' => $f['nav']])->values()->all()],
                     // Split by what the reader is looking for, kept to six
                     // links a column so no column runs long.
-                    ['title' => 'Tools', 'span' => 'md:col-span-3', 'links' => [
+                    ['title' => 'Tools', 'span' => 'md:col-span-2', 'links' => [
                         ['href' => route('pages.gst-calculator'), 'label' => 'GST calculator'],
                         ['href' => route('pages.gst-invoice-format'), 'label' => 'GST invoice format'],
                         ['href' => route('pages.billing-software'), 'label' => 'Billing software'],
@@ -65,7 +69,7 @@
                     // Company, support and trust. Several of these have no other
                     // internal link on the site, so they live here for crawlers
                     // and for anyone checking who we are.
-                    ['title' => 'Company', 'span' => 'md:col-span-3', 'links' => array_values(array_filter([
+                    ['title' => 'Company', 'span' => 'md:col-span-2', 'links' => array_values(array_filter([
                         ['href' => route('pages.about'), 'label' => 'About us'],
                         ['href' => route('pages.contact'), 'label' => 'Contact us'],
                         ['href' => route('blog.index'), 'label' => 'Blog'],
