@@ -163,7 +163,7 @@
                 <div class="border-t border-gray-100">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">Log out</x-dropdown-link>
+                        <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); try { Object.keys(localStorage).filter((k) => k.startsWith('keptInvoice:')).forEach((k) => localStorage.removeItem(k)); } catch (e) {} this.closest('form').submit();">Log out</x-dropdown-link>
                     </form>
                 </div>
             </x-slot>

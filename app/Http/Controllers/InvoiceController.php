@@ -14,6 +14,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -200,9 +201,7 @@ class InvoiceController extends Controller
 
         $style = $tpl['style'] ?? 'classic';
 
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+        $pdf = \App\Support\InvoicePdf::make(compact('invoice', 'amountInWords', 'style'));
 
         return $pdf->stream('preview-' . $template . '.pdf');
     }
@@ -391,7 +390,27 @@ class InvoiceController extends Controller
         $calc = $this->calculator->recalculate(new Invoice(), $data['items'], $isInterstate, $noTax);
         $this->guardPaidAmount($data, $calc);
 
-        $invoice = DB::transaction(function () use ($user, $company, $customer, $data, $calc, $isInterstate, $supplyType) {
+        // The same form sent again (no reply came on a slow connection, or Back
+        // and Save) must not make a second draft. The key is for this form and
+        // exactly what it holds: change anything and it is a new invoice.
+        $formKey = is_string($request->input('form_key')) && $request->input('form_key') !== ''
+            ? 'invoices:form:' . $company->id . ':' . $user->id . ':' . hash('sha256', json_encode($request->except(['_token', 'post_save_action'])))
+            : null;
+        $alreadySaved = false;
+
+        $invoice = DB::transaction(function () use ($user, $company, $customer, $data, $calc, $isInterstate, $supplyType, $formKey, &$alreadySaved) {
+            if ($formKey) {
+                // One at a time per business: a retry can arrive while the
+                // first is still being saved.
+                $company->newQuery()->whereKey($company->id)->lockForUpdate()->first();
+                $first = ($id = Cache::get($formKey)) ? $company->invoices()->find($id) : null;
+                if ($first) {
+                    $alreadySaved = true;
+
+                    return $first;
+                }
+            }
+
             $invoice = $user->invoices()->create([
                 'company_id' => $company->id,
                 'customer_id' => $customer->id,
@@ -450,8 +469,16 @@ class InvoiceController extends Controller
                 $invoice->forceFill(['document_type' => 'debit_note', 'original_invoice_id' => $original->id])->save();
             }
 
+            if ($formKey) {
+                Cache::put($formKey, $invoice->id, now()->addDays(3));
+            }
+
             return $invoice;
         });
+
+        if ($alreadySaved) {
+            return $this->afterSave($request, $invoice, 'This was already saved the first time. No second copy was made.');
+        }
 
         return $this->afterSave($request, $invoice, $invoice->isDebitNote() ? 'Draft debit note created.' : 'Draft invoice created.');
     }
@@ -648,6 +675,8 @@ class InvoiceController extends Controller
     {
         $action = $request->input('post_save_action');
         $invoice->refresh();
+        // Tells the next page to drop the copy of this form kept on the device.
+        $request->session()->flash('kept_invoice_done', $request->routeIs('invoices.store') ? 'new' : (string) $invoice->id);
 
         if ($action === 'issue' && $invoice->isDraft()) {
             return redirect()->route('invoices.show', ['invoice' => $invoice, 'issue' => 1])
@@ -1398,9 +1427,7 @@ class InvoiceController extends Controller
                     : $invoice->defaultCopyCount()
             );
 
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+        $pdf = \App\Support\InvoicePdf::make(compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'));
 
         $filename = 'invoice-' . $invoice->filenameSafeNumber() . '.pdf';
 
@@ -1818,9 +1845,7 @@ class InvoiceController extends Controller
         $print = true;
         $copyLabels = $invoice->copyLabels($invoice->defaultCopyCount());
 
-        return Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true])
+        return \App\Support\InvoicePdf::make(compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'))
             ->output();
     }
 

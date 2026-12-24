@@ -546,6 +546,15 @@ html {
     .invoice-doc .doc-totals tr.doc-grand td { border-top: 1px solid #111 !important; padding: 7px 10px !important; }
     .invoice-doc .doc-facts { gap: 0 !important; border: 1px solid #999 !important; }
     .invoice-doc .doc-facts > div + div { border-left: 1px solid #ccc; }
+    /* Sized for A4 like the PDF: an ordinary bill is one sheet, and on a
+       longer one the totals, bank details and signature stay together. */
+    .invoice-doc { zoom: 0.86; }
+    .invoice-doc > .mt-6, .invoice-doc .doc-tail > * { margin-top: 14px !important; }
+    .invoice-doc .doc-tail > .pt-4 { padding-top: 8px !important; }
+    .invoice-doc .doc-items td { padding: 5px 6px !important; }
+    .invoice-doc .doc-items .doc-tax { white-space: nowrap; }
+    .invoice-doc .doc-items .doc-tax > div { display: inline; margin-left: 4px; }
+    .invoice-doc .doc-tail { break-inside: avoid; page-break-inside: avoid; }
 
     /* Links: print URLs after external links so the printed copy is
        useful for someone holding a paper sheet. Internal app links
@@ -575,8 +584,7 @@ html {
 
 /* WhatsApp "Chat with us" (components/whatsapp-float): bottom-right, and
    lifted clear of whatever else lives at the bottom of the page so it never
-   covers a control - the phone "+" quick action and the invoice form's
-   desktop save bar. */
+   covers a control, such as the phone "+" quick action. */
 .wa-float {
     right: 1.25rem;
     bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
@@ -587,9 +595,11 @@ html {
         right: 1.5rem;
     }
 }
+/* The invoice form keeps its save bar under the top bar. Anything the browser
+   scrolls to (a missed field, a flagged row) stops below both of them. */
 @media (min-width: 1024px) {
-    body:has(.bottom-action-bar) .wa-float {
-        bottom: calc(var(--bottom-bar-h, 6.5rem) + 0.75rem);
+    html:has(.invoice-action-bar) {
+        scroll-padding-top: 8.5rem;
     }
 }
 /* Room at the end of every page so the last line (footer links, the final

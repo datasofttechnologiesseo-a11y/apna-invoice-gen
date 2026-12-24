@@ -13,7 +13,6 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Services\InvoiceCalculator;
 use App\Support\NumberToWords;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -493,9 +492,7 @@ class InvoiceController extends Controller
                     : $invoice->defaultCopyCount()
             );
 
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+        $pdf = \App\Support\InvoicePdf::make(compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'));
 
         return $pdf->download('invoice-' . $invoice->filenameSafeNumber() . '.pdf');
     }

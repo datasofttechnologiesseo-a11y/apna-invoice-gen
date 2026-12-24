@@ -29,8 +29,14 @@
         Searching…
     </div>
 
+    {{-- The list did not come: not the same as "no such item". --}}
+    <div x-show="combo.failed && !combo.loading && !quickAdd.open" x-cloak role="status" class="px-3 py-2 text-xs text-accent-900 bg-accent-50 flex items-center justify-between gap-2">
+        <span>Your items could not be loaded. Check the internet.</span>
+        <button type="button" @mousedown.prevent @click="fetchResults(combo.search.trim())" class="shrink-0 min-h-[40px] px-2 font-semibold underline">Try again</button>
+    </div>
+
     {{-- Empty hint --}}
-    <template x-if="!combo.loading && combo.results.length === 0 && !combo.search.trim()">
+    <template x-if="!combo.loading && !combo.failed && combo.results.length === 0 && !combo.search.trim()">
         <div class="px-3 py-2 text-xs text-gray-600">Type to search items</div>
     </template>
 

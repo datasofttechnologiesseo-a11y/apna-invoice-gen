@@ -112,6 +112,8 @@
             'phone' => $c->phone,
             'gstin' => $c->gstin,
             'city' => $c->city,
+            'address' => collect([$c->address_line1, $c->address_line2])->filter()->implode(', '),
+            'postal_code' => $c->postal_code,
         ])->values();
         // With the typeahead combobox, we no longer pre-render every product into
         // the DOM. Only seed productMap with the products that are actually
@@ -172,6 +174,9 @@
         $stateNames = $states->mapWithKeys(fn ($s) => [$s->id => $s->name . ($s->gst_code ? ' (' . $s->gst_code . ')' : '')]);
 
         $lblClass = 'block text-sm font-medium text-gray-700';
+        // Number and dates on the sheet: label on the left, box on the right.
+        $metaRow = 'grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 items-start';
+        $metaLbl = 'pt-2.5 text-sm font-medium text-gray-700';
         $field = 'mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600';
         $cell = 'border-gray-300 rounded-md text-sm focus:border-brand-600 focus:ring-brand-600';
     @endphp
@@ -185,6 +190,40 @@
               Ctrl+S while the user is typing in a textarea. --}}
          @keydown.window="onShortcut($event)">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+            {{-- Desktop: the total and the save buttons, always in view under the
+                 app's top bar, so nothing covers the foot of the invoice. --}}
+            @unless ($restricted)
+            <div role="region" aria-label="Save this {{ $docWord }}" class="invoice-action-bar hidden lg:flex sticky top-14 z-20 -mx-2 px-4 py-2 items-center gap-4 bg-white rounded-xl ring-1 ring-gray-200 shadow-sm">
+                <div class="flex items-baseline gap-2">
+                    <span class="text-xs text-gray-600">Grand total</span>
+                    <span class="font-display text-lg font-extrabold text-gray-900 tabular-nums" x-text="'₹' + fmt(totals.grandTotal)"></span>
+                </div>
+                <div class="hidden xl:block text-xs text-gray-500">
+                    <kbd class="font-mono text-gray-700">F2</kbd> add row · <kbd class="font-mono text-gray-700">Ctrl+S</kbd> save draft · <kbd class="font-mono text-gray-700">F9</kbd> preview PDF
+                </div>
+                <div class="flex-1"></div>
+                <div class="flex items-center gap-2">
+                    {{-- type="button" + submitForm(): blurs first so pending @blur
+                         handlers (the item search's commitTypedText) run before posting. --}}
+                    <a href="{{ $invoice->exists ? route('invoices.show', $invoice) : route('invoices.index') }}" class="inline-flex items-center justify-center h-10 px-3 rounded-md text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancel</a>
+                    {{-- A draft's PDF is a preview marked DRAFT: never the main step,
+                         or it gets sent to the customer instead of the issued invoice. --}}
+                    <button type="button" @click="submitForm('pdf')"
+                            class="inline-flex items-center justify-center h-10 px-3 rounded-md text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
+                        Preview PDF
+                    </button>
+                    <button type="button" @click="submitForm('')"
+                            class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50 transition">
+                        Save draft
+                    </button>
+                    <button type="button" @click="submitForm('issue')"
+                            class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white shadow-sm transition">
+                        Save and issue
+                    </button>
+                </div>
+            </div>
+            @endunless
+
             @if ($errors->any())
                 <div class="p-4 bg-danger-50 border border-danger-200 text-danger-800 rounded-xl" role="alert">
                     <div class="font-semibold">Correct the following before saving:</div>
@@ -205,6 +244,10 @@
                     <div class="mt-0.5">Notes, terms, due date and transport details can be changed. Amounts, items, customer and invoice number are locked. To correct them, issue a credit note, or cancel this invoice and issue a new one.</div>
                 </div>
             @endif
+
+            @unless ($restricted)
+                @include('invoices.partials.keep-typing')
+            @endunless
 
             {{-- First-time tip: one line, only on a new invoice, dismissible. --}}
             @unless ($invoice->exists)
@@ -233,6 +276,11 @@
                 @csrf
                 @if ($invoice->exists) @method('PATCH') @endif
                 <input type="hidden" name="currency" value="INR">
+                {{-- Marks this form, so the same invoice sent twice (no reply on a
+                     slow connection) is saved once. See InvoiceController::store. --}}
+                @unless ($invoice->exists)
+                    <input type="hidden" name="form_key" value="{{ old('form_key', (string) \Illuminate\Support\Str::uuid()) }}">
+                @endunless
                 @if (! $invoice->exists && $invoice->isDebitNote())
                     <input type="hidden" name="document_type" value="debit_note">
                     <input type="hidden" name="original_invoice_id" value="{{ $invoice->original_invoice_id }}">
@@ -243,18 +291,24 @@
                     </div>
                 @endif
 
-                {{-- Who and when. Everything rarely used is under More options. --}}
-                <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 sm:p-6">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 lg:gap-5">
-                        <div class="sm:col-span-2 lg:col-span-3">
-                            <label for="customer_search" class="{{ $lblClass }}">Customer *</label>
+                {{-- The form is laid out as the invoice it makes: letterhead, bill to,
+                     number and dates, items, totals, terms, bank and signature.
+                     Everything rarely used is under More options, below the sheet. --}}
+                <div class="invoice-sheet bg-white rounded-lg ring-1 ring-gray-200 shadow-md">
+                    @include('invoices.partials.sheet-letterhead')
+
+                    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_21rem] gap-6 lg:gap-10 px-4 sm:px-8 py-5 sm:py-6">
+                        <div class="min-w-0">
+                            @php $billToLabel = 'block text-xs font-semibold uppercase tracking-wide text-gray-500'; @endphp
                             @if ($restricted)
-                                @php $lockedCustomer = $customers->firstWhere('id', $invoice->customer_id); @endphp
+                                {{-- The name and address it was issued with, even if the
+                                     customer's record was changed later. --}}
+                                @php $billed = $invoice->billedCustomer(); @endphp
+                                <div class="{{ $billToLabel }}">Bill to</div>
                                 <input type="hidden" name="customer_id" value="{{ $invoice->customer_id }}">
-                                <div id="customer_search" class="mt-1 px-3 py-2 bg-gray-100 border border-gray-200 rounded-md text-sm text-gray-800">
-                                    {{ $lockedCustomer?->name }}{{ $lockedCustomer?->state?->name ? ' · ' . $lockedCustomer->state->name : '' }}
-                                </div>
+                                <div class="mt-1 text-base font-semibold text-gray-900">{{ $billed?->name }}</div>
                             @else
+                                <label for="customer_search" class="{{ $billToLabel }}">Bill to <span class="sr-only">customer</span> *</label>
                                 {{-- Combobox: type to search name/phone/GSTIN/city/state. ↑↓ walk,
                                      Enter picks, Esc closes. The hidden input submits customer_id. --}}
                                 <div class="relative mt-1" @click.outside="customerCombo.open = false">
@@ -315,10 +369,20 @@
                                 </div>
                             @endif
                             <x-input-error :messages="$errors->get('customer_id')" for="customer_id" class="mt-1" />
+                            @if ($restricted)
+                                <div class="mt-0.5 text-sm text-gray-700 leading-relaxed">
+                                    <div>{{ collect([$billed?->address_line1, $billed?->address_line2])->filter()->implode(', ') }}</div>
+                                    <div>{{ place_line($billed?->city, $billed?->state?->name, $billed?->postal_code) }}</div>
+                                    @if ($billed?->gstin)<div><strong>GSTIN:</strong> <span class="font-mono">{{ $billed->gstin }}</span></div>@endif
+                                </div>
+                            @else
+                                <div x-show="customerId" x-cloak class="mt-2 text-sm text-gray-700 leading-relaxed">
+                                    <template x-for="(line, n) in billToLines" :key="n"><div x-text="line"></div></template>
+                                    <div x-show="billTo.gstin"><strong>GSTIN:</strong> <span class="font-mono" x-text="billTo.gstin"></span></div>
+                                </div>
+                            @endif
                             {{-- Tax treatment follows the two states (and the supply type). --}}
-                            <p class="mt-1 text-xs text-gray-600" x-show="customerId" x-cloak>
-                                <span x-text="selectedCustomerLabel"></span>
-                                <span class="text-gray-500" aria-hidden="true"> · </span>
+                            <p class="mt-1.5 text-xs text-gray-600" x-show="customerId" x-cloak>
                                 <span class="font-medium text-gray-800" x-text="taxModeLabel"></span>
                                 <template x-if="posOverride && !isExport">
                                     <span> · Place of supply <span class="font-medium text-gray-800" x-text="stateNames[posOverride]"></span></span>
@@ -327,14 +391,16 @@
                             <p x-show="customerAbroad" x-cloak class="mt-1 text-xs text-accent-800">Customer is outside India, so this is billed as an export. Change it under More options.</p>
                         </div>
 
-                        <div>
+                        <div class="space-y-3">
+                        <div class="{{ $metaRow }}">
                             @if ($invoice->exists && ! $invoice->isDraft())
-                                <span class="{{ $lblClass }}">Invoice no.</span>
-                                <div class="mt-1 py-2 font-mono text-sm font-semibold text-gray-900">{{ $invoice->invoice_number }}</div>
+                                <span class="{{ $metaLbl }}">{{ $invoice->isDebitNote() ? 'Debit note no.' : 'Invoice no.' }}</span>
+                                <div class="py-2.5 font-mono text-sm font-semibold text-gray-900">{{ $invoice->invoice_number }}</div>
                             @else
                                 {{-- Blank = numbered at issue; a number typed here continues
                                      the series (a firm moving over mid-year). Duplicates are refused. --}}
-                                <label for="invoice_number" class="{{ $lblClass }}">{{ $invoice->isDebitNote() ? 'Debit note no.' : 'Invoice no.' }}</label>
+                                <label for="invoice_number" class="{{ $metaLbl }}">{{ $invoice->isDebitNote() ? 'Debit note no.' : 'Invoice no.' }}</label>
+                                <div>
                                 <input id="invoice_number" name="invoice_number" type="text" maxlength="40"
                                        value="{{ old('invoice_number', $invoice->invoice_number) }}"
                                        placeholder="{{ $previewNumber ?? $company->nextInvoiceNumber() }}"
@@ -342,13 +408,15 @@
                                        class="{{ $field }} font-mono">
                                 <p id="invoice_number-hint" class="mt-1 text-xs text-gray-500">Leave blank to number it when issued.</p>
                                 <x-input-error :messages="$errors->get('invoice_number')" for="invoice_number" class="mt-1" />
+                                </div>
                             @endif
                         </div>
 
                         {{-- A future date can be saved as a draft but issued only on that
                              day (s.31), so say so here rather than at Issue. --}}
-                        <div x-data="{ date: @js(old('invoice_date', $invoice->invoice_date?->toDateString() ?? now()->toDateString())), today: @js(\App\Models\Invoice::todayInIndia()) }">
-                            <label for="invoice_date" class="{{ $lblClass }}">{{ $invoice->isDebitNote() ? 'Date' : 'Invoice date' }} *</label>
+                        <div class="{{ $metaRow }}" x-data="{ date: @js(old('invoice_date', $invoice->invoice_date?->toDateString() ?? now()->toDateString())), today: @js(\App\Models\Invoice::todayInIndia()) }">
+                            <label for="invoice_date" class="{{ $metaLbl }}">{{ $invoice->isDebitNote() ? 'Date' : 'Invoice date' }} *</label>
+                            <div>
                             <input id="invoice_date" name="invoice_date" type="date" required @disabled($restricted)
                                    value="{{ old('invoice_date', $invoice->invoice_date?->toDateString() ?? now()->toDateString()) }}"
                                    x-model="date"
@@ -361,10 +429,12 @@
                                 </p>
                             @endunless
                             <x-input-error :messages="$errors->get('invoice_date')" for="invoice_date" class="mt-1" />
+                            </div>
                         </div>
 
-                        <div>
-                            <label for="due_date" class="{{ $lblClass }}">Due date</label>
+                        <div class="{{ $metaRow }}">
+                            <label for="due_date" class="{{ $metaLbl }}">Due date</label>
+                            <div>
                             <input id="due_date" name="due_date" type="date"
                                    value="{{ $initialDueDate }}"
                                    x-model="dueDate"
@@ -382,22 +452,19 @@
                             </select>
                             <p id="due_date-hint" class="mt-1 text-xs text-gray-500" x-text="dueHint" x-show="dueHint" x-cloak></p>
                             <x-input-error :messages="$errors->get('due_date')" for="due_date" class="mt-1" />
+                            </div>
+                        </div>
                         </div>
                     </div>
-                </div>
 
-                {{-- Items --}}
-                <div class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden {{ $restricted ? 'opacity-80' : '' }}">
-                    <div class="px-4 sm:px-6 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
+                    {{-- Items. On a computer the table's own heading row says enough. --}}
+                    <div class="px-4 sm:px-8 py-2.5 border-t border-gray-200 {{ $restricted ? '' : 'lg:sr-only' }}">
                         <h2 class="font-semibold text-gray-900">Items @if ($restricted)<span class="ml-2 text-xs text-accent-800 font-normal">Locked after issue</span>@endif</h2>
-                        @unless ($restricted)
-                            <span class="hidden lg:inline text-xs text-gray-600">Type in the item box to pick a saved item or add a new one.</span>
-                        @endunless
                     </div>
-                    <fieldset @disabled($restricted) class="{{ $restricted ? 'pointer-events-none' : '' }}">
+                    <fieldset @disabled($restricted) class="min-w-0 {{ $restricted ? 'pointer-events-none opacity-80' : '' }}">
 
                     {{-- Phone and tablet: one card per row. The table takes over from lg (1024px). --}}
-                    <div class="lg:hidden divide-y divide-gray-100">
+                    <div class="lg:hidden sm:px-4 border-t border-gray-200 divide-y divide-gray-200">
                         {{-- Key by the stable _uid (not idx) so Alpine never reuses a row's
                              DOM node, and its product search, for a different row after a splice. --}}
                         <template x-for="(item, idx) in items" :key="item._uid">
@@ -523,7 +590,7 @@
                                         <span>Other rates:</span>
                                         <select @change="item.gst_rate = parseFloat($event.target.value); recompute()"
                                                 aria-label="Other GST rate"
-                                                class="flex-1 h-10 border-gray-300 rounded-md text-sm">
+                                                class="flex-1 min-w-0 h-10 border-gray-300 rounded-md text-sm">
                                             <option value="">Other</option>
                                             @foreach ($rareRates as $r)
                                                 <option value="{{ $r['value'] }}"
@@ -558,9 +625,10 @@
                             ? 'grid-cols-[minmax(0,1fr)_8rem]'
                             : 'grid-cols-[minmax(0,1fr)_8rem] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_8rem]';
                     @endphp
-                    <div class="hidden lg:block">
-                        <table class="w-full text-sm">
-                            <thead class="bg-gray-50 text-gray-600 text-xs font-semibold uppercase">
+                    {{-- Scrolls sideways only when crore-size amounts need the room. --}}
+                    <div class="hidden lg:block px-5 overflow-x-auto">
+                        <table class="w-full text-sm border-b border-gray-300">
+                            <thead class="bg-brand-50 text-gray-800 text-xs font-semibold uppercase border-y border-gray-300">
                                 <tr>
                                     <th class="px-3 py-2 text-left">
                                         <span class="xl:hidden inline-flex items-center gap-3">
@@ -568,8 +636,8 @@
                                             @include('partials.hsn-search-link', ['label' => 'Find HSN/SAC code'])
                                         </span>
                                         <span class="hidden xl:grid {{ $itemGrid }} gap-1.5 items-center text-left">
-                                            @unless ($restricted)<span>Item</span>@endunless
-                                            <span>Description</span>
+                                            @unless ($restricted)<span :class="items.some(i => descNeeded(i)) ? '' : 'col-span-2'">Item</span>@endunless
+                                            <span @unless ($restricted) x-show="items.some(i => descNeeded(i))" @endunless>Description</span>
                                             <span class="inline-flex items-center gap-2">
                                                 HSN/SAC
                                                 @include('partials.hsn-search-link', ['label' => 'Find'])
@@ -589,7 +657,7 @@
                             <tbody>
                                 {{-- Stable _uid keying - see the cards above. --}}
                                 <template x-for="(item, idx) in items" :key="`d-${item._uid}`">
-                                    <tr class="border-t border-gray-100 align-top transition-colors" :data-row-index="idx"
+                                    <tr class="border-t border-gray-200 align-top transition-colors" :data-row-index="idx"
                                         @input="clearRowError(idx)" @change="clearRowError(idx)"
                                         :class="rowHasError(idx) && 'bg-danger-50'">
                                         <td class="px-3 py-2 w-full">
@@ -632,12 +700,12 @@
                                         </td>
                                         <td class="px-1.5 py-2">
                                             <div class="flex flex-col xl:flex-row items-end xl:items-start gap-1.5">
-                                                <input :name="`items[${idx}][quantity]`" aria-label="Quantity" x-model.number="item.quantity" @input="recompute()" type="number" step="any" min="0.001" inputmode="decimal" class="w-20 xl:w-24 h-9 rounded-md text-sm text-right focus:border-brand-600 focus:ring-brand-600" :class="fieldHasError(idx, 'quantity') ? 'border-danger-400 ring-1 ring-danger-300' : 'border-gray-300'" required>
+                                                <input :name="`items[${idx}][quantity]`" aria-label="Quantity" x-model.number="item.quantity" @input="recompute()" type="number" step="any" min="0.001" inputmode="decimal" class="w-20 xl:w-24 h-9 px-2 rounded-md text-sm text-right focus:border-brand-600 focus:ring-brand-600" :class="fieldHasError(idx, 'quantity') ? 'border-danger-400 ring-1 ring-danger-300' : 'border-gray-300'" required>
                                                 <input :name="`items[${idx}][unit]`" aria-label="Unit" x-model="item.unit" class="w-20 h-9 {{ $cell }} text-right xl:text-left" placeholder="Unit">
                                             </div>
                                             <p x-show="stockShort(item)" x-cloak class="mt-0.5 w-20 text-xs font-semibold text-accent-800" x-text="'Only ' + (+item._stock) + ' in stock'"></p>
                                         </td>
-                                        <td class="px-1.5 py-2"><input :name="`items[${idx}][rate]`" aria-label="Rate" x-model.number="item.rate" @input="recompute()" type="number" step="any" min="0" inputmode="decimal" class="w-24 xl:w-28 h-9 rounded-md text-sm text-right focus:border-brand-600 focus:ring-brand-600" :class="fieldHasError(idx, 'rate') ? 'border-danger-400 ring-1 ring-danger-300' : 'border-gray-300'" required></td>
+                                        <td class="px-1.5 py-2"><input :name="`items[${idx}][rate]`" aria-label="Rate" x-model.number="item.rate" @input="recompute()" type="number" step="any" min="0" inputmode="decimal" class="w-24 xl:w-28 h-9 px-2 rounded-md text-sm text-right focus:border-brand-600 focus:ring-brand-600" :class="fieldHasError(idx, 'rate') ? 'border-danger-400 ring-1 ring-danger-300' : 'border-gray-300'" required></td>
                                         <td class="px-1.5 py-2">
                                             {{-- "18%" only; the full slab name and note are in each option's title. --}}
                                             <select :name="`items[${idx}][gst_rate]`" aria-label="GST rate" x-model.number="item.gst_rate" @change="recompute()" class="w-20 h-9 {{ $cell }}">
@@ -672,38 +740,38 @@
 
                     {{-- After the rows, so Tab goes row by row and then here. --}}
                     @unless ($restricted)
-                        <div class="px-4 sm:px-6 py-3 border-t border-gray-100 flex items-center gap-3">
+                        <div class="px-4 sm:px-8 py-3 flex items-center gap-3 max-lg:border-t max-lg:border-gray-200">
                             <button type="button" @click="addRow()" class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">+ Add row</button>
-                            <span class="hidden lg:inline text-xs text-gray-500">or press F2</span>
+                            <span class="hidden lg:inline text-xs text-gray-600">or press F2. Type in the item box to pick a saved item or add a new one.</span>
                         </div>
                     @endunless
 
                     {{-- B2C taxable value ≥ ₹50,000 (Rule 46(e) needs name, address and state) --}}
-                    <div x-show="showB2cWarning" x-cloak class="border-t bg-accent-50 px-4 sm:px-6 py-3 text-sm text-accent-900">
+                    <div x-show="showB2cWarning" x-cloak class="border-t bg-accent-50 px-4 sm:px-8 py-3 text-sm text-accent-900">
                         <div class="font-semibold">B2C invoice, taxable value ₹50,000 or more</div>
                         <div class="mt-0.5">Under Rule 46(e) the invoice must show the customer's name, full address, delivery address and state with code. Check that the customer record has them.</div>
                     </div>
 
                     {{-- Totals first in the tab order (they follow the items), shown on
                          the right; terms and notes on the left. --}}
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 sm:p-6 border-t bg-gray-50">
-                        <div class="md:order-2 md:pl-6 space-y-2 text-sm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 px-4 sm:px-8 py-5 sm:py-6 border-t border-gray-200">
+                        <div class="md:order-2 space-y-2 text-sm">
                             <div class="flex justify-between"><span>Items total</span><span class="font-mono tabular-nums" x-text="fmt(totals.gross)"></span></div>
                             {{-- One discount for the whole invoice, applied BEFORE GST and
                                  spread over the lines by value (s.15(3)(a)). --}}
                             <div class="flex justify-between items-center gap-2">
-                                <label for="invoice_discount_input" class="flex items-center gap-1.5">
-                                    Discount
+                                <label for="invoice_discount_input" class="flex items-center gap-2">
+                                    <span>Discount <span class="hidden sm:inline md:hidden xl:inline text-xs text-gray-600">before GST</span></span>
                                     <span class="inline-flex rounded-md border border-gray-300 overflow-hidden text-xs font-semibold">
-                                        <button type="button" @click="discountMode = 'amount'; keepLines = false; recompute()" :class="discountMode === 'amount' ? 'bg-brand-700 text-white' : 'bg-white text-gray-700'" :aria-pressed="(discountMode === 'amount').toString()" aria-label="Discount in rupees" class="px-4 py-3 sm:px-3 sm:py-2">₹</button>
-                                        <button type="button" @click="discountMode = 'percent'; keepLines = false; recompute()" :class="discountMode === 'percent' ? 'bg-brand-700 text-white' : 'bg-white text-gray-700'" :aria-pressed="(discountMode === 'percent').toString()" aria-label="Discount in percent" class="px-4 py-3 sm:px-3 sm:py-2">%</button>
+                                        <button type="button" @disabled($restricted) @click="discountMode = 'amount'; keepLines = false; recompute()" :class="discountMode === 'amount' ? 'bg-brand-700 text-white' : 'bg-white text-gray-700'" :aria-pressed="(discountMode === 'amount').toString()" aria-label="Discount in rupees" class="px-4 py-3 sm:px-3 sm:py-2">₹</button>
+                                        <button type="button" @disabled($restricted) @click="discountMode = 'percent'; keepLines = false; recompute()" :class="discountMode === 'percent' ? 'bg-brand-700 text-white' : 'bg-white text-gray-700'" :aria-pressed="(discountMode === 'percent').toString()" aria-label="Discount in percent" class="px-4 py-3 sm:px-3 sm:py-2">%</button>
                                     </span>
                                 </label>
-                                <input id="invoice_discount_input" type="number" step="any" min="0" inputmode="decimal"
+                                <input id="invoice_discount_input" @disabled($restricted) type="number" step="any" min="0" inputmode="decimal"
                                        x-model.number="discountInput" @input="keepLines = false; recompute()"
                                        :max="discountMode === 'percent' ? 100 : null"
                                        aria-describedby="invoice_discount-error"
-                                       class="w-32 h-10 {{ $cell }} text-right" placeholder="0">
+                                       class="w-32 min-w-0 h-10 {{ $cell }} text-right" placeholder="0">
                                 <input type="hidden" name="invoice_discount" :value="keepLines ? 0 : totals.discount">
                                 {{-- One wrapper per line: a repeated template keeps only its
                                      first element, so without it the tax category and cess
@@ -738,7 +806,9 @@
                             <div class="flex justify-between" x-show="!isInterstate"><span x-text="stateTaxLabel"></span><span class="font-mono tabular-nums" x-text="fmt(totals.sgst)"></span></div>
                             <div class="flex justify-between" x-show="isInterstate"><span>IGST</span><span class="font-mono tabular-nums" x-text="fmt(totals.igst)"></span></div>
                             <div class="flex justify-between" x-show="totals.cess > 0" x-cloak><span>Compensation cess</span><span class="font-mono tabular-nums" x-text="fmt(totals.cess)"></span></div>
-                            <div class="flex justify-between border-t pt-2 text-lg font-bold"><span>Grand total</span><span class="font-mono tabular-nums" x-text="'₹' + fmt(totals.grandTotal)"></span></div>
+                            {{-- To the rupee, as it is stored and printed. --}}
+                            <div class="flex justify-between" x-show="Math.abs(roundOff) >= 0.005" x-cloak><span>Round off</span><span class="font-mono tabular-nums" x-text="fmt(roundOff)"></span></div>
+                            <div class="flex justify-between items-center rounded-md bg-brand-50 border border-brand-200 -mx-3 px-3 py-2.5 text-lg font-bold text-gray-900"><span>Grand total</span><span class="font-mono tabular-nums" x-text="'₹' + fmt(totals.grandTotal)"></span></div>
                             <div class="flex justify-between items-center">
                                 <label for="paid_amount">Paid amount</label>
                                 <input inputmode="decimal" id="paid_amount" name="paid_amount" type="number" step="any" min="0" value="{{ plain_amount(old('paid_amount', $invoice->paid_amount ?? 0)) }}" x-ref="paidInput" @input="recompute()" @disabled($restricted) aria-describedby="paid_amount-error" class="w-32 h-10 {{ $cell }} text-right">
@@ -764,6 +834,10 @@
                         </div>
 
                         <div class="md:order-1 space-y-4">
+                            <div class="text-sm">
+                                <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Amount in words</div>
+                                <em class="block mt-1 text-gray-900" x-text="amountInWords"></em>
+                            </div>
                             <div>
                                 <label for="terms" class="{{ $lblClass }}">Terms &amp; conditions</label>
                                 <textarea id="terms" name="terms" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">{{ old('terms', $invoice->terms ?? $company->default_terms) }}</textarea>
@@ -776,6 +850,8 @@
                             </div>
                         </div>
                     </div>
+
+                    @include('invoices.partials.sheet-foot')
                 </div>
 
                 {{-- More options: what most invoices never need. Opens by itself when
@@ -983,74 +1059,33 @@
 
                 {{-- In-page actions. On a phone the sticky bar below carries Save draft and Save and issue;
                      an issued invoice (limited edit) saves from here on every screen. --}}
-                <div class="flex flex-wrap items-center justify-end gap-2 {{ $restricted ? '' : 'lg:hidden' }}">
+                <div class="flex flex-wrap items-center justify-end gap-2 {{ $restricted ? '' : 'lg:sr-only lg:focus-within:not-sr-only' }}">
                     <a href="{{ $invoice->exists ? route('invoices.show', $invoice) : route('invoices.index') }}" class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">Cancel</a>
                     @if ($restricted)
                         <button type="button" @click="submitForm('')" class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white shadow-sm">Save changes</button>
                     @else
                         <button type="button" @click="submitForm('pdf')" class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">Save and preview PDF</button>
+                        {{-- From lg the save bar is above the form, so whoever tabs past the
+                             last field meets the same buttons here. Shown only on focus. --}}
+                        <button type="button" @click="submitForm('')" class="hidden lg:inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">Save draft</button>
+                        <button type="button" @click="submitForm('issue')" class="hidden lg:inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white shadow-sm">Save and issue</button>
                     @endif
                 </div>
             </form>
 
-            {{-- Desktop: totals and the save buttons stay in view while scrolling.
-                 One row, so it covers as little of the form as possible. --}}
             @unless ($restricted)
-            <div class="bottom-action-bar hidden lg:block fixed inset-x-0 bottom-0 z-20 bg-white border-t border-gray-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]"
-                 :class="(typeof collapsed !== 'undefined' && collapsed) ? 'lg:pl-16' : 'lg:pl-60'">
-                <div class="max-w-7xl mx-auto px-8 py-2.5 flex items-center gap-4">
-                    <div class="min-w-0 text-xs text-gray-600">
-                        <div class="whitespace-nowrap">
-                            Taxable <span class="font-mono text-gray-900" x-text="'₹' + fmt(totals.subtotal)"></span>
-                            <span class="mx-1 text-gray-400" aria-hidden="true">·</span>
-                            <span x-show="!isInterstate">CGST <span class="font-mono text-gray-900" x-text="fmt(totals.cgst)"></span> · <span x-text="stateTaxLabel"></span> <span class="font-mono text-gray-900" x-text="fmt(totals.sgst)"></span></span>
-                            <span x-show="isInterstate">IGST <span class="font-mono text-gray-900" x-text="'₹' + fmt(totals.igst)"></span></span>
-                        </div>
-                        <div class="hidden xl:block text-gray-500 mt-0.5">
-                            <kbd class="font-mono text-gray-700">F2</kbd> add row · <kbd class="font-mono text-gray-700">Ctrl+S</kbd> save draft · <kbd class="font-mono text-gray-700">F9</kbd> preview PDF
-                        </div>
-                    </div>
-                    <div class="flex-1"></div>
-                    <div class="text-right">
-                        <div class="text-xs text-gray-600">Grand total</div>
-                        <div class="font-display text-xl font-extrabold text-gray-900 tabular-nums leading-tight" x-text="'₹' + fmt(totals.grandTotal)"></div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        {{-- type="button" + submitForm(): blurs first so pending @blur
-                             handlers (the item search's commitTypedText) run before posting. --}}
-                        <a href="{{ $invoice->exists ? route('invoices.show', $invoice) : route('invoices.index') }}" class="inline-flex items-center justify-center h-10 px-3 rounded-md text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancel</a>
-                        <button type="button" @click="submitForm('')"
-                                class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50 transition">
-                            Save draft
-                        </button>
-                        {{-- A draft's PDF is a preview marked DRAFT: never the main step,
-                             or it gets sent to the customer instead of the issued invoice. --}}
-                        <button type="button" @click="submitForm('pdf')"
-                                class="inline-flex items-center justify-center h-10 px-3 rounded-md text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">
-                            Preview PDF
-                        </button>
-                        <button type="button" @click="submitForm('issue')"
-                                class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white shadow-sm transition">
-                            Save and issue
-                        </button>
-                    </div>
-                </div>
-            </div>
-            {{-- Room under the form so the bar never covers its last part. --}}
-            <div class="hidden lg:block h-20" aria-hidden="true"></div>
-
             {{-- Phone and tablet: the total, Save draft and Save and issue always in reach. --}}
-            <div class="lg:hidden fixed inset-x-0 bottom-0 z-20 bg-white border-t border-gray-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-3">
+            <div class="lg:hidden fixed inset-x-0 bottom-0 z-20 bg-white border-t border-gray-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-3 max-[359px]:gap-2">
                 <div class="flex-1 min-w-0">
                     <div class="text-xs text-gray-600">Grand total</div>
                     <div class="font-bold text-lg text-gray-900 tabular-nums leading-tight truncate" x-text="'₹' + fmt(totals.grandTotal)"></div>
                 </div>
                 <button type="button" @click="submitForm('')"
-                        class="inline-flex items-center justify-center h-11 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800">
+                        class="inline-flex items-center justify-center h-11 shrink-0 whitespace-nowrap px-4 max-[359px]:px-2.5 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800">
                     Save draft
                 </button>
                 <button type="button" @click="submitForm('issue')"
-                        class="inline-flex items-center justify-center h-11 px-4 rounded-md text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white shadow-sm">
+                        class="inline-flex items-center justify-center h-11 shrink-0 whitespace-nowrap px-4 max-[359px]:px-2.5 rounded-md text-sm font-semibold bg-brand-700 hover:bg-brand-800 text-white shadow-sm">
                     Save and issue
                 </button>
             </div>
@@ -1328,15 +1363,50 @@
                             || (c.state_name || '').toLowerCase().includes(q);
                     }).slice(0, 50);
                 },
-                /** Label shown under the combobox when a customer is selected. */
-                get selectedCustomerLabel() {
-                    if (!this.customerId) return '';
-                    const c = this.customers.find(x => x.id === this.customerId);
-                    if (!c) return '';
-                    const parts = [c.name];
-                    if (c.state_name) parts.push(c.state_name);
-                    if (c.gstin) parts.push('GSTIN ' + c.gstin);
-                    return parts.join(' · ');
+                /** The picked customer's details, as they print under "Bill to". */
+                get billTo() {
+                    return this.customers.find(x => x.id === this.customerId) || {};
+                },
+                get billToLines() {
+                    const c = this.billTo;
+                    return [
+                        c.address,
+                        [c.city, c.state_name].filter(Boolean).join(', ') + (c.postal_code ? ' ' + c.postal_code : ''),
+                        c.phone,
+                    ].map(l => (l || '').trim()).filter(Boolean);
+                },
+                // The title it will print with (mirrors Invoice::documentTitle).
+                get docTitle() {
+                    if (@json($invoice->isDebitNote())) return 'Debit Note';
+                    if (!this.companyHasGstin) return 'Invoice';
+                    if (this.compositionNoTax) return 'Bill of Supply';
+                    const untaxed = this.items.every(i => !((parseFloat(i.gst_rate) || 0) > 0));
+                    return untaxed && !this.reverseCharge && !this.isZeroRated ? 'Bill of Supply' : 'Tax Invoice';
+                },
+                get roundOff() {
+                    const t = this.totals;
+                    return Math.round((t.grandTotal - t.subtotal - t.totalTax - t.cess) * 100) / 100;
+                },
+                // Mirrors App\Support\NumberToWords (the grand total is whole rupees).
+                get amountInWords() {
+                    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
+                        'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+                    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+                    const two = n => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+                    const words = n => {
+                        const out = [];
+                        const crore = Math.floor(n / 1e7);
+                        if (crore) out.push((crore >= 100 ? words(crore) : two(crore)) + ' Crore');
+                        n %= 1e7;
+                        if (n >= 1e5) out.push(two(Math.floor(n / 1e5)) + ' Lakh');
+                        n %= 1e5;
+                        if (n >= 1000) out.push(two(Math.floor(n / 1000)) + ' Thousand');
+                        n %= 1000;
+                        if (n >= 100) out.push(ones[Math.floor(n / 100)] + ' Hundred');
+                        if (n % 100) out.push(two(n % 100));
+                        return out.join(' ');
+                    };
+                    return 'Rupees ' + (words(Math.round(this.totals.grandTotal || 0)) || 'Zero') + ' Only';
                 },
                 init() {
                     // Seed the search box with the selected customer's name on edit.
@@ -1442,6 +1512,8 @@
                         phone: c.phone,
                         gstin: c.gstin,
                         city: c.city || null,
+                        address: [c.address_line1, c.address_line2].filter(Boolean).join(', '),
+                        postal_code: c.postal_code || null,
                     });
                     this.customerStates[id] = stateId;
                     this.customerHasGstin[id] = !!c.has_gstin;
@@ -1698,7 +1770,7 @@
                     }
                     return this._idx0;
                 },
-                combo: { search: '', open: false, highlight: 0, results: [], loading: false, lastFetch: null },
+                combo: { search: '', open: false, highlight: 0, results: [], loading: false, failed: false, lastFetch: null },
                 quickAdd: { open: false, name: '', rate: '', gst_rate: 18, hsn_sac: '', unit: 'NOS', submitting: false, error: '', errors: {} },
                 // Position of the teleported dropdown (recomputed on open, scroll, resize).
                 // Why: the dropdown is teleported out to <body> to escape the table's
@@ -1793,21 +1865,24 @@
                     // on the narrow desktop "Product" column (w-48 = 192px).
                     this.panel.width = Math.max(r.width, 280);
                     // The list is 288px at most. The new-item form gets what is left
-                    // above the bar fixed at the foot of the page, and scrolls inside
-                    // that if the screen is short.
+                    // above the foot of the page (on a phone, above the bar fixed there),
+                    // and scrolls inside that if the screen is short.
                     this.panel.maxHeight = this.quickAdd.open
-                        ? Math.max(220, window.innerHeight - this.panel.top - 84)
+                        ? Math.max(220, window.innerHeight - this.panel.top - this.footRoom())
                         : 288;
                 },
+
+                footRoom() { return window.innerWidth >= 1024 ? 16 : 84; },
 
                 // Bring the item box near the top when the new-item form would not
                 // fit below it, so "Save item" is on screen without hunting for it.
                 fitQuickAdd() {
                     const input = this.$refs.comboInput;
                     if (!input) return;
-                    const room = window.innerHeight - input.getBoundingClientRect().bottom - 84;
+                    const room = window.innerHeight - input.getBoundingClientRect().bottom - this.footRoom();
                     if (room < 380) {
-                        input.style.scrollMarginTop = '96px';
+                        // From lg the page's scroll-padding (app.css) clears the sticky bars.
+                        input.style.scrollMarginTop = window.innerWidth >= 1024 ? '0px' : '96px';
                         input.scrollIntoView({ block: 'start' });
                     }
                     this.updatePanelPosition();
@@ -1851,9 +1926,11 @@
                         if (q) url.searchParams.set('q', q);
                         const res = await fetch(url.toString(), {
                             credentials: 'same-origin',
+                            signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
                             headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                         });
                         if (this.combo.lastFetch !== token) return;
+                        this.combo.failed = ! res.ok;
                         if (res.ok) {
                             const data = await res.json();
                             this.combo.results = data || [];
@@ -1864,7 +1941,9 @@
                             }
                         }
                     } catch (e) {
-                        // Silent fail - combobox just shows no matches.
+                        // Say the list did not load: "no items" would have the
+                        // user add an item that is already there.
+                        if (this.combo.lastFetch === token) this.combo.failed = true;
                     } finally {
                         if (this.combo.lastFetch === token) this.combo.loading = false;
                     }

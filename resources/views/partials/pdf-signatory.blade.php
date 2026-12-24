@@ -1,11 +1,11 @@
 {{-- "For <business>", the signature (or room to sign by hand), then the
      signatory line: the usual order on an Indian business document. --}}
-@php $pdfSig = \App\Support\BrandImage::fit($c->signature_path, 160, 48); @endphp
+@php $pdfSig = \App\Support\BrandImage::fit($c->signature_path, 160, ($room ?? 52) - 4); @endphp
 {{-- The signature stands on the signatory line (the image is cropped to the
      ink), centred under the business name, flush with the right margin. --}}
 <table style="width: 200px; margin-left: auto; border-collapse: collapse;">
     <tr><td style="padding: 0; text-align: center; font-size: 9px; font-weight: bold; line-height: 1.3;">For {{ $c->name }}</td></tr>
-    <tr><td style="padding: 0 0 2px; height: 52px; vertical-align: bottom; text-align: center;">
+    <tr><td style="padding: 0 0 2px; height: {{ $room ?? 52 }}px; vertical-align: bottom; text-align: center;">
         @if ($pdfSig)
             <img src="{{ $pdfSig['file'] }}" alt="Authorised signature" width="{{ $pdfSig['w'] }}" height="{{ $pdfSig['h'] }}" style="width: {{ $pdfSig['w'] }}px; height: {{ $pdfSig['h'] }}px;">
         @endif
