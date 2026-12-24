@@ -30,8 +30,12 @@ export const GOV_SOURCES = [
   { label: 'GST services search', sub: 'services.gst.gov.in — verify a GSTIN', url: 'https://services.gst.gov.in/services/searchtp' },
 ] as const;
 
+/** One-line version for the first screens, shown before log in. */
+export const GOV_DISCLAIMER_SHORT =
+  'Not a government app. Apna Invoice is made by a private company and does not represent the Government of India, GSTN or CBIC.';
+
 export const GOV_DISCLAIMER =
-  'Apna Invoice is an independent app by a private company. It is not affiliated with, endorsed by or representing the Government of India, GSTN or CBIC. GST rates, rules and return formats come from the official sources below — always confirm there and file your returns on the GST portal.';
+  'Apna Invoice is made by a private company. It does not represent, and is not affiliated with or endorsed by, the Government of India, GSTN or CBIC. GST rates, rules and return formats come from the official sources below. Always confirm there and file your returns on the GST portal.';
 
 /** Features that need API work before they can be switched on (see docs/mobile/07). */
 export const FEATURES = {

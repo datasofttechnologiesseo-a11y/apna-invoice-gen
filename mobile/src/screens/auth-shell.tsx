@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { GovNotice } from '@/components/gov-disclaimer';
 import { colors, gradient } from '@/theme';
 
 /** Gradient top + white sheet used by log in and create account. Keyboard-aware. */
@@ -29,7 +30,10 @@ export function AuthShell({ title, subtitle, back, children }: { title: string; 
           </AppText>
           <AppText color={colors.onDarkMuted}>{subtitle}</AppText>
         </View>
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>{children}</View>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
+          {children}
+          <GovNotice />
+        </View>
       </KeyboardAwareScrollView>
     </LinearGradient>
   );

@@ -49,7 +49,8 @@ CUSTOMERS AND LEDGER
 
 ONE ACCOUNT, PHONE AND WEB
 • Everything syncs with apnainvoice.com
-• Purchases, expenses, stock, GSTR-1, GSTR-3B, HSN summary and reports are on the web, and are coming to the app
+• Expenses, GSTR-1 and GSTR-3B summaries on your phone, to check and share with your CA
+• Purchases, stock and more reports on the web, with the same login
 • Team access for your accountant or billing staff, with roles
 
 SAFE AND PRIVATE
@@ -63,9 +64,9 @@ GST rates, invoice rules and return formats used in the app are based on public 
 • CBIC GST — Acts, rules and rate notifications: https://cbic-gst.gov.in
 • E-way bill system: https://ewaybillgst.gov.in
 • Search / verify a GSTIN: https://services.gst.gov.in/services/searchtp
-These links are also inside the app under More → Official GST sources.
+These links are also inside the app, under More.
 
-Made in India for Indian businesses. Free during beta.
+Made in India for Indian businesses.
 
 Need help? Visit https://apnainvoice.com/contact
 
@@ -115,3 +116,9 @@ what is deleted and what is kept (GST records up to 7 years), then point the Dat
   saying the app isn't a government entity. Fix: disclaimer at the top of the full description + "Official government
   sources" section (gst.gov.in, cbic-gst.gov.in, ewaybillgst.gov.in), and the same notice + links in the app
   (More tab and GST returns screen, `mobile/src/components/gov-disclaimer.tsx`). Keep both in every future listing edit.
+- **2026-12-14 — Misleading Claims again (submission 5, sent 2026-12-11)**: missing source link and missing disclaimer.
+  Google's evidence quoted the old description without the disclaimer, and an in-app screenshot of the source links
+  without the notice above them. Fix: the notice is now a highlighted "Not a government app" box, a short version with
+  the gst.gov.in link shows on the welcome, log in and sign-up screens, and the description no longer says returns are
+  "coming to the app". Before submitting, open the store listing and check the saved text starts with DISCLAIMER, and
+  submit a build made after this change (not 1.0.0 versionCode 3).

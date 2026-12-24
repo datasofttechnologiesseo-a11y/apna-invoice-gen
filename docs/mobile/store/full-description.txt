@@ -27,7 +27,8 @@ CUSTOMERS AND LEDGER
 
 ONE ACCOUNT, PHONE AND WEB
 • Everything syncs with apnainvoice.com
-• Purchases, expenses, stock, GSTR-1, GSTR-3B, HSN summary and reports are on the web, and are coming to the app
+• Expenses, GSTR-1 and GSTR-3B summaries on your phone, to check and share with your CA
+• Purchases, stock and more reports on the web, with the same login
 • Team access for your accountant or billing staff, with roles
 
 SAFE AND PRIVATE
@@ -41,8 +42,8 @@ GST rates, invoice rules and return formats used in the app are based on public 
 • CBIC GST — Acts, rules and rate notifications: https://cbic-gst.gov.in
 • E-way bill system: https://ewaybillgst.gov.in
 • Search / verify a GSTIN: https://services.gst.gov.in/services/searchtp
-These links are also inside the app under More → Official GST sources.
+These links are also inside the app, under More.
 
-Made in India for Indian businesses. Free during beta.
+Made in India for Indian businesses.
 
 Need help? Visit https://apnainvoice.com/contact

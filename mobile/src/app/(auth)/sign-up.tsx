@@ -64,7 +64,7 @@ export default function SignUp() {
   };
 
   return (
-    <AuthShell back title="Create your account" subtitle="Unlimited GST invoices. Free during beta.">
+    <AuthShell back title="Create your account" subtitle="GST billing and accounts for Indian businesses">
       <TextField label="Your name" value={f.name} onChangeText={set('name')} error={errors.name} autoComplete="name" textContentType="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} />
       <TextField ref={emailRef} label="Email" value={f.email} onChangeText={set('email')} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => phoneRef.current?.focus()} />
       <TextField

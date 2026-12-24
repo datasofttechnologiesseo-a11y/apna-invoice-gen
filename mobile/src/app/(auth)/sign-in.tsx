@@ -90,7 +90,7 @@ export default function SignIn() {
       <AppText align="center" color="#475467" style={{ fontSize: 14 }}>
         New here?{' '}
         <Link href="/sign-up" style={{ fontFamily: fonts.bold, color: colors.tealDark }}>
-          Create a free account
+          Create an account
         </Link>
       </AppText>
     </AuthShell>

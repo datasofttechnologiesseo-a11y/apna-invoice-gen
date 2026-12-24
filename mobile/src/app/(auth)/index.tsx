@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { GovNotice } from '@/components/gov-disclaimer';
 import { useAuth } from '@/auth/auth-context';
 import { colors, fonts, shadow } from '@/theme';
 
@@ -32,8 +33,8 @@ export default function Welcome() {
   const { seenWelcome, markWelcomeSeen } = useAuth();
   const { width, height } = useWindowDimensions();
   // Square art that never pushes the text and button off short screens.
-  const art = Math.min(width - 30, 380, height * 0.4);
   const insets = useSafeAreaInsets();
+  const art = Math.min(width - 30, 380, height * 0.4, Math.max(100, height - insets.top - insets.bottom - 510));
   const [page, setPage] = useState(0);
   const pager = useRef<ScrollViewInstance>(null);
 
@@ -73,16 +74,19 @@ export default function Welcome() {
             <View key={i} style={[styles.dot, i === page ? styles.dotOn : null]} />
           ))}
         </View>
-        <AppText variant="h1" style={{ fontSize: 27, lineHeight: 32 }}>
-          {SLIDES[page]!.title}
-        </AppText>
-        <AppText color="#475467" style={{ fontSize: 15, lineHeight: 23 }}>
-          {SLIDES[page]!.body}
-        </AppText>
-        <View style={{ flex: 1 }} />
+        {/* Scrolls with large text sizes, so the buttons below always stay on screen. */}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
+          <AppText variant="h1" style={{ fontSize: 27, lineHeight: 32 }}>
+            {SLIDES[page]!.title}
+          </AppText>
+          <AppText color="#475467" style={{ fontSize: 15, lineHeight: 23 }}>
+            {SLIDES[page]!.body}
+          </AppText>
+        </ScrollView>
+        <GovNotice />
         {last ? (
           <>
-            <Button label="Create free account" onPress={() => go('/sign-up')} />
+            <Button label="Create account" onPress={() => go('/sign-up')} />
             <Button label="I already have an account" kind="soft" onPress={() => go('/sign-in')} />
           </>
         ) : (
