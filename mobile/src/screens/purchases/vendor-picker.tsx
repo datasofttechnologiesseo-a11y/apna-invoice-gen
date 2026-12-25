@@ -121,8 +121,8 @@ function NewVendorBody({ initialName, onCreated }: { initialName: string; onCrea
   return (
     <View style={{ paddingHorizontal: 16, gap: 12 }}>
       <VendorFields value={draft} onChange={setDraft} errors={errors} full={false} />
-      <Button label="Save vendor" loading={save.isPending} disabled={!draft.name.trim()} onPress={() => save.mutate({ input: inputOf(draft) }, { onSuccess: onCreated })} />
-      {save.error && !Object.keys(errors).length ? <AppText variant="small" color={colors.redText}>{(save.error as Error).message}</AppText> : null}
+      <Button label="Save vendor" loading={save.isPending} disabled={!draft.name.trim()} onPress={() => save.mutate({ input: inputOf(draft), quick: true }, { onSuccess: onCreated })} />
+      {save.error ? <AppText variant="small" color={colors.redText}>{(save.error as Error).message}</AppText> : null}
     </View>
   );
 }

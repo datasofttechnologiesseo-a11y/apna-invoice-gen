@@ -23,7 +23,7 @@ export default function ItemScreen() {
   const item = q.data;
 
   if (q.isLoading) return <Screen nav="close" title="Item"><Loading /></Screen>;
-  if (q.error || !item) return <Screen nav="close" title="Item"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!item) return <Screen nav="close" title="Item"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const fail = (e: unknown) => Alert.alert('Could not finish', (e as ApiError).message);
 

@@ -24,10 +24,10 @@ export const LINKS = {
  * say they are not a government entity — see docs/mobile/store/play-listing.md.
  */
 export const GOV_SOURCES = [
-  { label: 'GST portal (GSTN)', sub: 'gst.gov.in — returns, GSTIN, filing', url: 'https://www.gst.gov.in' },
-  { label: 'CBIC GST', sub: 'cbic-gst.gov.in — GST Acts, rules, rate notifications', url: 'https://cbic-gst.gov.in' },
+  { label: 'GST portal (GSTN)', sub: 'gst.gov.in, returns, GSTIN, filing', url: 'https://www.gst.gov.in' },
+  { label: 'CBIC GST', sub: 'cbic-gst.gov.in, GST Acts, rules, rate notifications', url: 'https://cbic-gst.gov.in' },
   { label: 'E-way bill system', sub: 'ewaybillgst.gov.in', url: 'https://ewaybillgst.gov.in' },
-  { label: 'GST services search', sub: 'services.gst.gov.in — verify a GSTIN', url: 'https://services.gst.gov.in/services/searchtp' },
+  { label: 'GST services search', sub: 'services.gst.gov.in, verify a GSTIN', url: 'https://services.gst.gov.in/services/searchtp' },
 ] as const;
 
 /** One-line version for the first screens, shown before log in. */

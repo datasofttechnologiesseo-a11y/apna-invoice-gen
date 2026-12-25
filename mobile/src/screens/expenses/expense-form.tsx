@@ -10,6 +10,7 @@ import { Button } from '@/components/button';
 import { BarAction, Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { useDeleteExpense, useExpenseCategories, useSaveExpense } from '@/hooks/expenses';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { DateField } from '@/screens/finance/date-field';
 import { colors } from '@/theme';
 import { money, today } from '@/utils/format';
@@ -37,6 +38,13 @@ export function ExpenseForm({ initial, defaultCategory }: { initial?: Expense; d
   });
   const set = <K extends keyof typeof f>(k: K) => (v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
 
+  const [opened] = useState(() => JSON.stringify(f));
+  const leave = useDiscardGuard(JSON.stringify(f) !== opened && !save.isSuccess && !remove.isSuccess);
+  const done = () => {
+    leave();
+    router.back();
+  };
+
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {};
   const gst = Number(f.gst_amount) || 0;
   const amount = Number(f.amount) || 0;
@@ -55,7 +63,7 @@ export function ExpenseForm({ initial, defaultCategory }: { initial?: Expense; d
       reference_number: f.reference_number.trim() || null,
       notes: f.notes.trim() || null,
     };
-    save.mutate({ id: initial?.id, input }, { onSuccess: () => router.back() });
+    save.mutate({ id: initial?.id, input }, { onSuccess: done });
   };
 
   const confirmDelete = () =>
@@ -67,7 +75,7 @@ export function ExpenseForm({ initial, defaultCategory }: { initial?: Expense; d
         style: 'destructive',
         onPress: () =>
           remove.mutate(initial.id, {
-            onSuccess: () => router.back(),
+            onSuccess: done,
             onError: (e) => Alert.alert('Could not delete', (e as Error).message),
           }),
       },
@@ -121,7 +129,7 @@ export function ExpenseForm({ initial, defaultCategory }: { initial?: Expense; d
         <TextField label="Notes (optional)" value={f.notes} onChangeText={set('notes')} multiline error={errors.notes} maxLength={1000} />
       </Card>
 
-      {save.error && !Object.keys(errors).length ? (
+      {save.error ? (
         <AppText variant="small" color={colors.redText}>
           {(save.error as Error).message}
         </AppText>

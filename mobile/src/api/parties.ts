@@ -20,7 +20,7 @@ export type CustomerInput = {
 
 export const partiesApi = {
   show: (id: number) => get<{ data: Customer }>(`/customers/${id}`),
-  create: (input: CustomerInput) => post<{ data: Customer }>('/customers', input),
+  create: (input: CustomerInput) => post<{ data: Customer }>('/customers', input, { label: 'New customer', party: input.name }),
   update: (id: number, input: CustomerInput) => put<{ data: Customer }>(`/customers/${id}`, input),
   /** 422 with a message when the customer has invoices/quotations. */
   remove: (id: number) => del<{ message: string }>(`/customers/${id}`),

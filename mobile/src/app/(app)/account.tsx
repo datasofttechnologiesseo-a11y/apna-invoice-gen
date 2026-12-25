@@ -1,15 +1,39 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { authApi } from '@/api/endpoints';
+import { planApi, type PlanStatus } from '@/api/workspace';
 import { useAuth } from '@/auth/auth-context';
 import { AppText } from '@/components/app-text';
 import { Card, KeyValue } from '@/components/blocks';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
+import { date } from '@/utils/format';
+import { forgetEntries } from '@/offline/outbox';
 import { colors } from '@/theme';
+
+/** The plan in one or two lines, or null when there is nothing to say. */
+function planLines(p?: PlanStatus): { title: string; detail: string } | null {
+  switch (p?.state) {
+    case 'lifetime':
+      return { title: 'Lifetime access', detail: 'You earned this by referring a friend.' };
+    case 'paid':
+      return { title: p.ends_on ? `Active until ${date(p.ends_on)}` : 'Active', detail: 'Make as many invoices and quotations as you need.' };
+    case 'checking':
+      return { title: 'Payment being checked', detail: 'You can issue invoices and make quotations meanwhile.' };
+    case 'notice':
+      return { title: p.notice_until ? `No change until ${date(p.notice_until)}` : 'No change for now', detail: `After that a plan is needed for more than ${p.included} invoices or ${p.quotes_included} quotations.` };
+    case 'included':
+      return { title: `${p.left} of ${p.included} invoices and ${p.quotes_left} of ${p.quotes_included} quotations left`, detail: 'A plan is needed for more. Plans are not sold in the app.' };
+    case 'needed':
+      return { title: 'Plan needed to issue invoices', detail: 'Drafts, old invoices, payments and reports stay open. Plans are not sold in the app.' };
+    default:
+      return null;
+  }
+}
 
 /**
  * Profile + in-app account deletion. Apple (5.1.1(v)) and Google Play both
@@ -18,6 +42,7 @@ import { colors } from '@/theme';
  */
 export default function Account() {
   const { user, company, forget } = useAuth();
+  const plan = planLines(useQuery({ queryKey: ['plan'], queryFn: planApi.status, retry: false }).data);
   const [deleting, setDeleting] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
@@ -37,6 +62,7 @@ export default function Account() {
             setError(undefined);
             try {
               const res = await authApi.deleteAccount(password);
+              if (user) await forgetEntries(user.id);
               await forget();
               Alert.alert('Account deleted', res.message);
             } catch (e) {
@@ -62,6 +88,18 @@ export default function Account() {
       <AppText variant="small" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
         To change your name, email or password, use Settings → Profile on apnainvoice.com.
       </AppText>
+
+      {plan ? (
+        <Card style={{ marginTop: 12 }}>
+          <AppText variant="small" color={colors.textMuted}>
+            Plan
+          </AppText>
+          <AppText variant="h3">{plan.title}</AppText>
+          <AppText variant="small" color={colors.textBody} style={{ fontSize: 14, lineHeight: 20 }}>
+            {plan.detail}
+          </AppText>
+        </Card>
+      ) : null}
 
       <Card style={{ marginTop: 12 }}>
         <AppText variant="h3" color={colors.redText}>

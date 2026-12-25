@@ -26,7 +26,7 @@ export function CompanyGate({ title, children }: { title: string; children: (c: 
       </Screen>
     );
   }
-  if (q.error || !q.data) {
+  if (!q.data) {
     return (
       <Screen nav="back" title={title}>
         <ErrorState message={(q.error as Error)?.message ?? 'Could not load your business.'} onRetry={() => q.refetch()} />
@@ -41,9 +41,9 @@ export function fieldErrors(error: unknown): Record<string, string> {
   return error instanceof ApiError ? error.fieldErrors : {};
 }
 
-/** A save error that is not about one field (403 role message, network…). */
+/** Why a save was refused, near the Save button. A field that is not on this screen has no other place to show it. */
 export function FormError({ error }: { error: unknown }) {
-  if (!error || Object.keys(fieldErrors(error)).length) return null;
+  if (!error) return null;
   return (
     <AppText variant="small" color={colors.redText} accessibilityLiveRegion="polite">
       {(error as Error).message}

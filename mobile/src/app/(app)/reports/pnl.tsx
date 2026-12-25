@@ -34,7 +34,7 @@ export default function PnlReport() {
 
       {q.isLoading ? (
         <Loading />
-      ) : q.error || !d ? (
+      ) : !d ? (
         <ErrorState message={(q.error as Error)?.message ?? 'Could not load the report'} onRetry={() => q.refetch()} />
       ) : (
         <>

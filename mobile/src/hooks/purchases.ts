@@ -56,7 +56,7 @@ export function useVendor(id: number) {
 export function useSaveVendor() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, input }: { id?: number; input: VendorInput }) => (id ? await vendorsApi.update(id, input) : await vendorsApi.create(input)).data,
+    mutationFn: async ({ id, input, quick }: { id?: number; input: VendorInput; quick?: boolean }) => (id ? await vendorsApi.update(id, input) : await vendorsApi.create(input, quick)).data,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: purchaseKeys.vendors });
       qc.invalidateQueries({ queryKey: purchaseKeys.purchases });

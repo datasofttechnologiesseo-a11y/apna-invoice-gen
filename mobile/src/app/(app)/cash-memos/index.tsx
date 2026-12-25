@@ -27,7 +27,7 @@ export default function CashMemos() {
   const options = [
     { value: 'all' as ExpensePeriod, label: 'All' },
     ...EXPENSE_PERIODS.filter((p) => p.value !== 'all'),
-    ...(hasCustom ? [{ value: 'custom' as ExpensePeriod, label: `${date(custom.from, true) || '…'} – ${date(custom.to, true) || 'today'}` }] : []),
+    ...(hasCustom ? [{ value: 'custom' as ExpensePeriod, label: `${date(custom.from, true) || '…'} to ${date(custom.to, true) || 'today'}` }] : []),
   ];
 
   return (

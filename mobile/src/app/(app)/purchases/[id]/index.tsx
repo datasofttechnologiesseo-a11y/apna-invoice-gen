@@ -34,7 +34,7 @@ export default function PurchaseDetail() {
   const b = q.data;
 
   if (q.isLoading) return <Screen hero nav="back" title="Purchase invoice"><Loading /></Screen>;
-  if (q.error || !b) return <Screen hero nav="back" title="Purchase invoice"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!b) return <Screen hero nav="back" title="Purchase invoice"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const open = b.balance > 0;
   const paidPct = b.grand_total > 0 ? Math.min(100, Math.round((b.paid_amount / b.grand_total) * 100)) : 0;

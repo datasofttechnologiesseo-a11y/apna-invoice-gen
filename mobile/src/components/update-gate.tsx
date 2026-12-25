@@ -8,12 +8,16 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Icon } from './icon';
 
+/** After this long the user may already be typing. */
+const LAUNCH_WINDOW_MS = 4000;
+
 type Phase = 'idle' | 'downloading' | 'ready' | 'failed';
 
 /**
- * Over-the-air updates (EAS Update). On launch and whenever the app comes back
- * to the foreground we ask EAS for a newer JS bundle. If there is one we show a
- * blocking "Updating Apna Invoice" modal with progress, then restart into it.
+ * Over-the-air updates (EAS Update). Right at launch, a newer JS bundle shows a
+ * blocking "Updating Apna Invoice" modal with progress, then restarts into it.
+ * Found later (slow internet, or on return to the app), it downloads quietly
+ * and is used from the next launch: a restart would lose a half-typed bill.
  * Disabled in development builds (Updates.isEnabled === false).
  */
 export function UpdateGate() {
@@ -34,12 +38,15 @@ export function UpdateGate() {
 
   useEffect(() => {
     if (!Updates.isEnabled) return;
+    const launchedAt = Date.now();
     const check = async () => {
       if (busy.current) return;
       busy.current = true;
       try {
         const res = await Updates.checkForUpdateAsync();
-        if (res.isAvailable) await download();
+        if (!res.isAvailable) return;
+        if (Date.now() - launchedAt < LAUNCH_WINDOW_MS) await download();
+        else await Updates.fetchUpdateAsync();
       } catch {
         // Offline or EAS unreachable: keep running the current version silently.
       } finally {

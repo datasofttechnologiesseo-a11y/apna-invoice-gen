@@ -69,7 +69,7 @@ export default function Purchases() {
               style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.tealSoft }}
             >
               <AppText style={{ fontFamily: fonts.semibold, fontSize: 12 }} color={colors.tealDark}>
-                {params.from ? date(params.from, true) : '…'} – {params.to ? date(params.to, true) : '…'}
+                {params.from ? date(params.from, true) : '…'} to {params.to ? date(params.to, true) : '…'}
               </AppText>
               <Icon name="close" size={14} color={colors.tealDark} />
             </Pressable>

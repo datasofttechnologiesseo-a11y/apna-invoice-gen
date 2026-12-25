@@ -62,7 +62,7 @@ export default function GstHub() {
 
       <Overline>Purchases and HSN</Overline>
       <ReturnCard icon="cloud-download-outline" title="GSTR-2B" sub="Match supplier invoices with your purchases" onPress={() => router.push(`/gst/gstr2b?${p.qs}` as Href)} />
-      <ReturnCard icon="list-outline" title="HSN summary" sub="Table 12 — HSN/SAC-wise outward supplies" onPress={() => router.push(`/gst/hsn?${p.qs}` as Href)} />
+      <ReturnCard icon="list-outline" title="HSN summary" sub="Table 12, HSN/SAC-wise outward supplies" onPress={() => router.push(`/gst/hsn?${p.qs}` as Href)} />
 
       <AppText variant="small" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
         Figures come from your issued invoices, credit notes, purchase bills, expenses and cash memos for {p.label}. File on the GST portal.

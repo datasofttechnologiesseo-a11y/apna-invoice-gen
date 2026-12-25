@@ -266,6 +266,27 @@ export const teamApi = {
   leave: (memberId: number) => post<{ message: string; active_company_id: number | null }>(`/team/leave/${memberId}`),
 };
 
+/** How the account stands. The app never shows a price or a way to pay: plans are not sold in it. */
+export type PlanStatus = {
+  state: 'off' | 'lifetime' | 'paid' | 'checking' | 'notice' | 'included' | 'needed';
+  can_issue: boolean;
+  issued: number;
+  included: number;
+  left: number;
+  ends_on: string | null;
+  ending_soon: boolean;
+  notice_until: string | null;
+  /** Quotations are counted on their own. */
+  can_quote: boolean;
+  quotes: number;
+  quotes_included: number;
+  quotes_left: number;
+};
+
+export const planApi = {
+  status: () => get<PlanStatus>('/plan'),
+};
+
 export const notificationsApi = {
   feed: () => get<NotificationFeed>('/notifications'),
   seen: () => post<{ ok: boolean }>('/notifications/seen'),

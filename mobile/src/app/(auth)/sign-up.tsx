@@ -54,6 +54,8 @@ export default function SignUp() {
         password: f.password,
         password_confirmation: f.password,
         referral_code: f.referral_code.trim() || undefined,
+        // Ticked above: the server keeps a record of the consent.
+        terms_accepted: true,
       });
     } catch (e) {
       const err = e as ApiError;
@@ -76,7 +78,7 @@ export default function SignUp() {
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"
-        maxLength={11}
+        maxLength={16}
         hint="10-digit Indian mobile number, for WhatsApp invoices."
         prefix={<AppText style={{ fontFamily: fonts.bold, fontSize: 16 }}>+91</AppText>}
         returnKeyType="next"

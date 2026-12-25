@@ -23,6 +23,7 @@ export type ActiveCompany = {
   gstin?: string | null;
   is_onboarded: boolean;
   composition_dealer?: boolean;
+  state_id?: number | null;
   default_currency?: string;
 };
 
@@ -93,6 +94,13 @@ export type LineItem = {
   discount: number;
   amount?: number;
   gst_rate: number;
+  /** Left out for a saved item: the server fills in how that item is taxed. */
+  tax_category?: 'taxable' | 'nil' | 'exempt' | 'non_gst';
+  cess_rate?: number;
+  cess_per_unit?: number;
+  cess_amount?: number;
+  /** Purchases: what the credit is used for (Rule 42). Sent back as it came. */
+  itc_use?: string;
   cgst_amount?: number;
   sgst_amount?: number;
   igst_amount?: number;
@@ -116,10 +124,15 @@ export type Invoice = InvoiceListItem & {
   customer: Customer;
   is_interstate: boolean;
   reverse_charge: boolean;
+  supply_type?: string;
+  transporter_name?: string | null;
+  vehicle_number?: string | null;
+  eway_bill_number?: string | null;
   subtotal: number;
   total_cgst: number;
   total_sgst: number;
   total_igst: number;
+  total_cess?: number;
   total_tax: number;
   round_off: number;
   credited_amount: number;

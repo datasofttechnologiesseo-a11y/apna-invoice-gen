@@ -62,7 +62,7 @@ export default function Home() {
     >
       {q.isLoading ? (
         <Loading />
-      ) : q.error ? (
+      ) : q.error && !d ? (
         <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} />
       ) : d ? (
         <Body d={d} />

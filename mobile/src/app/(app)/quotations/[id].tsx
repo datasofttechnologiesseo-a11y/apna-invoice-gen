@@ -24,7 +24,7 @@ export default function QuotationDetail() {
   const qt = q.data;
 
   if (q.isLoading) return <Screen hero nav="back" title="Quotation"><Loading /></Screen>;
-  if (q.error || !qt) return <Screen hero nav="back" title="Quotation"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!qt) return <Screen hero nav="back" title="Quotation"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const fail = (e: unknown) => Alert.alert('Could not finish', (e as ApiError).message);
 

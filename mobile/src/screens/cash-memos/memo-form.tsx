@@ -11,6 +11,7 @@ import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { useSaveCashMemo } from '@/hooks/cash-memos';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useExpenseCategories } from '@/hooks/expenses';
 import { MemoItemsEditor, MemoLine, memoLineAmount, newMemoLine } from '@/screens/cash-memos/memo-items-editor';
 import { CategoryPicker } from '@/screens/expenses/category-picker';
@@ -63,13 +64,16 @@ export function MemoForm({ initial }: { initial?: CashMemo }) {
     <K extends keyof typeof f>(k: K) =>
     (v: (typeof f)[K]) =>
       setF((s) => ({ ...s, [k]: v }));
+  const now = JSON.stringify([f, lines.map(({ description, hsn_sac, quantity, unit, rate }) => [description, hsn_sac, quantity, unit, rate])]);
+  const [opened] = useState(now);
+  const leave = useDiscardGuard(now !== opened && !create.isSuccess);
   const errors = create.error instanceof ApiError ? create.error.fieldErrors : {};
 
   // Live preview only — the saved memo shows the server's figures.
   const subtotal = lines.reduce((s, l) => s + memoLineAmount(l), 0);
   const taxable = Math.max(0, subtotal - (Number(f.discount) || 0));
   const gst = (taxable * Number(f.gst_rate)) / 100;
-  const total = Math.round(taxable + gst);
+  const total = Math.round(Number((taxable + gst).toFixed(2)));
 
   const filled = lines.filter((l) => l.description.trim());
   const ready = f.seller_name.trim().length > 0 && filled.length > 0;
@@ -103,7 +107,11 @@ export function MemoForm({ initial }: { initial?: CashMemo }) {
         },
       },
       {
-        onSuccess: (memo) => (initial ? router.back() : router.replace(`/cash-memos/${memo.id}` as Href)),
+        onSuccess: (memo) => {
+          leave();
+          if (initial) router.back();
+          else router.replace(`/cash-memos/${memo.id}` as Href);
+        },
       },
     );
 
@@ -200,7 +208,7 @@ export function MemoForm({ initial }: { initial?: CashMemo }) {
         </Card>
       ) : null}
 
-      {create.error && !Object.keys(errors).length ? (
+      {create.error ? (
         <AppText variant="small" color={colors.redText}>
           {(create.error as Error).message}
         </AppText>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Alert, Modal, Pressable, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -104,16 +104,23 @@ function NewCustomerSheet({ visible, initialName, onClose, onCreated }: { visibl
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const name = f.name || initialName;
 
+  const close = () => {
+    if (!f.name && !f.gstin && !f.phone && !f.email) return onClose();
+    Alert.alert('Leave without saving?', 'The customer you have typed in will be lost.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: onClose },
+    ]);
+  };
   const filteredStates = (states.data ?? []).filter((s) => s.name.toLowerCase().includes(stateQ.toLowerCase()) || s.gst_code === stateQ);
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, paddingTop: 20 }}>
           <AppText variant="h2" style={{ flex: 1 }} accessibilityRole="header">
             New customer
           </AppText>
-          <Button kind="outline" size="md" icon="close" accessibilityLabel="Close" onPress={onClose} />
+          <Button kind="outline" size="md" icon="close" accessibilityLabel="Close" onPress={close} />
         </View>
         <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
           <View style={{ paddingHorizontal: 16, gap: 12 }}>
@@ -137,12 +144,12 @@ function NewCustomerSheet({ visible, initialName, onClose, onCreated }: { visibl
                 const stateId = state?.id;
                 if (!stateId) return;
                 create.mutate(
-                  { name: name.trim(), state_id: stateId, gstin: f.gstin.trim() || null, phone: f.phone.trim() || null, email: f.email.trim() || null, country: 'India' },
+                  { name: name.trim(), state_id: stateId, gstin: f.gstin.trim() || null, phone: f.phone.trim() || null, email: f.email.trim() || null, country: 'India', state },
                   { onSuccess: (r) => onCreated(r.data) },
                 );
               }}
             />
-            {create.error && !Object.keys(errors).length ? <AppText variant="small" color={colors.redText}>{(create.error as Error).message}</AppText> : null}
+            {create.error ? <AppText variant="small" color={colors.redText}>{(create.error as Error).message}</AppText> : null}
           </View>
         </KeyboardAwareScrollView>
         <PickerSheet

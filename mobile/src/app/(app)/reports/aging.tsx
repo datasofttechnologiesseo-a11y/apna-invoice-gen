@@ -36,7 +36,7 @@ export default function AgingReport() {
     >
       {q.isLoading ? (
         <Loading />
-      ) : q.error || !d ? (
+      ) : !d ? (
         <ErrorState message={(q.error as Error)?.message ?? 'Could not load the report'} onRetry={() => q.refetch()} />
       ) : !d.summary.invoices ? (
         <EmptyState icon="checkmark-done-circle-outline" title="Nothing outstanding" body="Every issued invoice is paid. Unpaid balances show up here by age." action="See invoices" onAction={() => router.push('/invoices' as Href)} />

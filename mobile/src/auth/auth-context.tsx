@@ -1,10 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
-import { setUnauthorizedHandler, tokenStore } from '@/api/client';
+import { ApiError, setUnauthorizedHandler, tokenStore } from '@/api/client';
 import { authApi } from '@/api/endpoints';
-import type { ActiveCompany, AuthResponse, User } from '@/api/types';
+import { setOutboxOwner } from '@/offline/outbox';
+import { closeSaved, openSaved } from '@/offline/saved-pages';
+import type { ActiveCompany, AuthResponse, Me, User } from '@/api/types';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
@@ -24,6 +27,16 @@ type AuthState = {
 
 const Ctx = createContext<AuthState | null>(null);
 const WELCOME_KEY = 'apna.welcome';
+/** Who was signed in last, so the app opens without internet. */
+const ME_KEY = 'apna.me';
+
+const readMe = async (): Promise<Pick<Me, 'user' | 'active_company'> | null> => {
+  try {
+    return JSON.parse((await SecureStore.getItemAsync(ME_KEY)) ?? 'null');
+  } catch {
+    return null;
+  }
+};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
@@ -32,9 +45,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [company, setCompany] = useState<ActiveCompany | null>(null);
   const [seenWelcome, setSeenWelcome] = useState(true);
 
+  /** What this person and business has kept on the phone. */
+  const opened = useRef('');
+  const open = useCallback(
+    async (me: Pick<Me, 'user' | 'active_company'>) => {
+      const key = `${me.user.id}:${me.active_company?.id ?? 0}`;
+      // Switched to another business on the web: what is on screen is the old one's.
+      if (opened.current && opened.current !== key) void qc.resetQueries();
+      opened.current = key;
+      setOutboxOwner(me.active_company ? { user: me.user.id, company: me.active_company.id, companyName: me.active_company.name } : null);
+      await openSaved(qc, key);
+    },
+    [qc],
+  );
+
+  /** Show who is signed in, and remember it for an offline start. */
+  const show = useCallback((me: Pick<Me, 'user' | 'active_company'>) => {
+    setUser(me.user);
+    setCompany(me.active_company);
+    void open(me);
+    SecureStore.setItemAsync(ME_KEY, JSON.stringify({ user: me.user, active_company: me.active_company })).catch(() => {});
+  }, [open]);
+
   const forget = useCallback(async () => {
     await tokenStore.clear();
+    await SecureStore.deleteItemAsync(ME_KEY).catch(() => {});
     qc.clear();
+    opened.current = '';
+    closeSaved();
+    setOutboxOwner(null);
     setUser(null);
     setCompany(null);
     setStatus('signedOut');
@@ -48,25 +87,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSeenWelcome((await SecureStore.getItemAsync(WELCOME_KEY)) === '1');
       const token = await tokenStore.load();
       if (!token) return setStatus('signedOut');
-      try {
-        const me = await authApi.me();
-        setUser(me.user);
-        setCompany(me.active_company);
+      // Known already: open at once with what was last seen, and check meanwhile.
+      const last = await readMe();
+      if (last?.user) {
+        await open(last);
+        setUser(last.user);
+        setCompany(last.active_company ?? null);
         setStatus('signedIn');
-      } catch {
-        await forget();
       }
-    })();
-  }, [forget]);
+      try {
+        show(await authApi.me());
+        setStatus('signedIn');
+      } catch (e) {
+        // Signed out only when the server refuses the token. No internet or a
+        // server fault keeps the login: screens show "Try again" instead.
+        if (e instanceof ApiError && e.status === 401) return forget();
+        setStatus('signedIn');
+      }
+    })().catch(() => setStatus('signedOut'));
+  }, [forget, open, show]);
+
+  // Opened without internet and no name to show: ask again on return to the app.
+  useEffect(() => {
+    if (status !== 'signedIn' || user) return;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') authApi.me().then(show).catch(() => {});
+    });
+    return () => sub.remove();
+  }, [status, user, show]);
 
   const accept = useCallback(async (res: AuthResponse) => {
     await tokenStore.save(res.token);
     await SecureStore.setItemAsync(WELCOME_KEY, '1');
     setSeenWelcome(true);
-    setUser(res.user);
-    setCompany(res.active_company);
+    show(res);
     setStatus('signedIn');
-  }, []);
+  }, [show]);
 
   const value = useMemo<AuthState>(
     () => ({
@@ -85,13 +141,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await forget();
       },
       refreshMe: async () => {
-        const me = await authApi.me();
-        setUser(me.user);
-        setCompany(me.active_company);
+        show(await authApi.me());
       },
       forget,
     }),
-    [status, user, company, seenWelcome, accept, forget],
+    [status, user, company, seenWelcome, accept, forget, show],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

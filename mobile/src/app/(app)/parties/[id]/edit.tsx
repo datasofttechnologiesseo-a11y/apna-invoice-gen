@@ -18,7 +18,7 @@ export default function EditCustomer() {
   const c = q.data;
 
   if (q.isLoading) return <Screen nav="close" title="Edit customer"><Loading /></Screen>;
-  if (q.error || !c) return <Screen nav="close" title="Edit customer"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!c) return <Screen nav="close" title="Edit customer"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const confirmDelete = () =>
     Alert.alert(`Delete ${c.name}?`, 'A customer with invoices or quotations cannot be deleted.', [

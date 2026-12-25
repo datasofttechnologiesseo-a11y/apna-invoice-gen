@@ -14,6 +14,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { LINKS } from '@/config';
 import { useCan } from '@/hooks/role';
+import { useOutbox } from '@/offline/outbox';
 import { colors, fonts, shadow } from '@/theme';
 
 type HubItem = {
@@ -197,10 +198,13 @@ function Group({ title, items }: { title: string; items: Item[] }) {
 export default function More() {
   const { user, company, signOut } = useAuth();
   const can = useCan();
+  const { entries } = useOutbox();
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
   const confirmSignOut = () =>
-    Alert.alert('Log out?', 'You can log back in any time with your email and password.', [
+    Alert.alert('Log out?', entries.length
+      ? `${entries.length} ${entries.length === 1 ? 'entry has' : 'entries have'} not been sent yet. They stay on this phone and are sent when you log in here again.`
+      : 'You can log back in any time with your email and password.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Log out',

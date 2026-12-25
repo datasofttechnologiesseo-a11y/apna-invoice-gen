@@ -173,7 +173,7 @@ function Templates() {
     await downloadAndShare(documentsApi.templatePreviewPath(t.key), `preview-${t.key}.pdf`);
     setBusy(null);
   };
-  if (q.isLoading || q.error || !q.data?.data.length) return null;
+  if (q.isLoading || !q.data?.data.length) return null;
   return (
     <>
       <Overline>Invoice templates</Overline>

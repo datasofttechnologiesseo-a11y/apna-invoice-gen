@@ -2,8 +2,12 @@
  * Server state lives here, one hook per read. Screens import these — never `fetch`.
  * Mutations invalidate the keys they affect so every screen stays in step.
  */
+import { useRef } from 'react';
+
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { ApiError, KeepInfo } from '@/api/client';
+import { removeEntry } from '@/offline/outbox';
 import {
   customersApi,
   dashboardApi,
@@ -48,6 +52,11 @@ export function useInvoice(id: number) {
   return useQuery({ queryKey: keys.invoice(id), queryFn: async () => (await invoicesApi.show(id)).data, enabled: id > 0 });
 }
 
+/** For an edit form: always asks the server first, so an older copy is never saved over a newer one. */
+export function useFreshInvoice(id: number) {
+  return useQuery({ queryKey: keys.invoice(id), queryFn: async () => (await invoicesApi.show(id)).data, enabled: id > 0, refetchOnMount: 'always' });
+}
+
 export function useQuotations(status: string, search: string) {
   return useInfiniteQuery({
     queryKey: [...keys.quotations, status, search],
@@ -71,7 +80,7 @@ export function useCustomers(search: string) {
 }
 
 export function useLedger(id: number) {
-  return useQuery({ queryKey: keys.ledger(id), queryFn: () => customersApi.ledger(id) });
+  return useQuery({ queryKey: keys.ledger(id), queryFn: () => customersApi.ledger(id), enabled: id > 0 });
 }
 
 export function useProductSearch(q: string) {
@@ -82,6 +91,23 @@ export function useStates() {
   return useQuery({ queryKey: keys.states, queryFn: async () => (await lookupApi.states()).data, staleTime: Infinity });
 }
 
+/**
+ * Save, then issue (or mark sent). If the second step is refused the document
+ * is already saved: say so, and use the same one on the next try instead of
+ * leaving a second draft behind.
+ */
+export async function saveThen<T extends { id: number }>(save: () => Promise<T>, next: ((saved: T) => Promise<T>) | null, remember: (id: number) => void, savedAs: string): Promise<T> {
+  const saved = await save();
+  remember(saved.id);
+  if (!next) return saved;
+  try {
+    return await next(saved);
+  } catch (e) {
+    if (e instanceof ApiError) throw new ApiError(e.status, `${savedAs} ${e.message}`, e.fieldErrors);
+    throw e;
+  }
+}
+
 /** After anything that changes money, refresh every view that shows money. */
 function useInvalidateMoney() {
   const qc = useQueryClient();
@@ -90,18 +116,29 @@ function useInvalidateMoney() {
     qc.invalidateQueries({ queryKey: keys.invoices });
     qc.invalidateQueries({ queryKey: keys.customers });
     qc.invalidateQueries({ queryKey: ['ledger'] });
+    qc.invalidateQueries({ queryKey: ['plan'] });
     if (invoiceId) qc.invalidateQueries({ queryKey: keys.invoice(invoiceId) });
   };
 }
 
 export function useSaveInvoice() {
   const refresh = useInvalidateMoney();
+  const savedId = useRef<number | undefined>(undefined);
   return useMutation({
-    mutationFn: async ({ id, input, issue }: { id?: number; input: InvoiceInput; issue: boolean }) => {
-      const saved = id ? (await invoicesApi.update(id, input)).data : (await invoicesApi.create(input)).data;
-      return issue ? (await invoicesApi.finalize(saved.id)).data : saved;
+    mutationFn: ({ id, input, issue, keep }: { id?: number; input: InvoiceInput; issue: boolean; keep?: Partial<KeepInfo> }) => {
+      const draft = id ?? savedId.current;
+      return saveThen(
+        async () => (draft ? await invoicesApi.update(draft, input) : await invoicesApi.create(input, { ...keep, then: issue ? 'finalize' : undefined })).data,
+        issue ? async (inv) => (await invoicesApi.finalize(inv.id)).data : null,
+        (n) => {
+          savedId.current = n;
+          // The corrected entry is on the server now, issued or not.
+          if (keep?.replaces) void removeEntry(keep.replaces);
+        },
+        'Saved as a draft, not issued yet.',
+      );
     },
-    onSuccess: (inv) => refresh(inv.id),
+    onSettled: () => refresh(savedId.current),
   });
 }
 
@@ -117,11 +154,11 @@ export function useInvoiceAction(id: number) {
   });
 }
 
-export function useRecordPayment(id: number) {
+export function useRecordPayment(id: number, party?: string) {
   const refresh = useInvalidateMoney();
   return useMutation({
-    mutationFn: (input: { amount: number; method: string; received_at: string; reference_number?: string }) =>
-      invoicesApi.recordPayment(id, input),
+    mutationFn: (input: { amount: number; method: string; received_at: string; reference_number?: string; confirm_duplicate?: boolean }) =>
+      invoicesApi.recordPayment(id, input, party),
     onSuccess: () => refresh(id),
   });
 }
@@ -143,7 +180,7 @@ export function useQuotationAction(id: number) {
 export function useCreateCustomer() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: customersApi.create,
+    mutationFn: ({ state, ...input }: Parameters<typeof customersApi.create>[0]) => customersApi.create(input as Parameters<typeof customersApi.create>[0], state),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.customers }),
   });
 }

@@ -7,50 +7,52 @@ import { AppText } from '@/components/app-text';
 import { Card, Chips, KeyValue } from '@/components/blocks';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
-import { LineItemsEditor, lineTaxable } from '@/components/line-items-editor';
+import { LineItemsEditor, linesReady, lineTax, lineTaxable, toFormLine } from '@/components/line-items-editor';
 import { PartyPicker } from '@/components/party-picker';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { useAuth } from '@/auth/auth-context';
 import { useSaveQuotation } from '@/hooks/quotes';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
+import { useOutbox } from '@/offline/outbox';
 import { colors, fonts } from '@/theme';
-import { addDays, date, money, today } from '@/utils/format';
+import { addDays, date, daysBetween, money, today } from '@/utils/format';
 
 const VALIDITY = ['7', '15', '30', '60'];
-
-/** Whole days from one ISO date to another. */
-const daysBetween = (from: string, to: string) => {
-  const u = (iso: string) => {
-    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-    return Date.UTC(y, m - 1, d);
-  };
-  return Math.round((u(to) - u(from)) / 86400000);
-};
 
 /**
  * New quotation, or edit a draft. Same pieces as the invoice form (PartyPicker +
  * LineItemsEditor); totals and the GST split come from the server on save.
  */
-export function QuoteForm({ initial, onSaved }: { initial?: Quotation; onSaved: (q: Quotation) => void }) {
+type Held = { customer: Customer; items: LineItem[]; valid: string; extra: Record<'subject' | 'reference' | 'delivery_period' | 'terms' | 'notes', string> };
+
+export function QuoteForm({ initial, onSaved, waiting }: { initial?: Quotation; onSaved: (q: Quotation) => void; waiting?: string }) {
+  const { entries } = useOutbox();
+  const [held] = useState(() => entries.find((e) => e.id === waiting)?.form as Held | undefined);
   const { company } = useAuth();
   const save = useSaveQuotation();
-  const [customer, setCustomer] = useState<Customer | null>(initial?.customer ?? null);
+  const [customer, setCustomer] = useState<Customer | null>(held?.customer ?? initial?.customer ?? null);
   const [items, setItems] = useState<LineItem[]>(() =>
-    (initial?.items ?? []).map((it) => ({ product_id: it.product_id, description: it.description, hsn_sac: it.hsn_sac, quantity: Number(it.quantity), unit: it.unit, rate: Number(it.rate), discount: Number(it.discount), gst_rate: Number(it.gst_rate) })),
+    held?.items ?? (initial?.items ?? []).map(toFormLine),
   );
   const [quoteDate] = useState(initial?.quote_date ?? today());
   const [valid, setValid] = useState(() => {
+    if (held) return held.valid;
     if (!initial) return '15';
     return initial.valid_until ? String(daysBetween(initial.quote_date, initial.valid_until)) : 'none';
   });
   const [more, setMore] = useState(!!(initial?.subject || initial?.reference || initial?.delivery_period || initial?.terms || initial?.notes));
-  const [extra, setExtra] = useState({
+  const [extra, setExtra] = useState(held?.extra ?? {
     subject: initial?.subject ?? '',
     reference: initial?.reference ?? '',
     delivery_period: initial?.delivery_period ?? '',
     terms: initial?.terms ?? '',
     notes: initial?.notes ?? '',
   });
+
+  const now = JSON.stringify([customer?.id, items, valid, extra]);
+  const [opened] = useState(now);
+  const leave = useDiscardGuard(now !== opened && !save.isSuccess);
 
   const validOptions = useMemo(() => {
     const days = VALIDITY.includes(valid) || valid === 'none' ? VALIDITY : [...VALIDITY, valid].sort((a, b) => Number(a) - Number(b));
@@ -60,12 +62,13 @@ export function QuoteForm({ initial, onSaved }: { initial?: Quotation; onSaved: 
     ];
   }, [valid, quoteDate]);
 
+  const interstate = !!company?.state_id && !!customer?.state_id && company.state_id !== customer.state_id;
   const preview = useMemo(() => {
     const taxable = items.reduce((s, l) => s + lineTaxable(l), 0);
     // Composition dealers quote without GST (the server applies the same rule).
-    const tax = company?.composition_dealer ? 0 : items.reduce((s, l) => s + (lineTaxable(l) * l.gst_rate) / 100, 0);
-    return { taxable, tax, total: Math.round(taxable + tax) };
-  }, [items, company?.composition_dealer]);
+    const tax = company?.composition_dealer ? 0 : items.reduce((s, l) => s + lineTax({ ...l, cess_rate: 0, cess_per_unit: 0 }, interstate), 0);
+    return { taxable, tax, total: Math.round(Number((taxable + tax).toFixed(2))) };
+  }, [items, company?.composition_dealer, interstate]);
 
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {};
   const itemsError = errors.items ?? Object.entries(errors).find(([k]) => k.startsWith('items.'))?.[1];
@@ -78,11 +81,12 @@ export function QuoteForm({ initial, onSaved }: { initial?: Quotation; onSaved: 
       {
         id: initial?.id,
         send,
+        keep: { party: customer.name, amount: preview.total, replaces: waiting, form: { customer, items, valid, extra } satisfies Held },
         input: {
           customer_id: customer.id,
           quote_date: quoteDate,
           valid_until: validUntil,
-          items: items.filter((l) => l.description.trim() && l.quantity > 0),
+          items,
           subject: extra.subject.trim() || null,
           reference: extra.reference.trim() || null,
           delivery_period: extra.delivery_period.trim() || null,
@@ -90,11 +94,16 @@ export function QuoteForm({ initial, onSaved }: { initial?: Quotation; onSaved: 
           notes: extra.notes.trim() || null,
         },
       },
-      { onSuccess: onSaved },
+      {
+        onSuccess: (qt) => {
+          leave();
+          onSaved(qt);
+        },
+      },
     );
   };
 
-  const ready = !!customer && items.some((l) => l.description.trim() && l.quantity > 0);
+  const ready = !!customer && linesReady(items);
 
   return (
     <Screen
@@ -122,7 +131,7 @@ export function QuoteForm({ initial, onSaved }: { initial?: Quotation; onSaved: 
       <Chips value={valid} options={validOptions} onChange={setValid} />
       {errors.valid_until ? <AppText variant="small" color={colors.redText}>{errors.valid_until}</AppText> : null}
 
-      <LineItemsEditor items={items} onChange={setItems} error={itemsError} />
+      <LineItemsEditor items={items} onChange={setItems} error={itemsError ?? (items.length && !linesReady(items) ? 'Every item needs a name and a quantity.' : undefined)} />
 
       <Pressable
         accessibilityRole="button"
@@ -145,7 +154,7 @@ export function QuoteForm({ initial, onSaved }: { initial?: Quotation; onSaved: 
         </Card>
       ) : null}
 
-      {save.error && !Object.keys(errors).length ? (
+      {save.error ? (
         <AppText variant="small" color={colors.redText}>{(save.error as Error).message}</AppText>
       ) : null}
     </Screen>

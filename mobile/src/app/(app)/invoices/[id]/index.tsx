@@ -42,7 +42,7 @@ export default function InvoiceDetail() {
   const inv = q.data;
 
   if (q.isLoading) return <Screen hero nav="back" title="Invoice"><Loading /></Screen>;
-  if (q.error || !inv) return <Screen hero nav="back" title="Invoice"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!inv) return <Screen hero nav="back" title="Invoice"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const st = invoiceStatus(inv.status, inv.due_date, inv.effective_balance);
   const isDraft = inv.status === 'draft';
@@ -142,7 +142,7 @@ export default function InvoiceDetail() {
           <>
             <Action icon="checkmark-done" label="Issue" primary busy={act.isPending} onPress={() => act.mutate({ type: 'finalize' }, { onSuccess: () => router.push(`/invoices/${inv.id}/issued`), onError: (e) => Alert.alert('Could not issue', (e as ApiError).message) })} />
             <Action icon="create-outline" label="Edit" onPress={() => router.push(`/invoices/new?id=${inv.id}`)} />
-            <Action icon="document-outline" label="Preview" busy={busy === 'pdf'} onPress={() => run('pdf', () => downloadAndShare(invoicesApi.pdfPath(inv.id), `${inv.display_number.replace(/\W+/g, '-')}.pdf`))} />
+            <Action icon="document-outline" label="Preview" busy={busy === 'pdf'} onPress={() => run('pdf', () => downloadAndShare(invoicesApi.pdfPath(inv.id, true), `${fileBase}.pdf`))} />
             {inv.can.delete ? (
               <Action
                 icon="trash-outline"
@@ -150,7 +150,7 @@ export default function InvoiceDetail() {
                 onPress={() =>
                   Alert.alert('Delete this draft?', 'This cannot be undone.', [
                     { text: 'Keep', style: 'cancel' },
-                    { text: 'Delete', style: 'destructive', onPress: () => act.mutate({ type: 'delete' }, { onSuccess: () => router.back() }) },
+                    { text: 'Delete', style: 'destructive', onPress: () => act.mutate({ type: 'delete' }, { onSuccess: () => router.back(), onError: (e) => Alert.alert('Could not delete', (e as ApiError).message) }) },
                   ])
                 }
               />
@@ -161,7 +161,7 @@ export default function InvoiceDetail() {
             {canPay ? <Action icon="wallet-outline" label="Payment" primary onPress={() => router.push(`/invoices/${inv.id}/payment`)} /> : null}
             {canPay ? <Action icon="notifications-outline" label="Remind" busy={busy === 'remind'} onPress={remind} /> : null}
             <Action icon="logo-whatsapp" label="Share" busy={busy === 'share'} onPress={share} />
-            <Action icon="download-outline" label="PDF" busy={busy === 'pdf'} onPress={() => run('pdf', () => downloadAndShare(invoicesApi.pdfPath(inv.id), `${inv.display_number}.pdf`))} />
+            <Action icon="download-outline" label="PDF" busy={busy === 'pdf'} onPress={() => run('pdf', () => downloadAndShare(invoicesApi.pdfPath(inv.id), `${fileBase}.pdf`))} />
           </>
         )}
       </View>
@@ -194,6 +194,7 @@ export default function InvoiceDetail() {
             <KeyValue label="SGST" value={money(inv.total_sgst, { paise: true })} />
           </>
         )}
+        {inv.total_cess ? <KeyValue label="Cess" value={money(inv.total_cess, { paise: true })} /> : null}
         {inv.round_off ? <KeyValue label="Round off" value={money(inv.round_off, { paise: true })} /> : null}
         {inv.credited_amount > 0 ? <KeyValue label="Credit notes" value={`−${money(inv.credited_amount)}`} /> : null}
         <KeyValue label="Total" value={money(inv.grand_total)} strong />
@@ -244,7 +245,7 @@ export default function InvoiceDetail() {
         cancelOpen ? (
           <Card>
             <TextField label="Why are you cancelling?" value={reason} onChangeText={setReason} placeholder="e.g. Raised twice by mistake" multiline error={act.error instanceof ApiError ? act.error.fieldErrors.cancellation_reason : undefined} />
-            <Button label="Cancel invoice" kind="danger" loading={act.isPending} disabled={reason.trim().length < 5} onPress={() => act.mutate({ type: 'cancel', reason: reason.trim() }, { onSuccess: () => setCancelOpen(false) })} />
+            <Button label="Cancel invoice" kind="danger" loading={act.isPending} disabled={reason.trim().length < 5} onPress={() => act.mutate({ type: 'cancel', reason: reason.trim() }, { onSuccess: () => setCancelOpen(false), onError: (e) => Alert.alert('Could not cancel', (e as ApiError).message) })} />
             <Button label="Keep invoice" kind="ghost" size="md" onPress={() => setCancelOpen(false)} />
           </Card>
         ) : (

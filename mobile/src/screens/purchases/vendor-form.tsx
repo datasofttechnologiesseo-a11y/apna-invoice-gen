@@ -152,7 +152,7 @@ export function VendorFormScreen({ vendor, onSaved }: { vendor?: Vendor; onSaved
       <Card>
         <VendorFields value={draft} onChange={setDraft} errors={errors} />
       </Card>
-      {save.error && !Object.keys(errors).length ? (
+      {save.error ? (
         <AppText variant="small" color={colors.redText}>
           {(save.error as Error).message}
         </AppText>

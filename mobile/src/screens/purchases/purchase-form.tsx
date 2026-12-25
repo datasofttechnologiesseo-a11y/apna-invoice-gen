@@ -9,10 +9,11 @@ import { AppText } from '@/components/app-text';
 import { Card, Chips, KeyValue } from '@/components/blocks';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
-import { LineItemsEditor, lineTaxable } from '@/components/line-items-editor';
+import { LineItemsEditor, linesReady, lineTaxable } from '@/components/line-items-editor';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { usePurchaseOptions, useSavePurchase } from '@/hooks/purchases';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { colors, fonts } from '@/theme';
 import { addDays, money, today } from '@/utils/format';
 
@@ -33,7 +34,7 @@ export function PurchaseForm({ bill, initialVendor }: { bill?: PurchaseBill; ini
   const [dueDate, setDueDate] = useState(bill?.due_date ?? '');
   // Line discounts are folded into one bill discount, as on the web form.
   const [items, setItems] = useState<LineItem[]>(() =>
-    (bill?.items ?? []).map((it) => ({ product_id: it.product_id, description: it.description, hsn_sac: it.hsn_sac, quantity: Number(it.quantity), unit: it.unit, rate: Number(it.rate), discount: 0, gst_rate: Number(it.gst_rate) })),
+    (bill?.items ?? []).map((it) => ({ product_id: it.product_id, description: it.description, hsn_sac: it.hsn_sac, quantity: Number(it.quantity), unit: it.unit, rate: Number(it.rate), discount: 0, gst_rate: Number(it.gst_rate), itc_use: it.itc_use })),
   );
   const [discount, setDiscount] = useState(() => {
     const d = (bill?.items ?? []).reduce((s, it) => s + Number(it.discount || 0), 0);
@@ -52,18 +53,22 @@ export function PurchaseForm({ bill, initialVendor }: { bill?: PurchaseBill; ini
   const [method, setMethod] = useState('upi');
   const [more, setMore] = useState(editing && !!(bill?.notes || bill?.reference_number));
 
+  const now = JSON.stringify([vendor?.id, billNumber, billDate, dueDate, items, discount, manualTax, interstate, rcm, itc, category, reference, notes, paidAlready, paidNow, paidOn, method]);
+  const [opened] = useState(now);
+  const leave = useDiscardGuard(now !== opened && !save.isSuccess);
+
   const preview = useMemo(() => {
     const gross = items.reduce((s, l) => s + lineTaxable(l), 0);
     const disc = Math.min(num(discount), gross);
     const share = gross > 0 ? (gross - disc) / gross : 0;
     const taxable = gross - disc;
     const tax = rcm ? 0 : items.reduce((s, l) => s + (lineTaxable(l) * share * l.gst_rate) / 100, 0);
-    return { taxable, tax, total: Math.round(taxable + tax) };
+    return { taxable, tax, total: Math.round(Number((taxable + tax).toFixed(2))) };
   }, [items, discount, rcm]);
 
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {};
   const itemsError = errors.items ?? Object.entries(errors).find(([k]) => k.startsWith('items.'))?.[1];
-  const ready = !!vendor && !!billNumber.trim() && items.some((l) => l.description.trim() && l.quantity > 0);
+  const ready = !!vendor && !!billNumber.trim() && linesReady(items);
   const paidValue = paidNow === null ? preview.total : num(paidNow);
 
   const submit = () => {
@@ -80,9 +85,7 @@ export function PurchaseForm({ bill, initialVendor }: { bill?: PurchaseBill; ini
       reference_number: reference.trim() || null,
       notes: notes.trim() || null,
       bill_discount: num(discount),
-      items: items
-        .filter((l) => l.description.trim() && l.quantity > 0)
-        .map((l) => ({ product_id: l.product_id, description: l.description.trim(), hsn_sac: l.hsn_sac, quantity: l.quantity, unit: l.unit, rate: l.rate, discount: 0, gst_rate: l.gst_rate })),
+      items: items.map((l) => ({ product_id: l.product_id, description: l.description.trim(), hsn_sac: l.hsn_sac, quantity: l.quantity, unit: l.unit, rate: l.rate, discount: 0, gst_rate: l.gst_rate, ...(l.itc_use ? { itc_use: l.itc_use } : {}) })),
       ...(!editing && paidAlready && paidValue > 0 ? { paid_now: paidValue, paid_on: paidOn, payment_method: method } : {}),
     };
     save.mutate(
@@ -90,6 +93,7 @@ export function PurchaseForm({ bill, initialVendor }: { bill?: PurchaseBill; ini
       {
         onSuccess: (r) => {
           const saved = r.data;
+          leave();
           const go = () => (editing ? router.back() : router.replace(`/purchases/${saved.id}` as Href));
           // Late booking (locked period) or time-barred ITC: the server explains it.
           if (r.message && (saved.booked_on || saved.credit_notes?.time_bar)) {
@@ -133,7 +137,7 @@ export function PurchaseForm({ bill, initialVendor }: { bill?: PurchaseBill; ini
         />
       </Card>
 
-      <LineItemsEditor items={items} onChange={setItems} error={itemsError} />
+      <LineItemsEditor items={items} onChange={setItems} discounts={false} error={itemsError ?? (items.length && !linesReady(items) ? 'Every item needs a name and a quantity.' : undefined)} />
       <AppText variant="small" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
         Pick a saved item on each line so its stock and purchase price update.
       </AppText>

@@ -66,7 +66,7 @@ function exportQuery(f: ExpenseFilter, today: string) {
 export const expensesApi = {
   list: (f: ExpenseFilter & { page?: number; per_page?: number }) =>
     get<ExpensePage>(`/expenses${qs({ page: f.page, per_page: f.per_page ?? 30, category: f.category, from: f.from, to: f.to, search: f.search })}`),
-  create: (input: ExpenseInput) => post<{ data: Expense }>('/expenses', input),
+  create: (input: ExpenseInput) => post<{ data: Expense }>('/expenses', input, { label: 'Expense', party: input.vendor_name || input.description, amount: input.amount + (input.gst_amount ?? 0) }),
   show: (id: number) => get<{ data: Expense }>(`/expenses/${id}`),
   update: (id: number, input: ExpenseInput) => put<{ data: Expense }>(`/expenses/${id}`, input),
   remove: (id: number) => del<{ message: string }>(`/expenses/${id}`),

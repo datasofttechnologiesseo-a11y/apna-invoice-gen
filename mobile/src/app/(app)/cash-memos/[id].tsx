@@ -24,7 +24,7 @@ export default function CashMemoDetail() {
   const m = q.data;
 
   if (q.isLoading) return <Screen hero nav="back" title="Cash memo"><Loading /></Screen>;
-  if (q.error || !m) return <Screen hero nav="back" title="Cash memo"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!m) return <Screen hero nav="back" title="Cash memo"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const sharePdf = async () => {
     setSharing(true);

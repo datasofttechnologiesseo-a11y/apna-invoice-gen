@@ -29,7 +29,7 @@ export function PagedList<T extends { id: number }>({
   const insets = useSafeAreaInsets();
   const { topInset, onScroll, onScrollEnd } = useScreenScroll();
   if (query.isLoading) return <View style={{ flex: 1, paddingTop: topInset }}><Loading /></View>;
-  if (query.error) return <View style={{ flex: 1, paddingTop: topInset }}><ErrorState message={(query.error as Error).message} onRetry={() => query.refetch()} /></View>;
+  if (query.error && !query.data) return <View style={{ flex: 1, paddingTop: topInset }}><ErrorState message={(query.error as Error).message} onRetry={() => query.refetch()} /></View>;
   const items = query.data?.pages.flatMap((p) => p.data) ?? [];
   return (
     <FlashList

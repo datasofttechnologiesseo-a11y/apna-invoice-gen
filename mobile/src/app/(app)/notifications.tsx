@@ -32,7 +32,7 @@ export default function Notifications() {
     <Screen nav="back" title="Notifications" subtitle={f?.overdue_count ? `${f.overdue_count} overdue` : undefined} onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
       {q.isLoading ? (
         <Loading />
-      ) : q.error || !f ? (
+      ) : !f ? (
         <ErrorState message={(q.error as Error)?.message ?? 'Could not load notifications.'} onRetry={() => q.refetch()} />
       ) : empty ? (
         <EmptyState icon="notifications-outline" title="All caught up" body="Overdue invoices, payments received and newly issued invoices show up here." />

@@ -23,7 +23,7 @@ export default function VendorDetail() {
   const v = q.data;
 
   if (q.isLoading) return <Screen hero nav="back" title="Vendor"><Loading /></Screen>;
-  if (q.error || !v) return <Screen hero nav="back" title="Vendor"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!v) return <Screen hero nav="back" title="Vendor"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const phone = v.phone?.replace(/\D/g, '').slice(-10);
   const list = bills.data?.pages.flatMap((p) => p.data) ?? [];

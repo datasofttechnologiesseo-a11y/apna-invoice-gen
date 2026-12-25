@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -8,7 +7,7 @@ import { Icon } from '@/components/icon';
 import { PagedList } from '@/components/paged-list';
 import { Screen } from '@/components/screen';
 import { SearchBar } from '@/components/search-bar';
-import { LINKS } from '@/config';
+import { VendorList } from '@/components/vendor-list';
 import { useCustomers } from '@/hooks/queries';
 import { colors } from '@/theme';
 
@@ -24,14 +23,17 @@ export default function Parties() {
       headerExtra={
         <Segmented
             value={tab}
-            onChange={setTab}
+            onChange={(t) => {
+              setSearch('');
+              setTab(t);
+            }}
             options={[
               { value: 'customers', label: 'Customers' },
               { value: 'vendors', label: 'Vendors' },
           ]}
         />
       }
-      collapsible={tab === 'customers' ? <SearchBar placeholder="Name, phone or GSTIN" onSearch={setSearch} /> : undefined}
+      collapsible={<SearchBar key={tab} placeholder="Name, phone or GSTIN" onSearch={setSearch} />}
     >
       {tab === 'customers' ? (
         <PagedList
@@ -51,13 +53,7 @@ export default function Parties() {
           empty={<EmptyState icon="people-outline" title={search ? 'No customers match' : 'No customers yet'} body="Add a customer while making an invoice." />}
         />
       ) : (
-        <EmptyState
-          icon="storefront-outline"
-          title="Vendors are on the web for now"
-          body="Purchase invoices and vendors come to the app soon. Until then, manage them on apnainvoice.com."
-          action="Open vendors on the web"
-          onAction={() => WebBrowser.openBrowserAsync(`${LINKS.web}/vendors`)}
-        />
+        <VendorList search={search} />
       )}
     </Screen>
   );

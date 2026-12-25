@@ -18,8 +18,9 @@ export function moneyShort(value: number | null | undefined): string {
   const n = Number(value ?? 0);
   const a = Math.abs(n);
   const f = (x: number, unit: string) => `${n < 0 ? '−' : ''}₹${x >= 100 ? Math.round(x) : x.toFixed(x >= 10 ? 1 : 2).replace(/\.?0+$/, '')}${unit}`;
-  if (a >= 1e7) return f(a / 1e7, 'Cr');
-  if (a >= 1e5) return f(a / 1e5, 'L');
+  // From where rounding would read 100L or 100K, use the next unit.
+  if (a >= 99.5e5) return f(a / 1e7, 'Cr');
+  if (a >= 99.5e3) return f(a / 1e5, 'L');
   if (a >= 1e3) return f(a / 1e3, 'K');
   return money(n, { paise: false });
 }
@@ -46,6 +47,15 @@ export function addDays(iso: string, days: number): string {
   const t = new Date(y, m - 1, d + days);
   const p = (n: number) => String(n).padStart(2, '0');
   return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`;
+}
+
+/** Whole days from one ISO date to another. */
+export function daysBetween(from: string, to: string): number {
+  const u = (iso: string) => {
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((u(to) - u(from)) / 86400000);
 }
 
 /** Days from today until iso (negative = past). */

@@ -81,7 +81,7 @@ export const cashMemosApi = {
     get<Paginated<CashMemoListItem>>(`/cash-memos${qs({ page: p.page, per_page: 25, search: p.search, from: p.from, to: p.to })}`),
   show: (id: number) => get<{ data: CashMemo }>(`/cash-memos/${id}`),
   update: (id: number, input: CashMemoInput) => put<{ data: CashMemo }>(`/cash-memos/${id}`, input),
-  create: (input: CashMemoInput) => post<{ data: CashMemo }>('/cash-memos', input),
+  create: (input: CashMemoInput) => post<{ data: CashMemo }>('/cash-memos', input, { label: 'Cash memo', party: input.seller_name }),
   remove: (id: number) => del<{ message: string }>(`/cash-memos/${id}`),
   pdfPath: (id: number) => `/cash-memos/${id}/pdf`,
 };

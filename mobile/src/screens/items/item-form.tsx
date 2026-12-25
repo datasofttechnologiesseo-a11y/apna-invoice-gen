@@ -162,7 +162,7 @@ export function ItemForm({
         <TextField label="Description (optional)" value={f.description} onChangeText={set('description')} multiline maxLength={1000} error={errors.description} />
       </Card>
 
-      {save.error && !Object.keys(errors).length ? <AppText variant="small" color={colors.redText}>{(save.error as Error).message}</AppText> : null}
+      {save.error ? <AppText variant="small" color={colors.redText}>{(save.error as Error).message}</AppText> : null}
 
       {bottom}
 

@@ -86,7 +86,7 @@ export default function Gstr2b() {
     >
       {q.isLoading ? (
         <Loading />
-      ) : q.error || !d ? (
+      ) : !d ? (
         <ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} />
       ) : (
         <>

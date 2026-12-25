@@ -123,7 +123,7 @@ export function CustomerForm({ initial, title, bottom, onSaved }: { initial?: Cu
         </View>
       </Card>
 
-      {save.error && !Object.keys(errors).length ? <AppText variant="small" color={colors.redText}>{(save.error as Error).message}</AppText> : null}
+      {save.error ? <AppText variant="small" color={colors.redText}>{(save.error as Error).message}</AppText> : null}
 
       {bottom}
 

@@ -16,7 +16,7 @@ export default function Ledger() {
   const l = q.data;
 
   if (q.isLoading) return <Screen hero nav="back" title="Customer"><Loading /></Screen>;
-  if (q.error || !l) return <Screen hero nav="back" title="Customer"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!l) return <Screen hero nav="back" title="Customer"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const c = l.customer;
   const phone = c.phone?.replace(/\D/g, '').slice(-10);
@@ -40,7 +40,7 @@ export default function Ledger() {
           <View style={{ height: 30 }} />
         )
       }
-      footer={<Button label={`New invoice for ${c.name}`} icon="add" onPress={() => router.push('/invoices/new')} />}
+      footer={<Button label={`New invoice for ${c.name}`} icon="add" onPress={() => router.push(`/invoices/new?customer=${c.id}`)} />}
     >
       <View style={[{ backgroundColor: colors.surface, borderRadius: 22, padding: 16, marginTop: -44, flexDirection: 'row', alignItems: 'center' }, shadow.card]}>
         <View style={{ flex: 1 }}>

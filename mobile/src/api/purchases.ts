@@ -5,7 +5,7 @@
  * Tax split, numbering checks, ITC rules and stock maths stay on the server
  * (App\Services\PurchaseBook, VendorBook, Gstr2bBook, StockLedger).
  */
-import { del, get, post, put, qs, upload } from './client';
+import { del, get, KeepInfo, post, put, qs, upload } from './client';
 import type { Paginated, Product } from './types';
 
 // ---- Vendors -----------------------------------------------------------------
@@ -46,7 +46,8 @@ export type VendorInput = {
 export const vendorsApi = {
   list: (p: { page?: number; search?: string }) => get<Paginated<Vendor>>(`/vendors${qs({ page: p.page, per_page: 30, search: p.search })}`),
   show: (id: number) => get<{ data: Vendor }>(`/vendors/${id}`),
-  create: (input: VendorInput) => post<{ data: Vendor }>('/vendors', input),
+  create: (input: VendorInput, quick = false) =>
+    post<{ data: Vendor }>('/vendors', input, { label: 'New vendor', party: input.name, ...(quick ? { stub: (id: number) => ({ data: { ...input, id } }) } : {}) }),
   update: (id: number, input: VendorInput) => put<{ data: Vendor }>(`/vendors/${id}`, input),
   /** 422 with a message when the vendor has purchase invoices. */
   remove: (id: number) => del<{ message: string }>(`/vendors/${id}`),
@@ -106,6 +107,7 @@ export type PurchaseItem = {
   discount: number;
   amount: number;
   gst_rate: number;
+  itc_use?: string;
   cgst_amount: number;
   sgst_amount: number;
   igst_amount: number;
@@ -159,6 +161,8 @@ export type PurchaseLineInput = {
   rate: number;
   discount: number;
   gst_rate: number;
+  /** What the credit is used for; left as the website set it. */
+  itc_use?: string;
 };
 
 export type PurchaseInput = {
@@ -192,10 +196,10 @@ export const purchasesApi = {
     ),
   show: (id: number) => get<{ data: PurchaseBill }>(`/purchases/${id}`),
   /** `message` explains a late booking (locked period) or time-barred ITC. */
-  create: (input: PurchaseInput) => post<{ data: PurchaseBill; message?: string }>('/purchases', input),
+  create: (input: PurchaseInput, keep?: Partial<KeepInfo>) => post<{ data: PurchaseBill; message?: string }>('/purchases', input, { label: 'Purchase invoice', party: input.bill_number, ...keep }),
   update: (id: number, input: PurchaseInput) => put<{ data: PurchaseBill; message?: string }>(`/purchases/${id}`, input),
   remove: (id: number) => del<{ message: string }>(`/purchases/${id}`),
-  pay: (id: number, input: PaymentInput) => post<{ data: PurchasePayment; bill: PurchaseListItem }>(`/purchases/${id}/payments`, input),
+  pay: (id: number, input: PaymentInput) => post<{ data: PurchasePayment; bill: PurchaseListItem }>(`/purchases/${id}/payments`, input, { label: 'Payment made', amount: input.amount }),
   removePayment: (id: number, paymentId: number) => del<{ message: string; bill: PurchaseListItem }>(`/purchases/${id}/payments/${paymentId}`),
 };
 

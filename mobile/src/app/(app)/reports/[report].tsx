@@ -25,7 +25,7 @@ const MIME: Record<ReportFormat, string> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 const FORMAT_LABEL: Record<ReportFormat, { label: string; hint: string }> = {
-  xlsx: { label: 'Excel (.xlsx)', hint: 'For your CA or Tally import' },
+  xlsx: { label: 'Excel (.xlsx)', hint: 'For your CA or to work on in Excel' },
   csv: { label: 'CSV', hint: 'Plain rows for any spreadsheet' },
   pdf: { label: 'PDF', hint: 'To print or share' },
 };
@@ -77,7 +77,7 @@ export default function ReportScreen() {
   const chips = [
     { value: 'all', label: 'All' },
     ...presets.map((p) => ({ value: p.key, label: p.label })),
-    ...(chipValue === 'custom' ? [{ value: 'custom', label: `${date(range.from, true)} – ${date(range.to, true)}` }] : []),
+    ...(chipValue === 'custom' ? [{ value: 'custom', label: `${date(range.from, true)} to ${date(range.to, true)}` }] : []),
   ];
   const onChip = (v: string) => {
     if (v === 'all') return setRange({});
@@ -130,7 +130,7 @@ function Body({ q, mode, notFound }: { q: ReturnType<typeof useReport>; mode: Mo
   const { topInset } = useScreenScroll();
   const r = q.data;
   if (q.isLoading) return <View style={{ flex: 1, paddingTop: topInset }}><Loading /></View>;
-  if (q.error || !r) {
+  if (!r) {
     return (
       <View style={{ flex: 1, paddingTop: topInset }}>
         {notFound ? <EmptyState icon="bar-chart-outline" title="Report not found" body="This report is not available. Open Reports to pick another." /> : <ErrorState message={(q.error as Error)?.message ?? 'Could not load this report.'} onRetry={() => q.refetch()} />}

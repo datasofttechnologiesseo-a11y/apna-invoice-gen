@@ -19,7 +19,7 @@ import { date, today } from '@/utils/format';
 /** Same quick reasons as the web stock page. */
 const REASONS: Record<StockDirection, string[]> = {
   in: ['Stock received', 'Customer returned goods', 'Opening stock correction'],
-  out: ['Damaged / expired', 'Returned to supplier', 'Free sample given', 'Used in-house'],
+  out: ['Damaged / expired', 'Returned to supplier', 'Sample given', 'Used in-house'],
   count: ['Physical count', 'Month-end count', 'Year-end count'],
 };
 
@@ -35,7 +35,7 @@ export default function ItemStock() {
   const s = q.data;
 
   if (q.isLoading) return <Screen hero nav="back" title="Stock"><Loading /></Screen>;
-  if (q.error || !s) return <Screen hero nav="back" title="Stock"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!s) return <Screen hero nav="back" title="Stock"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const p = s.product;
   const low = p.low_stock_level !== null && s.on_hand <= Number(p.low_stock_level);
@@ -198,7 +198,7 @@ function AdjustBody({ productId, unit, onDone }: { productId: number; unit: stri
         disabled={!valid}
         onPress={() => save.mutate({ direction, quantity: value, moved_on: movedOn, reason: reason.trim() }, { onSuccess: (r) => onDone(r.message) })}
       />
-      {save.error && !Object.keys(errors).length ? <Note tone="danger">{(save.error as Error).message}</Note> : null}
+      {save.error ? <Note tone="danger">{(save.error as Error).message}</Note> : null}
     </View>
   );
 }

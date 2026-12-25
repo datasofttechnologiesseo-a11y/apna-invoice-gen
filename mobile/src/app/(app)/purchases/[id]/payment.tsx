@@ -29,7 +29,7 @@ export default function PayPurchase() {
   const b = q.data;
 
   if (q.isLoading) return <Screen nav="close" title="Record payment"><Loading /></Screen>;
-  if (q.error || !b) return <Screen nav="close" title="Record payment"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!b) return <Screen nav="close" title="Record payment"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
 
   const amount = typed ?? String(b.balance);
   const value = Number(amount.replace(/,/g, '')) || 0;
@@ -92,7 +92,7 @@ export default function PayPurchase() {
         <TextField label="Reference (optional)" value={ref} onChangeText={setRef} placeholder="UTR / cheque number" autoCapitalize="characters" error={errors.reference_number} />
       ) : null}
       <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} error={errors.notes} />
-      {save.error && !Object.keys(errors).length ? <Note tone="danger">{(save.error as Error).message}</Note> : null}
+      {save.error ? <Note tone="danger">{(save.error as Error).message}</Note> : null}
     </Screen>
   );
 }

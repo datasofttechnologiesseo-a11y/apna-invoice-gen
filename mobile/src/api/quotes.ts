@@ -2,7 +2,7 @@
  * Quotation create/edit — mirrors QuotationController::store/update (drafts only).
  * Totals and the GST split are recalculated by the server (InvoiceCalculator).
  */
-import { post, put } from './client';
+import { KeepInfo, post, put } from './client';
 import type { LineItem, Quotation } from './types';
 
 export type QuotationInput = {
@@ -18,7 +18,7 @@ export type QuotationInput = {
 };
 
 export const quotesApi = {
-  create: (input: QuotationInput) => post<{ data: Quotation }>('/quotations', input),
+  create: (input: QuotationInput, keep?: Partial<KeepInfo>) => post<{ data: Quotation }>('/quotations', input, { label: 'Quotation', ...keep }),
   update: (id: number, input: QuotationInput) => put<{ data: Quotation }>(`/quotations/${id}`, input),
   send: (id: number) => post<{ data: Quotation }>(`/quotations/${id}/send`),
 };

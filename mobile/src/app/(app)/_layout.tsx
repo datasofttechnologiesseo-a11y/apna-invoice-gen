@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { OfflineKeeper } from '@/offline/keeper';
 import { colors } from '@/theme';
 
 /** Create/edit forms slide up as modals; everything else pushes. */
@@ -25,6 +26,7 @@ const MODALS = [
 
 export default function AppLayout() {
   return (
+    <OfflineKeeper>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
       <Stack.Screen name="(tabs)" />
       {MODALS.map((name) => (
@@ -32,5 +34,6 @@ export default function AppLayout() {
       ))}
       <Stack.Screen name="invoices/[id]/issued" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
     </Stack>
+    </OfflineKeeper>
   );
 }

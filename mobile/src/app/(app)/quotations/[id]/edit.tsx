@@ -12,7 +12,7 @@ export default function EditQuotation() {
   const qt = q.data;
 
   if (q.isLoading) return <Screen nav="close" title="Edit quotation"><Loading /></Screen>;
-  if (q.error || !qt) return <Screen nav="close" title="Edit quotation"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!qt) return <Screen nav="close" title="Edit quotation"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
   if (!qt.can.edit) {
     return (
       <Screen nav="close" title={qt.display_number}>

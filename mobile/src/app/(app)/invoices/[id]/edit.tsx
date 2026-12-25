@@ -26,7 +26,7 @@ export default function EditInvoice() {
   const q = useInvoice(Number(id));
   const inv = q.data;
   if (q.isLoading) return <Screen nav="close" title="Edit invoice"><Loading /></Screen>;
-  if (q.error || !inv) return <Screen nav="close" title="Edit invoice"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
+  if (!inv) return <Screen nav="close" title="Edit invoice"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;
   if (inv.status === 'draft') return <Redirect href={`/invoices/new?id=${inv.id}`} />;
   return <IssuedEdit key={inv.id} inv={inv as Invoice & InvoiceTransport} />;
 }

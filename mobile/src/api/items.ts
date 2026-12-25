@@ -88,7 +88,7 @@ export const itemsApi = {
       })}`,
     ),
   show: (id: number) => get<{ data: ItemDetail }>(`/products/${id}`),
-  create: (input: ItemInput) => post<{ data: ItemDetail }>('/products', input),
+  create: (input: ItemInput) => post<{ data: ItemDetail }>('/products', input, { label: 'New item', party: input.name }),
   update: (id: number, input: ItemInput) => put<{ data: ItemDetail }>(`/products/${id}`, input),
   /** An item already used on documents is archived instead (archived: true). */
   remove: (id: number) => del<{ message: string; archived: boolean }>(`/products/${id}`),

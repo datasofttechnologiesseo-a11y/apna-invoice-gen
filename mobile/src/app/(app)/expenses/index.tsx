@@ -30,7 +30,7 @@ export default function Expenses() {
   const q = useExpenses(filter);
 
   const meta = q.data?.pages[0]?.meta;
-  const periodOptions = hasCustom ? [{ value: 'custom' as ExpensePeriod, label: `${date(custom.from, true) || '…'} – ${date(custom.to, true) || 'today'}` }, ...EXPENSE_PERIODS] : EXPENSE_PERIODS;
+  const periodOptions = hasCustom ? [{ value: 'custom' as ExpensePeriod, label: `${date(custom.from, true) || '…'} to ${date(custom.to, true) || 'today'}` }, ...EXPENSE_PERIODS] : EXPENSE_PERIODS;
   const categoryOptions = [{ value: 'all', label: 'All categories' }, ...(meta?.categories ?? []).map((c) => ({ value: c.value, label: c.label }))];
   if (category !== 'all' && !categoryOptions.some((c) => c.value === category)) categoryOptions.push({ value: category, label: category });
 

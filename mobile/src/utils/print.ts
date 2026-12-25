@@ -25,7 +25,7 @@ export async function thermalSlip(invoiceId: number, fileName: string, mode: 'pr
   }
   const { uri } = await Print.printToFileAsync({ html: slip.html, width: pt(slip.paper_width_mm || 80) });
   // give the file a readable name before sharing
-  const named = new File(Paths.cache, fileName);
+  const named = new File(Paths.cache, fileName.replace(/[^A-Za-z0-9._-]+/g, '-'));
   try {
     if (named.exists) named.delete();
     new File(uri).move(named);

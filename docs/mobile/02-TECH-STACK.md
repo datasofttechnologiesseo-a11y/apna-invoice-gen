@@ -6,7 +6,7 @@
 |---|---|---|
 | Framework | **React Native + Expo**, latest stable SDK at scaffold time | One codebase for iOS + Android; managed native builds |
 | Language | **TypeScript** (strict) | API shapes are typed end to end |
-| Routing | **Expo Router** (file-based, native stack + tabs) | Deep links (`/i/{invoice}`) come for free; standard for new Expo apps |
+| Routing | **Expo Router** (file-based, native stack + tabs) | Deep links (`/i/{invoice}`) come built in; standard for new Expo apps |
 | Server data | **TanStack Query** | Caching, refetch on focus, optimistic updates, retry |
 | HTTP | `fetch` wrapper (or axios) with token + error normalisation | One place for 401 → logout, 422 → field errors |
 | Forms | **react-hook-form + zod** | Invoice form is large; zod mirrors Laravel validation rules |

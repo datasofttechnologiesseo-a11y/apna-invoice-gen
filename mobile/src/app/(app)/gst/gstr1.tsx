@@ -45,7 +45,7 @@ export default function Gstr1Screen() {
 
       {q.isLoading ? (
         <Loading />
-      ) : q.error || !d ? (
+      ) : !d ? (
         <ErrorState message={(q.error as Error)?.message ?? 'Could not load GSTR-1'} onRetry={() => q.refetch()} />
       ) : (
         <>
@@ -57,7 +57,7 @@ export default function Gstr1Screen() {
             ]}
           />
           <AppText variant="small" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
-            {d.gstr3b_outward.invoices} invoices and {d.gstr3b_outward.credit_notes} credit notes, net of credit notes — the figures GSTR-3B 3.1 takes.
+            {d.gstr3b_outward.invoices} invoices and {d.gstr3b_outward.credit_notes} credit notes, net of credit notes. These are the figures GSTR-3B 3.1 takes.
           </AppText>
 
           <SectionTitle title="B2B and B2C" />

@@ -12,6 +12,7 @@ import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { useCreateCreditNote, useCreditNotes, useDeleteCreditNote } from '@/hooks/credit-notes';
 import { useInvoice } from '@/hooks/queries';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { DateField } from '@/screens/finance/date-field';
 import { fileSafe } from '@/screens/finance/periods';
 import { colors, fonts, radius } from '@/theme';
@@ -32,7 +33,7 @@ export default function CreditNoteScreen() {
 
   if (inv.isLoading || notes.isLoading) return <Screen nav="close" title="Credit note"><Loading /></Screen>;
   const error = inv.error ?? notes.error;
-  if (error || !inv.data || !notes.data)
+  if (!inv.data || !notes.data)
     return (
       <Screen nav="close" title="Credit note">
         <ErrorState message={(error as Error)?.message ?? 'Not found'} onRetry={() => (inv.error ? inv.refetch() : notes.refetch())} />
@@ -55,6 +56,8 @@ function CreditNoteBody({ invoice, res, refreshing, onRefresh }: { invoice: Invo
   const picked = Object.fromEntries(Object.entries(qty).filter(([, v]) => Number(v) > 0).map(([k, v]) => [k, Number(v)]));
   // Preview only (line total incl. GST, pro rata); the note is built on the server.
   const linesPreview = invoice.items.reduce((s, it) => (it.id && picked[it.id] ? s + ((it.total ?? 0) * picked[it.id]) / (Number(it.quantity) || 1) : s), 0);
+  // Emptied again once the note is issued, so it only asks about a note not made yet.
+  useDiscardGuard(Object.keys(picked).length > 0 || amount !== '' || remarks.trim() !== '');
   const ready = mode === 'lines' ? Object.keys(picked).length > 0 : Number(amount) > 0;
 
   const submit = () => {
@@ -184,7 +187,7 @@ function CreditNoteBody({ invoice, res, refreshing, onRefresh }: { invoice: Invo
           <DateField label="Credit note date" value={noteDate} onChange={setNoteDate} min={invoice.invoice_date} max={today()} error={errors.credit_note_date} />
           <TextField label="Notes (printed on the note)" value={remarks} onChangeText={setRemarks} multiline maxLength={1000} error={errors.notes} placeholder="One fan returned, damaged in transit." />
 
-          {create.error && !Object.keys(errors).length ? (
+          {create.error ? (
             <AppText variant="small" color={colors.redText}>{(create.error as Error).message}</AppText>
           ) : null}
         </>

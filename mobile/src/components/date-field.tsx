@@ -77,7 +77,7 @@ export function DateField({
           />
         ) : (
           <AppText style={styles.value} color={empty ? colors.textMuted : colors.text}>
-            {empty ? (optional ? 'Not set — tap to pick' : 'Pick a date') : date(value)}
+            {empty ? (optional ? 'Not set, tap to pick' : 'Pick a date') : date(value)}
           </AppText>
         )}
       </Pressable>

@@ -55,7 +55,7 @@ export default function Gstr3bScreen() {
 
       {q.isLoading ? (
         <Loading />
-      ) : q.error || !d ? (
+      ) : !d ? (
         <ErrorState message={(q.error as Error)?.message ?? 'Could not load GSTR-3B'} onRetry={() => q.refetch()} />
       ) : (
         <>

@@ -14,8 +14,8 @@ import { colors, fonts, shadow } from '@/theme';
 const SLIDES = [
   {
     image: require('@/assets/images/onboarding-create.jpg'),
-    title: 'GST invoices in 30 seconds',
-    body: 'Pick a customer, add items, done. CGST, SGST or IGST is worked out for you — the same invoice your CA sees on the web.',
+    title: 'GST invoices from your phone',
+    body: 'Pick a customer, add items, done. CGST, SGST or IGST is worked out for you. Your CA sees the same invoice on the web.',
   },
   {
     image: require('@/assets/images/onboarding-share.jpg'),
