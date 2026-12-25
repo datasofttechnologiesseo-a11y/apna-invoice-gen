@@ -14,7 +14,7 @@ import { AuthShell } from '@/screens/auth-shell';
 import { colors, fonts } from '@/theme';
 
 export default function SignIn() {
-  const { signIn } = useAuth();
+  const { signIn, signedOutElsewhere } = useAuth();
   // Dev builds only: pre-fill a local test login from mobile/.env (git-ignored).
   const [email, setEmail] = useState(__DEV__ ? (process.env.EXPO_PUBLIC_DEV_EMAIL ?? '') : '');
   const [password, setPassword] = useState(__DEV__ ? (process.env.EXPO_PUBLIC_DEV_PASSWORD ?? '') : '');
@@ -42,6 +42,11 @@ export default function SignIn() {
 
   return (
     <AuthShell title="Log in to Apna Invoice" subtitle="GST billing and accounts for Indian businesses">
+      {signedOutElsewhere ? (
+        <AppText variant="small" color={colors.textBody} accessibilityRole="alert">
+          You were signed out on this phone. One login works on one computer and one phone at a time, so signing in on another phone ends it here.
+        </AppText>
+      ) : null}
       {FEATURES.googleSignIn ? (
         <>
           <Button label="Sign in with Google" kind="outline" icon="logo-google" onPress={() => {}} />

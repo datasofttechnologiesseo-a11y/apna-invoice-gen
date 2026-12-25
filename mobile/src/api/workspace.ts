@@ -287,6 +287,22 @@ export const planApi = {
   status: () => get<PlanStatus>('/plan'),
 };
 
+export type Referrals = {
+  code: string;
+  share_text: string;
+  offer: string;
+  /** Missing until the server has the ten friends offer. */
+  friends_needed?: number;
+  friends_counted?: number;
+  months_left?: number;
+  lifetime_free: boolean;
+  referrals: { name: string | null; signed_up_at: string | null; reward_status: 'pending' | 'rewarded' | 'disqualified' }[];
+};
+
+export const referralApi = {
+  index: () => get<Referrals>('/referrals'),
+};
+
 export const notificationsApi = {
   feed: () => get<NotificationFeed>('/notifications'),
   seen: () => post<{ ok: boolean }>('/notifications/seen'),

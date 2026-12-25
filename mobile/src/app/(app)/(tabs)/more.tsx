@@ -152,6 +152,15 @@ const HUB: { title: string; items: HubItem[] }[] = [
         bg: colors.redTint,
         fg: colors.redText,
       },
+      {
+        icon: 'gift',
+        label: 'Refer a friend',
+        sub: 'Your code & friends',
+        href: '/refer' as Href,
+        bg: colors.greenTint,
+        fg: colors.greenText,
+        area: 'team',
+      },
     ],
   },
 ];

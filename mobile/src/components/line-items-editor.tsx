@@ -17,7 +17,7 @@ import { PickerRow, PickerSheet } from './picker-sheet';
 /** GST slabs offered as quick picks (config/gst.php allows these). */
 export const GST_SLABS = [0, 5, 12, 18, 28, 40];
 /** The rest of the rates the server takes: gold, diamonds, job work and others. */
-const OTHER_RATES = [0.1, 0.25, 1, 1.5, 3, 7.5];
+const OTHER_RATES = [0.1, 0.25, 1, 1.5, 3, 6, 7.5];
 
 const CATEGORY = { nil: 'Nil rated', exempt: 'Exempt', non_gst: 'Non-GST' } as const;
 const noTax = (l: LineItem) => !!l.tax_category && l.tax_category !== 'taxable';

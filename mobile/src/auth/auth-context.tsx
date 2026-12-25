@@ -20,6 +20,8 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: Parameters<typeof authApi.register>[0]) => Promise<void>;
   signOut: () => Promise<void>;
+  /** The server ended this sign-in, usually because the account was opened on another phone. */
+  signedOutElsewhere: boolean;
   refreshMe: () => Promise<void>;
   /** After account deletion: forget everything locally without calling logout. */
   forget: () => Promise<void>;
@@ -67,6 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     SecureStore.setItemAsync(ME_KEY, JSON.stringify({ user: me.user, active_company: me.active_company })).catch(() => {});
   }, [open]);
 
+  const [signedOutElsewhere, setSignedOutElsewhere] = useState(false);
+
   const forget = useCallback(async () => {
     await tokenStore.clear();
     await SecureStore.deleteItemAsync(ME_KEY).catch(() => {});
@@ -81,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      setSignedOutElsewhere(true);
       forget();
     });
     (async () => {
@@ -120,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await tokenStore.save(res.token);
     await SecureStore.setItemAsync(WELCOME_KEY, '1');
     setSeenWelcome(true);
+    setSignedOutElsewhere(false);
     show(res);
     setStatus('signedIn');
   }, [show]);
@@ -136,16 +142,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signIn: async (email, password) => accept(await authApi.login(email.trim().toLowerCase(), password)),
       signUp: async (input) => accept(await authApi.register(input)),
+      signedOutElsewhere,
       signOut: async () => {
         await authApi.logout().catch(() => {});
         await forget();
+        setSignedOutElsewhere(false);
       },
       refreshMe: async () => {
         show(await authApi.me());
       },
       forget,
     }),
-    [status, user, company, seenWelcome, accept, forget, show],
+    [status, user, company, seenWelcome, signedOutElsewhere, accept, forget, show],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
