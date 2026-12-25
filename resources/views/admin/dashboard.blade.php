@@ -2,6 +2,8 @@
 
     <div class="space-y-6">
 
+        @include('admin.partials.backup-status')
+
         {{-- Headline KPIs, each one links to its list --}}
         <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
             @php

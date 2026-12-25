@@ -110,7 +110,7 @@ Add to the `www-data` user's crontab (`sudo crontab -u www-data -e`):
 ```
 
 Just that one line — Laravel's internal scheduler dispatches every
-defined job (`invoices:send-reminders` daily at `REMINDERS_SEND_HOUR`,
+defined job (`backup:database` nightly, `invoices:send-reminders` daily at `REMINDERS_SEND_HOUR`,
 `backups:send-weekly` on Sundays at 07:00 IST).
 
 Verify after 1 minute:
@@ -182,9 +182,20 @@ Consider wiring an exception tracker — Sentry, Bugsnag, or Flare — to
 - **App data**: users can opt into the weekly auto-backup in
   `Profile → Backups`, or download on demand. That backup is a CSV ZIP of
   their own account — not a full DB dump.
-- **Platform backups**: take nightly MySQL dumps + snapshot the
-  `storage/app/public` directory (logos + signatures) to off-host
-  storage. Restore drill: `mysql < dump.sql && tar -xf storage.tar.gz`.
+- **Whole database**: `php artisan backup:database` runs every night at
+  01:30 from the scheduler (section 8), needs `mysqldump`, and keeps 14 days in
+  `storage/app/db-backups/`. The admin overview shows when the last one was
+  made and turns red when it is late. To restore:
+
+  ```bash
+  php artisan down
+  gunzip -c storage/app/db-backups/db-<date>.sql.gz | mysql -u <user> -p <database>
+  php artisan up
+  ```
+
+- **A copy elsewhere**: these files are on the same server. Also turn on your
+  hosting provider's server snapshots, or copy `storage/app/db-backups` and
+  `storage/app/public` (logos and signatures) to another machine.
 
 ### Emergency switches
 

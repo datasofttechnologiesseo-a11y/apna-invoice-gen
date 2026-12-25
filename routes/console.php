@@ -8,6 +8,13 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// The whole database, every night. The admin overview says so when the last
+// good copy is more than a day old.
+Schedule::command('backup:database')
+    ->dailyAt('01:30')
+    ->withoutOverlapping(120)
+    ->onOneServer();
+
 // Payment reminder automation. Runs once a day at the hour configured in
 // config/reminders.php. Uses withoutOverlapping to be safe on misconfigured
 // schedulers (e.g. the cron firing twice).
