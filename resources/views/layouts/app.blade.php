@@ -19,7 +19,7 @@
         {{-- Working without internet: whose copies and entries these are, and
              the pages to keep ready (resources/js/offline.js). --}}
         @if ($offlineKey = \App\Support\Offline::key(request()))
-            <meta name="offline" content="{{ json_encode(['key' => $offlineKey, 'pages' => \App\Support\Offline::readyPages()]) }}">
+            <meta name="offline" content="{{ json_encode(['key' => $offlineKey, 'pages' => \App\Support\Offline::readyPages(), 'fixing' => is_string(old('_offline_id')) ? old('_offline_id') : null]) }}">
         @endif
 
         <!-- Scripts -->

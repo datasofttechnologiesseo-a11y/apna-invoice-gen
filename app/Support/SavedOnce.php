@@ -24,7 +24,7 @@ final class SavedOnce
     public static function for(Request $request, string $what, int $companyId): self
     {
         $formKey = $request->input('form_key');
-        $sent = json_encode($request->except(['_token']), JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+        $sent = json_encode($request->except(['_token', '_offline_id', 'post_save_action']), JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
 
         return new self(
             "once:{$what}:{$companyId}:" . Team::realUser()?->id . ':' . hash('sha256', $sent),

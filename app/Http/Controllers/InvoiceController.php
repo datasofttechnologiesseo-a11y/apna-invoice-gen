@@ -394,7 +394,7 @@ class InvoiceController extends Controller
         // and Save) must not make a second draft. The key is for this form and
         // exactly what it holds: change anything and it is a new invoice.
         $formKey = is_string($request->input('form_key')) && $request->input('form_key') !== ''
-            ? 'invoices:form:' . $company->id . ':' . $user->id . ':' . hash('sha256', json_encode($request->except(['_token', 'post_save_action'])))
+            ? 'invoices:form:' . $company->id . ':' . $user->id . ':' . hash('sha256', json_encode($request->except(['_token', '_offline_id', 'post_save_action'])))
             : null;
         $alreadySaved = false;
 
@@ -755,6 +755,10 @@ class InvoiceController extends Controller
     public function finalize(Request $request, Invoice $invoice): RedirectResponse
     {
         $this->authorizeInvoice($request, $invoice);
+        if ($request->hasHeader('X-Offline-Id') && ! $invoice->isDraft()) {
+            // Its first try, before the connection went, had issued it already.
+            return redirect()->route('invoices.show', $invoice)->with('status', "Invoice {$invoice->invoice_number} was already issued.");
+        }
         abort_unless($invoice->isDraft(), 403);
 
         $plans = app(\App\Services\PlanService::class);
@@ -988,7 +992,7 @@ class InvoiceController extends Controller
             // Without a reference, the same amount, method and date a moment ago
             // is the same payment sent twice, unless the user says otherwise.
             if (empty($data['confirm_duplicate'])
-                && ($repeat = $invoice->recentDuplicatePayment((float) $data['amount'], $data['method'], $data['received_at']))) {
+                && ($repeat = $invoice->recentDuplicatePayment((float) $data['amount'], $data['method'], $data['received_at'], \App\Support\Offline::enteredAt($request)))) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['confirm_duplicate' => $repeat]);
             }
 

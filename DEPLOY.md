@@ -82,7 +82,7 @@ php artisan event:cache
 ```
 
 > If you ever edit a route / view / config and don't see the change, run
-> `php artisan optimize:clear` to flush the caches.
+> `php artisan optimize:clear --except=cache` to flush the caches.
 
 ### 6. File-system permissions
 
@@ -216,7 +216,7 @@ To confirm after deploying: open the site, check the browser console for `Refuse
 load`, and load the embed inside a third-party page.
 
 Rollback for the headers alone is one line - remove `SecurityHeaders::class` from the
-`web` group in `bootstrap/app.php` and run `php artisan optimize:clear`. No migration
+`web` group in `bootstrap/app.php` and run `php artisan optimize:clear --except=cache`. No migration
 or data change is involved.
 
 ## Subsequent deploys
@@ -258,7 +258,7 @@ Read the last `[WARN]`/`[ERROR]` lines of the deploy output.
   php8.2 $(which composer) install --no-dev --optimize-autoloader
   # only if a migration failed part way (the message names the file):
   gunzip -c storage/app/deploy-backups/db-<stamp>.sql.gz | mysql -u <user> -p <database>
-  php8.2 artisan optimize:clear && php8.2 artisan optimize
+  php8.2 artisan optimize:clear --except=cache && php8.2 artisan optimize
   sudo systemctl restart php8.2-fpm
   php8.2 artisan up
   ```
@@ -278,7 +278,7 @@ git pull
 composer install --optimize-autoloader --no-dev
 npm ci && npm run build
 php artisan migrate --force
-php artisan optimize:clear
+php artisan optimize:clear --except=cache
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
@@ -300,7 +300,7 @@ window during `optimize:clear`/`cache` is expected.
   ls /run/php/                             # phpX.Y-fpm.sock = the website's PHP
   git checkout -- composer.lock
   php8.2 $(which composer) install --no-dev --optimize-autoloader   # use the website's version
-  php8.2 artisan optimize:clear && php8.2 artisan optimize
+  php8.2 artisan optimize:clear --except=cache && php8.2 artisan optimize
   sudo systemctl restart php8.2-fpm
   ```
 

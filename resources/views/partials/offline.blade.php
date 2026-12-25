@@ -17,6 +17,20 @@
         </div>
     </template>
 
+    <template x-if="$store.offline.drafts.length">
+        <div role="status" class="border-b border-accent-200 bg-accent-50 px-4 py-2 text-sm text-accent-900">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span class="font-semibold" x-text="$store.offline.drafts.length + ($store.offline.drafts.length === 1 ? ' invoice was' : ' invoices were') + ' saved as a draft and not issued.'"></span>
+                <a href="{{ route('invoices.index', ['status' => 'draft'], false) }}" class="min-h-[32px] inline-flex items-center font-semibold underline underline-offset-2">See drafts</a>
+                <button type="button" @click="$store.offline.keepDrafts([])" class="min-h-[32px] font-semibold underline underline-offset-2">Hide this</button>
+            </div>
+            <p x-text="[...new Set($store.offline.drafts.map((d) => d.why))].slice(0, 2).join(' ')"></p>
+        </div>
+    </template>
+    <template x-if="$store.offline.elsewhere">
+        <div role="status" class="bg-gray-100 px-4 py-2 text-sm text-gray-800" x-text="$store.offline.elsewhere + ($store.offline.elsewhere === 1 ? ' entry' : ' entries') + ' on this device wait under another business or sign-in. Open that one to send them.'"></div>
+    </template>
+
     <template x-teleport="body">
         <div x-show="$store.offline.open" x-cloak class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" @keydown.escape.window="$store.offline.open = false">
             <div class="fixed inset-0 bg-gray-900/60" @click="$store.offline.open = false"></div>

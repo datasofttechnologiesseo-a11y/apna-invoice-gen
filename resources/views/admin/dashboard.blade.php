@@ -246,7 +246,7 @@
                     @forelse ($gstRateUsage as $row)
                         @php $pct = round(($row->line_count / $totalLines) * 100, 1); @endphp
                         <tr>
-                            <td class="px-5 py-2 font-mono">{{ rtrim(rtrim(inr($row->gst_rate), '0'), '.') }}%</td>
+                            <td class="px-5 py-2 font-mono">{{ (0 + (float) $row->gst_rate) }}%</td>
                             <td class="px-5 py-2 text-right font-mono tabular-nums">{{ number_format($row->line_count) }}</td>
                             <td class="px-5 py-2">
                                 <div class="flex items-center gap-2">

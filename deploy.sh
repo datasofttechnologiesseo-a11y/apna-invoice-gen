@@ -202,7 +202,7 @@ rollback_code() {
     if [ -f "package.json" ]; then
         npm ci --prefer-offline --quiet && npm run build || return 1
     fi
-    "$PHP_BIN" artisan optimize:clear >/dev/null || return 1
+    "$PHP_BIN" artisan optimize:clear --except=cache >/dev/null || return 1
     "$PHP_BIN" artisan optimize >/dev/null || return 1
     sudo systemctl restart "$PHP_FPM_SERVICE" || return 1
 }

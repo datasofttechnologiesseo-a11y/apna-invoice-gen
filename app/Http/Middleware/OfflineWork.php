@@ -8,6 +8,7 @@ use App\Support\Team;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
@@ -70,6 +71,10 @@ class OfflineWork
         if ($json && $request->header('X-Offline-Key') !== Offline::key($request)) {
             return response()->json(['reason' => 'account', 'message' => 'Entered under another sign-in or business.'], 409);
         }
+        if ($json) {
+            // A message left over from another page must not be read as this entry's answer.
+            $request->session()->forget((array) $request->session()->get('_flash.old', []));
+        }
         $user = Team::realUser();
         $row = fn () => DB::table('offline_entries')->where('user_id', $user->id)->where('entry_id', $id);
 
@@ -117,6 +122,11 @@ class OfflineWork
     /** A request made in the background does not write the session (StartSession skips these). */
     private function leaveSessionAlone(Request $request): void
     {
+        // Signed in again by "Remember me" just now: this session is new and must
+        // be kept, or the token given out with it would belong to none (419).
+        if (Auth::guard('web')->viaRemember()) {
+            return;
+        }
         $request->attributes->set('precognitive', true);
     }
 

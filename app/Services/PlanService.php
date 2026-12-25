@@ -193,7 +193,11 @@ class PlanService
             if ($early && $start->toDateString() <= $early->toDateString()) {
                 $start = $early->copy()->addDay();
             }
-            $end = $start->copy()->addMonthsNoOverflow($row->months)->subDay();
+            // 31 January to 28 February is the full month; 10 January runs to 9 February.
+            $end = $start->copy()->addMonthsNoOverflow($row->months);
+            if ($end->day === $start->day) {
+                $end->subDay();
+            }
 
             $row->forceFill(['status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'note' => null,
                 'reviewed_by' => $admin->id, 'reviewed_at' => now()])->save();

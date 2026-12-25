@@ -223,7 +223,7 @@ class CashMemoController extends Controller
             'itc_eligible' => ['nullable', 'boolean'],
             'seller_phone' => ['nullable', 'string', 'max:30'],
             'seller_state' => ['nullable', 'string', 'max:80'],
-            'discount' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             'gst_rate' => ['nullable', 'numeric', 'in:' . implode(',', config('gst.allowed_values'))],
             'is_interstate' => ['nullable', 'boolean'],
             'payment_mode' => ['required', 'string', 'in:cash,upi,card,bank,cheque,other'],
@@ -233,9 +233,9 @@ class CashMemoController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.hsn_sac' => ['nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
         ]);
     }
 

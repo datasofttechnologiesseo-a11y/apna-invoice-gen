@@ -98,9 +98,9 @@
                 {{-- Working-capital cue on the main P&L view too - profit on paper
                      means little if it's stuck in unpaid invoices. --}}
                 @if ((float) $revenue['outstanding'] > 0)
-                    <a href="{{ route('invoices.index', ['status' => 'outstanding']) }}" class="flex items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
+                    <a href="{{ route('finance.aging') }}" class="flex items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
                         <span><strong>Outstanding receivables:</strong> ₹{{ rupees($revenue['outstanding']) }} due from customers.</span>
-                        <span class="font-semibold whitespace-nowrap">View unpaid</span>
+                        <span class="font-semibold whitespace-nowrap">See who owes</span>
                     </a>
                 @endif
             @elseif ($view === 'cash')
@@ -121,9 +121,9 @@
                         <div class="mt-1 text-xs text-gray-500">Cash received less cash spent in the period. Not your bank balance.</div>
                     </div>
                 </div>
-                <a href="{{ route('invoices.index', ['status' => 'outstanding']) }}" class="flex items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
+                <a href="{{ route('finance.aging') }}" class="flex items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
                     <span><strong>Outstanding receivables:</strong> ₹{{ rupees($revenue['outstanding']) }} due from customers.</span>
-                    <span class="font-semibold whitespace-nowrap">View unpaid</span>
+                    <span class="font-semibold whitespace-nowrap">See who owes</span>
                 </a>
             @else {{-- gst --}}
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">

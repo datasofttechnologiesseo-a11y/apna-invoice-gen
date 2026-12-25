@@ -324,7 +324,7 @@
                     <td class="tr">{{ rtrim(rtrim(number_format((float) $item->quantity, 3), '0'), '.') }} {{ $item->unit }}</td>
                     <td class="tr mono">{{ $inr($item->rate) }}</td>
                     <td class="tr mono">{{ $inr($item->discount) }}</td>
-                    <td class="tr">{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}%</td>
+                    <td class="tr">{{ (0 + (float) $item->gst_rate) }}%</td>
                     <td class="tr mono">{{ $inr($item->amount) }}</td>
                 </tr>
             @endforeach

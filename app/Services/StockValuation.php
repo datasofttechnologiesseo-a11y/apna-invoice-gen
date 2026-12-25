@@ -47,8 +47,9 @@ class StockValuation
 
         // The bill's own row in the expense ledger says whether its GST ended
         // up as a cost (blocked, or past the time limit). A composition dealer
-        // takes no credit at all (Section 10(4)).
-        $gstIsCost = $company->composition_dealer ? '1 = 1' : 'COALESCE(e.itc_eligible, b.itc_eligible) = 0';
+        // takes no credit at all (Section 10(4)), from the day it joined.
+        $since = CompositionReturns::since($company)?->toDateString();
+        $gstIsCost = '(COALESCE(e.itc_eligible, b.itc_eligible) = 0' . ($since ? " OR COALESCE(b.booked_on, b.bill_date) >= '{$since}'" : '') . ')';
         $bought = DB::table('purchase_bill_items as i')
             ->join('purchase_bills as b', 'b.id', '=', 'i.purchase_bill_id')
             ->leftJoin('expenses as e', 'e.id', '=', 'b.expense_id')
@@ -105,6 +106,7 @@ class StockValuation
             ->whereDate(DB::raw('COALESCE(booked_on, note_date)'), '<=', $day)
             ->with(['purchaseBill.items', 'stockMovements'])->get();
 
+        $since = CompositionReturns::since($company)?->toDateString();
         $out = [];
         foreach ($notes as $note) {
             $lines = $note->purchaseBill?->items ?? collect();
@@ -114,7 +116,8 @@ class StockValuation
             }
             // GST of the note is part of the cost when the invoice's was.
             $value = (float) $note->taxable_value;
-            if ($company->composition_dealer || ! $note->purchaseBill->itc_eligible || $note->purchaseBill->isItcTimeBarred()) {
+            $billOn = $note->purchaseBill->booked_on ?? $note->purchaseBill->bill_date;
+            if (($since && $billOn->toDateString() >= $since) || ! $note->purchaseBill->itc_eligible || $note->purchaseBill->isItcTimeBarred()) {
                 $value += $note->tax();
             }
             // Goods sent back: spread over what went back, at the price paid.

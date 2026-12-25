@@ -70,6 +70,31 @@ class CompositionReturns
     }
 
     /**
+     * The first day a composition dealer's books follow the scheme; null when
+     * it is not on it. The business may have been a regular taxpayer before:
+     * up to its last invoice that charged GST it was, since a dealer cannot
+     * collect tax. A regular taxpayer joins the scheme from 1 April (Rule
+     * 3(3)), so it starts with the financial year after that invoice, or, when
+     * that has not come yet, with the next month. Earlier figures stay.
+     */
+    public static function since(Company $company): ?Carbon
+    {
+        if (! $company->composition_dealer) {
+            return null;
+        }
+        $last = $company->invoices()->whereIn('status', ['final', 'partially_paid', 'paid'])
+            ->where('total_tax', '>', 0)->max('invoice_date');
+
+        if (! $last) {
+            return Carbon::create(2017, 7, 1)->startOfDay();
+        }
+        $last = Carbon::parse($last);
+        $april = Carbon::create($last->month >= 4 ? $last->year + 1 : $last->year, 4, 1)->startOfDay();
+
+        return $april->isFuture() ? $last->copy()->startOfMonth()->addMonth() : $april;
+    }
+
+    /**
      * Tax a composition dealer owes on its turnover of any period, at its
      * scheme's rate (nil until a scheme is chosen). It cannot be collected
      * from customers (Section 10(4)), so it is a cost of the business.
@@ -77,10 +102,11 @@ class CompositionReturns
     public function turnoverTax(Company $company, Carbon $from, Carbon $to): float
     {
         $scheme = self::SCHEMES[$company->composition_scheme] ?? null;
-        if (! $company->composition_dealer || ! $scheme) {
+        $since = $scheme ? self::since($company) : null;
+        if (! $since || $since->gt($to)) {
             return 0.0;
         }
-        $s = $this->gstr1->build($company, $from->copy(), $to->copy())['summary'];
+        $s = $this->gstr1->build($company, $from->copy()->max($since), $to->copy())['summary'];
         $base = (float) $s['taxable'] + (float) $s['zero_taxable'] + (float) $s['rcm_taxable']
             + ($scheme['base'] === 'all' ? (float) $s['nil'] : 0.0);
 

@@ -131,7 +131,7 @@
                                         <td data-label="HSN/SAC" class="px-2 py-2 font-mono">{{ $item->hsn_sac }}</td>
                                         <td data-label="Qty" class="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">{{ rtrim(rtrim(number_format((float) $item->quantity, 3), '0'), '.') }} {{ $item->unit }}</td>
                                         <td data-label="Rate" class="px-2 py-2 text-right font-mono tabular-nums">{{ inr($item->rate) }}</td>
-                                        <td data-label="GST" class="px-2 py-2 text-right">{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}%</td>
+                                        <td data-label="GST" class="px-2 py-2 text-right">{{ (0 + (float) $item->gst_rate) }}%</td>
                                         <td data-label="Taxable" class="px-2 py-2 text-right font-mono tabular-nums">{{ inr($item->amount) }}</td>
                                         <td data-label="{{ $bill->is_interstate ? 'IGST' : 'CGST + ' . $bill->stateTaxLabel() }}" class="px-2 py-2 text-right font-mono tabular-nums text-gray-700">{{ inr((float) $item->cgst_amount + (float) $item->sgst_amount + (float) $item->igst_amount) }}</td>
                                         <td data-label="Amount" class="px-2 py-2 text-right font-mono tabular-nums font-medium">{{ inr($bill->reverse_charge ? $item->amount : $item->total) }}</td>

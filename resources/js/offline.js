@@ -44,7 +44,8 @@ const run = async (store, mode, fn) => {
     const req = fn(tx.objectStore(store));
     return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => no(tx.error); });
 };
-const every = async () => (await run('entries', 'readonly', (s) => s.getAll())).filter((e) => e.key === meta?.key).sort((a, b) => a.n - b.n);
+const all = () => run('entries', 'readonly', (s) => s.getAll());
+const every = async () => (await all()).filter((e) => e.key === meta?.key).sort((a, b) => a.n - b.n);
 const save = (e) => run('entries', 'readwrite', (s) => s.put(e));
 const drop = (id) => run('entries', 'readwrite', (s) => s.delete(id));
 const realId = (temp) => run('ids', 'readonly', (s) => s.get(temp));
@@ -69,7 +70,7 @@ window.apnaOffline = {
 };
 
 const state = {
-    entries: [], copyAt: root.dataset.offlineCopy || '', open: false, saved: '', busy: false,
+    entries: [], elsewhere: 0, drafts: [], copyAt: root.dataset.offlineCopy || '', open: false, saved: '', busy: false,
     when(at) {
         const d = new Date(at);
         const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -82,9 +83,17 @@ const state = {
         if (bad) return bad + (bad === 1 ? ' entry needs' : ' entries need') + ' a correction before it can be saved.';
         return n + (n === 1 ? ' entry is' : ' entries are') + ' on this device, to be sent when the internet is back.';
     },
-    async refresh() { try { this.entries = await every(); } catch (e) { this.entries = []; } },
+    async refresh() {
+        try { this.entries = await every(); this.elsewhere = (await all()).length - this.entries.length; } catch (e) { this.entries = []; this.elsewhere = 0; }
+        try { this.drafts = JSON.parse(localStorage.getItem('offlineDrafts:' + meta?.key) || '[]'); } catch (e) { /* blocked */ }
+    },
+    // Bills sent but not issued stay on screen until the person has seen them.
+    keepDrafts(list) {
+        this.drafts = list;
+        try { list.length ? localStorage.setItem('offlineDrafts:' + meta.key, JSON.stringify(list)) : localStorage.removeItem('offlineDrafts:' + meta.key); } catch (e) { /* blocked */ }
+    },
     close() { this.open = false; if (this.saved) location.assign(this.saved); },
-    async retry(e) { await save({ ...plain(e), error: '' }); await this.refresh(); send(true); },
+    async retry(e) { await save({ ...plain(e), error: '', tries: 0 }); await this.refresh(); send(true); },
     async remove(e) {
         if (! confirm('Delete this ' + e.label.toLowerCase() + '? It has not been sent and cannot be brought back.')) return;
         await drop(e.id);
@@ -185,8 +194,8 @@ document.addEventListener('submit', async (e) => {
         if (submitter?.name) data.append(submitter.name, submitter.value);
         const action = data.get('post_save_action');
         const fields = [...data.entries()].filter(([k]) => ! ['_token', 'post_save_action'].includes(k))
-            // Two bills may well be alike (cash sales): each entry is its own form.
-            .map(([k, v]) => [k, k === 'form_key' ? uuid() : String(v)]);
+            // The form's own key goes along: if a first try did reach the server, this one is known as its repeat.
+            .map(([k, v]) => [k, String(v)]);
         const about = describe(form, fields, label);
         try {
             await keep({ id: uuid(), url: url.pathname, page: location.pathname + location.search, label, fields, issue: label === 'Invoice' && action === 'issue', ...about });
@@ -194,6 +203,7 @@ document.addEventListener('submit', async (e) => {
             note('This browser has no room to keep the entry. What you typed is still here; send it when the internet is back.', 'off');
             return;
         }
+        newKeys(form);
         try { Object.keys(localStorage).filter((k) => /^keptInvoice:.*:new$/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (err) { /* blocked */ }
         window.dispatchEvent(new Event('entry-kept'));
         const s = store();
@@ -204,6 +214,9 @@ document.addEventListener('submit', async (e) => {
     }
 }, true);
 
+// Two bills may well be alike (cash sales): the next one from this page or copy is a new form.
+const newKeys = (from) => from.querySelectorAll('input[name="form_key"]').forEach((i) => { i.value = uuid(); });
+
 /* Logging out removes the copies. Entries not yet sent stay, for the next sign-in here. */
 function leaving(e) {
     const n = store().entries.length;
@@ -213,6 +226,13 @@ function leaving(e) {
         return;
     }
     window.caches?.delete(PAGES);
+    if (onCopy() || navigator.onLine === false) {
+        // The server cannot be told now; it is, as soon as this browser reaches it again.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        try { localStorage.setItem('offlineLogout', meta.key); } catch (err) { /* blocked */ }
+        (async () => { try { await window.caches?.delete(PAGES); } catch (err) { /* blocked */ } location.replace('/dashboard'); })();
+    }
 }
 
 /* Small requests the bill form makes: item search, new customer, new item. */
@@ -257,11 +277,11 @@ const session = async (ids = []) => {
     token = data.token;
     return data;
 };
-const postOne = async (id, path, fields) => {
+const postOne = async (id, path, fields, at) => {
     const body = new FormData();
     fields.forEach(([k, v]) => body.append(k, v));
     body.append('_token', token);
-    const res = await plainFetch(path, { method: 'POST', body, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-Offline-Id': id, 'X-Offline-Key': meta.key } });
+    const res = await plainFetch(path, { method: 'POST', body, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-Offline-Id': id, 'X-Offline-Key': meta.key, 'X-Offline-At': at } });
     let data = {};
     try { data = await res.json(); } catch (e) { /* no body */ }
     return { status: res.status, data };
@@ -282,24 +302,33 @@ async function sendAll(loud) {
     if (! list.length) return;
     const s = store();
     let now;
-    try { now = await session(list.map((e) => e.id)); } catch (e) {
+    try { now = await session(list.slice(0, 50).map((e) => e.id)); } catch (e) {
         if (loud) note([401, 419].includes(e.status) ? 'Sign in again to send what is waiting.' : 'Still no internet.', 'off');
         return;
     }
     if (now.key !== meta.key) return;
     s.busy = true;
     const done = [];
+    const drafts = [];
+    // The server failing on one entry must not hold up the others for ever.
+    const failed = async (e, status) => {
+        const tries = status === 500 ? (e.tries || 0) + 1 : 0;
+        if (tries) await save({ ...e, tries, error: tries < 3 ? '' : 'The server could not save this. Send it again, or open and check it.' });
+        return tries >= 3;
+    };
     try {
-        for (const e of list) {
+        for (const [i, e] of list.entries()) {
+            if (i && i % 50 === 0) now = await session(list.slice(i, i + 50).map((x) => x.id));
+            if (now.key !== meta.key) break;
             let answer = now.done[e.id];
             if (! answer) {
                 if (e.error) continue;
                 const fields = await swap(e.fields);
                 if (! fields) { await save({ ...e, error: 'Its new customer or item is not saved yet. Correct that one first, then send this again.' }); continue; }
-                const { status, data } = await postOne(e.id, e.url, fields);
+                const { status, data } = await postOne(e.id, e.url, fields, e.at);
                 if (status === 409 || status === 401) return;
                 if (status === 419) { await session(); break; }
-                if (status === 429 || status >= 500) break;
+                if (status === 429 || status >= 500) { if (await failed(e, status)) continue; break; }
                 if (status >= 400) { await save({ ...e, error: data.message || 'Not saved. Open it and check the details.' }); continue; }
                 answer = data;
             }
@@ -307,17 +336,24 @@ async function sendAll(loud) {
             let said = answer.message || e.label + ' saved.';
             const invoice = /\/invoices\/(\d+)/.exec(answer.url || '')?.[1];
             if (e.issue && invoice) {
-                const issued = await postOne(e.id + ':i', `/invoices/${invoice}/finalize`, []);
-                if (issued.status >= 500 || issued.status === 429 || issued.status === 419) break; // the draft is safe; ask again
-                said = issued.status < 400 ? issued.data.message : 'Saved as a draft, not issued: ' + (issued.data.message || 'open it to see why.');
+                const issued = await postOne(e.id + ':i', `/invoices/${invoice}/finalize`, [], e.at);
+                // The draft is safe; ask again.
+                if ((issued.status >= 500 || issued.status === 429 || issued.status === 419) && ! await failed(e, issued.status)) break;
+                if (issued.status < 400) said = issued.data.message;
+                else {
+                    drafts.push({ url: '/invoices/' + invoice, party: e.party, why: issued.status >= 500 ? 'Open it to issue it.' : issued.data.message || 'Open it to see why.' });
+                    said = '';
+                }
             }
             await drop(e.id);
-            done.push(said);
+            if (said) done.push(said);
         }
     } catch (e) { /* the connection went again: the rest waits */ } finally {
         s.busy = false;
         await s.refresh();
+        if (drafts.length) s.keepDrafts([...plain(s.drafts), ...drafts]);
     }
+    if (! done.length && drafts.length) prime(true);
     if (done.length) {
         note(done.length === 1 ? done[0] : done.length + ' entries sent. ' + done.slice(0, 3).join(' '));
         prime(true);
@@ -370,6 +406,7 @@ async function freshenCopy() {
             await wait(50);
         }
     }
+    newKeys(document);
     // Customers added offline are not in the copy.
     const form = document.querySelector('#invoice-form, form[action$="/quotations"]');
     const d = form && window.Alpine?.$data(form);
@@ -415,21 +452,26 @@ async function correct() {
         add('_token', document.querySelector('meta[name="csrf-token"]').content);
         add('_offline_id', id);
         document.body.appendChild(form);
-        try { sessionStorage.setItem('offlineFix', JSON.stringify([id, e.url])); } catch (err) { /* blocked */ }
         form.submit();
         return true;
     }
-    let fixing; try { fixing = JSON.parse(sessionStorage.getItem('offlineFix') || 'null'); } catch (err) { fixing = null; }
+    // Sent back with something still to correct: the server names the entry, on
+    // this one page only, so no later form can carry its id.
+    const fixing = meta.fixing && ! onCopy() && (await every()).find((x) => x.id === meta.fixing);
     if (! fixing) return;
-    const form = [...document.querySelectorAll('form[method="POST" i]')].find((f) => new URL(f.action, location.href).pathname === fixing[1] && ! f.querySelector('input[name="_method"]'));
-    if (! form) { sessionStorage.removeItem('offlineFix'); return; }
+    const form = [...document.querySelectorAll('form[method="POST" i]')].find((f) => new URL(f.action, location.href).pathname === fixing.url && ! f.querySelector('input[name="_method"]'));
+    if (! form) return;
     const i = document.createElement('input');
-    i.type = 'hidden'; i.name = '_offline_id'; i.value = fixing[0];
+    i.type = 'hidden'; i.name = '_offline_id'; i.value = fixing.id;
     form.appendChild(i);
 }
 
 if (meta) {
     window.addEventListener('load', async () => {
+        // "Log out" was pressed without internet.
+        let out; try { out = localStorage.getItem('offlineLogout'); if (! onCopy()) localStorage.removeItem('offlineLogout'); } catch (e) { /* blocked */ }
+        const door = document.querySelector('form[action$="/logout"]');
+        if (out === meta.key && door && ! onCopy()) { door.submit(); return; }
         await store().refresh();
         if (onCopy()) await freshenCopy();
         if (await correct()) return;

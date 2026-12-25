@@ -177,19 +177,19 @@ class PurchaseBook
             'expense_category' => ['nullable', 'string', 'in:'.implode(',', $categories)],
             'reference_number' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'paid_now' => ['nullable', 'numeric', 'min:0'],
+            'paid_now' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             // One discount for the whole bill (bottom box), spread before tax.
-            'bill_discount' => ['nullable', 'numeric', 'min:0'],
+            'bill_discount' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             'paid_on' => ['nullable', 'date', 'before_or_equal:today'],
             'payment_method' => ['nullable', 'string', 'in:'.implode(',', $methods)],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['nullable', 'integer'],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.hsn_sac' => ['nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-            'items.*.discount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
+            'items.*.discount' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             'items.*.gst_rate' => ['required', 'numeric', 'in:'.implode(',', config('gst.allowed_values'))],
             // Rule 42: what the line's credit is used for (common by default).
             'items.*.itc_use' => ['nullable', 'in:'.implode(',', \App\Support\TaxCategory::ITC_USES)],
@@ -554,6 +554,7 @@ class PurchaseBook
         // computed normally; only the amount owed to the vendor leaves them out.
         $calc = $this->calculator->recalculate(new Invoice, $data['items'], $isInterstate, false);
         $t = $calc['totals'];
+        \App\Support\AmountLimits::guardTotals($t);
 
         // Owed to the vendor: the value only when the tax is paid elsewhere
         // (by you under reverse charge, or at customs on imported goods);

@@ -245,9 +245,9 @@
                     @if ($untaxed)
                         {{ \App\Support\TaxCategory::label($item->tax_category) }}
                     @elseif ($invoice->reverse_charge)
-                        GST {{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}% under reverse charge
+                        GST {{ (0 + (float) $item->gst_rate) }}% under reverse charge
                     @else
-                        {{ $invoice->is_interstate ? 'IGST' : 'CGST + ' . $invoice->stateTaxLabel() }} {{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}% <span class="font-mono">{{ inr($lineTax) }}</span>
+                        {{ $invoice->is_interstate ? 'IGST' : 'CGST + ' . $invoice->stateTaxLabel() }} {{ (0 + (float) $item->gst_rate) }}% <span class="font-mono">{{ inr($lineTax) }}</span>
                     @endif
                     @if ((float) ($item->cess_amount ?? 0) > 0)<span class="mx-1" aria-hidden="true">·</span>Cess <span class="font-mono">{{ inr($item->cess_amount) }}</span>@endif
                 </div>
@@ -307,7 +307,7 @@
                         @if (in_array($item->tax_category ?? null, ['exempt', 'non_gst'], true))
                             <div class="text-xs text-gray-600">{{ \App\Support\TaxCategory::label($item->tax_category) }}</div>
                         @else
-                            <div class="text-xs text-gray-600">{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}%</div>
+                            <div class="text-xs text-gray-600">{{ (0 + (float) $item->gst_rate) }}%</div>
                         @endif
                         @if ($invoice->reverse_charge)
                             <span class="text-xs text-gray-600" title="Payable by the recipient under reverse charge">RCM</span>

@@ -127,12 +127,12 @@ class MonthlyPlanTest extends TestCase
         $this->travelTo('2027-01-31 10:00');
         $this->actingAs($this->admin())->get(route('admin.plan-payments.index'))->assertOk()->assertSee('123456789012');
         $this->post(route('admin.plan-payments.approve', $payment))->assertSessionHas('status');
-        $this->assertSame('2027-04-29', $this->user->fresh()->plan_ends_on->toDateString());
+        $this->assertSame('2027-04-30', $this->user->fresh()->plan_ends_on->toDateString());
         Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo($this->user->email));
 
         // Confirmed twice by mistake: no extra months.
         $this->post(route('admin.plan-payments.approve', $payment))->assertSessionHas('error');
-        $this->assertSame('2027-04-29', $this->user->fresh()->plan_ends_on->toDateString());
+        $this->assertSame('2027-04-30', $this->user->fresh()->plan_ends_on->toDateString());
     }
 
     public function test_a_renewal_runs_on_from_the_current_end_and_an_ended_plan_asks_again(): void

@@ -45,6 +45,15 @@ final class Offline
         return substr(hash_hmac('sha256', 'offline|' . $user->id . '|' . $user->active_company_id, (string) config('app.key')), 0, 32);
     }
 
+    /** When an entry sent later was made on the device; null for anything else. */
+    public static function enteredAt(Request $request): ?\Illuminate\Support\Carbon
+    {
+        $at = $request->header('X-Offline-At');
+
+        return is_string($at) && preg_match('/^\d{4}-\d\d-\d\dT[\d:.]+Z$/', $at)
+            ? rescue(fn () => \Illuminate\Support\Carbon::parse($at)->setTimezone(config('app.timezone')), null, false) : null;
+    }
+
     public static function keepsCopy(Request $request): bool
     {
         return $request->isMethod('GET') && $request->routeIs(...self::PAGES)

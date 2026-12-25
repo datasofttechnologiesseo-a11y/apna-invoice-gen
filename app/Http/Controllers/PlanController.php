@@ -30,9 +30,10 @@ class PlanController extends Controller
             'qr' => UpiQr::svgDataUri($upi, $name, $m * $price, 'Apna Invoice plan', 240),
         ], config('billing.months'));
 
-        // The draft that was about to be issued, to go back to after paying.
+        // The draft that was about to be issued, to go back to after paying. Only
+        // of the open business: a team member may not see the owner's others.
         $draft = $request->integer('invoice')
-            ? $user->invoices()->whereKey($request->integer('invoice'))->where('status', 'draft')->first()
+            ? $user->ensureCompany()->invoices()->whereKey($request->integer('invoice'))->where('status', 'draft')->first()
             : null;
 
         return view('plan.index', [
@@ -48,7 +49,9 @@ class PlanController extends Controller
         abort_unless($plans->enabled(), 404);
 
         // "4321 0987 6543", as some apps show it.
-        $request->merge(['upi_reference' => preg_replace('/\s+/', '', (string) $request->input('upi_reference'))]);
+        if (is_string($request->input('upi_reference'))) {
+            $request->merge(['upi_reference' => preg_replace('/\s+/', '', $request->input('upi_reference'))]);
+        }
         $data = $request->validate([
             'months' => ['required', 'integer', Rule::in(config('billing.months'))],
             'upi_reference' => ['required', 'digits:12'],
@@ -71,7 +74,7 @@ class PlanController extends Controller
         $message = $canIssue && $plans->canQuote($user)
             ? 'Payment details received. You can issue invoices and make quotations while we check the payment.'
             : 'Payment details received. We will check the payment and email you when your plan starts.';
-        if ($canIssue && ! empty($data['invoice']) && $user->invoices()->whereKey($data['invoice'])->where('status', 'draft')->exists()) {
+        if ($canIssue && ! empty($data['invoice']) && $user->ensureCompany()->invoices()->whereKey($data['invoice'])->where('status', 'draft')->exists()) {
             return redirect()->route('invoices.show', $data['invoice'])->with('status', $message);
         }
 

@@ -558,9 +558,16 @@ class DashboardSummary
         });
     }
 
+    /** Customers' unpaid opening balances. They are kept in rupees. */
+    private function openingDues(): Collection
+    {
+        return $this->remember('openingDues', fn () => $this->currency() === 'INR'
+            ? app(OpeningBalances::class)->agingDocs($this->company, 'customer') : collect());
+    }
+
     /**
      * "Who owes you": the five customers with the largest unpaid balance on
-     * issued invoices, in the same currency and on the same basis as the
+     * issued invoices and old dues, in the same currency and on the same basis as the
      * Outstanding tile. Empty when the role cannot open customer ledgers.
      * Each customer carries owed, oldest_due (oldest open due date),
      * oldest_overdue_due, overdue_days and remind_url (WhatsApp, or null).
@@ -578,16 +585,26 @@ class DashboardSummary
                 ->where('balance', '>', 0);
             $indiaToday = Invoice::todayInIndia();
 
-            return $company->customers()
-                ->whereHas('invoices', $owing)
+            $dues = $this->openingDues()->keyBy('party_id');
+            $customers = fn () => $company->customers()
                 ->withSum(['invoices as owed' => $owing], 'balance')
                 ->withMin(['invoices as oldest_overdue_due' => fn ($q) => $owing($q)
                     ->whereRaw('DATE('.Invoice::DUE_ON_SQL.') < ?', [$indiaToday])], \Illuminate\Support\Facades\DB::raw(Invoice::DUE_ON_SQL))
-                ->withMin(['invoices as oldest_due' => $owing], 'due_date')
-                ->orderByDesc('owed')
-                ->orderBy('name')
-                ->take(5)
-                ->get()
+                ->withMin(['invoices as oldest_due' => $owing], 'due_date');
+
+            // The five who owe most on invoices, and everyone with an old due: the top five are among them.
+            return $customers()->whereHas('invoices', $owing)->orderByDesc('owed')->orderBy('name')->take(5)->get()
+                ->concat($dues->isEmpty() ? [] : $customers()->whereKey($dues->keys())->get())
+                ->unique('id')
+                ->each(function ($c) use ($dues) {
+                    if ($due = $dues->get($c->id)) {
+                        $on = Carbon::parse($due['due'])->toDateString();
+                        $c->owed = round((float) $c->owed + $due['balance'], 2);
+                        $c->oldest_due = min(array_filter([$c->oldest_due, $on]));
+                        $c->oldest_overdue_due = min(array_filter([$c->oldest_overdue_due, $on]));
+                    }
+                })
+                ->sortBy([['owed', 'desc'], ['name', 'asc']])->take(5)->values()
                 ->each(function ($c) use ($company, $indiaToday) {
                     $c->overdue_days = $c->oldest_overdue_due
                         ? (int) Carbon::parse($c->oldest_overdue_due)->startOfDay()->diffInDays(Carbon::parse($indiaToday))
@@ -627,6 +644,12 @@ class DashboardSummary
                     $out[$b]['amount'] += (float) $inv->balance;
                     $out[$b]['count']++;
                 });
+            // Dues from before the books were kept here, as the Outstanding tile and the aging page count them.
+            foreach ($this->openingDues() as $due) {
+                $b = Aging::bucketFor(Aging::daysPastDue($due['due'], $today));
+                $out[$b]['amount'] += $due['balance'];
+                $out[$b]['count']++;
+            }
 
             return array_values(array_map(fn ($row) => array_merge($row, ['amount' => round($row['amount'], 2)]), $out));
         });

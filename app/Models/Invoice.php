@@ -178,13 +178,15 @@ class Invoice extends Model
      * a retried app request), so it is refused unless the user confirms it is
      * a second payment. Returns the message to show, or null.
      */
-    public function recentDuplicatePayment(float $amount, string $method, string $receivedOn): ?string
+    public function recentDuplicatePayment(float $amount, string $method, string $receivedOn, ?\Illuminate\Support\Carbon $enteredAt = null): ?string
     {
+        // Entered without internet and sent later: the first try was made around the time of entry.
+        $since = ($enteredAt && $enteredAt->lt(now()) ? $enteredAt : now())->copy()->subMinutes(self::DUPLICATE_PAYMENT_MINUTES);
         $existing = $this->payments()->reorder()
             ->where('method', $method)
             ->whereDate('received_at', \Illuminate\Support\Carbon::parse($receivedOn)->toDateString())
             ->whereRaw('ABS(amount - ?) < 0.005', [round($amount, 2)])
-            ->where('created_at', '>=', now()->subMinutes(self::DUPLICATE_PAYMENT_MINUTES))
+            ->where('created_at', '>=', $since)
             ->latest('id')
             ->first(['receipt_number', 'created_at']);
 

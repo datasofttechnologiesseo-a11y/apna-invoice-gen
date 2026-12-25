@@ -705,7 +705,7 @@
                         $lineCategory = in_array($item->tax_category ?? null, ['exempt', 'non_gst'], true) ? \App\Support\TaxCategory::label($item->tax_category) : null;
                         $lineCess = (float) ($item->cess_amount ?? 0);
                     @endphp
-                    <td class="tr mono">@if ($lineCategory)<span class="x-small">{{ $lineCategory }}</span>@else{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}{{ $invoice->reverse_charge ? ' RCM' : '' }}@endif</td>
+                    <td class="tr mono">@if ($lineCategory)<span class="x-small">{{ $lineCategory }}</span>@else{{ (0 + (float) $item->gst_rate) }}{{ $invoice->reverse_charge ? ' RCM' : '' }}@endif</td>
                     <td class="tr mono">{{ $invoice->reverse_charge ? '-' : $inr($lineTax) }}@if ($lineCess > 0)<div class="x-small muted">Cess {{ rtrim(rtrim(number_format((float) $item->cess_rate, 3), '0'), '.') }}%: {{ $inr($lineCess) }}</div>@endif</td>
                     <td class="tr mono bold line-amt">{{ $inr($item->total) }}</td>
                 </tr>
@@ -760,7 +760,7 @@
                 @foreach ($hsnSummary as $row)
                     <tr>
                         <td class="mono">{{ $row['hsn'] }}</td>
-                        <td class="tr mono">{{ rtrim(rtrim(inr($row['rate']), '0'), '.') }}</td>
+                        <td class="tr mono">{{ (0 + (float) $row['rate']) }}</td>
                         <td class="tr mono">{{ $inr($row['taxable']) }}</td>
                         @if ($invoice->is_interstate)
                             <td class="tr mono">{{ $inr($row['igst']) }}</td>

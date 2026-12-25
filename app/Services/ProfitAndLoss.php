@@ -85,17 +85,18 @@ class ProfitAndLoss
             'advances_in' => $advancesIn,
             'opening_in' => $openingIn,
             'gst_on_advances' => $gstOnAdvances,
-            'outstanding' => round((float) $company->invoices()->whereIn('status', ['final', 'partially_paid'])->sum('balance'), 2),
+            'outstanding' => round((float) $company->invoices()->whereIn('status', ['final', 'partially_paid'])->sum('balance')
+                + app(OpeningBalances::class)->total($company, 'customer'), 2),
         ];
 
         $expenses = $company->expenses()->whereBetween('entry_date', [$from, $to]);
         // A composition dealer takes no input credit (Section 10(4)), whatever
-        // a purchase was ticked as: all its GST is cost.
-        $composition = (bool) $company->composition_dealer;
-        $gstClaimable = $composition ? 0.0 : (float) (clone $expenses)->where('itc_eligible', true)->sum('gst_amount');
-        $gstBlocked = $composition
-            ? (float) (clone $expenses)->sum('gst_amount')
-            : (float) (clone $expenses)->where('itc_eligible', false)->sum('gst_amount');
+        // a purchase was ticked as: all its GST is cost, from the day it
+        // joined the scheme.
+        $since = CompositionReturns::since($company);
+        $gstClaimable = (float) (clone $expenses)->where('itc_eligible', true)
+            ->when($since, fn ($q) => $q->where('entry_date', '<', $since->toDateString()))->sum('gst_amount');
+        $gstBlocked = round((float) (clone $expenses)->sum('gst_amount') - $gstClaimable, 2);
         // The dealer's own tax on turnover cannot be charged to customers, and
         // credit reversed for exempt supplies (Rules 42 and 43) never comes
         // back: both are costs of the period.
@@ -139,11 +140,11 @@ class ProfitAndLoss
         $quarterly = $company->filesGstr3bQuarterly();
         $rule37Net = 0.0;
         // No credit was taken, so there is none to reverse.
-        $to37 = $composition ? $from->copy()->subYear() : $to;
+        $to37 = $since ? $to->copy()->min($since->copy()->subDay()->endOfDay()) : $to;
         $first = $quarterly ? \App\Support\ReturnPeriod::for($from->copy(), true)->start->copy() : $from->copy()->startOfMonth();
         for ($m = $first; $m->lte($to37); $m->addMonthsNoOverflow($quarterly ? 3 : 1)) {
             $mFrom = $m->copy()->max($from->copy()->startOfDay());
-            $mTo = $m->copy()->addMonthsNoOverflow($quarterly ? 2 : 0)->endOfMonth()->min($to->copy()->endOfDay());
+            $mTo = $m->copy()->addMonthsNoOverflow($quarterly ? 2 : 0)->endOfMonth()->min($to->copy()->endOfDay())->min($to37->copy()->endOfDay());
             $r = app(Gstr3bBuilder::class)->rule37($company, $mFrom, $mTo);
             $rule37Net += array_sum($r['reversed']) - array_sum($r['reclaimed']);
         }
@@ -182,7 +183,8 @@ class ProfitAndLoss
      */
     public function byCategory(Company $company, Carbon $from, Carbon $to, array $expense): Collection
     {
-        $blocked = $company->composition_dealer ? '1 = 1' : 'itc_eligible = 0';
+        $since = CompositionReturns::since($company)?->toDateString();
+        $blocked = $since ? "(itc_eligible = 0 OR entry_date >= '{$since}')" : 'itc_eligible = 0';
         $share = fn (float $total) => $expense['taxable'] > 0 ? $total / $expense['taxable'] * 100 : 0;
         $rows = $company->expenses()->whereBetween('entry_date', [$from, $to])
             ->select('category', DB::raw("SUM(amount + CASE WHEN {$blocked} THEN COALESCE(gst_amount, 0) ELSE 0 END) as total"), DB::raw('COUNT(*) as count'))
@@ -212,13 +214,15 @@ class ProfitAndLoss
     /** Credit reversed under Rules 42 and 43, as accepted for the returns ending in the period. */
     private function reversedForExempt(Company $company, Carbon $from, Carbon $to): float
     {
-        if ($company->composition_dealer || ! GstItcReversal::available()) {
+        if (! GstItcReversal::available()) {
             return 0.0;
         }
+        $since = CompositionReturns::since($company);
         $r = GstItcReversal::where('company_id', $company->id)
             ->whereIn('rule', [GstItcReversal::RULE_42, GstItcReversal::RULE_43])
             ->whereDate('period_end', '>=', $from->toDateString())
             ->whereDate('period_end', '<=', $to->toDateString())
+            ->when($since, fn ($q) => $q->whereDate('period_end', '<', $since->toDateString()))
             ->selectRaw('COALESCE(SUM(igst),0) as i, COALESCE(SUM(cgst),0) as c, COALESCE(SUM(sgst),0) as s')->first();
 
         return round((float) $r->i + (float) $r->c + (float) $r->s, 2);
@@ -255,8 +259,9 @@ class ProfitAndLoss
             $revByMonth[$ym] = round(($revByMonth[$ym] ?? 0.0) - $cn, 2);
         }
 
+        $since = CompositionReturns::since($company);
         $expByMonth = $expenses->groupBy(fn ($e) => $e->entry_date->format('Y-m'))
-            ->map(fn ($rows) => round((float) $rows->sum('amount') + (float) ($company->composition_dealer ? $rows : $rows->where('itc_eligible', false))->sum('gst_amount'), 2));
+            ->map(fn ($rows) => round((float) $rows->sum('amount') + (float) $rows->filter(fn ($e) => ! $e->itc_eligible || ($since && $e->entry_date->gte($since)))->sum('gst_amount'), 2));
 
         $out = [];
         for ($i = 0; $i < 12; $i++) {
