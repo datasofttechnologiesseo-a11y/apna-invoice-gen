@@ -66,9 +66,10 @@
         ['Will money be taken every month on its own?', 'No. There is no auto-debit. You pay when you want the plan to continue, for 1, 3, 6 or 12 months at a time, and we remind you before it ends.'],
         ['Is GST extra?', "No. ₹{$price} includes GST. It is the full amount you pay for a month."],
         ['Is the price per business or per user?', "Neither. One plan covers all the businesses in your account and everyone in your team. The included invoices and quotations are also counted for the whole account."],
+        ['Can one login be used on two computers or two phones?', 'Not at the same time. One email works on one computer and one phone. Signing in on another one signs out the earlier one. Add your staff and CA under Team, at no extra charge, so each has their own login.'],
         ['Is there a limit with the plan?', 'No. Make as many invoices and quotations as you need while the plan is active.'],
         ['What if I stop paying?', 'Your data stays yours. You can sign in, see and download every invoice, report and backup. Only new invoices and quotations wait until you renew.'],
-        ['I already use ' . $appName . '. What changes for me?', "If you registered by 31 December 2026, you pay nothing until 31 March 2027. From 1 April 2027 the plan is needed once you have used the included invoices or quotations, counting those you already made. If you earned lifetime access by referring a friend, you never pay."],
+        ['I already use ' . $appName . '. What changes for me?', "If you registered by 31 December 2026, you pay nothing until 31 March 2027. From 1 April 2027 the plan is needed once you have used the included invoices or quotations, counting those you already made. If you already earned lifetime access by referring a friend, you keep it and never pay."],
         ['Can I get a refund?', 'Double payments and wrong charges are returned in full. A first 12 month payment can be returned within 14 days. The refund policy has the details.'],
     ];
 
@@ -180,8 +181,8 @@
         </section>
 
         <section aria-labelledby="refer-title" class="rounded-2xl bg-accent-50 p-7 ring-1 ring-accent-200 sm:p-8">
-            <h2 id="refer-title" class="font-display text-xl font-bold text-gray-900">Refer a friend and never pay the monthly fee</h2>
-            <p class="mt-2 max-w-3xl leading-relaxed text-gray-800">Share your referral code from the app. When a friend signs up with it and issues their first invoice, your account is not charged a subscription, for life.</p>
+            <h2 id="refer-title" class="font-display text-xl font-bold text-gray-900">Refer {{ config('billing.referral_friends') }} friends and get 1 month at no charge</h2>
+            <p class="mt-2 max-w-3xl leading-relaxed text-gray-800">Share your referral code from your account. {{ \App\Services\ReferralRewards::offer() }} You choose when the month starts, and the next {{ config('billing.referral_friends') }} friends give you another.</p>
         </section>
 
         <section aria-labelledby="compare-title">

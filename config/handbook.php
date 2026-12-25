@@ -123,7 +123,7 @@ return [
                 ['type' => 'p', 'text' => 'Click New invoice from anywhere in the app.'],
                 ['type' => 'steps', 'items' => [
                     'Choose the customer. Start typing their name. The software reads their state from their record.',
-                    'Check the dates. Invoice date defaults to today and due date to 30 days later.',
+                    'Check the dates. Invoice date defaults to today and due date to your usual payment terms, 15 days unless you change it.',
                     'Add your line items: description, HSN or SAC code, quantity, rate, discount if any, and the GST rate.',
                     'Watch the totals. Taxable value, tax and grand total update as you type.',
                     'Save. The bill is saved as a draft. Drafts can be edited freely and have no invoice number yet.',
@@ -172,7 +172,7 @@ return [
             'blocks' => [
                 ['type' => 'p', 'text' => 'A quotation is a price offer, not a bill. No GST is due on it and it does not appear in your returns. Make one the same way as an invoice. If the customer accepts, open it and click Convert to invoice. All the line items carry across into a new draft invoice. A quotation can be converted only once, which prevents the same job being billed twice.'],
                 ['type' => 'p', 'text' => 'A credit note reduces or cancels a sale you have already billed. Use one when goods come back, when you overcharged, or when a bill is cancelled after being issued. Open the invoice and choose Create credit note. You can credit the whole invoice or part of it, and the tax is reversed in the same proportion.'],
-                ['type' => 'note', 'label' => 'GST rule', 'text' => 'Under Section 34 of the CGST Act, a credit note affecting your tax liability must be issued by 30 November following the end of the financial year of the original invoice, or the date of filing the annual return, whichever is earlier. After that you can still give a commercial credit, but the tax cannot be reversed.'],
+                ['type' => 'note', 'label' => 'GST rule', 'text' => 'Under Section 34 of the CGST Act, a credit note that reduces your tax must be declared in a return by 30 November following the end of the financial year of the original invoice, or the date of filing the annual return, whichever is earlier. After that you can still give a commercial credit, but the tax cannot be reversed. From 1 November 2026 a discount given after the sale no longer has to be agreed beforehand, but it needs this credit note and a registered buyer must reverse the input tax credit on it.'],
                 ['type' => 'p', 'text' => 'If you billed too little, open the invoice and choose Issue debit note under More. Enter only the extra amount. It gets its own DN number and goes to GSTR-1 Table 9B against that invoice, or into Table 7 if it was a small B2C sale.'],
                 ['type' => 'p', 'text' => 'Under Quotations you can also make a proforma invoice, to ask for payment before you supply, and a delivery challan, for goods that move without a sale such as job work or supply on approval. Each has its own number series, neither is taxed in your returns (list challan numbers in GSTR-1 Table 13 on the portal), and both can be converted to an invoice.'],
                 ['type' => 'p', 'text' => 'For a bill you raise every month, such as rent or a retainer, open the issued invoice and use Repeat this invoice. A draft copy is made on each date. Check it and issue it; nothing is issued or sent on its own.'],
@@ -207,7 +207,7 @@ return [
                     'Open GSTR-3B. It shows the tax to pay in the layout of the portal form. Fill the portal form from it and pay.',
                     'Back in the Filing centre, mark each return as filed with its ARN.',
                 ]],
-                ['type' => 'note', 'label' => 'E-invoice', 'text' => 'Above 5 crore turnover, B2B invoices need an IRN. Turn on e-invoicing in Company settings. On an issued invoice, download the e-invoice file, upload it on the e-invoice portal, and record the IRN and signed QR it gives back. E-way bills work the same way on the e-way bill portal.'],
+                ['type' => 'note', 'label' => 'E-invoice', 'text' => 'Above 5 crore turnover, B2B invoices need an IRN. Turn on e-invoicing in Company settings. On an issued invoice, download the e-invoice file, upload it on the e-invoice portal, and record the IRN and signed QR it gives back. E-way bills work the same way on the e-way bill portal. From 1 January 2027, e-invoicing also covers your own invoices for reverse charge purchases from unregistered persons and for import of services. Make those on the e-invoice portal.'],
             ],
         ],
 

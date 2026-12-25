@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ReferralRewards;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -20,17 +21,19 @@ class ReferralController extends Controller
         $stats = [
             'total'     => $referrals->count(),
             'pending'   => $referrals->where('reward_status', 'pending')->count(),
+            'counted'   => ReferralRewards::towardsNext($user),
             'rewarded'  => $referrals->where('reward_status', 'rewarded')->count(),
         ];
 
-        // Who earned the reward first, for the lifetime access banner.
-        $rewardedBy = $referrals->where('reward_status', 'rewarded')->sortBy('rewarded_at')->first();
+        // Who earned it, for the lifetime access banner (the earlier offer).
+        $rewardedBy = $referrals->where('reward_status', 'rewarded')->where('offer', 'lifetime')->sortBy('rewarded_at')->first();
 
         $shareUrl = url('/register?ref=' . $code);
         $shareText = "I use Apna Invoice for GST billing. Sign up with my code: {$code}\n\n{$shareUrl}";
 
         return view('referrals.index', [
             'code' => $code,
+            'monthsLeft' => ReferralRewards::monthsLeft($user),
             'lifetimeFreeAt' => $user->lifetime_free_at,
             'rewardedBy' => $rewardedBy?->referee?->name,
             'referrals' => $referrals,

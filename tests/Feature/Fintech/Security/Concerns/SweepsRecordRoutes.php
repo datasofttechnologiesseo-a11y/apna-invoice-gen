@@ -27,6 +27,7 @@ trait SweepsRecordRoutes
             'report',    // report key from config/reports.php, always the caller's own business
             'format',    // export format
             'slug',      // public blog post
+            'guide',     // public guide page
             'provider',  // OAuth provider name (guest only)
             'token',     // team invite / password reset tokens: see TeamRolesTest and AuthAbuseTest
             'path',      // Laravel's private-disk file route (storage.local): see UploadSafetyTest

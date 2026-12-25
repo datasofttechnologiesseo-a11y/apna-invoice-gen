@@ -55,14 +55,14 @@
                     // engines follow to them from each page of the site.
                     ['title' => 'Features', 'span' => 'md:col-span-3', 'links' => collect(config('feature_pages.pages'))
                         ->map(fn ($f, $slug) => ['href' => route('pages.feature', $slug), 'label' => $f['nav']])->values()->all()],
-                    // Split by what the reader is looking for, kept to six
-                    // links a column so no column runs long.
-                    ['title' => 'Tools', 'span' => 'md:col-span-2', 'links' => [
+                    // The calculator and every format guide.
+                    ['title' => 'Tools and guides', 'span' => 'md:col-span-2', 'links' => [
                         ['href' => route('pages.gst-calculator'), 'label' => 'GST calculator'],
                         ['href' => route('pages.gst-invoice-format'), 'label' => 'GST invoice format'],
                         ['href' => route('pages.billing-software'), 'label' => 'Billing software'],
                         ['href' => route('pages.cash-memo-format'), 'label' => 'Cash memo format'],
                         ['href' => route('pages.credit-note-format'), 'label' => 'Credit note format'],
+                        ...collect(config('guide_pages.pages'))->map(fn ($g, $slug) => ['href' => route('pages.guide', $slug), 'label' => $g['nav']])->values()->all(),
                         // Official CBIC HSN/SAC search, authoritative and always up to date.
                         ['href' => 'https://services.gst.gov.in/services/searchhsnsac', 'label' => 'HSN/SAC finder', 'external' => true],
                     ]],
@@ -74,6 +74,8 @@
                         ['href' => route('pages.contact'), 'label' => 'Contact us'],
                         ['href' => route('blog.index'), 'label' => 'Blog'],
                         ['href' => route('pages.faq'), 'label' => 'FAQ'],
+                        ['href' => route('pages.security'), 'label' => 'Security'],
+                        ['href' => route('pages.press'), 'label' => 'Press'],
                         // Auth-gated app pages: they 302 to /login for anonymous
                         // crawlers and /invoices is robots-disallowed, so linking
                         // them publicly just leaks link equity into a dead end.

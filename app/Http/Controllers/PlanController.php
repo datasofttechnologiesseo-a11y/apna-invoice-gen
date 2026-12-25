@@ -6,6 +6,7 @@ use App\Mail\PlanMail;
 use App\Models\AuditLog;
 use App\Models\PlanPayment;
 use App\Services\PlanService;
+use App\Services\ReferralRewards;
 use App\Support\UpiQr;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class PlanController extends Controller
         $user = $request->user();
         $price = (int) config('billing.price');
         $upi = (string) config('billing.upi_id');
-        $name = (string) (config('billing.upi_account_name') ?: config('billing.payee'));
+        $name = (string) config('billing.payee');
 
         $options = $upi === '' ? [] : array_map(fn (int $m) => [
             'months' => $m,
@@ -39,9 +40,23 @@ class PlanController extends Controller
         return view('plan.index', [
             'status' => $plans->status($user),
             'options' => $options,
+            'referralMonths' => $plans->enabled() && ! $user->hasLifetimeFreeAccess() ? ReferralRewards::monthsLeft($user) : 0,
+            'referralPeriod' => PlanService::nextPeriod($user, 1),
             'draft' => $draft,
             'payments' => $plans->enabled() ? PlanPayment::where('user_id', $user->id)->latest('id')->limit(24)->get() : collect(),
         ]);
+    }
+
+    /** Start a month earned by referring friends. */
+    public function useReferralMonth(Request $request, PlanService $plans): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $plans->useReferralMonth($user)) {
+            return redirect()->route('plan.index')->with('error', 'You have no referral month to start.');
+        }
+        AuditLog::record('plan.referral_month', 'Referral month of the plan started');
+
+        return redirect()->route('plan.index')->with('status', 'Your referral month is added. The plan runs to ' . $user->fresh()->plan_ends_on->format('d M Y') . '.');
     }
 
     public function store(Request $request, PlanService $plans): RedirectResponse

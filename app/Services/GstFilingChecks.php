@@ -116,7 +116,7 @@ class GstFilingChecks
             && $inv->items->contains(fn ($i) => in_array((float) $i->gst_rate, [12.0, 28.0], true)));
         if ($oldSlab->isNotEmpty()) {
             $add('check', 'gstr1', '12% or 28% GST on ' . $oldSlab->count() . ' ' . ($oldSlab->count() === 1 ? 'invoice' : 'invoices'),
-                'From 22 September 2025 most goods moved from 12% to 5% and from 28% to 18% or 40%. Tobacco and pan masala moved to 40% on 1 February 2026. ' . $this->sample($oldSlab->pluck('invoice_number')->all()) . '. If the rate is wrong, issue a credit note and a fresh invoice.',
+                'From 22 September 2025 most goods moved from 12% to 5% and from 28% to 18% or 40%. Tobacco and pan masala moved to 40% on 1 February 2026. Bricks, fly ash blocks and roofing tiles can still be 12%. ' . $this->sample($oldSlab->pluck('invoice_number')->all()) . '. If the rate is wrong, issue a credit note and a fresh invoice.',
                 ['Items', route('products.index')]);
         }
 

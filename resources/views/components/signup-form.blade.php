@@ -17,7 +17,8 @@
     page the form was on (Laravel redirects back) with the errors in place.
 --}}
 @php
-    $referralCode ??= session('referral_code');
+    // A code that was refused is shown in the field again, to be put right.
+    $referralCode = $errors->has('referral_code') ? null : ($referralCode ?? session('referral_code'));
     $id = fn (string $name) => $idPrefix . $name;
     $hint = 'mt-1.5 text-[13px] text-gray-500';
 @endphp
@@ -69,6 +70,10 @@
             <p id="{{ $id('password-hint') }}" class="{{ $hint }}">At least 8 characters.{{ $compact ? '' : ' A mix of letters, numbers and symbols is stronger.' }}</p>
             <x-input-error :messages="$errors->get('password')" :for="$id('password')" class="mt-2" />
         </div>
+
+        @if (empty($referralCode))
+            <x-referral-code-field :id="$id('referral_code')" class="mt-4" />
+        @endif
 
         <x-signup-consent :prefix="$idPrefix" />
 

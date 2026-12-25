@@ -337,7 +337,6 @@ window during `optimize:clear`/`cache` is expected.
 Add these to the server's `.env`, then run `php artisan config:cache`:
 
     BILLING_UPI_ID=<the UPI ID of the QR code>
-    BILLING_UPI_ACCOUNT_NAME="<the name UPI apps show for it>"
 
 With `BILLING_UPI_ID` empty the plan is off and nobody is limited.
 

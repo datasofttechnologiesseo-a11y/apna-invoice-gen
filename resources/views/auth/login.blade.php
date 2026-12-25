@@ -9,6 +9,10 @@
         </p>
     </div>
 
+    @if ($slot = session('place_lost'))
+        <p role="alert" class="mb-5 rounded-lg border border-accent-300 bg-accent-50 px-4 py-3 text-sm leading-relaxed text-gray-900">{{ \App\Support\OnePlace::message($slot) }} Log in below to use it here.</p>
+    @endif
+
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 

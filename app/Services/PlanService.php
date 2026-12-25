@@ -223,17 +223,7 @@ class PlanService
                 return false;
             }
 
-            $today = now()->startOfDay();
-            $start = $user->plan_ends_on && $user->plan_ends_on->gte($today) ? $user->plan_ends_on->copy()->addDay() : $today;
-            $early = self::earlyUntil($user);
-            if ($early && $start->toDateString() <= $early->toDateString()) {
-                $start = $early->copy()->addDay();
-            }
-            // 31 January to 28 February is the full month; 10 January runs to 9 February.
-            $end = $start->copy()->addMonthsNoOverflow($row->months);
-            if ($end->day === $start->day) {
-                $end->subDay();
-            }
+            [$start, $end] = self::nextPeriod($user, $row->months);
 
             $row->forceFill(['status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'note' => null,
                 'reviewed_by' => $admin->id, 'reviewed_at' => now()])->save();
@@ -242,6 +232,44 @@ class PlanService
 
             return true;
         });
+    }
+
+    /**
+     * Start a month earned by referring friends: it runs on from the plan, as a
+     * paid month does. False when there is none to start.
+     */
+    public function useReferralMonth(User $user): bool
+    {
+        return $this->enabled() && DB::transaction(function () use ($user) {
+            $user = User::whereKey($user->id)->lockForUpdate()->first();
+            if (! $user || $user->hasLifetimeFreeAccess() || ReferralRewards::monthsLeft($user) < 1) {
+                return false;
+            }
+            [$start, $end] = self::nextPeriod($user, 1);
+            (new PlanPayment)->forceFill(['user_id' => $user->id, 'months' => 1, 'amount' => 0, 'upi_reference' => null,
+                'status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'reviewed_at' => now()])->save();
+            $user->forceFill(['plan_ends_on' => $end, 'referral_months_used' => $user->referral_months_used + 1])->save();
+
+            return true;
+        });
+    }
+
+    /** @return array{Carbon, Carbon} the first and last day of the months added next */
+    public static function nextPeriod(User $user, int $months): array
+    {
+        $today = now()->startOfDay();
+        $start = $user->plan_ends_on && $user->plan_ends_on->gte($today) ? $user->plan_ends_on->copy()->addDay() : $today;
+        $early = self::earlyUntil($user);
+        if ($early && $start->toDateString() <= $early->toDateString()) {
+            $start = $early->copy()->addDay();
+        }
+        // 31 January to 28 February is the full month; 10 January runs to 9 February.
+        $end = $start->copy()->addMonthsNoOverflow($months);
+        if ($end->day === $start->day) {
+            $end->subDay();
+        }
+
+        return [$start, $end];
     }
 
     public function reject(PlanPayment $payment, User $admin, ?string $note): bool

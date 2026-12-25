@@ -21,10 +21,12 @@ return [
     // Months that can be paid for at once, all at the monthly price.
     'months' => [1, 3, 6, 12],
 
+    // Refer a friend: every so many friends who have issued a first invoice
+    // give one month of the plan.
+    'referral_friends' => 10,
+
     'payee' => env('BILLING_PAYEE', 'Datasoft Technologies'),
     'upi_id' => trim((string) env('BILLING_UPI_ID', '')),
-    // The name the bank account is held in. UPI apps show it before paying.
-    'upi_account_name' => trim((string) env('BILLING_UPI_ACCOUNT_NAME', '')),
 
     'email' => (require __DIR__ . '/contacts.php')['email'],
 

@@ -90,6 +90,8 @@
         // /features/{slug} pages: brand/og/feature-e-invoice.png and so on.
         if ($routeName === 'pages.feature') {
             $slug = 'feature-' . request()->route('slug');
+        } elseif ($routeName === 'pages.guide') {
+            $slug = request()->route('guide');
         }
         if ($slug && preg_match('/^[a-z0-9-]+$/', $slug)
             && is_file(public_path("brand/og/{$slug}.png"))) {

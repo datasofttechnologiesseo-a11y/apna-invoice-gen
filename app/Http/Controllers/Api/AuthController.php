@@ -28,6 +28,9 @@ class AuthController extends Controller
             $request->merge(['phone' => preg_replace('/[\s\-()]/', '', (string) $request->phone)]);
         }
 
+        if (is_string($request->input('referral_code'))) {
+            $request->merge(['referral_code' => strtoupper(trim($request->input('referral_code'))) ?: null]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             // Mandatory 10-digit Indian mobile — same policy as web signup, so
@@ -38,7 +41,7 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
             'device_name' => ['nullable', 'string', 'max:255'],
             // A friend's referral code, as on the website (?ref=CODE).
-            'referral_code' => ['nullable', 'string', 'max:32'],
+            'referral_code' => \App\Services\Registration\AccountCreator::codeRules(),
             // Consent taken on the app's own sign-up screen. Optional so app
             // versions already in use keep working; recorded when sent.
             'terms_accepted' => ['sometimes', 'accepted'],
@@ -46,6 +49,7 @@ class AuthController extends Controller
         ], [
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
+            'referral_code.exists' => \App\Services\Registration\AccountCreator::UNKNOWN_CODE,
         ]);
 
         $user = User::create([
@@ -165,7 +169,9 @@ class AuthController extends Controller
 
     private function tokenResponse(User $user, string $deviceName, int $status = 200): JsonResponse
     {
-        $token = $user->createToken($deviceName)->plainTextToken;
+        $new = $user->createToken($deviceName);
+        \App\Support\OnePlace::phoneApp($user, $new->accessToken->getKey());
+        $token = $new->plainTextToken;
         $company = $user->ensureCompany();
 
         return response()->json([

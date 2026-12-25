@@ -47,6 +47,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\CaptureAttribution::class,
             // No-op unless APP_ENV=local and LOCAL_AUTO_LOGIN=true.
             \App\Http\Middleware\LocalAutoLogin::class,
+            // One computer and one phone per login. Before the line below, which
+            // swaps a team member for the owner.
+            \App\Http\Middleware\OnePlaceAtATime::class,
             // Team members work in the owner's business under their role.
             \App\Http\Middleware\ActAsTeamMember::class,
             // Copies for reading and entries sent later, without internet.

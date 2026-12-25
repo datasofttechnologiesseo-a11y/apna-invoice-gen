@@ -65,7 +65,7 @@ class AppDestinations
             ['Import from Excel', 'Settings', 'imports.show', ['type' => 'customers'], 'import excel upload customers items vendors', false],
             ['Activity log', 'Settings', 'profile.activity', [], 'activity audit log history changes', false],
             ['Plan and billing', 'Settings', 'plan.index', [], 'plan subscription billing pay renew upi price monthly', false],
-            ['Refer a friend', 'Settings', 'referrals.index', [], 'refer referral lifetime reward', false],
+            ['Refer a friend', 'Settings', 'referrals.index', [], 'refer referral code month reward', false],
             ['Help', 'Help', 'help', [], 'help how to use guide support faq', true],
             ['Take the tour', 'Help', 'dashboard', ['tour' => 1], 'tour guide walkthrough start', true],
         ];

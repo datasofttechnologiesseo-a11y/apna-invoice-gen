@@ -21,7 +21,7 @@
     ]];
     // [figure, title, text]
     $facts = [
-        ['1', 'One login', 'The same account on every device you use.'],
+        ['1', 'One login', 'Use it on one computer and one phone.'],
         ['₹', 'The same books', 'A bill issued on the phone is on the computer when you open it.'],
         ['CA', 'Your team too', 'Staff and your CA sign in with their own logins and roles.'],
     ];

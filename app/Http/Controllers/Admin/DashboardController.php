@@ -234,8 +234,9 @@ class DashboardController extends Controller
             "{$request->user()->name} started impersonating {$user->name} (#{$user->id})", $user);
 
         $originalId = $request->user()->id;
-        Auth::login($user);
+        // Set before the login, so opening an account here does not sign its owner out (App\Support\OnePlace).
         $request->session()->put('impersonator_id', $originalId);
+        Auth::login($user);
 
         return redirect()->route('dashboard')
             ->with('status', "Now viewing the app as {$user->name}.");

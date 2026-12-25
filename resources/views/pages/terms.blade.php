@@ -22,6 +22,10 @@
         You must be at least 18 years of age and authorised to bind the business you represent. You are responsible
         for safeguarding your credentials and for all activity under your account.
     </p>
+    <p>
+        Each login is for one person and works on one computer and one phone at a time. Signing in on another computer or
+        phone signs out the earlier one. Add other people to your team so that each has a login of their own.
+    </p>
 
     <h2>3. Acceptable use</h2>
     <ul>
@@ -58,9 +62,19 @@
     <p>
         Accounts registered up to 11:59 pm on 31 December 2026 (Indian time) may use the Service without the plan until
         31 March 2027. From 1 April 2027 they follow the same rule as other accounts, and what they issued and made
-        before then is counted. Accounts that have earned lifetime access through a referral are not charged. We will
+        before then is counted. We will
         give at least 30 days' notice before raising the price. Refunds follow our
         <a href="{{ route('pages.refund') }}">refund policy</a>.
+    </p>
+
+    <p>
+        Refer a friend: once {{ config('billing.referral_friends') }} people have registered with your referral
+        code and each has issued their first invoice, you get one month of the plan at no charge, and one more for every
+        further {{ config('billing.referral_friends') }}. You choose when it starts, under Plan and billing. It cannot be
+        exchanged for cash or moved to another account. Your own second account, or one with the same mobile number or GSTIN
+        as yours, does not count, and we may withdraw a month earned with accounts that are not genuine. Accounts
+        that earned lifetime access under the earlier referral offer keep it, and friends who had already registered under
+        that offer still count towards it.
     </p>
 
     <h2>7. Termination</h2>

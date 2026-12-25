@@ -252,7 +252,7 @@
             </tbody>
         </table>
     </div>
-    <p>The old 12% and 28% slabs still apply to supplies made before 22 September 2025. Tobacco products and pan masala stayed at 28% plus cess until 31 January 2026.</p>
+    <p>The old 12% and 28% slabs still apply to supplies made before 22 September 2025. Bricks other than sand lime bricks stay at 12% with input tax credit or 6% without it. Tobacco products and pan masala stayed at 28% plus cess until 31 January 2026.</p>
 
     <h2>From calculation to invoice</h2>
     <p>

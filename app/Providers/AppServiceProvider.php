@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, [\App\Support\OnePlace::class, 'signedIn']);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Logout::class, [\App\Support\OnePlace::class, 'signedOut']);
+
         // Search boxes: what the user types is matched literally. A plain
         // LIKE '%{$s}%' treated % and _ as wildcards, so searching "%" listed
         // every record. '!' is the escape character: unlike a backslash it

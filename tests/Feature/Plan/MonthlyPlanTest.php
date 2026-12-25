@@ -34,7 +34,7 @@ class MonthlyPlanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['billing.upi_id' => 'shop@okbank', 'billing.upi_account_name' => 'Test Holder']);
+        config(['billing.upi_id' => 'shop@okbank']);
         Mail::fake();
         $this->travelTo('2027-01-05 10:00');
         [$this->user, $this->company, $this->customer] = $this->account();
@@ -92,7 +92,7 @@ class MonthlyPlanTest extends TestCase
         $this->issue(5);
         $inv = $this->refused();
         $this->get(route('plan.index', ['invoice' => $inv->id]))->assertOk()
-            ->assertSee('You have used the 5 included invoices')->assertSee('shop@okbank')->assertSee('Test Holder')
+            ->assertSee('You have used the 5 included invoices')->assertSee('shop@okbank')->assertSee('Paying to')
             ->assertSee('₹199')->assertSee('₹2,388')->assertSee('Datasoft Technologies');
         // Everything else stays open.
         $this->get(route('invoices.pdf', Invoice::whereNotNull('finalized_at')->first()))->assertOk();

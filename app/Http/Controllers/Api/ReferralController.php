@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\ReferralRewards;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -36,9 +37,11 @@ class ReferralController extends Controller
             'share_url' => $shareUrl,
             'share_text' => $shareText,
             'wa_share' => 'https://wa.me/?text=' . rawurlencode($shareText),
-            // The offer: a referred friend who issues their first invoice earns
-            // the referrer lifetime access with no subscription fee.
-            'offer' => 'Refer a friend and never pay a subscription fee. It counts when they issue their first invoice.',
+            'offer' => ReferralRewards::offer(),
+            'friends_needed' => ReferralRewards::friends(),
+            'friends_counted' => ReferralRewards::towardsNext($user),
+            'months_left' => ReferralRewards::monthsLeft($user),
+            // Lifetime access from the earlier offer.
             'lifetime_free' => $user->hasLifetimeFreeAccess(),
             'lifetime_free_since' => optional($user->lifetime_free_at)->toDateString(),
             'stats' => $stats,

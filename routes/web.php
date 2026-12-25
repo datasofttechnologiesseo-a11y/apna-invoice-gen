@@ -48,6 +48,9 @@ Route::get('/sitemap.xml', function () {
         ['loc' => $base . '/billing-software', 'priority' => '0.9', 'changefreq' => 'monthly'],
         ['loc' => $base . '/cash-memo-format',   'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/gst-credit-note-format', 'priority' => '0.8', 'changefreq' => 'monthly'],
+        // Guides from config/guide_pages.php.
+        ...array_map(fn ($slug) => ['loc' => $base . '/' . $slug, 'priority' => '0.8', 'changefreq' => 'monthly'],
+            array_keys(config('guide_pages.pages'))),
         ['loc' => $base . '/about',              'priority' => '0.7', 'changefreq' => 'monthly'],
         ['loc' => $base . '/press',              'priority' => '0.5', 'changefreq' => 'monthly'],
         ['loc' => $base . '/contact',            'priority' => '0.6', 'changefreq' => 'monthly'],
@@ -77,6 +80,9 @@ Route::get('/sitemap.xml', function () {
         '/gst-credit-note-format' => '2026-12-25',
         '/cash-memo-format' => '2026-12-25',
     ];
+    foreach (config('guide_pages.pages') as $slug => $guide) {
+        $ownDates['/' . $slug] = $guide['updated'];
+    }
     // The blog list changes when a post does.
     $newestPost = \App\Models\Post::published()->max('updated_at');
     foreach ($urls as &$u) {
@@ -224,6 +230,9 @@ Route::prefix('/')->name('pages.')->group(function () {
     Route::permanentRedirect('/features/tally-export', '/features/accounting-export');
     Route::view('/cash-memo-format', 'pages.cash-memo-format')->name('cash-memo-format');
     Route::view('/gst-credit-note-format', 'pages.credit-note-format')->name('credit-note-format');
+    // More guides, one address each. The words are in config/guide_pages.php.
+    Route::get('/{guide}', fn (string $guide) => view('pages.guide', ['slug' => $guide, 'page' => config('guide_pages.pages')[$guide]]))
+        ->whereIn('guide', array_keys(config('guide_pages.pages')))->name('guide');
     // Standalone pages for the main home-page sections (previously #anchors) —
     // each an indexable, separately-rankable page in its own right.
     Route::view('/features', 'pages.features')->name('features');
@@ -295,6 +304,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // The monthly plan: how the account stands, paying by UPI, past payments.
     Route::get('/plan', [\App\Http\Controllers\PlanController::class, 'index'])->name('plan.index');
     Route::post('/plan', [\App\Http\Controllers\PlanController::class, 'store'])->middleware('throttle:10,10,web-plan')->name('plan.store');
+    Route::post('/plan/referral-month', [\App\Http\Controllers\PlanController::class, 'useReferralMonth'])->middleware('throttle:10,10,web-plan-referral')->name('plan.referral-month');
 
     Route::get('/refer', [ReferralController::class, 'index'])->name('referrals.index');
 

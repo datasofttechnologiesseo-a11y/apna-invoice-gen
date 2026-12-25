@@ -36,7 +36,7 @@
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-accent-950" aria-hidden="true">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
                 </span>
-                <p class="text-sm leading-relaxed text-gray-800"><strong class="font-semibold text-gray-900">Refer a friend.</strong> Share your code from the app. When a friend signs up with it and issues their first invoice, you never pay a subscription fee.</p>
+                <p class="text-sm leading-relaxed text-gray-800"><strong class="font-semibold text-gray-900">Refer a friend.</strong> {{ \App\Services\ReferralRewards::offer() }}</p>
             </div>
         </div>
 

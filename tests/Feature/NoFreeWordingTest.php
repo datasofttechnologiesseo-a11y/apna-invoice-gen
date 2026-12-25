@@ -32,6 +32,7 @@ class NoFreeWordingTest extends TestCase
             '/', '/pricing', '/features', '/how-to-use', '/faq', '/about', '/contact', '/press',
             '/start', '/start?for=shop', '/start?for=ca', '/gst-calculator', '/gst-calculator/embed',
             '/gst-invoice-format', '/billing-software', '/cash-memo-format', '/gst-credit-note-format',
+            '/gst-changes', '/delivery-challan-format', '/proforma-invoice-format', '/bill-of-supply-format', '/quotation-format',
             '/blog', '/login', '/register', '/terms', '/privacy', '/refund', '/cookies', '/security', '/features/accounting-export',
         ]);
     }

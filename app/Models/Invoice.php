@@ -74,7 +74,7 @@ class Invoice extends Model
     protected static function booted(): void
     {
         // The referral offer: an invoice issued for the first time by someone
-        // who was referred earns their referrer lifetime access. Runs
+        // who was referred counts for their referrer's reward. Runs
         // after the issue is committed, from the web, the app or a team member.
         static::saved(function (Invoice $invoice) {
             $justIssued = $invoice->finalized_at !== null
@@ -83,7 +83,8 @@ class Invoice extends Model
             if ($justIssued && $invoice->user_id) {
                 $userId = (int) $invoice->user_id;
                 \Illuminate\Support\Facades\DB::afterCommit(
-                    fn () => app(\App\Services\ReferralRewards::class)->invoiceIssuedBy($userId)
+                    // Never in the way of the invoice. Still pending, it is tried again with the next one.
+                    fn () => rescue(fn () => app(\App\Services\ReferralRewards::class)->invoiceIssuedBy($userId))
                 );
             }
         });

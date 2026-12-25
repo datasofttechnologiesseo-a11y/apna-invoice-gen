@@ -629,7 +629,7 @@
                                     @if (auth()->user()->hasLifetimeFreeAccess())
                                         Your account has no subscription fee, for life. Thank you for spreading the word.
                                     @else
-                                        Never pay a subscription fee when a friend you refer issues their first invoice.
+                                        Refer {{ config('billing.referral_friends') }} friends and get 1 month of the plan at no charge.
                                     @endif
                                 </span>
                             </span>

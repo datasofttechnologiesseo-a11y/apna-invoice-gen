@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\PlanPayment;
 use App\Models\User;
 use App\Services\PlanService;
+use App\Services\ReferralRewards;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -49,11 +50,29 @@ class PlanMail extends Mailable
 
     public static function endingSoon(User $user): self
     {
-        return new self('Your Apna Invoice plan ends on ' . $user->plan_ends_on->format('d M Y'), [
+        $months = ReferralRewards::monthsLeft($user);
+
+        return new self('Your Apna Invoice plan ends on ' . $user->plan_ends_on->format('d M Y'), array_values(array_filter([
             "Hello {$user->name},",
             'Renew it before then to keep issuing invoices and making quotations. The new period starts after the current one, so you lose no days.',
+            $months ? 'You have ' . $months . ' ' . \Illuminate\Support\Str::plural('month', $months) . ' from referring friends. Start it on the plan page and there is nothing to pay for it.' : null,
             'Your invoices, reports and downloads stay open either way.',
-        ], 'Renew the plan', route('plan.index'));
+        ])), 'Renew the plan', route('plan.index'));
+    }
+
+    public static function friendCounted(User $user, User $friend): self
+    {
+        $all = ReferralRewards::friends();
+        $n = ReferralRewards::towardsNext($user);
+        $earned = $n === 0;
+
+        return new self($earned ? 'You have earned 1 month of Apna Invoice' : "{$n} of {$all} friends have joined with your code", [
+            "Hello {$user->name},",
+            "{$friend->name} signed up with your referral code and has issued their first invoice.",
+            $earned
+                ? "That makes {$all} friends, so you get 1 month of the plan at no charge. Start it when you need it, on the plan page."
+                : ($all - $n) . ' more and you get 1 month of the plan at no charge.',
+        ], $earned ? 'Open your plan' : 'See your referrals', route($earned ? 'plan.index' : 'referrals.index'));
     }
 
     public static function introduced(User $user): self
@@ -67,6 +86,7 @@ class PlanMail extends Mailable
             "Hello {$user->name},",
             "Apna Invoice now has a monthly plan of ₹{$price}, GST included. You registered early, so you pay nothing until {$until}.",
             "After that date the plan is needed for new invoices once an account has issued {$invoices}, and for new quotations once it has made {$quotations}.",
+            ReferralRewards::offer(),
             'Everything you have made stays yours. Old invoices, reports, returns and downloads stay open without a plan.',
         ], 'See the plan', route('plan.index'));
     }

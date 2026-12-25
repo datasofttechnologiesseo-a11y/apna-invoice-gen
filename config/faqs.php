@@ -48,7 +48,7 @@ $groups = [
             ],
             'referral' => [
                 'q' => 'What do I get for referring a friend?',
-                'a' => 'Share your referral code from the app. When a friend signs up with it and issues their first invoice, you never pay the monthly fee.',
+                'a' => 'Share your referral code from your account. Once ' . $billing['referral_friends'] . ' friends have signed up with it and each has issued their first invoice, you get 1 month of the plan at no charge. The next ' . $billing['referral_friends'] . ' give you another month.',
             ],
         ],
     ],
@@ -62,7 +62,7 @@ $groups = [
             ],
             'rates' => [
                 'q' => 'Which GST rates can I use?',
-                'a' => '0%, 0.1%, 0.25%, 1%, 1.5%, 3%, 5%, 7.5%, 18% and 40%, plus 12% and 28% for older items. You choose the rate on each line, and for a saved item it fills in when you pick the item.',
+                'a' => '0%, 0.1%, 0.25%, 1%, 1.5%, 3%, 5%, 6%, 7.5%, 12%, 18%, 28% and 40%. Most goods and services are at 5% or 18% now. 12% remains for bricks and roofing tiles, and 28% is for older bills. You choose the rate on each line, and for a saved item it fills in when you pick the item.',
             ],
             'hsn' => [
                 'q' => 'Where do I find the HSN or SAC code?',
@@ -86,7 +86,7 @@ $groups = [
             ],
             'credit-note' => [
                 'q' => 'How do I correct an invoice or take back goods?',
-                'a' => 'Raise a credit note against the invoice under Section 34. The time limit for it is tracked, and for a sales return you can put the goods back into stock.',
+                'a' => 'Raise a credit note against the invoice under Section 34. The time limit for it is tracked, and for a sales return you can put the goods back into stock. From 1 November 2026 a discount given after the sale also goes on a credit note without an earlier agreement, provided a registered buyer reverses the input tax credit on it.',
             ],
             'einvoice' => [
                 'q' => 'Does it generate e-invoices (IRN) or e-way bills?',
@@ -216,13 +216,18 @@ $groups = [
         'id' => 'account-data-support',
         'title' => 'Account, data and support',
         'items' => [
+            'one-place' => [
+                'q' => 'Can I use one login on two computers or two phones?',
+                'a' => 'Not at the same time. One email works on one computer and one phone. If you sign in on another computer or phone, the earlier one is signed out. Nothing is lost, and you can sign in there again. For staff or your CA, add them under Team so each has their own login.',
+            ],
             'offline' => [
                 'q' => 'Does it work without internet?',
                 'a' => 'Yes, on a computer and on a phone, once you have signed in on that device with internet. Your main pages open, and you can make invoices, quotations, customers, items, expenses, purchases and payments. They stay on the device and are sent when the internet is back and Apna Invoice is open. An invoice gets its number at that time, so give the customer an estimate till then. Editing old bills, PDFs and GST returns need internet.',
             ],
             'phone' => [
                 'q' => 'Can I use it on my phone?',
-                'a' => 'Yes. It works in any browser on phone, tablet or computer, with the same account. To keep it on your home screen, tap Install on the bar that appears on Android, or on iPhone tap Share and then Add to Home Screen.',
+                'a' => 'Yes. It works in any browser on a phone or computer, with the same account.'
+                    . ' One login works on one computer and one phone at a time. To keep it on your home screen, tap Install on the bar that appears on Android, or on iPhone tap Share and then Add to Home Screen.',
             ],
             'play-store' => [
                 'q' => 'How do I get the app on my phone?',

@@ -59,12 +59,14 @@ return [
                     ['Time limit', '30 days from the invoice date, if turnover is ₹10 crore or more'],
                     ['Cancelling', 'Within 24 hours of getting the IRN. After that, issue a credit note'],
                     ['On the printed bill', 'The signed QR code is compulsory'],
+                    ['Reverse charge purchases', 'From 1 January 2027, your own invoice for a reverse charge purchase from an unregistered person, or for import of services, also needs an IRN (Notification 04/2026-Central Tax)'],
                 ],
             ],
             'note' => 'Apna Invoice prepares the file and records the result. You generate the IRN on the government portal with your own login, so no one else holds your portal password.',
             'faqs' => [
                 ['Do I need e-invoicing if my turnover is below ₹5 crore?', 'No. If your turnover has never crossed ₹5 crore in any financial year from 2017-18, an ordinary GST invoice is enough. You can turn e-invoicing on in Apna Invoice when you need it.'],
                 ['Is an e-invoice needed for a walk-in customer?', 'No. E-invoicing covers invoices to GST-registered buyers, SEZ units and exports. A bill to a consumer without a GSTIN is not reported to the portal.'],
+                ['Do reverse charge purchases need an e-invoice?', 'From 1 January 2027, yes, if e-invoicing applies to you. It covers the invoice you make yourself for reverse charge purchases from unregistered persons and for import of services. Apna Invoice makes the e-invoice file for your sales. Make the one for these purchases on the e-invoice portal.'],
                 ['Can I make e-invoices for many bills together?', 'Yes. The e-invoice page lists the month\'s B2B, SEZ and export invoices and puts all that are ready in one JSON file. Upload the portal\'s result file once and each IRN goes to its own invoice.'],
                 ['Does Apna Invoice generate the IRN directly?', 'No. The IRN comes from the government portal after you upload the file there. This way there is no API charge and your portal login stays with you.'],
             ],
@@ -86,7 +88,7 @@ return [
             'steps' => [
                 ['Add the transport details', 'Pick road, rail, air or ship, then the vehicle number or the transporter ID. They are saved on the invoice.', 'app'],
                 ['Upload the file on the portal', 'Sign in at ewaybillgst.gov.in, open Generate Bulk and choose the JSON you downloaded.', 'portal'],
-                ['Record the number', 'Enter the 12-digit e-way bill number on the invoice. It prints on every copy you send with the goods.', 'app'],
+                ['Record the number', 'Enter the e-way bill number on the invoice. It prints on every copy you send with the goods.', 'app'],
             ],
             'sections_title' => 'Small mistakes, caught early',
             'sections' => [
@@ -106,6 +108,8 @@ return [
                     ['How long it is valid', 'One day for every 200 km or part of it, for ordinary cargo'],
                     ['Cancelling', 'Within 24 hours, if the goods have not been checked on the way'],
                     ['Age of the invoice', 'The portal takes documents up to 180 days old'],
+                    ['Length of the number', '12 digits. GSTN has announced 14 digits from 1 January 2027. Apna Invoice takes both'],
+                    ['Goods sent by metro rail', 'Allowed as a mode since 1 November 2026. Generate this one on the portal itself, with the transport document number'],
                 ],
             ],
             'note' => 'The e-way bill number is issued by the government portal. Apna Invoice makes the file and prints the number on the invoice.',

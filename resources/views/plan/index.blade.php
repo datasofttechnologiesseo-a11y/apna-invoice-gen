@@ -1,7 +1,6 @@
 @php
     $price = (int) config('billing.price');
     $payee = config('billing.payee');
-    $accountName = config('billing.upi_account_name');
     $email = config('billing.email');
     $day = fn ($d) => $d->format('d M Y');
 
@@ -50,6 +49,17 @@
                 @endif
             </div>
 
+            @if ($referralMonths > 0)
+                <form method="POST" action="{{ route('plan.referral-month') }}" class="p-5 rounded-xl border border-money-200 bg-money-50 sm:flex sm:items-center sm:justify-between sm:gap-6">
+                    @csrf
+                    <div>
+                        <h2 class="font-display font-bold text-lg text-money-900">You have {{ $referralMonths }} {{ \Illuminate\Support\Str::plural('month', $referralMonths) }} from referring friends</h2>
+                        <p class="mt-1 text-sm text-money-900">Start one now and it runs from {{ $day($referralPeriod[0]) }} to {{ $day($referralPeriod[1]) }}. Nothing to pay. You can also keep it for later.</p>
+                    </div>
+                    <button type="submit" class="mt-4 sm:mt-0 shrink-0 inline-flex items-center justify-center min-h-[44px] px-5 rounded-md bg-money-700 hover:bg-money-800 text-white font-semibold">Start 1 month</button>
+                </form>
+            @endif
+
             @if ($showPay)
                 <form method="POST" action="{{ route('plan.store') }}" x-data="{ months: {{ $chosen }}, copied: false }"
                       class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden lg:grid lg:grid-cols-5">
@@ -86,12 +96,10 @@
                                                 class="shrink-0 inline-flex items-center min-h-[36px] px-2.5 rounded-md ring-1 ring-gray-300 text-xs font-semibold text-gray-800 hover:bg-gray-50" x-text="copied ? 'Copied' : 'Copy'">Copy</button>
                                     </dd>
                                 </div>
-                                @if ($accountName)
-                                    <div class="flex items-center justify-between gap-4 py-2.5">
-                                        <dt class="text-gray-600">Name your UPI app shows</dt>
-                                        <dd class="font-semibold text-gray-900 text-right">{{ $accountName }}</dd>
-                                    </div>
-                                @endif
+                                <div class="flex items-center justify-between gap-4 py-2.5">
+                                    <dt class="text-gray-600">Paying to</dt>
+                                    <dd class="font-semibold text-gray-900 text-right">{{ config('billing.payee') }}</dd>
+                                </div>
                             </dl>
                         </div>
 
@@ -131,7 +139,7 @@
                             <li class="px-5 sm:px-6 py-3.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
                                 <div class="min-w-0">
                                     <p class="font-semibold text-gray-900 tabular-nums">₹{{ inr($p->amount, 0) }} <span class="font-normal text-gray-600">for {{ $p->periodLabel() }}</span></p>
-                                    <p class="text-gray-600 tabular-nums">Reference {{ $p->upi_reference }}, sent {{ $p->created_at->format('d M Y') }}</p>
+                                    <p class="text-gray-600 tabular-nums">{{ $p->upi_reference ? "Reference {$p->upi_reference}, sent" : 'For referring friends, started' }} {{ $p->created_at->format('d M Y') }}</p>
                                     @if ($p->status === 'rejected')
                                         <p class="mt-1 text-danger-700">{{ $p->note ?: 'We could not find this payment.' }} If the amount left your account, write to <a class="underline" href="mailto:{{ $email }}">{{ $email }}</a>.</p>
                                     @endif
@@ -149,7 +157,7 @@
             <p class="text-sm text-gray-600">
                 Questions about a payment? Write to <a href="mailto:{{ $email }}" class="font-semibold text-brand-700 hover:underline">{{ $email }}</a>.
                 @if ($status['state'] !== 'lifetime' && \App\Support\Team::can('referrals.index'))
-                    You can also <a href="{{ route('referrals.index') }}" class="font-semibold text-brand-700 hover:underline">refer a friend</a> and never pay a subscription fee.
+                    <a href="{{ route('referrals.index') }}" class="font-semibold text-brand-700 hover:underline">Refer a friend</a> and get 1 month of the plan at no charge once {{ \App\Services\ReferralRewards::friends() }} have joined and issued an invoice.
                 @endif
                 See the <a href="{{ route('pages.refund') }}" class="font-semibold text-brand-700 hover:underline">refund policy</a>.
             </p>

@@ -21,7 +21,7 @@
             <li class="p-4 sm:px-5 lg:flex lg:items-center lg:justify-between lg:gap-6">
                 <div class="min-w-0 text-sm">
                     <p class="font-semibold text-gray-900 text-base tabular-nums">₹{{ inr($p->amount, 0) }} <span class="font-normal text-gray-600 text-sm">for {{ $p->periodLabel() }}</span></p>
-                    <p class="mt-0.5 tabular-nums text-gray-900">UPI reference <strong class="select-all">{{ $p->upi_reference }}</strong></p>
+                    <p class="mt-0.5 tabular-nums text-gray-900">@if ($p->upi_reference) UPI reference <strong class="select-all">{{ $p->upi_reference }}</strong> @else Month earned by referring friends @endif</p>
                     <p class="mt-0.5 text-gray-600 break-words">
                         @if ($p->user)
                             <a href="{{ route('admin.users.show', $p->user) }}" class="font-medium text-brand-700 hover:underline">{{ $p->user->name }}</a>, {{ $p->user->email }}{{ $p->user->phone ? ', ' . $p->user->phone : '' }}

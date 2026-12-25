@@ -26,6 +26,6 @@
                class="{{ $mobile ? 'w-24 h-10 text-sm' : 'w-20 h-8 text-xs px-1' }} border-gray-300 rounded-md text-right focus:border-brand-600 focus:ring-brand-600">
     </div>
     <p x-show="retiredSlab(item)" x-cloak class="{{ $mobile ? 'mt-1.5' : 'mt-1 w-28' }} text-xs font-semibold text-accent-800">
-        Since 22 Sep 2025 most goods moved from 12% to 5% and from 28% to 18% or 40%. Check the rate for this HSN.
+        Since 22 Sep 2025 most goods moved from 12% to 5% and from 28% to 18% or 40%. Bricks and roofing tiles can still be 12%. Check the rate for this HSN.
     </p>
 @endif

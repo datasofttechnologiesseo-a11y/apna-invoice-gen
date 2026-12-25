@@ -28,11 +28,13 @@
 
     $faqs = [
         ['q' => 'When should I issue a credit note under GST?',
-         'a' => 'Under Section 34 of the CGST Act, a supplier issues a credit note when the taxable value or tax charged on an invoice exceeds what was actually due: goods returned by the buyer, goods found deficient, a post-sale discount agreed in advance, or an invoicing error that overcharged the customer.'],
+         'a' => 'Under Section 34 of the CGST Act, a supplier issues a credit note when the taxable value or tax charged on an invoice exceeds what was actually due: goods returned by the buyer, goods found deficient, a discount given after the sale, or an invoicing error that overcharged the customer.'],
         ['q' => 'What must a GST credit note contain?',
          'a' => 'The supplier\'s name, address and GSTIN; a unique serial number and date; the recipient\'s details (GSTIN if registered); the number and date of the original tax invoice; the taxable value being credited with the rate and amount of CGST/SGST or IGST reversed; and the signature of the supplier or authorised person.'],
         ['q' => 'What is the deadline for issuing a GST credit note?',
          'a' => 'A credit note must be declared in a GST return no later than 30 November following the end of the financial year in which the original supply was made (or the date of the annual return, if earlier). After that window closes, a credit note cannot reduce your GST liability; only a commercial adjustment outside GST is possible.'],
+        ['q' => 'Must a post-sale discount be agreed before the sale?',
+         'a' => 'Not from 1 November 2026. Until then, Section 15(3)(b) needed an agreement made at or before the supply and a link to each invoice. Now the supplier issues a credit note for the discount and the buyer reverses the input tax credit on it. For a sale made before that date, ask your CA which rule to follow.'],
         ['q' => 'Does a credit note reduce my GST liability?',
          'a' => 'Yes, that is its purpose. The tax reversed on the credit note reduces your outward liability in GSTR-1/GSTR-3B for the period, provided it is declared within the Section 34(2) window and the buyer reverses any input tax credit they claimed.'],
         ['q' => 'Can I issue a partial credit note?',
@@ -72,10 +74,19 @@
         <li><strong>Goods returned:</strong> the buyer sends back part or all of a supply.</li>
         <li><strong>Deficient goods or services:</strong> quality disputes settled with a price reduction.</li>
         <li><strong>Overbilling:</strong> wrong rate, wrong quantity, or tax charged higher than applicable.</li>
-        <li><strong>Post-sale discount:</strong> where the discount was agreed before or at the time of supply.</li>
+        <li><strong>Discount after the sale:</strong> such as a volume rebate. The rules for this changed on 1 November 2026, as explained below.</li>
     </ul>
     <p>
         The reverse case, where you undercharged, calls for a <em>debit note</em> (a supplementary invoice), not a credit note.
+    </p>
+
+    <h2>Discounts after the sale, from 1 November 2026</h2>
+    <p>
+        The Finance Act 2026 changed Section 15(3)(b) and Section 34(1) of the CGST Act, and Notification 03/2026-Central
+        Tax brought the change into force on 1 November 2026. You no longer need an agreement made before the sale, or a
+        link from the discount to each invoice. Two things are still needed: a credit note from you, and reversal of the
+        input tax credit by a registered buyer. Keep the buyer's written confirmation with the credit note. See all
+        <a href="{{ route('pages.guide', 'gst-changes') }}">recent GST changes</a>.
     </p>
 
     <h2>Credit note vs debit note under GST</h2>
@@ -95,7 +106,7 @@
             <tbody class="divide-y divide-gray-200 align-top text-gray-700">
                 <tr>
                     <th scope="row" class="px-4 py-3 font-semibold text-gray-900">Who issues it and why</th>
-                    <td class="px-4 py-3">The supplier, when the invoice value or tax was <em>too high</em> (returns, deficiency, overbilling, agreed discount)</td>
+                    <td class="px-4 py-3">The supplier, when the invoice value or tax was <em>too high</em> (returns, deficiency, overbilling, discount after the sale)</td>
                     <td class="px-4 py-3">The supplier, when it was <em>too low</em> (under-charged rate or quantity, upward price revision)</td>
                 </tr>
                 <tr>

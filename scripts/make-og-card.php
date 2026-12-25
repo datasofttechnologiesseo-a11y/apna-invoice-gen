@@ -270,6 +270,15 @@ foreach ($features['pages'] as $slug => $f) {
     ];
 }
 
+// One card per guide (config/guide_pages.php): brand/og/<slug>.png.
+foreach ((require __DIR__ . '/../config/guide_pages.php')['pages'] as $slug => $g) {
+    $cards['og/' . $slug] = [
+        'eyebrow' => 'GUIDE',
+        'headline' => [$g['card'][0], $g['card'][1]],
+        'tagline' => [$g['card'][2], $g['card'][3]],
+    ];
+}
+
 $only = $argv[1] ?? null;
 $written = 0;
 

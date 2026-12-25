@@ -650,7 +650,7 @@ function tiles(s, items, cols, x0, y0, w, h, gap = 0.2) {
   // 21. Data and phone ────────────────────────────────────────────────
   {
     const s = add("Run the business");
-    header(s, "Part 6  ·  Run the business", "Your data, safe and on every device");
+    header(s, "Part 6  ·  Run the business", "Your data, safe on computer and phone");
     rows(s, [
       { icon: I.download, title: "Backup any time", text: "Download a ZIP of your bills, parties, items, payments and expenses as CSV files." },
       { icon: I.calendar, title: "Weekly backup by email", text: "Turn it on once and a backup arrives in your inbox every Sunday." },
@@ -668,7 +668,7 @@ function tiles(s, items, cols, x0, y0, w, h, gap = 0.2) {
       { icon: I.book, title: "Help inside the app", text: "Open Help from your account. Every screen is explained step by step, with examples." },
       { icon: I.mail, title: "Email support", text: "sales@datasofttechnologies.com. We reply within one business day." },
       { icon: I.call, title: "Call or WhatsApp", text: "+91 74286 93901, 9.30 am to 7 pm, Monday to Saturday. English and Hindi." },
-      { icon: I.gift, title: "Refer a business", text: "When a business you refer issues its first invoice, you never pay a subscription fee. See Refer a friend in the account menu." },
+      { icon: I.gift, title: "Refer a business", text: "Once 10 businesses have signed up with your code and issued their first invoice, you get 1 month of the plan at no charge. See Refer a friend in the account menu." },
     ], 2, 0.5, 1.42, 4.4, 1.6);
   }
 
