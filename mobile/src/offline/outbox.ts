@@ -36,6 +36,8 @@ export type Entry = {
   error?: string;
   /** Refused because the same payment was just recorded. */
   repeat?: boolean;
+  /** Times the server failed on it. */
+  tries?: number;
 };
 
 type Box = { entries: Entry[]; ids: Record<string, number> };
@@ -110,7 +112,8 @@ export function connection(ok: boolean) {
 type Told = {
   /** `here`: the person is still on the form that made it. */
   kept: (e: Entry, here: boolean) => void;
-  sent: (messages: string[]) => void;
+  /** `drafts`: saved, but the second step (issuing) was refused. */
+  sent: (messages: string[], drafts: string[]) => void;
   /** The server has another business open than this app. */
   otherBusiness: () => void;
 };
@@ -152,7 +155,7 @@ export async function forgetEntries(user: number) {
 
 export async function retryEntry(id: string, more: Record<string, unknown> = {}) {
   const entry = box.entries.find((e) => e.id === id);
-  await update(id, { error: undefined, repeat: undefined, ...(entry ? { body: { ...entry.body, ...more } } : {}) });
+  await update(id, { error: undefined, repeat: undefined, tries: undefined, ...(entry ? { body: { ...entry.body, ...more } } : {}) });
   return sendWaiting();
 }
 
@@ -197,6 +200,14 @@ setRealIds(async (path, body) => {
 
 const stops = (e: unknown) => !(e instanceof ApiError) || e.status === 0 || e.status === 401 || e.status === 409 || e.status === 429 || e.status >= 500;
 
+/** The server failing on one entry must not hold up the others for ever: after three times it is set aside. */
+async function setAside(id: string, err: unknown): Promise<boolean> {
+  if (!(err instanceof ApiError) || err.status !== 500) return false;
+  const tries = (box.entries.find((e) => e.id === id)?.tries ?? 0) + 1;
+  await update(id, { tries });
+  return tries >= 3;
+}
+
 let running: Promise<void> | null = null;
 /** Send what waits. Asked again while at it, it answers when that round is done. */
 export function sendWaiting(): Promise<void> {
@@ -215,6 +226,7 @@ async function send(): Promise<void> {
   sending = true;
   changed();
   const done: string[] = [];
+  const drafts: string[] = [];
   try {
     // The server's idea of the business open now must be the one it was entered in.
     const me = await api<{ active_company: { id: number } | null; user: { id: number } }>('GET', '/me');
@@ -234,24 +246,31 @@ async function send(): Promise<void> {
           if (e.tempId && savedId) box = { ...box, ids: { ...box.ids, [String(e.tempId)]: savedId } };
           if (e.then && savedId) await update(e.id, { savedId });
         } catch (err) {
+          if (await setAside(e.id, err)) {
+            await update(e.id, { error: 'The server could not save this. Send it again, or open and check it.' });
+            continue;
+          }
           if (stops(err)) return;
           await update(e.id, { error: (err as Error).message, repeat: !!(err as ApiError).fieldErrors?.confirm_duplicate });
           continue;
         }
       }
       let said = `${e.label}${e.party ? ` for ${e.party}` : ''} saved.`;
+      let notDone = false;
       if (e.then && savedId) {
         try {
           const res = await api<{ data?: { invoice_number?: string; quote_number?: string } }>('POST', `${e.path}/${savedId}/${e.then}`, {}, { key: `${e.id}-2` });
           number = res?.data?.invoice_number ?? res?.data?.quote_number ?? '';
           said = `${e.label} ${number} ${e.then === 'finalize' ? 'issued' : 'marked sent'}${e.party ? ` for ${e.party}` : ''}.`;
         } catch (err) {
-          if (stops(err)) return;
-          said = `${e.label}${e.party ? ` for ${e.party}` : ''} saved as a draft. ${(err as Error).message}`;
+          const aside = await setAside(e.id, err);
+          if (!aside && stops(err)) return;
+          notDone = true;
+          said = `${e.label}${e.party ? ` for ${e.party}` : ''} saved as a draft. ${aside ? 'Open it to finish it.' : (err as Error).message}`;
         }
       }
       await drop(e.id);
-      done.push(said);
+      (notDone ? drafts : done).push(said);
     }
   } catch {
     // No connection after all; everything stays.
@@ -259,6 +278,6 @@ async function send(): Promise<void> {
     sending = false;
     now = null;
     changed();
-    if (done.length) told?.sent(done);
+    if (done.length || drafts.length) told?.sent(done, drafts);
   }
 }

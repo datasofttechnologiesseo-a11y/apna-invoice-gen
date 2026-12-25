@@ -23,7 +23,7 @@ export function OfflineKeeper({ children }: { children: ReactNode }) {
   useEffect(() => {
     at.current = path;
   }, [path]);
-  const { entries, offline } = useOutbox();
+  const { entries, elsewhere, offline } = useOutbox();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -42,11 +42,15 @@ export function OfflineKeeper({ children }: { children: ReactNode }) {
           e.label === 'Invoice' ? 'It is sent when the internet is back, and gets its number then.' : 'It is sent when the internet is back.',
         );
       },
-      sent: (messages) => {
+      sent: (messages, drafts) => {
         void qc.invalidateQueries();
         // New customers now have their real ids.
         void makeReady(qc, true);
-        Alert.alert(messages.length === 1 ? 'Sent' : `${messages.length} entries sent`, messages.slice(0, 6).join('\n'));
+        const more = (list: string[]) => list.slice(0, 6).join('\n') + (list.length > 6 ? `\nand ${list.length - 6} more` : '');
+        const told = messages.length ? more(messages) : '';
+        // What was not issued comes first: it still needs the person.
+        if (drafts.length) Alert.alert(drafts.length === 1 ? 'Saved as a draft' : `${drafts.length} saved as drafts`, more(drafts) + (told ? `\n\nAlso sent:\n${told}` : ''));
+        else Alert.alert(messages.length === 1 ? 'Sent' : `${messages.length} entries sent`, told);
       },
       otherBusiness: () => void refreshMe().catch(() => {}),
     });
@@ -81,24 +85,27 @@ export function OfflineKeeper({ children }: { children: ReactNode }) {
     ? `${wrong} ${wrong === 1 ? 'entry needs' : 'entries need'} a correction`
     : entries.length
       ? `${entries.length} waiting to be sent`
-      : 'No internet. Showing what was last loaded.';
-  const show = offline || entries.length > 0;
+      : elsewhere.length
+        ? `${elsewhere.length} waiting in another business`
+        : 'No internet. Showing what was last loaded.';
+  const some = entries.length + elsewhere.length > 0;
+  const show = offline || some;
 
   return (
-    <View style={{ flex: 1, backgroundColor: entries.length ? colors.amberTint : colors.slateTint }}>
+    <View style={{ flex: 1, backgroundColor: some ? colors.amberTint : colors.slateTint }}>
       {show ? (
         <Pressable
-          accessibilityRole={entries.length ? 'button' : 'text'}
-          disabled={!entries.length}
+          accessibilityRole={some ? 'button' : 'text'}
+          disabled={!some}
           onPress={() => router.navigate('/waiting' as Href)}
           style={{ paddingTop: insets.top, paddingHorizontal: 16 }}
         >
           <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon name={wrong ? 'alert-circle-outline' : offline ? 'cloud-offline-outline' : 'time-outline'} size={18} color={entries.length ? colors.amberText : colors.navy} />
-            <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 13 }} color={entries.length ? colors.amberText : colors.navy}>
+            <Icon name={wrong ? 'alert-circle-outline' : offline ? 'cloud-offline-outline' : 'time-outline'} size={18} color={some ? colors.amberText : colors.navy} />
+            <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 13 }} color={some ? colors.amberText : colors.navy}>
               {text}
             </AppText>
-            {entries.length ? <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.amberText}>See</AppText> : null}
+            {some ? <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.amberText}>See</AppText> : null}
           </View>
         </Pressable>
       ) : null}
