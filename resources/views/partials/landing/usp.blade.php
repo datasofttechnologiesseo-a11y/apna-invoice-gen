@@ -17,12 +17,13 @@
             'title' => 'Bill on your phone and send it on WhatsApp',
             'lead' => 'A hardware shop in Pune can bill a contractor at the counter and send the invoice to his WhatsApp before the goods are loaded.',
             'points' => [
+                'No internet at the counter? Keep billing. Entries are sent when the connection returns.',
                 'Save and issue gives the bill the next number in your series, like SE/26-27/0001.',
                 'WhatsApp opens with the message and the invoice link ready. Email goes with the PDF attached.',
                 'Add your UPI ID once. The QR on the bill lets the customer scan and pay the balance.',
             ],
             'screen' => ['m-invoice-view.webp', true, null, 'An issued invoice on a phone with WhatsApp, email and UPI payment options'],
-            'phone' => ['m-invoice-form.webp', 'New invoice on a phone with the customer chosen and Save and issue at the bottom'],
+            'phone' => ['m-invoice-form.webp', 'New invoice on a phone with three items, the total and Save and issue at the bottom'],
         ],
         [
             'more' => ['gstr-1', 'gstr-2b-reconciliation', 'gstr-3b', 'e-invoice'],
@@ -40,7 +41,7 @@
             'phone' => ['m-gst.webp', 'GST filing centre on a phone with the GSTR-1 due date, value of supplies and tax'],
         ],
         [
-            'more' => ['bank-reconciliation', 'tally-export'],
+            'more' => ['bank-reconciliation', 'accounting-export'],
             'id' => 'lp-money', 'eyebrow' => 'Money in and out',
             'title' => 'Know who has paid and who still owes you',
             'lead' => 'Upload the statement you download from net banking. Most lines match on their own.',

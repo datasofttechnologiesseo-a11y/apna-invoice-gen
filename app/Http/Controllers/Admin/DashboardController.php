@@ -270,6 +270,9 @@ class DashboardController extends Controller
 
         Auth::login($original);
         $request->session()->forget('impersonator_id');
+        // The account just left may have been a team member's.
+        app()->forgetInstance('team.member');
+        app()->forgetInstance('team.membership');
 
         // Now back as the super-admin, so this entry is attributed to them.
         AuditLog::record('admin.impersonate.stop', "{$original->name} stopped impersonating and returned to their super-admin account");

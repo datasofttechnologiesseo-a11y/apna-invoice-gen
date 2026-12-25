@@ -24,7 +24,7 @@
             </div>
             <div class="grid grid-cols-2 gap-2 md:shrink-0">
                 <button type="button" @click="acceptAll()" class="min-h-[44px] px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm">Accept all</button>
-                <button type="button" @click="rejectNonEssential()" class="min-h-[44px] px-4 rounded-lg ring-1 ring-gray-400 hover:bg-gray-50 text-gray-800 text-sm font-semibold">Reject non-essential</button>
+                <button type="button" @click="rejectNonEssential()" class="min-h-[44px] px-4 rounded-lg ring-1 ring-gray-400 hover:bg-gray-50 text-gray-800 text-sm font-semibold">Only essential</button>
             </div>
         </div>
     </div>

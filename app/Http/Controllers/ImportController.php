@@ -18,8 +18,8 @@ use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Excel / CSV import in three steps, the way users expect from Vyapar and
- * Zoho: download a template, upload, check a row-by-row preview, confirm.
+ * Excel / CSV import in three steps, as people know it from other billing
+ * software: download a template, upload, check a row-by-row preview, confirm.
  * Nothing is written until the preview is confirmed, and only rows marked
  * Ready are added - duplicates of existing records are skipped, never merged.
  */
@@ -43,26 +43,39 @@ class ImportController extends Controller
 
         return response()->streamDownload(function () use ($importer, $fields) {
             $options = new Options();
-            foreach (array_values($fields) as $i => $f) {
-                $options->setColumnWidth(max(14, mb_strlen($f['label']) + 6), $i + 1);
-            }
             $writer = new Writer($options);
             $writer->openToFile('php://output');
             $writer->getCurrentSheet()->setName($importer->title());
+            // Codes and numbers as text, so Excel keeps the 0 of HSN 0902 or PIN 011002.
+            $text = array_filter(array_keys($fields), fn ($k) => preg_match('/hsn|phone|mobile|postal|pin|gstin|pan|sku|code|account/i', (string) $k));
+            foreach (array_keys($fields) as $i => $key) {
+                $width = max(14, mb_strlen($fields[$key]['label']) + 6);
+                $writer->getCurrentSheet()->setColumnWidth($width, $i + 1);
+            }
 
             $head = (new Style())->setFontBold()->setFontColor('FFFFFF')->setBackgroundColor('167C88');
             $writer->addRow(Row::fromValues(array_map(fn ($f) => $f['label'] . (! empty($f['required']) ? ' *' : ''), array_values($fields)), $head));
-            $writer->addRow(Row::fromValues(array_map(fn ($f) => $f['example'], array_values($fields)), (new Style())->setFontColor('6B7280')));
+            $cells = fn (bool $example, Style $style) => new Row(array_map(
+                fn ($k) => \App\Support\SafeExport::cell($example ? $fields[$k]['example'] : '', in_array($k, $text, true) ? (clone $style)->setFormat('@') : $style),
+                array_keys($fields),
+            ));
+            $writer->addRow($cells(true, (new Style())->setFontColor('6B7280')));
+            for ($i = 0; $i < 500; $i++) {
+                $writer->addRow($cells(false, new Style()));
+            }
 
             $help = $writer->addNewSheetAndMakeItCurrent();
             $help->setName('Instructions');
+            foreach ([26, 10, 70, 30] as $i => $width) {
+                $help->setColumnWidth($width, $i + 1);
+            }
             $writer->addRow(Row::fromValues(['How to fill this sheet'], (new Style())->setFontBold()->setFontSize(13)));
             $writer->addRow(Row::fromValues(['Fill one row per record on the first sheet. Replace or delete the grey example row. Columns marked * are required.']));
             $writer->addRow(Row::fromValues(['Records that already exist in Apna Invoice are skipped, never changed.']));
             $writer->addRow(Row::fromValues([]));
             $writer->addRow(Row::fromValues(['Column', 'Required', 'What to enter', 'Example'], (new Style())->setFontBold()));
             foreach ($fields as $f) {
-                $writer->addRow(Row::fromValues([$f['label'], ! empty($f['required']) ? 'Yes' : 'No', $f['help'], $f['example']]));
+                $writer->addRow(Row::fromValues([$f['label'], ! empty($f['required']) ? 'Yes' : 'No', $f['help'], $f['example']], (new Style())->setShouldWrapText()));
             }
             $writer->close();
         }, 'apna-invoice-' . $importer->key() . '-template.xlsx', [

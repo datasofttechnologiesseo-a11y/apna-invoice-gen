@@ -57,6 +57,7 @@ class InvoiceResource extends JsonResource
             'total_cgst' => (float) $this->total_cgst,
             'total_sgst' => (float) $this->total_sgst,
             'total_igst' => (float) $this->total_igst,
+            'total_cess' => (float) ($this->total_cess ?? 0),
             'total_tax' => (float) $this->total_tax,
             'round_off' => (float) $this->round_off,
             'grand_total' => (float) $this->grand_total,

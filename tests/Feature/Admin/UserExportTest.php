@@ -129,7 +129,7 @@ class UserExportTest extends TestCase
     {
         foreach (['admin.dashboard', 'admin.invoices', 'admin.companies'] as $page) {
             $this->actingAs($this->admin)->get(route($page))->assertOk()
-                ->assertSee('brand/apna-invoice-logo-xs.webp', false)
+                ->assertSee('brand/apna-invoice-wordmark.webp', false)
                 ->assertSee('Download user data')
                 ->assertSee(e(route('admin.users.export', ['format' => 'xlsx'])), false)
                 ->assertSee(e(route('admin.users.export', ['format' => 'csv', 'scope' => 'all'])), false);

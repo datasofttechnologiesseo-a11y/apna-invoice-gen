@@ -8,8 +8,8 @@ use Tests\Feature\Fintech\Workflows\WorkflowFixtures;
 use Tests\TestCase;
 
 /**
- * "SMS" on the share panels is kept for the Premium plan: it opens a pop-up
- * saying so, sends nothing, and names no price.
+ * "SMS" on the share panels is not offered yet: it opens a pop-up saying so
+ * and sends nothing.
  */
 class SmsPremiumTest extends TestCase
 {
@@ -31,12 +31,11 @@ class SmsPremiumTest extends TestCase
     {
         $page = $this->flatten($html);
         $this->assertStringContainsString("\$dispatch('open-modal', 'sms-premium')", $html);
-        $this->assertStringContainsString('SMS Premium', $page);
-        $this->assertStringContainsString('SMS is part of the Premium plan', $page);
-        $this->assertStringContainsString('Premium is coming soon.', $page);
+        $this->assertStringContainsString('SMS Soon', $page);
+        $this->assertStringContainsString('SMS is not available yet', $page);
+        $this->assertStringContainsString('share on WhatsApp or by email.', $page);
         $this->assertStringContainsString('https://wa.me/917428693901?text=', $html);
         $this->assertStringNotContainsString('href="sms:', $html);
-        $this->assertDoesNotMatchRegularExpression('/Premium[^<]{0,80}₹/u', $page, 'no price is named');
     }
 
     public function test_the_invoice_share_panel_shows_sms_as_premium(): void

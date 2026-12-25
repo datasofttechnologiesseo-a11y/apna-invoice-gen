@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The referral offer: refer a friend, and when they issue their first invoice
- * you get lifetime free access to Apna Invoice.
+ * you get lifetime access to Apna Invoice.
  *
  * A sign-up alone does not count (anyone can make an account); a friend who
  * issues a real invoice does. One such friend is enough, and the reward is

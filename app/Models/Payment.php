@@ -30,6 +30,17 @@ class Payment extends Model
         return (float) $this->amount - (float) $this->tds_amount;
     }
 
+    /**
+     * Receipts that moved money: not those that only set an advance against
+     * an invoice (the money came in with the advance).
+     */
+    public function scopeMovedMoney(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        if (\App\Services\CustomerAdvances::available()) {
+            $query->whereNotIn('id', AdvanceAdjustment::whereNotNull('payment_id')->select('payment_id'));
+        }
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

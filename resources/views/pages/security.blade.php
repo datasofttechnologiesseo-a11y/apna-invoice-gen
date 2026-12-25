@@ -49,8 +49,8 @@
 
     <h2>Payments</h2>
     <p>
-        When paid plans launch, payments will be processed by <strong>PCI-DSS Level 1</strong> certified
-        providers. We do not store card numbers on our servers.
+        The monthly plan is paid from your own UPI app, so we never see your UPI PIN, card or bank login. We keep only
+        the UPI reference number, the amount and the date, to match your payment.
     </p>
 
     <h2>Responsible disclosure</h2>

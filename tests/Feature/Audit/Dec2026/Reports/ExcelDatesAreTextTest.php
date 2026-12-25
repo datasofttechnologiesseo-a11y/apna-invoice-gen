@@ -17,6 +17,6 @@ class ExcelDatesAreTextTest extends ReportsAuditCase
         $row = collect($rows)->first(fn ($r) => ($r[0] ?? null) === $inv->invoice_number);
         $this->assertNotNull($row);
 
-        $this->assertInstanceOf(\DateTimeInterface::class, $row[1], 'Invoice date written as text: ' . var_export($row[1], true));
+        $this->assertInstanceOf(\DateTimeInterface::class, $row[2], 'Invoice date written as text: ' . var_export($row[2], true));
     }
 }

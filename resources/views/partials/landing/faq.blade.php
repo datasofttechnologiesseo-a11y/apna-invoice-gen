@@ -5,7 +5,8 @@
 --}}
 @php
     $faqs = [
-        ['Do I need a card to sign up?', 'No. Sign-up asks for no card, and there is no limit on invoices, customers or users.'],
+        ['Do I need a card to sign up?', 'No. Sign-up asks for no card, and your first ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations are included.'],
+        ['What does it cost?', 'After the first ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations it is ₹' . config('billing.price') . ' a month including GST, paid by UPI. All features, all your businesses and your whole team are covered.'],
         ['Do I need a GSTIN to use it?', 'No. Without a GSTIN your bills are titled Invoice. Add your GSTIN later and new bills become tax invoices. A composition dealer gets a bill of supply.'],
         ['Can I bill from my phone?', 'Yes. It works in the browser on any phone or computer, with the same account on both. On a phone you can add it to the home screen and open it like an app.'],
         ['Does it file my GST return?', 'It prepares the return from your books: the GSTR-1 JSON file for the portal, the GSTR-3B figures, CMP-08 for composition dealers and GSTR-9 for the year. You or your CA file it on the GST portal with your own login.'],

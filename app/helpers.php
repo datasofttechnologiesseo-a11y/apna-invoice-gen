@@ -31,6 +31,14 @@ if (! function_exists('inr')) {
     }
 }
 
+if (! function_exists('inr_col')) {
+    /** A money figure in a table column: always two decimals, so the paise line up. inr_col(37180) → "37,180.00" */
+    function inr_col(float|int|string|null $value): string
+    {
+        return \App\Support\IndianNumber::format($value ?? 0, 2);
+    }
+}
+
 if (! function_exists('place_line')) {
     /**
      * The last line of an Indian address: city, state and PIN code.

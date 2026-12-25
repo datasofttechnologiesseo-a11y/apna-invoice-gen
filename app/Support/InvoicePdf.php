@@ -41,7 +41,8 @@ class InvoicePdf
         }
 
         if ($pages > 1) {
-            self::numberPages($pdf, (int) $pages, $data['invoice']);
+            // Each copy is numbered on its own.
+            PdfPages::number($pdf, $data['invoice']->isDraft() ? 'Draft' : (string) $data['invoice']->invoice_number, (int) $pages);
         }
 
         return $pdf;
@@ -60,20 +61,5 @@ class InvoicePdf
     private static function pages($pdf): int
     {
         return max(1, (int) $pdf->getDomPDF()->getCanvas()->get_page_count());
-    }
-
-    /** Each copy is numbered on its own: "SE/26-27/0011 · Page 1 of 2". */
-    private static function numberPages($pdf, int $perCopy, $invoice): void
-    {
-        $name = $invoice->isDraft() ? 'Draft' : (string) $invoice->invoice_number;
-        $canvas = $pdf->getDomPDF()->getCanvas();
-        $canvas->page_script(function (int $page, int $total, $canvas, $fontMetrics) use ($perCopy, $name) {
-            $text = $name . ' · Page ' . ((($page - 1) % $perCopy) + 1) . ' of ' . $perCopy;
-            $font = $fontMetrics->getFont('DejaVu Sans');
-            $size = 6.5;
-            $width = $fontMetrics->getTextWidth($text, $font, $size);
-            // In the bottom margin, clear of the bill itself.
-            $canvas->text($canvas->get_width() - $width - 34, $canvas->get_height() - 20, $text, $font, $size, [0.35, 0.35, 0.35]);
-        });
     }
 }

@@ -8,6 +8,7 @@
 
 return [
     'registry' => [
+        'day-book' => App\Reports\DayBook::class,
         'sales-register' => App\Reports\SalesRegister::class,
         'purchase-register' => App\Reports\PurchaseRegister::class,
         'quotations' => App\Reports\QuotationRegister::class,

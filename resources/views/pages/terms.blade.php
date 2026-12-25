@@ -1,4 +1,4 @@
-@php $effective = '18 April 2026'; @endphp
+@php $effective = '25 December 2026'; @endphp
 <x-layouts.marketing
     title="Terms of service"
     eyebrow="Legal"
@@ -46,8 +46,21 @@
 
     <h2>6. Fees</h2>
     <p>
-        No fees are charged for the Service during public beta. We will provide at least 30 days' notice before
-        introducing paid features. Continued use after fees take effect constitutes acceptance of the new pricing.
+        Each account can issue its first {{ config('billing.included_invoices') }} invoices and make its first {{ config('billing.included_quotations') }} quotations without a fee, across
+        all its businesses. Proforma invoices and delivery challans are not counted. For more invoices or quotations, the
+        monthly plan is required. It costs ₹{{ config('billing.price') }} per month including GST, paid in advance by UPI to {{ config('billing.payee') }}. The plan does not renew by
+        itself. If it ends, you keep access to your data; only new invoices and quotations are paused until you pay again.
+    </p>
+    <p>
+        You may issue invoices and make quotations once you have entered the UPI reference number of your payment. If we cannot find the
+        payment, both are paused until it is settled.
+    </p>
+    <p>
+        Accounts registered up to 11:59 pm on 31 December 2026 (Indian time) may use the Service without the plan until
+        31 March 2027. From 1 April 2027 they follow the same rule as other accounts, and what they issued and made
+        before then is counted. Accounts that have earned lifetime access through a referral are not charged. We will
+        give at least 30 days' notice before raising the price. Refunds follow our
+        <a href="{{ route('pages.refund') }}">refund policy</a>.
     </p>
 
     <h2>7. Termination</h2>

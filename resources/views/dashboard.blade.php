@@ -652,7 +652,8 @@
     </div>
 
     {{-- Asked after the first issued invoice, then weekly until the review is given. --}}
-    <x-review-invite :show="$showReviewInvite" />
+    {{-- A new person sees the welcome tour first, one thing at a time. --}}
+    <x-review-invite :show="$showReviewInvite" :wait-for="auth()->user()->guide_completed_at === null || request()->boolean('tour') ? 'tour-done' : null" />
 
     <x-quick-action-fab />
 

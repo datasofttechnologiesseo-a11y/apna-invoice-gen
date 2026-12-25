@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\PdfPages;
 use App\Support\SafeExport;
 use App\Reports\Report;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -9,9 +10,16 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\AutoFilter;
 use OpenSpout\Writer\XLSX\Entity\SheetView;
 use OpenSpout\Writer\XLSX\Options;
+use OpenSpout\Writer\XLSX\Options\HeaderFooter;
+use OpenSpout\Writer\XLSX\Options\PageMargin;
+use OpenSpout\Writer\XLSX\Options\PageOrientation;
+use OpenSpout\Writer\XLSX\Options\PageSetup;
+use OpenSpout\Writer\XLSX\Options\PaperSize;
 use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -27,6 +35,32 @@ class ReportExporter
     private const INR_FORMAT = '[>=10000000]##\,##\,##\,##0.00;[>=100000]##\,##\,##0.00;##,##0.00';
     private const QTY_FORMAT = '#,##0.###';
 
+    /**
+     * What the on-screen report shows (web page and mobile app): the first
+     * $limit rows, and totals that cover every row, not just the ones shown.
+     *
+     * @return array{columns: array, rows: array, totals: ?array, truncated: bool}
+     */
+    public function screen(Report $report, int $limit): array
+    {
+        $rows = [];
+        $truncated = false;
+        foreach ($report->rows() as $row) {
+            if (count($rows) >= $limit) {
+                $truncated = true;
+                break;
+            }
+            $rows[] = $row;
+        }
+        $columns = $report->columns();
+        $totals = null;
+        if (collect($columns)->contains(fn ($c) => ! empty($c['total']))) {
+            $totals = $this->totals($columns, $truncated ? $this->materialise($report) : $rows) ?? [];
+        }
+
+        return ['columns' => $columns, 'rows' => $rows, 'totals' => $totals, 'truncated' => $truncated];
+    }
+
     public function xlsx(Report $report): StreamedResponse
     {
         $columns = $report->columns();
@@ -35,8 +69,18 @@ class ReportExporter
 
         return response()->streamDownload(function () use ($report, $columns, $rows, $totals) {
             $options = new Options();
+            // Prints as a CA would set it: A4, one page wide, headings on every sheet.
+            $options->setPageSetup(new PageSetup($report->landscape() ? PageOrientation::LANDSCAPE : PageOrientation::PORTRAIT, PaperSize::A4, 0, 1));
+            $options->setPageMargin(new PageMargin(0.5, 0.4, 0.5, 0.4));
+            $options->setHeaderFooter(new HeaderFooter(null, htmlspecialchars('&L' . str_replace('&', '&&', $report->title()) . '&RPage &P of &N', ENT_XML1)));
             foreach ($columns as $i => $col) {
-                $options->setColumnWidth($this->columnWidth($col), $i + 1);
+                $width = $this->columnWidth($col);
+                if (($col['type'] ?? 'text') === 'money') {
+                    // Wide enough for the largest figure, or Excel shows ######.
+                    $largest = max(array_map(fn ($r) => strlen(inr_col((float) ($r[$col['key']] ?? 0))), array_merge($rows, $totals ? [$totals] : [], [[]])));
+                    $width = max(13, $largest + 3);
+                }
+                $options->setColumnWidth($width, $i + 1);
             }
             $last = max(0, count($columns) - 1);
             $options->mergeCells(0, 1, $last, 1);
@@ -44,10 +88,15 @@ class ReportExporter
             $options->mergeCells(0, 3, $last, 3);
 
             $writer = new Writer($options);
-            $writer->openToFile('php://output');
+            $file = tempnam(sys_get_temp_dir(), 'report-');
+            $writer->openToFile($file);
             $sheet = $writer->getCurrentSheet();
             $sheet->setName(mb_substr(preg_replace('/[\\\\\/\?\*\[\]:]/', ' ', $report->title()), 0, 31));
             $sheet->setSheetView((new SheetView())->setFreezeRow(6));
+            $sheet->setPrintTitleRows('$5:$5');
+            if ($rows) {
+                $sheet->setAutoFilter(new AutoFilter(0, 5, $last, 5 + count($rows)));
+            }
 
             $company = $report->company();
             $writer->addRow(SafeExport::row([$report->title()], (new Style())->setFontBold()->setFontSize(14)));
@@ -56,7 +105,12 @@ class ReportExporter
             $writer->addRow(SafeExport::row([]));
 
             $head = (new Style())->setFontBold()->setFontColor('FFFFFF')->setBackgroundColor('167C88');
-            $writer->addRow(SafeExport::row(array_column($columns, 'label'), $head));
+            // Amounts sit on the right, and so do their headings.
+            $headRight = (clone $head)->setCellAlignment(CellAlignment::RIGHT);
+            $writer->addRow(new Row(array_map(
+                fn ($col) => SafeExport::cell($col['label'], in_array($col['type'] ?? 'text', ['money', 'qty', 'number', 'percent'], true) ? $headRight : $head),
+                array_values($columns),
+            )));
 
             $styles = $this->columnStyles($columns);
             foreach ($rows as $row) {
@@ -78,9 +132,33 @@ class ReportExporter
             }
 
             $writer->close();
+            $this->quoteSheetName($file, $sheet->getName());
+            readfile($file);
+            @unlink($file);
         }, $report->filename() . '.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
+
+    /**
+     * The writer names the heading rows to repeat as Sales Register!$5:$5.
+     * A sheet name with a space must be quoted there, or Excel calls the
+     * file damaged.
+     */
+    private function quoteSheetName(string $file, string $name): void
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($file) !== true) {
+            return;
+        }
+        $escaped = htmlspecialchars($name, ENT_QUOTES | ENT_XML1);
+        $xml = (string) $zip->getFromName('xl/workbook.xml');
+        $quoted = "'" . str_replace(['&apos;', '&#039;'], ["''", "''"], $escaped) . "'";
+        $fixed = preg_replace('/(<definedName name="_xlnm\.Print_Titles"[^>]*>)[^<]*!(\$)/', '$1' . addcslashes($quoted, '\\$') . '!$2', $xml);
+        if ($fixed && $fixed !== $xml) {
+            $zip->addFromString('xl/workbook.xml', $fixed);
+        }
+        $zip->close();
     }
 
     public function csv(Report $report): StreamedResponse
@@ -113,8 +191,11 @@ class ReportExporter
 
     public function pdf(Report $report): Response
     {
-        return Pdf::loadView('reports.pdf', $this->viewData($report))
-            ->setPaper('A4', $report->landscape() ? 'landscape' : 'portrait')
+        $pdf = Pdf::loadView('reports.pdf', $this->viewData($report))
+            ->setPaper('A4', $report->landscape() ? 'landscape' : 'portrait');
+
+        // A loose second sheet still says whose report it is.
+        return PdfPages::numbered($pdf, $report->company()->name . ' · ' . $report->title() . ' · ' . $report->subtitle())
             ->download($report->filename() . '.pdf');
     }
 
@@ -127,8 +208,10 @@ class ReportExporter
 
     private function viewData(Report $report): array
     {
-        $columns = $report->columns();
         $rows = $this->materialise($report);
+        // On paper a column nobody used (cess, for most businesses) only takes room.
+        $columns = array_values(array_filter($report->columns(), fn ($col) => empty($col['optional'])
+            || collect($rows)->contains(fn ($r) => abs((float) ($r[$col['key']] ?? 0)) > 0.004)));
 
         return [
             'report' => $report,
@@ -229,7 +312,7 @@ class ReportExporter
         }
 
         return match ($col['type'] ?? 'text') {
-            'money' => inr((float) $value),
+            'money' => inr_col((float) $value),
             'qty' => rtrim(rtrim(number_format((float) $value, 3), '0'), '.'),
             'number' => number_format((int) $value),
             'percent' => rtrim(rtrim(number_format((float) $value, 2), '0'), '.') . '%',

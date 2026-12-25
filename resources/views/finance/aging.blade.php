@@ -100,7 +100,7 @@
                                     @endphp
                                     <tr class="hover:bg-gray-50">
                                         <td class="stack-head px-3 xl:px-5 py-3 font-mono text-xs">
-                                            <a href="{{ route('invoices.show', $r['invoice_id']) }}" class="text-brand-700 hover:underline font-medium">{{ $r['invoice_number'] }}</a>
+                                            <a href="{{ $r['invoice_id'] ? route('invoices.show', $r['invoice_id']) : route('customers.ledger', $r['customer_id']) }}" class="text-brand-700 hover:underline font-medium">{{ $r['invoice_number'] }}</a>
                                         </td>
                                         <td data-label="Customer" class="px-3 xl:px-5 py-3">{{ $r['customer_name'] }}</td>
                                         <td data-label="Date" class="px-3 xl:px-5 py-3 text-xs text-gray-600">{{ $r['invoice_date']?->format('d M Y') }}</td>

@@ -16,7 +16,7 @@
                 :csv="route('finance.pnl.export.csv', $pnlQuery)"
                 :print="route('finance.pnl.export.pdf', $pnlQuery + ['inline' => 1])" />
             <a href="{{ route('finance.export.tally', $pnlQuery) }}" class="inline-flex items-center min-h-[40px] px-3 rounded-md bg-white ring-1 ring-gray-300 text-sm font-semibold text-gray-800 hover:bg-gray-50 print:hidden"
-               title="Sales, debit and credit notes and receipts of this period as a Tally XML file. In Tally: Import, Transactions.">Tally XML</a>
+               title="Sales, debit and credit notes and receipts of this period as an XML file your CA can import into desktop accounting software.">Accounting XML</a>
             </div>
         </div>
     </x-slot>
@@ -91,7 +91,7 @@
                         @endif
                         <span>Closing <strong class="tabular-nums">₹{{ rupees($stock['closing']) }}</strong></span>
                         <span>{{ $stock['change'] >= 0 ? 'Added to profit' : 'Taken from profit' }} <strong class="tabular-nums">₹{{ rupees(abs($stock['change'])) }}</strong></span>
-                        <a href="{{ route('reports.show', ['report' => 'stock-summary', 'to' => $periodEnd->toDateString()]) }}" class="ml-auto font-semibold text-brand-700 hover:underline">Stock summary</a>
+                        <a href="{{ route('reports.show', ['report' => 'stock-summary', 'to' => $periodEnd->toDateString()]) }}" class="ml-auto inline-flex items-center min-h-[40px] sm:min-h-0 font-semibold text-brand-700 hover:underline">Stock summary</a>
                     </div>
                     <p class="-mt-2 text-xs text-gray-500">Net profit is revenue less expenses, plus closing stock, less opening stock and stock added by a count. Stock is valued at weighted average purchase cost.</p>
                 @endif
@@ -135,16 +135,20 @@
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-brand-500">
                         <div class="text-sm font-medium text-gray-600">Input tax credit (ITC)</div>
                         <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($expense['gst_itc']) }}</div>
-                        <div class="mt-1 text-xs text-gray-500">From expense GST · claimable</div>
+                        <div class="mt-1 text-xs text-gray-500">{{ $company->composition_dealer ? 'A composition dealer cannot claim input credit' : 'From expense GST · claimable' }}</div>
                     </div>
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] {{ $gstPayable >= 0 ? 'border-l-danger-600' : 'border-l-money-600' }}">
                         <div class="text-sm font-medium text-gray-600">Net GST payable</div>
                         <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold {{ $gstPayable >= 0 ? 'text-gray-900' : 'text-money-700' }} tabular-nums">{{ $gstPayable < 0 ? '-' : '' }}₹{{ rupees(abs($gstPayable)) }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Payable through GSTR-3B</div>
+                        <div class="mt-1 text-xs text-gray-500">Payable through {{ $company->composition_dealer ? 'CMP-08' : 'GSTR-3B' }}</div>
                     </div>
                 </div>
                 <div class="p-4 bg-brand-50 border border-brand-200 text-brand-900 text-sm rounded-xl">
-                    Net GST payable is GST collected less ITC on valid vendor tax invoices.
+                    @if ($company->composition_dealer)
+                        Net GST payable is the composition tax on your turnover plus tax on purchases under reverse charge.
+                    @else
+                        Net GST payable is GST collected, plus reverse charge tax, less ITC on valid vendor tax invoices. Credit you reversed in GSTR-3B{{ $expense['itc_reversed'] > 0 ? ' (₹' . rupees($expense['itc_reversed']) . ' for exempt supplies)' : '' }} is added back.
+                    @endif
                 </div>
             @endif
 
@@ -225,7 +229,7 @@
                 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
                     <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
                         <h2 class="font-display font-bold text-gray-900">Top expenses this period</h2>
-                        <a href="{{ route('finance.expenses') }}" class="text-sm font-semibold text-brand-700 hover:underline">View all</a>
+                        <a href="{{ route('finance.expenses') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-sm font-semibold text-brand-700 hover:underline">View all</a>
                     </div>
                     @if ($topExpenses->isEmpty())
                         <div class="p-10 text-center text-gray-500 text-sm">No expenses in this period.</div>

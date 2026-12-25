@@ -101,29 +101,29 @@
     @endphp
     <dl class="doc-facts mt-5 grid grid-cols-2 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr print:grid-cols-none print:grid-flow-col print:auto-cols-fr gap-px overflow-hidden rounded-md border border-gray-200 bg-gray-200 text-sm">
         <div class="bg-gray-50 px-4 py-2.5">
-            <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $invoice->isDebitNote() ? 'Date' : 'Invoice date' }}</dt>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $invoice->isDebitNote() ? 'Date' : 'Invoice date' }}</dt>
             <dd class="mt-0.5 font-semibold text-gray-900 whitespace-nowrap">{{ $invoice->invoice_date?->format('d M Y') }}</dd>
         </div>
         @if ($invoice->due_date)
             <div class="bg-gray-50 px-4 py-2.5">
-                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Due date</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Due date</dt>
                 <dd class="mt-0.5 font-semibold text-gray-900 whitespace-nowrap">{{ $invoice->due_date->format('d M Y') }}</dd>
             </div>
         @endif
         @if ($invoice->placeOfSupply?->name)
             <div class="bg-gray-50 px-4 py-2.5">
-                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Place of supply</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Place of supply</dt>
                 <dd class="mt-0.5 font-semibold text-gray-900">{{ $invoice->placeOfSupply->name }}@if ($invoice->placeOfSupply->gst_code) ({{ $invoice->placeOfSupply->gst_code }})@endif</dd>
             </div>
         @endif
         {{-- Rule 46(p): "No" is a required statement, not an omission. --}}
         <div class="bg-gray-50 px-4 py-2.5 {{ $factCount % 2 === 1 && ! $showDocDue ? 'max-sm:col-span-2' : '' }}">
-            <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Reverse charge</dt>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Reverse charge</dt>
             <dd class="mt-0.5 font-semibold {{ $invoice->reverse_charge ? 'text-accent-700' : 'text-gray-900' }}">{{ $invoice->reverse_charge ? 'Yes · Section 9(3)/9(4)' : 'No' }}</dd>
         </div>
         @if ($showDocDue)
             <div class="bg-gray-50 px-4 py-2.5 sm:text-right print:text-right {{ $factCount % 2 === 1 ? 'max-sm:col-span-2' : '' }}">
-                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $docDueLabel }}</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $docDueLabel }}</dt>
                 <dd class="mt-0.5 text-base font-bold text-brand-800 whitespace-nowrap">{{ $currencySymbol }}{{ inr($docDue) }}</dd>
             </div>
         @endif
@@ -258,7 +258,7 @@
     <div class="mt-6 overflow-x-auto print:overflow-visible max-sm:hidden lg:max-xl:hidden print:!block">
     <table class="doc-items w-full text-sm min-w-[520px] print:min-w-0">
         <thead>
-            <tr class="bg-gray-100 text-gray-700 text-left text-[11px] uppercase tracking-wide border-y border-gray-400 whitespace-nowrap">
+            <tr class="bg-gray-100 text-gray-700 text-left text-xs uppercase tracking-wide border-y border-gray-400 whitespace-nowrap">
                 <th class="px-2 py-2 font-semibold">#</th>
                 <th class="px-2 py-2 font-semibold">Description</th>
                 <th class="px-2 py-2 font-semibold">HSN/SAC</th>

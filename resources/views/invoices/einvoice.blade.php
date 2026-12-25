@@ -127,7 +127,7 @@
                         <button type="submit" class="{{ $btnSecondary }}">Upload</button>
                     </form>
 
-                    <div class="relative text-center text-xs text-gray-400">
+                    <div class="relative text-center text-xs text-gray-500">
                         <span class="relative z-10 bg-white px-2">or enter the details</span>
                         <span class="absolute inset-x-0 top-1/2 border-t border-gray-200" aria-hidden="true"></span>
                     </div>

@@ -157,7 +157,7 @@ class ListScreensAndConnectionTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<link\b|<img\b|<script\b[^>]*\bsrc=|https?:\/\//i', $page);
     }
 
-    public function test_the_service_worker_only_falls_back_for_page_loads_and_never_caches_pages(): void
+    public function test_the_service_worker_only_answers_page_loads_and_leaves_forms_alone(): void
     {
         $worker = file_get_contents(public_path('service-worker.js'));
 

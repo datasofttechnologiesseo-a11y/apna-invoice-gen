@@ -184,7 +184,7 @@
                                             <td class="{{ $num }}">{{ $e ? $paise($e->tax()) : '–' }}</td>
                                             <td class="{{ $num }}">{{ $b ? $paise($b->subtotal) : ($n ? $paise($n->taxable_value) : '–') }}</td>
                                             <td class="{{ $num }}">{{ $b ? $paise($b->total_tax) : ($n ? $paise($n->tax()) : '–') }}</td>
-                                            <td class="{{ $num }} {{ $diff !== null && abs($diff) > 0.009 ? 'text-accent-800 font-semibold' : 'text-gray-400' }}">
+                                            <td class="{{ $num }} {{ $diff !== null && abs($diff) > 0.009 ? 'text-accent-800 font-semibold' : 'text-gray-500' }}">
                                                 @if ($diff === null)
                                                     –
                                                 @elseif (abs($diff) < 0.005)

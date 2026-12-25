@@ -73,6 +73,7 @@
             'intro' => 'Turn on stock for the items you keep, and leave it off for services.',
             'features' => [
                 ['Stock in and out', 'Issued invoices take stock out, purchases bring it in, cancellations and returns put it back.'],
+                ['Barcode billing', 'Save the barcode as the item code. Scan it on a new invoice to add the item, and scan again to add one more.'],
                 ['Low stock', 'Set a reorder level. Items at or below it show on the dashboard.'],
                 ['Adjustments', 'Record damage, breakage or a physical count, with the history of every movement.'],
                 ['Stock summary', 'Opening, in, out and closing for any period, in Excel or PDF.'],
@@ -108,16 +109,17 @@
             ],
         ],
         [
-            'more' => ['tally-export'],
+            'more' => ['accounting-export'],
             'id' => 'reports', 'title' => 'Reports for your CA', 'screen' => 'reports.webp', 'url' => 'apnainvoice.com/reports',
             'alt' => 'Reports page listing registers, aging and summary reports',
             'intro' => 'The month-end reports an accountant asks for, in the format they want.',
             'features' => [
+                ['Day book', 'Every bill, receipt, payment and expense of the day in one list, with total money in and out.'],
                 ['Profit and loss', 'Accrual, cash and GST views, net of credit notes and blocked credit.'],
                 ['Aging', 'Who owes you and whom you owe, by 0 to 30, 31 to 60, 61 to 90 and over 90 days.'],
                 ['Registers and ledgers', 'Sales, purchases, receipts, credit notes and a running ledger for each customer.'],
                 ['Excel, CSV, PDF, print', 'Every report and list, for any month, quarter or year.'],
-                ['Tally XML', 'Sales, credit and debit notes and receipts of any period, with their ledgers, ready to import into Tally.'],
+                ['Accounting XML', 'Sales, credit and debit notes and receipts of any period, with their ledgers, for your CA to import.'],
             ],
         ],
         [
@@ -131,6 +133,7 @@
                 ['Activity log and books lock', 'Every change is recorded. Lock a closed year so nothing in it can be changed.'],
                 ['Import and backup', 'Bring customers, items and vendors in from Excel. Download all your data any time, or get it by email every week.'],
                 ['On your phone', 'Works in the phone\'s browser and installs on the home screen like an app.'],
+                ['Works without internet', 'Make bills, quotations, customers, items, expenses and purchases with no connection. They are sent when it returns, and each invoice gets its number then.'],
             ],
         ],
     ];
@@ -148,7 +151,7 @@
         'Amounts in lakh and crore, with the amount in words',
     ];
 
-    $notYet = ['Filing returns or getting an IRN without visiting the government portal', 'Hindi screens', 'Purchases in the Tally export', 'Issuing recurring invoices automatically (each one is a draft you check)'];
+    $notYet = ['Filing returns or getting an IRN without visiting the government portal', 'Hindi screens', 'Purchases in the accounting export', 'Issuing recurring invoices automatically (each one is a draft you check)'];
 
     $origin = rtrim(config('app.url'), '/');
     $appSchema = [
@@ -204,7 +207,7 @@
                     <x-screen src="invoice-view.webp" :eager="true" sizes="(min-width: 1024px) 640px, 92vw" class="text-gray-900"
                               alt="An issued GST tax invoice with CGST and SGST, receipt and share options" />
                     <x-screen src="m-invoice-form.webp" :mobile="true" :eager="true" sizes="(min-width: 640px) 170px, 26vw"
-                              alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
+                              alt="New invoice on a phone with three items, the total and Save and issue at the bottom"
                               class="absolute bottom-0 right-0 !w-[26%] !max-w-[170px]" />
                 </div>
             </div>
@@ -240,10 +243,10 @@
 
     {{-- Jump to an area. Pinned while the sections scroll past. --}}
     <nav aria-label="Feature areas" class="sticky top-0 z-20 mt-12 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 py-3 bg-white/95 backdrop-blur-sm border-b border-gray-200">
-        <ul class="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+        <ul class="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] max-lg:[mask-image:linear-gradient(to_right,#000_88%,transparent)] lg:flex-wrap lg:gap-1">
             @foreach ($sections as $s)
                 <li class="shrink-0">
-                    <a href="#{{ $s['id'] }}" class="inline-flex items-center min-h-[40px] px-3.5 rounded-lg text-sm font-semibold text-gray-700 hover:text-brand-800 hover:bg-brand-50 transition-colors">{{ $s['title'] }}</a>
+                    <a href="#{{ $s['id'] }}" class="inline-flex items-center min-h-[40px] px-3.5 lg:px-3 rounded-lg text-sm font-semibold text-gray-700 hover:text-brand-800 hover:bg-brand-50 transition-colors">{{ $s['title'] }}</a>
                 </li>
             @endforeach
         </ul>
@@ -305,7 +308,7 @@
     <nav aria-label="Read more" class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
             [route('pages.pricing'), 'Pricing', 'What your account includes.'],
-            [route('pages.faq'), 'FAQ', 'GSTIN, IGST, e-way bills, Tally, phone use.'],
+            [route('pages.faq'), 'FAQ', 'GSTIN, IGST, price, e-way bills, phone use.'],
             [route('pages.gst-invoice-format'), 'GST invoice format', 'What Rule 46 asks a tax invoice to show.'],
             [route('pages.gst-calculator'), 'GST calculator', 'Add or remove GST, without sign-up.'],
         ] as [$href, $label, $hint])

@@ -28,7 +28,7 @@
         .summary-grid td.bucket-90 { background: #fef2f2; }
 
         table.aging { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-        table.aging thead th { background: #111; color: #fff; padding: 5px 4px; text-align: left; font-size: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+        table.aging thead th { background: #f0f0f0; color: #111; border-top: 1px solid #555; border-bottom: 1px solid #555; padding: 5px 4px; text-align: left; font-size: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
         table.aging thead th.r { text-align: right; }
         table.aging tbody td { padding: 4px; border-bottom: 1px solid #e0e0e0; font-size: 9px; vertical-align: top; }
         table.aging tbody td.r { text-align: right; font-family: DejaVu Sans Mono, monospace; }
@@ -75,11 +75,11 @@
                 <td class="h bucket-90">91+ days</td>
             </tr>
             <tr>
-                <td class="v bucket-total">Rs. {{ inr($summary['total']) }}<br><small>{{ $summary['invoices'] }} {{ \Illuminate\Support\Str::plural('invoice', $summary['invoices']) }}</small></td>
-                <td class="v bucket-current">Rs. {{ inr($summary['current']) }}<br><small>{{ $summary['total'] > 0 ? round(($summary['current'] / $summary['total']) * 100) : 0 }}% of total</small></td>
-                <td class="v bucket-30">Rs. {{ inr($summary['b30_60']) }}<br><small>{{ $summary['total'] > 0 ? round(($summary['b30_60'] / $summary['total']) * 100) : 0 }}% of total</small></td>
-                <td class="v bucket-60">Rs. {{ inr($summary['b60_90']) }}<br><small>{{ $summary['total'] > 0 ? round(($summary['b60_90'] / $summary['total']) * 100) : 0 }}% of total</small></td>
-                <td class="v bucket-90">Rs. {{ inr($summary['b90_plus']) }}<br><small>{{ $summary['total'] > 0 ? round(($summary['b90_plus'] / $summary['total']) * 100) : 0 }}% - chase</small></td>
+                <td class="v bucket-total">₹{{ inr_col($summary['total']) }}<br><small>{{ $summary['invoices'] }} {{ \Illuminate\Support\Str::plural('invoice', $summary['invoices']) }}</small></td>
+                <td class="v bucket-current">₹{{ inr_col($summary['current']) }}<br><small>{{ $summary['total'] > 0 ? round(($summary['current'] / $summary['total']) * 100) : 0 }}% of total</small></td>
+                <td class="v bucket-30">₹{{ inr_col($summary['b30_60']) }}<br><small>{{ $summary['total'] > 0 ? round(($summary['b30_60'] / $summary['total']) * 100) : 0 }}% of total</small></td>
+                <td class="v bucket-60">₹{{ inr_col($summary['b60_90']) }}<br><small>{{ $summary['total'] > 0 ? round(($summary['b60_90'] / $summary['total']) * 100) : 0 }}% of total</small></td>
+                <td class="v bucket-90">₹{{ inr_col($summary['b90_plus']) }}<br><small>{{ $summary['total'] > 0 ? round(($summary['b90_plus'] / $summary['total']) * 100) : 0 }}% - chase</small></td>
             </tr>
         </table>
 
@@ -96,7 +96,7 @@
                     <th class="r" style="width: 11%;">31 – 60</th>
                     <th class="r" style="width: 11%;">61 – 90</th>
                     <th class="r" style="width: 11%;">91+</th>
-                    <th class="r" style="width: 13%;">Total Rs.</th>
+                    <th class="r" style="width: 13%;">Total ₹</th>
                 </tr>
             </thead>
             <tbody>
@@ -107,22 +107,22 @@
                         <td style="font-family: DejaVu Sans Mono, monospace;">{{ $c['gstin'] ?? '-' }}</td>
                         <td class="r">{{ $c['invoice_count'] }}</td>
                         <td class="r">{{ $c['oldest_days'] }}d</td>
-                        <td class="r">{{ $c['current'] > 0 ? inr($c['current']) : '-' }}</td>
-                        <td class="r">{{ $c['b30_60'] > 0 ? inr($c['b30_60']) : '-' }}</td>
-                        <td class="r">{{ $c['b60_90'] > 0 ? inr($c['b60_90']) : '-' }}</td>
-                        <td class="r" style="color: #b91c1c;">{{ $c['b90_plus'] > 0 ? inr($c['b90_plus']) : '-' }}</td>
-                        <td class="r" style="font-weight: bold;">{{ inr($c['total']) }}</td>
+                        <td class="r">{{ $c['current'] > 0 ? inr_col($c['current']) : '-' }}</td>
+                        <td class="r">{{ $c['b30_60'] > 0 ? inr_col($c['b30_60']) : '-' }}</td>
+                        <td class="r">{{ $c['b60_90'] > 0 ? inr_col($c['b60_90']) : '-' }}</td>
+                        <td class="r" style="color: #b91c1c;">{{ $c['b90_plus'] > 0 ? inr_col($c['b90_plus']) : '-' }}</td>
+                        <td class="r" style="font-weight: bold;">{{ inr_col($c['total']) }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
                 <tr>
                     <td colspan="5" class="r">TOTAL</td>
-                    <td class="r">{{ inr($summary['current']) }}</td>
-                    <td class="r">{{ inr($summary['b30_60']) }}</td>
-                    <td class="r">{{ inr($summary['b60_90']) }}</td>
-                    <td class="r">{{ inr($summary['b90_plus']) }}</td>
-                    <td class="r">{{ inr($summary['total']) }}</td>
+                    <td class="r">{{ inr_col($summary['current']) }}</td>
+                    <td class="r">{{ inr_col($summary['b30_60']) }}</td>
+                    <td class="r">{{ inr_col($summary['b60_90']) }}</td>
+                    <td class="r">{{ inr_col($summary['b90_plus']) }}</td>
+                    <td class="r">{{ inr_col($summary['total']) }}</td>
                 </tr>
             </tfoot>
         </table>

@@ -16,8 +16,8 @@ class TallyExportController extends Controller
         $company = $request->user()->ensureCompany();
         [$from, $to, $label] = app(FinanceController::class)->resolvePeriod($request);
         $xml = $tally->build($company, $from, $to);
-        AuditLog::record('export.tally', 'Tally XML downloaded for ' . $label, $company);
-        $name = 'tally-' . Str::slug($company->name ?: 'books') . '-' . $from->format('Ymd') . '-' . $to->format('Ymd') . '.xml';
+        AuditLog::record('export.tally', 'Accounting XML downloaded for ' . $label, $company);
+        $name = 'accounting-' . Str::slug($company->name ?: 'books') . '-' . $from->format('Ymd') . '-' . $to->format('Ymd') . '.xml';
 
         return response($xml, 200, [
             'Content-Type' => 'application/xml; charset=UTF-8',

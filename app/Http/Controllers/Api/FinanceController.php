@@ -33,24 +33,8 @@ class FinanceController extends Controller
         $pnl = app(\App\Services\ProfitAndLoss::class)->summary($company, $start, $end);
         ['revenue' => $revenue, 'expense' => $expense, 'netProfit' => $netProfit, 'margin' => $margin,
             'cashInHand' => $cashInHand, 'gstPayable' => $gstPayable] = $pnl;
-        $expensesInPeriod = $company->expenses()->whereBetween('entry_date', [$start, $end]);
 
-        $byCategory = (clone $expensesInPeriod)
-            ->select('category', DB::raw('SUM(amount + CASE WHEN itc_eligible = 0 THEN COALESCE(gst_amount, 0) ELSE 0 END) as total'), DB::raw('COUNT(*) as count'))
-            ->groupBy('category')
-            ->orderByDesc('total')
-            ->get()
-            ->map(function ($row) use ($expense) {
-                $cfg = config('expense_categories.' . $row->category, ['label' => ucfirst($row->category), 'color' => '#6b7280']);
-                return [
-                    'category' => $row->category,
-                    'label' => $cfg['label'],
-                    'color' => $cfg['color'],
-                    'total' => (float) $row->total,
-                    'count' => (int) $row->count,
-                    'share' => $expense['taxable'] > 0 ? (float) $row->total / $expense['taxable'] * 100 : 0,
-                ];
-            })->values();
+        $byCategory = app(\App\Services\ProfitAndLoss::class)->byCategory($company, $start, $end, $expense);
 
         return response()->json([
             'period' => ['start' => $start->toDateString(), 'end' => $end->toDateString(), 'label' => $label, 'key' => $key],
@@ -72,14 +56,7 @@ class FinanceController extends Controller
         $company = $request->user()->ensureCompany();
         $today = now()->startOfDay();
 
-        $invoices = $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid'])
-            ->where('balance', '>', 0)
-            ->with('customer')
-            ->orderBy('due_date')
-            ->get();
-
-        $rows = $this->bucketAging($invoices, $today);
+        $rows = app(\App\Services\AgingRows::class)->for($company, $today);
 
         $byCustomer = $rows->groupBy('customer_id')->map(function ($group) {
             $first = $group->first();
@@ -164,6 +141,8 @@ class FinanceController extends Controller
             'all' => $summarise($invoices),
             // Table-wise GSTR-1 and the net figures GSTR-3B 3.1 takes from it.
             'tables' => $built['tables'],
+            // Table 12, HSN/SAC-wise rows (B2B / B2C), net of credit notes.
+            'hsn' => $built['hsn'],
             'gstr3b_outward' => $built['summary'],
         ]);
     }
@@ -205,38 +184,26 @@ class FinanceController extends Controller
         return app(WebInvoice::class)->gstr1Csv($request);
     }
 
-    // ---- Shared compute helpers (copied from the web controller) ----------
-
-    private function bucketAging($invoices, Carbon $today)
+    /**
+     * GSTR-1 for the portal (Prepare Offline > Upload) and the offline-tool
+     * workbook, for ?month=YYYY-MM&frequency=monthly|quarterly as on the web.
+     * The JSON needs the business's GSTIN (422 without it).
+     */
+    public function gstr1Json(Request $request)
     {
-        return $invoices->map(function ($inv) use ($today) {
-            $base = $inv->due_date ?? $inv->invoice_date ?? $today;
-            $days = (int) max(0, $today->diffInDays($base, false) * -1);
-            if ($days <= 30) {
-                $bucket = 'current';
-            } elseif ($days <= 60) {
-                $bucket = '30-60';
-            } elseif ($days <= 90) {
-                $bucket = '60-90';
-            } else {
-                $bucket = '90+';
-            }
-            return [
-                'invoice_id' => $inv->id,
-                'invoice_number' => $inv->invoice_number,
-                'invoice_date' => $inv->invoice_date,
-                'due_date' => $inv->due_date,
-                'customer_id' => $inv->customer_id,
-                'customer_name' => $inv->customer?->name ?? '—',
-                'customer_gstin' => $inv->customer?->gstin,
-                'grand_total' => (float) $inv->grand_total,
-                'paid_amount' => (float) $inv->paid_amount,
-                'balance' => (float) $inv->balance,
-                'days_overdue' => $days,
-                'bucket' => $bucket,
-            ];
-        });
+        if (! $request->user()->ensureCompany()->gstin) {
+            return response()->json(['message' => 'GSTIN is not set. Add it in Company settings to download the GSTR-1 file.'], 422);
+        }
+
+        return app(WebFinance::class)->gstr1Json($request);
     }
+
+    public function gstr1Xlsx(Request $request)
+    {
+        return app(WebFinance::class)->gstr1Xlsx($request);
+    }
+
+    // ---- Shared compute helpers (copied from the web controller) ----------
 
     /**
      * Same figures as the web GSTR-3B (App\Services\Gstr3bBuilder), under the

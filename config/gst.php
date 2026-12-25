@@ -24,8 +24,8 @@ return [
         ['value' => 7.5,   'label' => '7.5% · Under-construction housing','note' => 'Under-construction non-affordable residential (effective rate)'],
         ['value' => 12,    'label' => '12% · Standard (legacy)',         'note' => 'Legacy slab, removed by GST 2.0 on 22 Sep 2025. Use for supplies before that date'],
         ['value' => 18,    'label' => '18% · Standard rate',             'note' => 'Default slab - most goods and services'],
-        ['value' => 28,    'label' => '28% · De-merit (legacy)',         'note' => 'Legacy slab. Tobacco products stay at 28% plus cess; other items moved on 22 Sep 2025'],
-        ['value' => 40,    'label' => '40% · Sin / Luxury (GST 2.0)',    'note' => 'Aerated and sugary drinks, luxury cars, motorcycles above 350 cc, yachts'],
+        ['value' => 28,    'label' => '28% · De-merit (legacy)',         'note' => 'Legacy slab. Most items moved on 22 Sep 2025, tobacco products and pan masala on 1 Feb 2026'],
+        ['value' => 40,    'label' => '40% · Sin / Luxury (GST 2.0)',    'note' => 'Aerated and sugary drinks, luxury cars, motorcycles above 350 cc, yachts, tobacco products, pan masala'],
     ],
 
     /** Allowed values for validation. */

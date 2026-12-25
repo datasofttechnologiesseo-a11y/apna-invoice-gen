@@ -20,7 +20,7 @@
                  class="block shrink-0 {{ $logoBeside ? '' : 'mb-2.5' }}" style="width: {{ $logo['w'] }}px; height: {{ $logo['h'] }}px;">
         @endif
         <div class="min-w-0">
-            <div class="font-display text-lg sm:text-xl font-bold text-gray-900 leading-tight break-words">{{ $company->name }}</div>
+            <div class="font-display text-lg sm:text-xl font-bold text-gray-900 leading-tight break-words" data-business-name>{{ $company->name }}</div>
             <div class="mt-1 text-xs sm:text-sm text-gray-600">
                 @if ($hasAddress)
                     <div>{{ collect([$company->address_line1, $company->address_line2])->filter()->implode(', ') }}</div>

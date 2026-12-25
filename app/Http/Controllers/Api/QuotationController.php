@@ -52,6 +52,10 @@ class QuotationController extends Controller
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
+        $plans = app(\App\Services\PlanService::class);
+        if (! $plans->canQuote($user)) {
+            return response()->json(['message' => $plans->quotationNeededMessage($user), 'code' => 'plan_needed'], 422);
+        }
         $company = $user->ensureCompany();
         $data = $this->validateQuotation($request, $company->id);
         $data = $this->hydrateProductDescriptions($data, $company->id);
@@ -60,6 +64,7 @@ class QuotationController extends Controller
         $isInterstate = $this->calculator->isInterstate($company->state_id, $customer->state_id);
         // Composition dealers quote without GST, as they bill (s.10(4)).
         $result = $this->calculator->recalculate(new Invoice(), $data['items'], $isInterstate, (bool) $company->composition_dealer);
+        \App\Support\AmountLimits::guardTotals($result['totals']);
 
         $quote = DB::transaction(function () use ($user, $company, $customer, $data, $result, $isInterstate) {
             $quote = Quotation::create([
@@ -135,6 +140,7 @@ class QuotationController extends Controller
         $isInterstate = $this->calculator->isInterstate($company->state_id, $customer->state_id);
         // Composition dealers quote without GST, as they bill (s.10(4)).
         $result = $this->calculator->recalculate(new Invoice(), $data['items'], $isInterstate, (bool) $company->composition_dealer);
+        \App\Support\AmountLimits::guardTotals($result['totals']);
 
         DB::transaction(function () use ($quotation, $customer, $data, $result, $isInterstate) {
             $quotation->update([
@@ -250,6 +256,11 @@ class QuotationController extends Controller
                 'rate' => $qi->rate,
                 'discount' => $qi->discount,
                 'gst_rate' => $qi->gst_rate,
+                // The quotation has no tax category or cess of its own: they
+                // come from the item, as on a new invoice.
+                'tax_category' => $qi->product?->tax_category,
+                'cess_rate' => $qi->product?->cess_rate,
+                'cess_per_unit' => $qi->product?->cess_per_unit,
             ])->all(), $isInterstate, (bool) $quotation->company?->composition_dealer);
             $t = $calc['totals'];
 
@@ -352,9 +363,9 @@ class QuotationController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['nullable', 'string', 'max:255'],
             'items.*.hsn_sac' => ['nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.gst_rate' => ['required', 'numeric', 'in:' . implode(',', config('gst.allowed_values'))],
             // An item from another business would print its name on this quotation.

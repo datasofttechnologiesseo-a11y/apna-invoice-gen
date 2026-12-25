@@ -131,6 +131,7 @@ class Gstr2bReader
      */
     public function fromXlsx(string $path): array
     {
+        SpreadsheetReader::refuseOversized($path);
         $reader = new XlsxReader();
         $reader->open($path);
         $entries = [];
@@ -149,7 +150,7 @@ class Gstr2bReader
                 $map = null;
                 $docs = [];
                 foreach ($sheet->getRowIterator() as $row) {
-                    $cells = array_map(fn ($v) => $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : trim((string) $v), $row->toArray());
+                    $cells = array_map(fn ($v) => $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : trim((string) $v), SpreadsheetReader::firstColumns($row->toArray()));
                     if ($map === null) {
                         if (preg_match('/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/i', $cells[0] ?? '')) {
                             $map = $this->columnMap($headerRows);

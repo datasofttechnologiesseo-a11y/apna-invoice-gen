@@ -25,7 +25,7 @@
             <div class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5 sm:p-6">
                 <h3 class="font-display text-lg font-bold text-gray-900">Affiliates and creators</h3>
                 <p class="mt-1.5 text-gray-600">
-                    Writers, YouTubers, and Indian-business educators: earn per paid referral once paid plans launch. No
+                    Writers, YouTubers, and Indian-business educators: earn per paid referral on the monthly plan. No
                     joining fee, no minimums.
                 </p>
             </div>
@@ -34,7 +34,7 @@
 
     <h2>What you get</h2>
     <ul>
-        <li><strong>Revenue share</strong> on paid-tier referrals (post-beta).</li>
+        <li><strong>Revenue share</strong> on referred customers who take the monthly plan.</li>
         <li><strong>Referral link</strong> with sign-ups tracked on your Refer page.</li>
         <li><strong>Priority support</strong> for your clients.</li>
         <li><strong>Co-marketing:</strong> case studies, webinars and joint content.</li>

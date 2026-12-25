@@ -174,7 +174,7 @@
                 <form method="POST" action="{{ route('advances.destroy', $advance) }}" onsubmit="return confirm('Delete this advance and its voucher?')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="text-sm font-medium text-danger-700 hover:underline">Delete advance</button>
+                    <button type="submit" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-sm font-medium text-danger-700 hover:underline">Delete advance</button>
                 </form>
             @endif
         </div>

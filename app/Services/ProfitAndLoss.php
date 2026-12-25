@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Models\Company;
 use App\Models\CreditNote;
+use App\Models\GstItcReversal;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The P&L headline figures for a period - one computation for the web
@@ -74,7 +77,7 @@ class ProfitAndLoss
             // Money received in the period, by the date it came in (not the
             // payments of invoices dated in the period, which mixed bases with
             // cash out). Gross of TDS, as the receipts register shows it.
-            'received' => round((float) $receipts->sum('amount'), 2),
+            'received' => round($receivedInBank + $tdsDeducted, 2),
             // What reached the bank: receipts less TDS, plus advances taken,
             // less advances refunded and receipts that only set off an advance.
             'cash_in' => $receivedInBank,
@@ -86,8 +89,18 @@ class ProfitAndLoss
         ];
 
         $expenses = $company->expenses()->whereBetween('entry_date', [$from, $to]);
-        $gstClaimable = (float) (clone $expenses)->where('itc_eligible', true)->sum('gst_amount');
-        $gstBlocked = (float) (clone $expenses)->where('itc_eligible', false)->sum('gst_amount');
+        // A composition dealer takes no input credit (Section 10(4)), whatever
+        // a purchase was ticked as: all its GST is cost.
+        $composition = (bool) $company->composition_dealer;
+        $gstClaimable = $composition ? 0.0 : (float) (clone $expenses)->where('itc_eligible', true)->sum('gst_amount');
+        $gstBlocked = $composition
+            ? (float) (clone $expenses)->sum('gst_amount')
+            : (float) (clone $expenses)->where('itc_eligible', false)->sum('gst_amount');
+        // The dealer's own tax on turnover cannot be charged to customers, and
+        // credit reversed for exempt supplies (Rules 42 and 43) never comes
+        // back: both are costs of the period.
+        $compositionTax = app(CompositionReturns::class)->turnoverTax($company, $from, $to);
+        $reversedForExempt = $this->reversedForExempt($company, $from, $to);
 
         // Cash out: expenses entered directly are paid when entered; a cash
         // memo is paid at its total (round-off included); a purchase invoice
@@ -104,8 +117,10 @@ class ProfitAndLoss
             ->sum('amount');
 
         $expense = [
-            'taxable' => round((float) (clone $expenses)->sum('amount') + $gstBlocked, 2),
+            'taxable' => round((float) (clone $expenses)->sum('amount') + $gstBlocked + $compositionTax + $reversedForExempt, 2),
             'gst_itc' => round($gstClaimable, 2),
+            'composition_tax' => $compositionTax,
+            'itc_reversed' => $reversedForExempt,
             'cash_out' => round((float) (clone $direct)->sum('amount') + (float) (clone $direct)->sum('gst_amount') + $memosPaid + $billPayments + $openingOut, 2),
         ];
 
@@ -123,8 +138,10 @@ class ProfitAndLoss
         // GSTR-3B marked filed; monthly otherwise.
         $quarterly = $company->filesGstr3bQuarterly();
         $rule37Net = 0.0;
+        // No credit was taken, so there is none to reverse.
+        $to37 = $composition ? $from->copy()->subYear() : $to;
         $first = $quarterly ? \App\Support\ReturnPeriod::for($from->copy(), true)->start->copy() : $from->copy()->startOfMonth();
-        for ($m = $first; $m->lte($to); $m->addMonthsNoOverflow($quarterly ? 3 : 1)) {
+        for ($m = $first; $m->lte($to37); $m->addMonthsNoOverflow($quarterly ? 3 : 1)) {
             $mFrom = $m->copy()->max($from->copy()->startOfDay());
             $mTo = $m->copy()->addMonthsNoOverflow($quarterly ? 2 : 0)->endOfMonth()->min($to->copy()->endOfDay());
             $r = app(Gstr3bBuilder::class)->rule37($company, $mFrom, $mTo);
@@ -150,10 +167,61 @@ class ProfitAndLoss
             'netProfit' => round($netProfit, 2),
             'margin' => $revenue['taxable'] > 0 ? round(($netProfit / $revenue['taxable']) * 100, 2) : 0,
             'cashInHand' => round($receivedInBank - $expense['cash_out'], 2),
-            'gstPayable' => round($revenue['gst_collected'] + $gstOnAdvances + $rcmTax - $expense['gst_itc'] + $rule37Net, 2),
+            'gstPayable' => round($revenue['gst_collected'] + $gstOnAdvances + $rcmTax - $expense['gst_itc'] + $rule37Net + $reversedForExempt + $compositionTax, 2),
             'itcReversedRule37' => round($rule37Net, 2),
             'rcmTax' => round($rcmTax, 2),
         ];
+    }
+
+    /**
+     * Expenses of the period by category, largest first. They add up to the
+     * headline expense figure: GST that cannot be claimed is inside each
+     * category, and tax that is a cost of its own has its own row.
+     *
+     * @param  array  $expense  summary()'s 'expense'
+     */
+    public function byCategory(Company $company, Carbon $from, Carbon $to, array $expense): Collection
+    {
+        $blocked = $company->composition_dealer ? '1 = 1' : 'itc_eligible = 0';
+        $share = fn (float $total) => $expense['taxable'] > 0 ? $total / $expense['taxable'] * 100 : 0;
+        $rows = $company->expenses()->whereBetween('entry_date', [$from, $to])
+            ->select('category', DB::raw("SUM(amount + CASE WHEN {$blocked} THEN COALESCE(gst_amount, 0) ELSE 0 END) as total"), DB::raw('COUNT(*) as count'))
+            ->groupBy('category')
+            ->toBase()->get()
+            ->map(function ($row) use ($share) {
+                $cfg = config('expense_categories.' . $row->category, ['label' => ucfirst((string) $row->category), 'color' => '#6b7280']);
+
+                return [
+                    'category' => $row->category,
+                    'label' => $cfg['label'],
+                    'color' => $cfg['color'],
+                    'total' => (float) $row->total,
+                    'count' => (int) $row->count,
+                    'share' => $share((float) $row->total),
+                ];
+            });
+        foreach (['composition_tax' => 'Composition tax on turnover', 'itc_reversed' => 'Input credit reversed (exempt supplies)'] as $key => $label) {
+            if (abs((float) ($expense[$key] ?? 0)) >= 0.01) {
+                $rows->push(['category' => $key, 'label' => $label, 'color' => '#475569', 'total' => (float) $expense[$key], 'count' => 1, 'share' => $share((float) $expense[$key])]);
+            }
+        }
+
+        return $rows->sortByDesc('total')->values();
+    }
+
+    /** Credit reversed under Rules 42 and 43, as accepted for the returns ending in the period. */
+    private function reversedForExempt(Company $company, Carbon $from, Carbon $to): float
+    {
+        if ($company->composition_dealer || ! GstItcReversal::available()) {
+            return 0.0;
+        }
+        $r = GstItcReversal::where('company_id', $company->id)
+            ->whereIn('rule', [GstItcReversal::RULE_42, GstItcReversal::RULE_43])
+            ->whereDate('period_end', '>=', $from->toDateString())
+            ->whereDate('period_end', '<=', $to->toDateString())
+            ->selectRaw('COALESCE(SUM(igst),0) as i, COALESCE(SUM(cgst),0) as c, COALESCE(SUM(sgst),0) as s')->first();
+
+        return round((float) $r->i + (float) $r->c + (float) $r->s, 2);
     }
 
     /**
@@ -188,7 +256,7 @@ class ProfitAndLoss
         }
 
         $expByMonth = $expenses->groupBy(fn ($e) => $e->entry_date->format('Y-m'))
-            ->map(fn ($rows) => round((float) $rows->sum('amount') + (float) $rows->where('itc_eligible', false)->sum('gst_amount'), 2));
+            ->map(fn ($rows) => round((float) $rows->sum('amount') + (float) ($company->composition_dealer ? $rows : $rows->where('itc_eligible', false))->sum('gst_amount'), 2));
 
         $out = [];
         for ($i = 0; $i < 12; $i++) {
@@ -198,7 +266,9 @@ class ProfitAndLoss
                 'label' => $month->format('M y'),
                 'ym' => $ym,
                 'revenue' => $revByMonth[$ym] ?? 0.0,
-                'expenses' => $expByMonth[$ym] ?? 0.0,
+                'expenses' => round(($expByMonth[$ym] ?? 0.0)
+                    + $this->reversedForExempt($company, $month->copy()->startOfMonth(), $month->copy()->endOfMonth())
+                    + app(CompositionReturns::class)->turnoverTax($company, $month->copy()->startOfMonth(), $month->copy()->endOfMonth()), 2),
             ];
         }
         return $out;

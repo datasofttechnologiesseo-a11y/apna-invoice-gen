@@ -29,7 +29,7 @@
     $canonical = $appUrl . (request()->path() === '/' ? '/' : '/' . request()->path());
 
     // Auto-generate a BreadcrumbList JSON-LD for every marketing page so Google
-    // shows Home › {page} breadcrumbs in SERPs, free rich-result boost. Given an
+    // shows Home › {page} breadcrumbs in search results. Given an
     // @id so the WebPage node below can reference it (one linked entity graph).
     $breadcrumb = [
         '@context' => 'https://schema.org',
@@ -46,7 +46,7 @@
                 '@type' => 'ListItem',
                 'position' => $parent ? 3 : 2,
                 // The crumb is the page's short name ("Pricing", not the
-                // whole "Pricing: Free GST Invoice Software for India"): it
+                // whole page title): it
                 // is printed as the breadcrumb trail in search results.
                 'name' => $crumb ?: (str_contains($title, ': ') ? strstr($title, ': ', true) : $title),
                 'item' => $canonical,
@@ -175,6 +175,7 @@
 
 <x-site-header />
 
+<main id="main-content" tabindex="-1" class="focus:outline-none">
 {{-- Page title, left-aligned on the same edge as the header logo and the body
      text. Brand teal like the home page's closing section; the policy pages
      stay light and quiet. --}}
@@ -201,7 +202,7 @@
 </section>
 @endif
 
-<main id="main-content" tabindex="-1" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 focus:outline-none">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
     @if ($wide)
         {!! $body !!}
     @else
@@ -270,6 +271,7 @@
             </nav>
         @endif
     @endif
+</div>
 </main>
 
 <x-site-footer />

@@ -164,7 +164,7 @@
                                     @php $text = $cell($col, $row[$col['key']] ?? null); @endphp
                                     <div class="flex items-baseline justify-between gap-2">
                                         <dt class="text-gray-500">{{ $col['label'] }}</dt>
-                                        <dd class="tabular-nums {{ $text === '–' ? 'text-gray-400' : 'text-gray-900 font-medium' }}">{{ $text }}</dd>
+                                        <dd class="tabular-nums {{ $text === '–' ? 'text-gray-500' : 'text-gray-900 font-medium' }}">{{ $text }}</dd>
                                     </div>
                                 @endforeach
                             </dl>
@@ -197,11 +197,13 @@
 
             <div class="hidden sm:block bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden">
                 <div class="overflow-x-auto max-h-[70vh]">
+                    {{-- Names and reasons run to a second line, so more columns fit before the table has to scroll. --}}
+                    @php $wraps = fn (array $col) => ! $numeric($col) && preg_match('/name|customer|vendor|party|reason|description|place|category|seller/', $col['key']); @endphp
                     <table class="list-table min-w-full text-sm data-grid">
                         <thead class="bg-gray-50 text-gray-600 text-xs font-semibold uppercase sticky top-0 z-10">
                             <tr>
                                 @foreach ($columns as $col)
-                                    <th class="px-3 py-2.5 whitespace-nowrap {{ $numeric($col) ? 'text-right' : 'text-left' }}">{{ $col['label'] }}</th>
+                                    <th class="px-2 2xl:px-3 py-2.5 align-bottom {{ $numeric($col) ? 'text-right' : 'text-left' }}">{{ $col['label'] }}</th>
                                 @endforeach
                             </tr>
                         </thead>
@@ -210,7 +212,7 @@
                                 <tr class="hover:bg-brand-50/40">
                                     @foreach ($columns as $i => $col)
                                         @php $text = $cell($col, $row[$col['key']] ?? null); @endphp
-                                        <td class="px-3 py-2 whitespace-nowrap {{ $numeric($col) ? 'text-right tabular-nums' : '' }} {{ $text === '–' ? 'text-gray-400' : '' }}">
+                                        <td class="px-2 2xl:px-3 py-2 {{ $wraps($col) ? 'min-w-[9rem] max-w-[14rem]' : 'whitespace-nowrap' }} {{ $numeric($col) ? 'text-right tabular-nums' : '' }} {{ $text === '–' ? 'text-gray-500' : '' }}">
                                             @if ($i === 0 && ! empty($row['_url']))
                                                 <a href="{{ $row['_url'] }}" class="text-brand-700 font-medium hover:underline">{{ $text }}</a>
                                             @elseif ($isStock && $col['key'] === 'status')
@@ -241,7 +243,7 @@
                             <tfoot class="bg-gray-50 font-semibold sticky bottom-0">
                                 <tr>
                                     @foreach ($columns as $i => $col)
-                                        <td class="px-3 py-2.5 whitespace-nowrap {{ array_key_exists($col['key'], $totals) ? 'text-right tabular-nums' : '' }}">{{ $i === 0 ? 'Total' : (array_key_exists($col['key'], $totals) ? $cell($col, $totals[$col['key']]) : '') }}</td>
+                                        <td class="px-2 2xl:px-3 py-2.5 whitespace-nowrap {{ array_key_exists($col['key'], $totals) ? 'text-right tabular-nums' : '' }}">{{ $i === 0 ? 'Total' : (array_key_exists($col['key'], $totals) ? $cell($col, $totals[$col['key']]) : '') }}</td>
                                     @endforeach
                                 </tr>
                             </tfoot>

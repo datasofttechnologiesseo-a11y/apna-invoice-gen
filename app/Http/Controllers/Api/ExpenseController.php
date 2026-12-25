@@ -135,6 +135,13 @@ class ExpenseController extends Controller
         return response()->json(['message' => 'Expense deleted.']);
     }
 
+    public function show(Request $request, Expense $expense): ExpenseResource
+    {
+        $this->authorize($request, $expense);
+
+        return new ExpenseResource($expense);
+    }
+
     private function authorize(Request $request, Expense $expense): void
     {
         abort_unless($expense->user_id === $request->user()->id, 403);
@@ -156,8 +163,8 @@ class ExpenseController extends Controller
             'category' => ['required', 'string', 'in:' . implode(',', array_keys(config('expense_categories')))],
             'vendor_name' => ['nullable', 'string', 'max:120'],
             'description' => ['required', 'string', 'max:255'],
-            'amount' => ['required', 'numeric', 'min:0'],
-            'gst_amount' => ['nullable', 'numeric', 'min:0'],
+            'amount' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
+            'gst_amount' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             'is_interstate' => ['nullable', 'boolean'],
             'itc_eligible' => ['nullable', 'boolean'],
             'payment_method' => ['nullable', 'string', 'in:cash,bank,upi,card,cheque,other'],
@@ -171,6 +178,10 @@ class ExpenseController extends Controller
         // the row keeps its current setting (new rows default to eligible).
         if ($request->has('itc_eligible')) {
             $data['itc_eligible'] = $request->boolean('itc_eligible');
+        }
+        // A composition dealer takes no input credit (Section 10(4)).
+        if ($request->user()->ensureCompany()->composition_dealer) {
+            $data['itc_eligible'] = false;
         }
         \App\Models\Expense::assertGstWithinSlab((float) $data['amount'], (float) $data['gst_amount']);
 

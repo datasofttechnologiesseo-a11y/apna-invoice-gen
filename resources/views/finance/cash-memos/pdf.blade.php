@@ -51,48 +51,31 @@
 </head>
 <body>
 
-    {{-- Seller letterhead (issuer of the memo) --}}
+    @php $co = $memo->company; @endphp
+    {{-- The business's own record of a cash purchase: its letterhead, with
+         the seller named inside. It never looks like the seller's bill. --}}
     <div class="seller-header">
-        <div class="name">{{ $memo->seller_name }}</div>
-        @if ($memo->seller_address)
-            <div class="addr">{{ $memo->seller_address }}</div>
-        @endif
-        @if ($memo->seller_state || $memo->seller_phone || $memo->seller_gstin)
-            <div class="contact">
-                @if ($memo->seller_state)<span><strong>State:</strong> {{ $memo->seller_state }}</span>@endif
-                @if ($memo->seller_phone)<span><strong>Phone:</strong> {{ $memo->seller_phone }}</span>@endif
-                @if ($memo->seller_gstin)<span><strong>GSTIN:</strong> {{ $memo->seller_gstin }}</span>@endif
-            </div>
-        @endif
+        <div class="name">{{ $co->name }}</div>
+        <div class="addr">{{ implode(', ', array_filter([$co->address_line1, $co->address_line2, place_line($co->city, $co->state?->name, $co->postal_code)])) }}</div>
+        <div class="contact">
+            @if ($co->gstin)<span><strong>GSTIN:</strong> {{ $co->gstin }}</span>@endif
+            @if ($co->phone)<span><strong>Phone:</strong> {{ $co->phone }}</span>@endif
+            @if ($co->email)<span>{{ $co->email }}</span>@endif
+        </div>
     </div>
 
-    {{-- Document title --}}
-    <div class="doc-title">CASH MEMO</div>
+    <div class="doc-title">CASH MEMO<div style="font-size: 9px; font-weight: normal; letter-spacing: 0.3px; color: #555; margin-top: 3px;">Record of a cash purchase</div></div>
 
-    {{-- Bill To (buyer) on the left + Memo metadata on the right --}}
+    {{-- Seller on the left, memo details on the right --}}
     <table class="meta-table">
         <tr>
             <td style="width: 60%;">
-                <div class="label">Bill To</div>
-                <div class="value-strong">{{ $memo->company->name }}</div>
-                @if ($memo->company->address_line1)
-                    <div>{{ $memo->company->address_line1 }}</div>
-                @endif
-                @if ($memo->company->address_line2)
-                    <div>{{ $memo->company->address_line2 }}</div>
-                @endif
-                <div>
-                    {{ $memo->company->city }}{{ $memo->company->state ? ', ' . $memo->company->state->name : '' }}{{ $memo->company->postal_code ? ' - ' . $memo->company->postal_code : '' }}
-                </div>
-                @if ($memo->company->phone)
-                    <div style="font-size: 10px; color: #555;">Phone: {{ $memo->company->phone }}</div>
-                @endif
-                @if ($memo->company->email)
-                    <div style="font-size: 10px; color: #555;">Email: {{ $memo->company->email }}</div>
-                @endif
-                @if ($memo->company->gstin)
-                    <div style="font-size: 10px; margin-top: 3px;">GSTIN: <strong>{{ $memo->company->gstin }}</strong></div>
-                @endif
+                <div class="label">Purchased from</div>
+                <div class="value-strong">{{ $memo->seller_name }}</div>
+                @if ($memo->seller_address)<div style="white-space: pre-line;">{{ $memo->seller_address }}</div>@endif
+                @if ($memo->seller_state)<div>{{ $memo->seller_state }}</div>@endif
+                @if ($memo->seller_phone)<div style="font-size: 10px; color: #555;">Phone: {{ $memo->seller_phone }}</div>@endif
+                @if ($memo->seller_gstin)<div style="font-size: 10px; margin-top: 3px;">GSTIN: <strong>{{ $memo->seller_gstin }}</strong></div>@endif
             </td>
             <td style="width: 40%; text-align: right;">
                 <table class="meta-grid" style="width: auto; margin-left: auto;">
@@ -171,22 +154,20 @@
         </tr>
     </table>
 
-    {{-- Footer: signature --}}
+    {{-- Who took the money, and who passed the entry --}}
     <table class="footer-table">
         <tr>
-            <td style="width: 60%;">
-                <div style="color: #666; font-size: 9.5px;">Received with thanks. Goods/services once sold are not returnable except as per agreement.</div>
+            <td style="width: 50%; vertical-align: bottom;">
+                <div style="height: 52px;"></div>
+                <div style="width: 200px; border-top: 1px solid #9ca3af; padding-top: 3px; font-size: 8px; color: #4b5563; text-align: center;">Received by (seller's signature)</div>
             </td>
-            <td style="width: 40%; text-align: right;">
-                <div class="signature-block">
-                    <div class="for-line">For <strong>{{ $memo->seller_name }}</strong></div>
-                    <div class="auth-line">Authorised Signatory</div>
-                </div>
+            <td style="width: 50%;">
+                @include('partials.pdf-signatory', ['c' => $co])
             </td>
         </tr>
     </table>
 
-    <div class="footer-disclaim">This is a computer-generated cash memo. E&amp;OE.</div>
+    <div class="footer-disclaim">Internal record of a cash purchase. Not a tax invoice. E&amp;OE.</div>
 
 </body>
 </html>

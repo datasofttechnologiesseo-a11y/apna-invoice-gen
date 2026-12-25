@@ -10,9 +10,12 @@
 | and /faq can never quote different answers for the same question.
 |
 | Answers are plain text (they also go into JSON-LD). Only claim what the
-| product does today; for anything not available, say so and name the free
+| product does today; for anything not available, say so and name the
 | government route where there is one.
 */
+
+// Read here directly: config() is not ready while config files load.
+$billing = require __DIR__ . '/billing.php';
 
 $groups = [
     [
@@ -21,7 +24,15 @@ $groups = [
         'items' => [
             'card' => [
                 'q' => 'Do I need a card to sign up?',
-                'a' => 'No. Sign-up asks for no card, and there is no limit on invoices, customers or users. No feature is locked.',
+                'a' => 'No. Sign-up asks for no card, and your first ' . $billing['included_invoices'] . ' invoices and ' . $billing['included_quotations'] . ' quotations are included.',
+            ],
+            'price' => [
+                'q' => 'What does it cost?',
+                'a' => 'After your first ' . $billing['included_invoices'] . ' invoices and ' . $billing['included_quotations'] . ' quotations it is ₹' . $billing['price'] . ' a month including GST, paid by UPI. That covers every feature, all your businesses and your whole team. There is no auto-debit: you pay when you want to continue.',
+            ],
+            'plan-ends' => [
+                'q' => 'What happens to my data if I do not pay?',
+                'a' => 'It stays yours. You can still sign in, save draft invoices, and see and download every invoice, report and backup. Only new invoices and quotations wait until you take the plan.',
             ],
             'gstin' => [
                 'q' => 'Do I need a GSTIN to use it?',
@@ -37,7 +48,7 @@ $groups = [
             ],
             'referral' => [
                 'q' => 'What do I get for referring a friend?',
-                'a' => 'Share your referral code from the app. When a friend signs up with it and issues their first invoice, you never pay a subscription fee.',
+                'a' => 'Share your referral code from the app. When a friend signs up with it and issues their first invoice, you never pay the monthly fee.',
             ],
         ],
     ],
@@ -133,7 +144,7 @@ $groups = [
             ],
             'reminders' => [
                 'q' => 'Does it send payment reminders?',
-                'a' => 'Yes. Email reminders go out on their own after the due date, and you can send a WhatsApp reminder in one tap. SMS is part of the Premium plan, coming soon.',
+                'a' => 'Yes. Email reminders go out on their own after the due date, and you can send a WhatsApp reminder in one tap. SMS reminders are not available yet.',
             ],
         ],
     ],
@@ -195,9 +206,9 @@ $groups = [
                 'q' => 'Can my CA see my books?',
                 'a' => 'Yes. Add your CA to your team with the Accountant/CA role. They see your books and can download the reports and return files they need.',
             ],
-            'tally' => [
-                'q' => 'Can I export to Tally?',
-                'a' => 'Yes, for sales. Under Reports, Profit and loss, pick the period and download Tally XML: it has your customers and sales ledgers, and the invoices, credit and debit notes and receipts. In Tally use Import, Transactions. Purchases are not in it yet; the purchase register downloads in Excel for your CA.',
+            'accounting-export' => [
+                'q' => 'Can my CA import my books into their accounting software?',
+                'a' => 'Yes, for sales. Under Reports, Profit and loss, pick the period and download the accounting XML: it has your customers and sales ledgers, and the invoices, credit and debit notes and receipts. Your CA imports the file as transactions in their desktop accounting software. Purchases are not in it yet; the purchase register downloads in Excel for your CA.',
             ],
         ],
     ],
@@ -205,6 +216,10 @@ $groups = [
         'id' => 'account-data-support',
         'title' => 'Account, data and support',
         'items' => [
+            'offline' => [
+                'q' => 'Does it work without internet?',
+                'a' => 'Yes, on a computer and on a phone, once you have signed in on that device with internet. Your main pages open, and you can make invoices, quotations, customers, items, expenses, purchases and payments. They stay on the device and are sent when the internet is back and Apna Invoice is open. An invoice gets its number at that time, so give the customer an estimate till then. Editing old bills, PDFs and GST returns need internet.',
+            ],
             'phone' => [
                 'q' => 'Can I use it on my phone?',
                 'a' => 'Yes. It works in any browser on phone, tablet or computer, with the same account. To keep it on your home screen, tap Install on the bar that appears on Android, or on iPhone tap Share and then Add to Home Screen.',
@@ -241,8 +256,8 @@ $groups = [
     ],
 ];
 
-// The eight questions the home page shows, in this order.
-$homeKeys = ['card', 'gstin', 'interstate', 'gstr1', 'einvoice', 'phone', 'ca', 'data'];
+// The nine questions the home page shows, in this order.
+$homeKeys = ['card', 'gstin', 'interstate', 'gstr1', 'einvoice', 'offline', 'phone', 'ca', 'data'];
 
 $byKey = [];
 foreach ($groups as $group) {

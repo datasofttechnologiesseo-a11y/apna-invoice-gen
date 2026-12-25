@@ -4,7 +4,7 @@
 --}}
 @php
     $included = [
-        ['Unlimited invoices', 'Also quotations, credit notes, customers and items.'],
+        ['Invoices and quotations', 'Also credit notes, proforma invoices and delivery challans.'],
         ['GST returns', 'GSTR-1 JSON, GSTR-3B, IFF, CMP-08 and GSTR-9, with a filing record.'],
         ['GSTR-2B match', 'Each supplier bill checked against your 2B.'],
         ['E-invoice and e-way bill', 'Upload files for the government portals.'],
@@ -21,11 +21,13 @@
             <div class="relative overflow-hidden rounded-2xl bg-brand-800 p-7 text-white shadow-brand">
                 <div class="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10" aria-hidden="true"></div>
                 <div class="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-accent-400/15" aria-hidden="true"></div>
-                <p class="relative text-sm font-semibold text-brand-200">Sign up</p>
+                <p class="relative text-sm font-semibold text-brand-200">Monthly plan</p>
                 <p class="relative mt-2 flex items-baseline gap-2">
-                    <span class="font-display text-3xl font-extrabold tracking-tight">No card required</span>
+                    <span class="font-display text-5xl font-extrabold tracking-tight tabular-nums">₹{{ config('billing.price') }}</span>
+                    <span class="text-brand-100">per month, GST included</span>
                 </p>
-                <p class="relative mt-3 text-sm leading-relaxed text-brand-100">No card to sign up, and no limit on invoices, customers or users.</p>
+                <p class="relative mt-3 text-sm leading-relaxed text-brand-100">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account. No card required.</p>
+                <x-early-offer class="relative mt-4" />
                 @guest
                     <a href="#signup" data-lp-signup class="relative mt-6 flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 font-semibold text-brand-800 shadow-sm transition hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
                 @endguest

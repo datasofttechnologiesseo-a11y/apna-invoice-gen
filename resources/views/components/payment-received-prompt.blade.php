@@ -150,7 +150,7 @@
                            class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
                 </div>
                 <div x-show="method !== 'cash'" x-cloak>
-                    <label for="pp-ref" class="block text-sm font-medium text-gray-700">Reference <span class="font-normal text-gray-400">(optional)</span></label>
+                    <label for="pp-ref" class="block text-sm font-medium text-gray-700">Reference <span class="font-normal text-gray-500">(optional)</span></label>
                     <input id="pp-ref" name="reference_number" type="text" maxlength="80" :placeholder="refHints[method] || ''"
                            class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm font-mono text-sm focus:border-brand-600 focus:ring-brand-600">
                 </div>

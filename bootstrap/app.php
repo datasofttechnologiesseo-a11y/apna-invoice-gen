@@ -15,13 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'super-admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
             'team' => \App\Http\Middleware\ActAsTeamMember::class,
+            'once' => \App\Http\Middleware\ReplayRepeatedRequest::class,
         ]);
 
-        // Trust reverse-proxy headers (X-Forwarded-Proto / -For / -Host) so
-        // HTTPS detection, signed-URL verification and client IP for rate
-        // limits work correctly behind Cloudflare / load balancers.
-        // In a fully locked-down deployment, swap '*' for an explicit allowlist.
-        $middleware->trustProxies(at: '*');
+        // Reverse-proxy headers (X-Forwarded-Proto / -For / -Host) are believed
+        // only from the proxies in config/trustedproxy.php (TRUSTED_PROXIES in
+        // .env; this machine by default). Believing them from everyone let a
+        // visitor change X-Forwarded-For and never reach the login limit.
 
         // Check a public link's signature before looking up the invoice or
         // quotation it names: otherwise an unsigned request for a number that
@@ -49,6 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\LocalAutoLogin::class,
             // Team members work in the owner's business under their role.
             \App\Http\Middleware\ActAsTeamMember::class,
+            // Copies for reading and entries sent later, without internet.
+            \App\Http\Middleware\OfflineWork::class,
         ]);
         // ...and it has to sign in before the auth check runs, which Laravel
         // otherwise hoists ahead of anything not on its priority list.

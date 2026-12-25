@@ -14,7 +14,7 @@
         // Fixed, real dates (first published / last real content change),
         // never now(). Bump dateModified only when the guide itself changes.
         'datePublished' => '2026-07-07',
-        'dateModified' => '2026-07-18',
+        'dateModified' => '2026-12-25',
         // Author and publisher are the Organization node from the home page.
         'author' => ['@type' => 'Organization', '@id' => $origin . '#organization', 'name' => config('seo.organization.name'), 'url' => config('seo.organization.url')],
         'publisher' => [
@@ -133,7 +133,7 @@
         <p>
             Section 34(2) sets the time limit: the credit note must be declared in a return <strong>no later than 30 November
             following the end of the financial year of the original supply</strong> (or the annual return date, if earlier).
-            A March 2026 invoice, for instance, can be credited with GST effect only until 30 November 2026. After that, a
+            A December 2026 invoice, for instance, can be credited with GST effect only until 30 November 2027. After that, a
             credit note can still settle accounts commercially, but it cannot reduce your GST liability.
             {{ $appName }} tracks this window per invoice and warns you before it closes.
         </p>

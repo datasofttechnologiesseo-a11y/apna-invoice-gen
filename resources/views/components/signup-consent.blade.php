@@ -30,6 +30,6 @@
 
     <p class="text-xs text-gray-500 leading-relaxed">
         We use your details to run your account and never sell them. You can see, correct or delete your data, or withdraw consent, from your profile, and reach our grievance officer as set out in the Privacy Policy. Cookies are explained in the
-        <a href="{{ route('pages.cookies') }}" target="_blank" rel="noopener" class="text-brand-700 hover:underline">Cookie Policy</a>.
+        <a href="{{ route('pages.cookies') }}" target="_blank" rel="noopener" class="text-brand-700 underline underline-offset-2 hover:no-underline">Cookie Policy</a>.
     </p>
 </div>

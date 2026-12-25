@@ -1,0 +1,40 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| The monthly plan
+|--------------------------------------------------------------------------
+| Every account can issue a few invoices and make a few quotations first;
+| after that a monthly plan is needed for more. Nothing else is ever locked:
+| drafts, old invoices, PDFs, returns, reports and downloads stay open.
+|
+| Paid by UPI. Until BILLING_UPI_ID is set there is no way to pay, so nobody
+| is asked to and no limit applies (see App\Services\PlanService).
+*/
+
+return [
+    // GST included. The price pages say so.
+    'price' => (int) env('BILLING_PRICE', 199),
+    'included_invoices' => (int) env('BILLING_INCLUDED_INVOICES', 5),
+    // Counted on their own. Proforma invoices and delivery challans are not counted.
+    'included_quotations' => (int) env('BILLING_INCLUDED_QUOTATIONS', 5),
+    // Months that can be paid for at once, all at the monthly price.
+    'months' => [1, 3, 6, 12],
+
+    'payee' => env('BILLING_PAYEE', 'Datasoft Technologies'),
+    'upi_id' => trim((string) env('BILLING_UPI_ID', '')),
+    // The name the bank account is held in. UPI apps show it before paying.
+    'upi_account_name' => trim((string) env('BILLING_UPI_ACCOUNT_NAME', '')),
+
+    'email' => env('BILLING_EMAIL', 'sales@datasofttechnologies.com'),
+
+    // Accounts registered before this day (midnight, Indian time) need no plan
+    // up to and including 'early_until', the end of the financial year:
+    // section 6 of the terms.
+    'early_before' => '2027-01-01',
+    'early_until' => '2027-03-31',
+    // They are reminded on screen this many days before it ends.
+    'notice_days' => 30,
+    // The renewal reminder shows, and is emailed, this many days before the end.
+    'remind_days' => 5,
+];

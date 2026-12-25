@@ -100,9 +100,10 @@
     <link rel="alternate" type="application/rss+xml" title="{{ config('seo.name', config('app.name')) }} Blog" href="{{ route('blog.feed') }}">
     {{-- Inter sets the article body (as on every other page) and Jakarta the
          headings, both served with the site's own stylesheet. --}}
+    @php $coverSet = \App\Support\BlogImage::srcset($post->featured_image_path); @endphp
     @if ($post->featured_image_path)
         {{-- Preload the cover - it's the article LCP on posts that have one. --}}
-        <link rel="preload" as="image" href="{{ asset('storage/' . $post->featured_image_path) }}" fetchpriority="high">
+        <link rel="preload" as="image" href="{{ asset('storage/' . $post->featured_image_path) }}" @if ($coverSet) imagesrcset="{{ $coverSet }}" imagesizes="(min-width: 896px) 832px, 100vw" @endif fetchpriority="high">
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
@@ -198,6 +199,7 @@
         {{-- Above-the-fold cover = the article LCP. fetchpriority high +
              eager so the preload scanner starts it immediately. --}}
         <img src="{{ asset('storage/' . $post->featured_image_path) }}"
+             @if ($coverSet) srcset="{{ $coverSet }}" sizes="(min-width: 896px) 832px, 100vw" @endif
              alt="{{ $post->featured_image_alt ?: $post->title }}"
              class="w-full rounded-xl ring-1 ring-gray-200 aspect-[16/9] object-cover"
              width="1200" height="675" fetchpriority="high" loading="eager" decoding="async">
@@ -214,7 +216,7 @@
             <ol class="mt-3 space-y-1.5 text-[15px]">
                 @foreach ($toc as $i => $item)
                     <li class="flex gap-3">
-                        <span class="w-5 shrink-0 text-right text-gray-400 tabular-nums">{{ $i + 1 }}.</span>
+                        <span class="w-5 shrink-0 text-right text-gray-500 tabular-nums">{{ $i + 1 }}.</span>
                         <a href="#{{ $item['id'] }}" class="text-gray-700 hover:text-brand-700 hover:underline decoration-brand-300 underline-offset-2">{{ $item['text'] }}</a>
                     </li>
                 @endforeach
@@ -257,7 +259,7 @@
                 @php $k = trim($kw); @endphp
                 @if ($k)
                     {{-- The blog index already searches meta_keywords, so a tag
-                         becomes working topic navigation for free rather than a
+                         becomes working topic navigation rather than a
                          chip that looks clickable and is not. --}}
                     <a href="{{ route('blog.index', ['search' => $k]) }}"
                        class="inline-flex items-center min-h-[36px] px-3 bg-white text-gray-700 rounded-lg ring-1 ring-gray-300 hover:ring-gray-400 hover:text-gray-900 transition">{{ $k }}</a>
@@ -340,7 +342,7 @@
         'gstr-2b-reconciliation' => '2b|2a|input tax|\bitc\b|purchase', 'gstr-3b' => '3b|gstr-?9|composition|cmp|late fee|due date',
         'inventory' => 'stock|inventor|shop|kirana|retail|wholesale', 'quotations' => 'quotation|estimate|proforma|challan',
         'whatsapp-invoice' => 'whatsapp|upi|payment|paid|remind|invoice', 'bank-reconciliation' => 'bank|reconcil|tds',
-        'voice-billing' => 'voice|hindi|speak|mobile|phone', 'tally-export' => 'tally|accountant|\bca\b|audit',
+        'voice-billing' => 'voice|hindi|speak|mobile|phone', 'accounting-export' => 'accounting|accountant|\bca\b|audit',
     ];
     $about = array_keys(array_filter($topics, fn ($re) => preg_match('/' . $re . '/i', $post->title)));
     $about = array_slice(array_unique([...$about, 'whatsapp-invoice', 'gstr-1', 'inventory']), 0, 3);

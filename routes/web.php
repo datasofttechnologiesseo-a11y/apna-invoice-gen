@@ -57,7 +57,7 @@ Route::get('/sitemap.xml', function () {
         ['loc' => $base . '/cookies',            'priority' => '0.3', 'changefreq' => 'yearly'],
         ['loc' => $base . '/security',           'priority' => '0.5', 'changefreq' => 'monthly'],
         ['loc' => $base . '/blog',               'priority' => '0.8', 'changefreq' => 'weekly'],
-        // Downloadable manuals. Free, public, and the kind of reference asset
+        // Downloadable manuals. Public, and the kind of reference asset
         // other sites link to, so they belong in the index like any other page.
         ['loc' => $base . '/manuals/apna-invoice-handbook.pdf',    'priority' => '0.6', 'changefreq' => 'monthly'],
         ['loc' => $base . '/manuals/apna-invoice-quick-start.pdf', 'priority' => '0.5', 'changefreq' => 'monthly'],
@@ -69,13 +69,13 @@ Route::get('/sitemap.xml', function () {
     // when the landing-page copy is meaningfully revised.
     // Last bumped for the features, help and policy updates of December 2026
     // (advances, supplier notes, tax categories, signup consent).
-    $siteLastmod = '2026-12-10';
+    $siteLastmod = '2026-12-25';
     // The three format guides carry their own "last updated" date on the page
     // (Article dateModified). The sitemap says the same date, not the site's.
     $ownDates = [
-        '/gst-invoice-format' => '2026-07-18',
-        '/gst-credit-note-format' => '2026-07-18',
-        '/cash-memo-format' => '2026-10-11',
+        '/gst-invoice-format' => '2026-12-25',
+        '/gst-credit-note-format' => '2026-12-25',
+        '/cash-memo-format' => '2026-12-25',
     ];
     // The blog list changes when a post does.
     $newestPost = \App\Models\Post::published()->max('updated_at');
@@ -221,6 +221,7 @@ Route::prefix('/')->name('pages.')->group(function () {
     // links and search results keep working.
     Route::permanentRedirect('/free-gst-invoice-format', '/gst-invoice-format');
     Route::permanentRedirect('/free-billing-software', '/billing-software');
+    Route::permanentRedirect('/features/tally-export', '/features/accounting-export');
     Route::view('/cash-memo-format', 'pages.cash-memo-format')->name('cash-memo-format');
     Route::view('/gst-credit-note-format', 'pages.credit-note-format')->name('credit-note-format');
     // Standalone pages for the main home-page sections (previously #anchors) —
@@ -291,6 +292,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::view('/help', 'help.index')->name('help');
 
+    // The monthly plan: how the account stands, paying by UPI, past payments.
+    Route::get('/plan', [\App\Http\Controllers\PlanController::class, 'index'])->name('plan.index');
+    Route::post('/plan', [\App\Http\Controllers\PlanController::class, 'store'])->middleware('throttle:10,10,web-plan')->name('plan.store');
+
     Route::get('/refer', [ReferralController::class, 'index'])->name('referrals.index');
 
     // Clears the bell's "new activity" dot. Fired by the dropdown itself,
@@ -352,6 +357,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Typeahead behind the search boxes on the invoice and customer lists.
     // Read-only, scoped to the signed-in user's active company.
     Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest');
+
+    // A fresh form token for entries made without internet, and which of them
+    // (?ids=a,b) have been saved already.
+    Route::get('offline/session', [\App\Http\Controllers\OfflineController::class, 'session'])->name('offline.session');
 
     Route::get('products/search', [ProductController::class, 'search'])->name('products.search');
     // Lightweight inline create from the invoice form — same pattern as customers.quick-create.
@@ -456,7 +465,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/finance', [FinanceController::class, 'index'])->name('finance.index');
     Route::get('/finance/pnl/export/pdf', [FinanceController::class, 'pnlPdf'])->name('finance.pnl.export.pdf');
     Route::get('/finance/pnl/export/csv', [FinanceController::class, 'pnlCsv'])->name('finance.pnl.export.csv');
-    Route::get('/finance/export/tally', \App\Http\Controllers\TallyExportController::class)->middleware('throttle:20,1,web-tally')->name('finance.export.tally');
+    Route::get('/finance/export/accounting', \App\Http\Controllers\TallyExportController::class)->middleware('throttle:20,1,web-tally')->name('finance.export.tally');
     Route::get('/finance/aging', [FinanceController::class, 'aging'])->name('finance.aging');
     Route::get('/finance/aging/export/pdf', [FinanceController::class, 'agingPdf'])->name('finance.aging.export.pdf');
     Route::get('/finance/aging/export/csv', [FinanceController::class, 'agingCsv'])->name('finance.aging.export.csv');
@@ -579,6 +588,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/invoices', [\App\Http\Controllers\Admin\DashboardController::class, 'invoices'])->name('invoices');
         Route::get('/companies', [\App\Http\Controllers\Admin\DashboardController::class, 'companies'])->name('companies');
         Route::get('/customers', [\App\Http\Controllers\Admin\DashboardController::class, 'customers'])->name('customers');
+
+        // Plan payments reported by customers, to confirm against the bank.
+        Route::get('/plan-payments', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'index'])->name('plan-payments.index');
+        Route::post('/plan-payments/{payment}/approve', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'approve'])->name('plan-payments.approve');
+        Route::post('/plan-payments/{payment}/reject', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'reject'])->name('plan-payments.reject');
 
         // Personal-data breach register (DPDP §8(6)).
         Route::get('/breaches', [\App\Http\Controllers\Admin\BreachController::class, 'index'])->name('breaches.index');

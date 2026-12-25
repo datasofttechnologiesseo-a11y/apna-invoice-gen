@@ -161,6 +161,8 @@ class User extends Authenticatable
             'review_given_at' => 'datetime',
             'notifications_seen_at' => 'datetime',
             'lifetime_free_at' => 'datetime',
+            'plan_ends_on' => 'date',
+            'plan_notice_sent_at' => 'datetime',
             'signup_attribution' => 'array',
             'guide_completed_at' => 'datetime',
         ];
@@ -168,7 +170,7 @@ class User extends Authenticatable
 
     /**
      * Earned through the referral offer (a referred friend issued an invoice).
-     * Billing, when paid plans arrive, must never charge this account.
+     * The monthly plan is never asked of this account (see PlanService).
      */
     public function hasLifetimeFreeAccess(): bool
     {

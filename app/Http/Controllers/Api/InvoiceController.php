@@ -91,6 +91,7 @@ class InvoiceController extends Controller
     /** Same rule as the web form: an advance cannot be more than the bill. */
     private function guardPaidAmount(array $data, array $calc): void
     {
+        \App\Support\AmountLimits::guardTotals($calc['totals']);
         $paid = round((float) ($data['paid_amount'] ?? 0), 2);
         $grand = (float) $calc['totals']['grand_total'];
         if ($paid > $grand + 0.001) {
@@ -220,7 +221,7 @@ class InvoiceController extends Controller
         }
 
         $company = $invoice->company;
-        $data = $this->validateInvoice($request, $company);
+        $data = $this->keepWhatWasLeftOut($request, $invoice, $this->validateInvoice($request, $company));
         $data = $this->hydrateProductDescriptions($data, $company->id);
         $customer = $company->customers()->findOrFail($data['customer_id']);
         // Left out of an update, the draft keeps its supply type.
@@ -236,7 +237,11 @@ class InvoiceController extends Controller
         $calc = $this->calculator->recalculate($invoice, $data['items'], $isInterstate, $noTax);
         $this->guardPaidAmount($data, $calc);
 
-        DB::transaction(function () use ($invoice, $customer, $data, $calc, $isInterstate, $supplyType) {
+        $saved = DB::transaction(function () use ($invoice, $customer, $data, $calc, $isInterstate, $supplyType) {
+            // Issued in another tab or on the app since this request began.
+            if (! $invoice->lockIfDraft()) {
+                return false;
+            }
             $paid = (float) ($data['paid_amount'] ?? 0);
             $invoice->update([
                 'customer_id' => $customer->id,
@@ -272,9 +277,50 @@ class InvoiceController extends Controller
 
             $invoice->items()->delete();
             $invoice->items()->createMany($calc['items']);
+
+            return true;
         });
+        if (! $saved) {
+            return response()->json(['message' => 'This invoice was issued or cancelled while you were editing it, so your changes were not saved.'], 422);
+        }
 
         return new InvoiceResource($invoice->fresh(['items', 'customer.state', 'payments']));
+    }
+
+    /**
+     * The app's form shows fewer fields than the website's. A field it does not
+     * send stays as the draft has it; it used to be emptied, so opening a
+     * website draft in the app and saving it lost the advance, the ship-to
+     * address, reverse charge and transport details. A field sent as null is
+     * still cleared.
+     */
+    private function keepWhatWasLeftOut(Request $request, Invoice $invoice, array $data): array
+    {
+        $keep = [
+            'reverse_charge', 'transporter_name', 'transporter_id', 'vehicle_number', 'transport_mode', 'eway_bill_number',
+            'notes', 'terms', 'paid_amount', 'paid_method', 'paid_reference',
+            'export_port_code', 'shipping_bill_number',
+        ];
+        // The delivery address belongs to the customer it was typed for.
+        if ((int) $data['customer_id'] === (int) $invoice->customer_id) {
+            array_push($keep, 'ship_to_name', 'ship_to_address_line1', 'ship_to_address_line2', 'ship_to_city',
+                'ship_to_state_id', 'ship_to_postal_code', 'ship_to_gstin');
+        }
+        foreach ($keep as $field) {
+            if (! $request->exists($field)) {
+                $data[$field] = $invoice->{$field};
+            }
+        }
+        if (! $request->exists('shipping_bill_date')) {
+            $data['shipping_bill_date'] = $invoice->shipping_bill_date?->toDateString();
+        }
+        // A kept due date moves with the invoice date rather than fall before it.
+        if (! $request->exists('due_date') && $invoice->due_date) {
+            $days = max(0, (int) $invoice->invoice_date->diffInDays($invoice->due_date));
+            $data['due_date'] = \Illuminate\Support\Carbon::parse($data['invoice_date'])->addDays($days)->toDateString();
+        }
+
+        return $data;
     }
 
     public function destroy(Request $request, Invoice $invoice): JsonResponse
@@ -301,14 +347,23 @@ class InvoiceController extends Controller
             ? "Cancelled invoice {$invoice->invoice_number} deleted (number stays consumed; counter not recycled)"
             : "Draft #{$invoice->id} deleted";
 
-        AuditLog::record('invoice.deleted', $logMessage, $invoice,
-            $invoice->only(['invoice_number', 'invoice_date', 'grand_total', 'status', 'cancelled_at', 'cancellation_reason'])
-        );
+        $deleted = DB::transaction(function () use ($invoice, $logMessage) {
+            // Issued on the website or another phone since this request began.
+            if ($invoice->isDraft() && ! $invoice->lockIfDraft()) {
+                return false;
+            }
+            AuditLog::record('invoice.deleted', $logMessage, $invoice,
+                $invoice->only(['invoice_number', 'invoice_date', 'grand_total', 'status', 'cancelled_at', 'cancellation_reason'])
+            );
+            // A quotation converted into this invoice is open again, as on the web.
+            \App\Models\Quotation::where('converted_to_invoice_id', $invoice->id)
+                ->update(['status' => 'accepted', 'converted_to_invoice_id' => null, 'converted_at' => null]);
 
-        // A quotation converted into this invoice is open again, as on the web.
-        \App\Models\Quotation::where('converted_to_invoice_id', $invoice->id)
-            ->update(['status' => 'accepted', 'converted_to_invoice_id' => null, 'converted_at' => null]);
-        $invoice->delete();
+            return (bool) $invoice->delete();
+        });
+        if (! $deleted) {
+            return response()->json(['message' => 'This invoice was issued in the meantime, so it was not deleted.'], 422);
+        }
 
         return response()->json(['message' => 'Invoice deleted.']);
     }
@@ -320,8 +375,18 @@ class InvoiceController extends Controller
         if (! $invoice->isDraft()) {
             return response()->json(['message' => 'Only draft invoices can be issued.'], 422);
         }
+        $plans = app(\App\Services\PlanService::class);
+        if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
+            return response()->json(['message' => $plans->neededMessage($request->user()), 'code' => 'plan_needed'], 422);
+        }
         if ($invoice->items()->count() === 0) {
             return response()->json(['message' => 'Cannot issue an invoice with no line items.'], 422);
+        }
+        if ($invoice->isDebitNote()) {
+            $original = $invoice->originalInvoice;
+            if (! $original || $original->status === 'cancelled' || (int) $original->customer_id !== (int) $invoice->customer_id) {
+                return response()->json(['message' => 'This debit note can only be issued against an issued, not cancelled, invoice of the same customer.'], 422);
+            }
         }
         if ((float) $invoice->grand_total <= 0) {
             return response()->json(['message' => 'Cannot issue a zero-amount invoice.'], 422);
@@ -371,7 +436,13 @@ class InvoiceController extends Controller
             // API silently lost a custom number that the web app would have
             // honoured - the same document, numbered differently depending on
             // which door it went out of.
-            if (filled($invoice->invoice_number)) {
+            if ($invoice->isDebitNote()) {
+                // Its own series (Rule 53), never the invoice counter, and a
+                // number typed on it never teaches the invoice series.
+                $number = filled($invoice->invoice_number)
+                    ? $invoice->invoice_number
+                    : Invoice::nextDebitNoteNumber($company->id, $invoice->invoice_date);
+            } elseif (filled($invoice->invoice_number)) {
                 $number = $invoice->invoice_number;
                 $company->learnSeriesFrom($number, $invoice->invoice_date);
             } else {
@@ -397,8 +468,11 @@ class InvoiceController extends Controller
             // the draft's advance into a receipt so later recomputes keep it.
             $invoice->snapshotCustomer();
             $invoice->bookAdvanceAsPayment();
-            // Items that track stock leave the shelf when the invoice is issued.
-            app(\App\Services\StockLedger::class)->recordInvoice($invoice);
+            // Items that track stock leave the shelf when the invoice is issued
+            // (a debit note adds value, not goods).
+            if (! $invoice->isDebitNote()) {
+                app(\App\Services\StockLedger::class)->recordInvoice($invoice);
+            }
 
             return true;
         });
@@ -472,7 +546,8 @@ class InvoiceController extends Controller
     {
         $this->authorizeInvoice($request, $invoice);
 
-        if ($invoice->isDraft()) {
+        // ?preview=1 is the app's Preview button: the draft, marked as one.
+        if ($invoice->isDraft() && ! $request->boolean('preview')) {
             return response()->json(['message' => 'Issue the invoice before downloading the PDF.'], 422);
         }
 
@@ -661,6 +736,13 @@ class InvoiceController extends Controller
                 'message' => "Books are locked up to {$company->books_locked_until->format('d M Y')}. This payment cannot be reversed.",
             ], 422);
         }
+        // As on the website: a receipt that adjusts an advance is part of that
+        // month's GSTR-1 (Table 11B) and stays once the return is filed.
+        if (\App\Services\CustomerAdvances::available()
+            && ($adj = \App\Models\AdvanceAdjustment::where('payment_id', $payment->id)->first())
+            && ($problem = app(\App\Services\CustomerAdvances::class)->filedProblem($company, \Illuminate\Support\Carbon::parse($adj->adjusted_on)))) {
+            return response()->json(['message' => $problem . ' This advance adjustment was reported in it, so it cannot be reversed here.'], 422);
+        }
 
         $snapshot = $payment->only([
             'receipt_number', 'amount', 'tds_amount', 'tds_section',
@@ -711,20 +793,29 @@ class InvoiceController extends Controller
             return $data;
         }
 
-        $productNames = Product::query()
+        $products = Product::query()
             ->where('company_id', $companyId)
             ->whereIn('id', $productIds)
-            ->pluck('name', 'id');
+            ->get()->keyBy('id');
+        $taxDetails = \App\Support\TaxCategory::columnsReady();
 
         foreach ($data['items'] as $i => $item) {
             $pid = $item['product_id'] ?? null;
-            if (! $pid || ! isset($productNames[$pid])) {
+            $product = $pid ? $products->get($pid) : null;
+            if (! $product) {
                 continue;
+            }
+            // An app that does not know about exempt items or cess leaves these
+            // out: the saved item says how it is taxed, as on the website.
+            if ($taxDetails && ! array_key_exists('tax_category', $item)) {
+                $data['items'][$i]['tax_category'] = $product->tax_category ?? 'taxable';
+                $data['items'][$i]['cess_rate'] = $item['cess_rate'] ?? $product->cess_rate;
+                $data['items'][$i]['cess_per_unit'] = $item['cess_per_unit'] ?? $product->cess_per_unit;
             }
             $desc = trim((string) ($item['description'] ?? ''));
             $looksLikeJunk = $desc === '' || preg_match('/^0+(\.0+)?$/', $desc) === 1;
             if ($looksLikeJunk) {
-                $data['items'][$i]['description'] = $productNames[$pid];
+                $data['items'][$i]['description'] = $product->name;
             }
         }
 
@@ -773,9 +864,9 @@ class InvoiceController extends Controller
             ],
             'items.*.description' => ['nullable', 'string', 'max:150'],
             'items.*.hsn_sac' => [$hsnRequired ? 'required' : 'nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.gst_rate' => ['required', 'numeric', 'in:' . implode(',', config('gst.allowed_values'))],
             // Tax category (nil / exempt / non-GST) and compensation cess.

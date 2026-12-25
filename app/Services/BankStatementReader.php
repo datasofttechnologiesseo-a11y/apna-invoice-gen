@@ -150,12 +150,15 @@ class BankStatementReader
 
     private function rows($reader, string $path): array
     {
+        if ($reader instanceof XlsxReader) {
+            SpreadsheetReader::refuseOversized($path);
+        }
         $reader->open($path);
         $rows = [];
         try {
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $row) {
-                    $rows[] = array_map(fn ($v) => $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : (is_float($v) && floor($v) === $v && abs($v) < 1e15 ? number_format($v, 0, '.', '') : trim((string) $v)), $row->toArray());
+                    $rows[] = array_map(fn ($v) => $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : (is_float($v) && floor($v) === $v && abs($v) < 1e15 ? number_format($v, 0, '.', '') : trim((string) $v)), SpreadsheetReader::firstColumns($row->toArray()));
                     if (count($rows) > self::MAX_LINES + 100) {
                         break 2;
                     }

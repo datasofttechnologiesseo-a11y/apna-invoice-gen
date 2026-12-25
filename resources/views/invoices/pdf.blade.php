@@ -70,7 +70,8 @@
                 'cgst' => $cgst,
                 'sgst' => $sgst,
                 'igst' => $igst,
-                'total_tax' => $cgst + $sgst + $igst,
+                'cess' => $cess = $items->sum(fn ($i) => (float) ($i->cess_amount ?? 0)),
+                'total_tax' => $cgst + $sgst + $igst + $cess,
             ];
         })
         ->values();
@@ -749,6 +750,9 @@
                         <th class="tr" style="width: 85px;">CGST {{ $currencySymbol }}</th>
                         <th class="tr" style="width: 85px;">{{ $invoice->stateTaxLabel() }} {{ $currencySymbol }}</th>
                     @endif
+                    @if ($hsnSummary->sum('cess') > 0)
+                        <th class="tr" style="width: 75px;">Cess {{ $currencySymbol }}</th>
+                    @endif
                     <th class="tr" style="width: 85px;">Total tax {{ $currencySymbol }}</th>
                 </tr>
             </thead>
@@ -764,6 +768,9 @@
                             <td class="tr mono">{{ $inr($row['cgst']) }}</td>
                             <td class="tr mono">{{ $inr($row['sgst']) }}</td>
                         @endif
+                        @if ($hsnSummary->sum('cess') > 0)
+                            <td class="tr mono">{{ $inr($row['cess']) }}</td>
+                        @endif
                         <td class="tr mono bold">{{ $inr($row['total_tax']) }}</td>
                     </tr>
                 @endforeach
@@ -776,6 +783,9 @@
                     @else
                         <td class="tr mono">{{ $inr($hsnSummary->sum('cgst')) }}</td>
                         <td class="tr mono">{{ $inr($hsnSummary->sum('sgst')) }}</td>
+                    @endif
+                    @if ($hsnSummary->sum('cess') > 0)
+                        <td class="tr mono">{{ $inr($hsnSummary->sum('cess')) }}</td>
                     @endif
                     <td class="tr mono">{{ $inr($hsnSummary->sum('total_tax')) }}</td>
                 </tr>
@@ -800,10 +810,10 @@
 
                 @if ($invoice->zeroRatedEndorsement())
                     {{-- Rule 46 proviso: an export / SEZ invoice carries this endorsement. --}}
-                    <div style="margin-top: 6px; padding: 6px 9px; border: 1.5px solid #167c88; background: #ecfeff; border-radius: 3px;">
-                        <div style="font-size: 9.5px; font-weight: bold; color: #134e4a; letter-spacing: 0.3px;">{{ $invoice->zeroRatedEndorsement() }}</div>
+                    <div style="margin-top: 6px; padding: 6px 9px; border: {{ $print ? '1px solid #111111' : '1.5px solid #167c88' }}; background: {{ $print ? '#ffffff' : '#ecfeff' }}; border-radius: 3px;">
+                        <div style="font-size: 9.5px; font-weight: bold; color: {{ $print ? '#111111' : '#134e4a' }}; letter-spacing: 0.3px;">{{ $invoice->zeroRatedEndorsement() }}</div>
                         @if ($invoice->isUnderLut() && $invoice->company?->lut_number)
-                            <div style="font-size: 9px; color: #134e4a; margin-top: 2px;">LUT / Bond No.: {{ $invoice->company->lut_number }}</div>
+                            <div style="font-size: 9px; color: {{ $print ? '#111111' : '#134e4a' }}; margin-top: 2px;">LUT / Bond No.: {{ $invoice->company->lut_number }}</div>
                         @endif
                     </div>
                 @endif

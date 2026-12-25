@@ -81,6 +81,8 @@
          sensible values. The full product record can be edited later. --}}
     <div x-show="quickAdd.open" x-cloak class="border-t border-gray-200 p-3 bg-gray-50 space-y-2">
         <div class="text-sm font-semibold text-gray-900">Save new item</div>
+        <p x-show="quickAdd.sku" x-cloak class="text-xs text-gray-600">Barcode <span class="font-mono" x-text="quickAdd.sku"></span></p>
+        <p x-show="quickAdd.errors.sku" x-cloak class="text-xs text-danger-700" x-text="quickAdd.errors.sku"></p>
 
         <div x-show="quickAdd.error" x-cloak class="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded px-2 py-1" x-text="quickAdd.error"></div>
 

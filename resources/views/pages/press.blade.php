@@ -10,7 +10,7 @@
         <p>
             <strong>Apna Invoice</strong> is a GST-compliant billing product built in India for MSMEs, SMEs, startups,
             freelancers and CAs. Made by <strong>Datasoft Technologies</strong>, the product
-            offers unlimited invoices and customers, with automatic CGST/SGST/IGST split,
+            makes GST invoices with an automatic CGST/SGST/IGST split,
             HSN/SAC codes, FY-reset numbering, UPI QR on every invoice, WhatsApp share, and Section&nbsp;34 credit notes.
             Amounts print in lakhs and crores, place of supply follows the customer's state, and tax invoices follow CGST Rule 46.
         </p>
@@ -23,6 +23,7 @@
             ['Company', 'Datasoft Technologies'],
             ['Jurisdiction', 'India'],
             ['Category', 'GST invoicing / SMB SaaS'],
+            ['Price', 'First ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations included, then ₹' . config('billing.price') . ' per month, GST included'],
             ['Sign-up', 'No card required'],
         ] as [$term, $value])
             <div class="px-5 py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">

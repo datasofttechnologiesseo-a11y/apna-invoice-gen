@@ -296,7 +296,7 @@
 
                     @if ($bill->expense_id)
                         <div class="bg-gray-50 rounded-xl ring-1 ring-gray-200 p-4 text-sm text-gray-600">
-                            Posted as an expense entry, so it is included in your <a href="{{ route('finance.index') }}" class="text-brand-700 hover:underline">P&amp;L</a> and <a href="{{ route('finance.gstr3b') }}" class="text-brand-700 hover:underline">GSTR-3B</a>.
+                            Posted as an expense entry, so it is included in your <a href="{{ route('finance.index') }}" class="text-brand-700 underline underline-offset-2 hover:no-underline">P&amp;L</a> and <a href="{{ route('finance.gstr3b') }}" class="text-brand-700 underline underline-offset-2 hover:no-underline">GSTR-3B</a>.
                         </div>
                     @endif
                 </div>

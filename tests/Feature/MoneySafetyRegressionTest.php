@@ -112,7 +112,8 @@ class MoneySafetyRegressionTest extends TestCase
         $this->actingAs($this->user)->post(route('credit-notes.store', $inv), $cn)->assertSessionHasNoErrors();
         $this->expectException(ValidationException::class);
         try {
-            app(CreditNoteController::class)->store($this->request($cn), $stale);
+            // From a second opened form (its own key), so the cap has to stop it.
+            app(CreditNoteController::class)->store($this->request($cn + ['form_key' => 'second-tab']), $stale);
         } finally {
             $this->assertSame(1, CreditNote::count());
         }
@@ -158,9 +159,10 @@ class MoneySafetyRegressionTest extends TestCase
         // 1 x 100.30 @18%: CGST 9.03 + SGST 9.03, total 118.36 -> 118.
         $inv = $this->issued(100.30, 18);
         $this->assertEqualsWithDelta(118.0, (float) $inv->grand_total, 0.001);
-        foreach ([59, 59] as $amount) {
+        foreach ([59, 59] as $form => $amount) {
             $this->actingAs($this->user)->post(route('credit-notes.store', $inv), [
                 'credit_note_date' => now()->toDateString(), 'amount' => $amount, 'reason' => 'rate_correction',
+                'form_key' => "form-{$form}", // two notes made on purpose, each from its own form
             ])->assertSessionHasNoErrors();
         }
 

@@ -4,6 +4,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Screen-reader labels inside a wide table stay inside its scrolling box,
+   instead of widening the page. */
+@layer components {
+    .overflow-x-auto { position: relative; }
+}
+
+/* A hidden element stays hidden whatever layout class it carries. */
+[hidden] {
+    display: none !important;
+}
+
 /* ----------------------------------------------------------------
  * Global scale
  *

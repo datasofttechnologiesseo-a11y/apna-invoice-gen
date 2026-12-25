@@ -13,6 +13,7 @@
 
         // One line on what each report answers.
         $purpose = [
+            'day-book' => 'Every bill, receipt, payment and expense of the day, with money in and out',
             'sales-register' => 'Every invoice issued, with GST, amount received and balance',
             'purchase-register' => 'Purchase invoices from vendors, with ITC and what is still to pay',
             'quotations' => 'Quotations sent, with value and status',
@@ -37,9 +38,11 @@
             foreach ($groups[$group] ?? [] as $item) {
                 $r = $item['report'];
                 $k = $item['key'];
-                $open = $k === 'receivables-aging'
-                    ? route('finance.aging')
-                    : route('reports.show', $r->usesDates() ? ['report' => $k, 'from' => $presets['this_month']['from']->toDateString(), 'to' => $presets['this_month']['to']->toDateString()] : $k);
+                $open = match ($k) {
+                    'receivables-aging' => route('finance.aging'),
+                    'day-book' => route('reports.show', ['report' => $k, 'from' => now()->toDateString(), 'to' => now()->toDateString()]),
+                    default => route('reports.show', $r->usesDates() ? ['report' => $k, 'from' => $presets['this_month']['from']->toDateString(), 'to' => $presets['this_month']['to']->toDateString()] : $k),
+                };
                 $range = $r->usesDates() ? ['from' => $fy['from']->toDateString(), 'to' => $fy['to']->toDateString()] : [];
                 $dl = fn (string $fmt) => route('reports.export', array_merge(['report' => $k, 'format' => $fmt], $range));
                 $sections[$group][] = [

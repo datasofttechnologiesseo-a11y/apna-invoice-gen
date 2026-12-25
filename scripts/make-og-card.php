@@ -213,7 +213,7 @@ $cards = [
     'og/cash-memo-format' => [
         'eyebrow' => 'CASH MEMO  ·  FORMAT AND MAKER',
         'headline' => ['Cash memo format,', 'ready to print.'],
-        'tagline' => ['For cash purchases where the seller gives no bill.', 'Make one online.'],
+        'tagline' => ['What a cash memo must show, GST on cash sales,', 'and how to print one.'],
     ],
     'og/credit-note-format' => [
         'eyebrow' => 'SECTION 34  ·  FORMAT AND RULES',
@@ -221,9 +221,9 @@ $cards = [
         'tagline' => ['Returns, rate corrections and discounts after sale.', 'With the 30 November time limit.'],
     ],
     'og/pricing' => [
-        'eyebrow' => 'PRICING  ·  NO CARD',
-        'headline' => ['No card required', 'to sign up.'],
-        'tagline' => ['No limit on invoices, customers or users.', 'For shops, traders, service firms and CAs.'],
+        'eyebrow' => 'PRICING',
+        'headline' => ['5 invoices included,', 'then ₹199 a month.'],
+        'tagline' => ['Every feature, all your businesses and your team.', 'Paid by UPI. No card required.'],
     ],
     'og/how-to-use' => [
         'eyebrow' => 'STEP BY STEP GUIDE',

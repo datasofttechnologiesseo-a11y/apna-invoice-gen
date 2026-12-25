@@ -163,7 +163,8 @@ class PurchaseBill extends Model
 
     public function isOverdue(): bool
     {
-        return $this->balance > 0 && $this->due_date && $this->due_date->isPast();
+        return $this->balance > 0 && $this->due_date
+            && $this->due_date->toDateString() < Invoice::todayInIndia();
     }
 
     /** "SGST" or "UTGST" for the state share - see Invoice::stateTaxLabel(). */
@@ -297,6 +298,34 @@ class PurchaseBill extends Model
             : $day180->copy()->startOfMonth()->addMonthNoOverflow();
 
         return $this->booked_on && $this->booked_on->gt($on) ? $this->booked_on->copy()->startOfDay() : $on->startOfDay();
+    }
+
+    /**
+     * What Rule 37 works on, once the supplier's notes booked by the reversal
+     * are counted: what the invoice comes to, the credit still held on it and
+     * the part not paid within 180 days. A credit note already took off both
+     * the amount owed and the credit (s.34), so neither is counted again. A
+     * debit note only offsets credit notes here: on its own it is a later
+     * document and the invoice's 180 days do not run on it.
+     *
+     * @return array{total: float, igst: float, cgst: float, sgst: float, unpaid: float}
+     */
+    public function rule37Position(bool $quarterly = false): array
+    {
+        $on = $this->rule37ReversalOn($quarterly);
+        $payBy = $this->rule37PayBy()->toDateString();
+        $notes = SupplierNote::available() ? $this->supplierNotes->filter(fn ($n) => $n->bookedDate()->lte($on)) : collect();
+        $net = fn (string $own, string $note) => max(0.0, round((float) $this->{$own} + min(0.0, $notes->sum(fn ($n) => $n->sign() * (float) $n->{$note})), 2));
+        $total = $net('grand_total', 'amount');
+        $paidInTime = (float) $this->payments->filter(fn ($p) => $p->paid_on->toDateString() <= $payBy)->sum('amount');
+
+        return [
+            'total' => $total,
+            'igst' => $net('total_igst', 'total_igst'),
+            'cgst' => $net('total_cgst', 'total_cgst'),
+            'sgst' => $net('total_sgst', 'total_sgst'),
+            'unpaid' => max(0.0, round($total - $paidInTime, 2)),
+        ];
     }
 
     /**

@@ -139,7 +139,7 @@
     // Social-card title/description default to the page title/description but
     // can be overridden for a richer unfurl (e.g. "Invoice INV-042 - ₹12,500").
     // The brand goes with the title on social cards too: WhatsApp shows the
-    // title but not og:site_name, so a shared link read "Free GST Invoice
+    // title but not og:site_name, so a shared link read "GST Invoice
     // Generator India" with no sign of whose page it was.
     $socialTitle = $ogTitle ?: $fullTitle;
     $socialDescr = $ogDescription ?: $descr;

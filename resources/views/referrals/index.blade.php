@@ -18,7 +18,7 @@
                         <div class="font-semibold text-money-900">Your account has no subscription fee, for life.</div>
                         <div class="text-sm text-money-800 mt-0.5">
                             Earned on {{ $lifetimeFreeAt->format('d M Y') }}{{ $rewardedBy ? ', when ' . $rewardedBy . ' issued their first invoice' : '' }}.
-                            You will not be charged a subscription when paid plans are introduced.
+                            You will never be charged for the monthly plan.
                         </div>
                     </div>
                 </div>
@@ -33,8 +33,7 @@
                     It counts when your friend signs up with your code and issues their first invoice.
                 </p>
                 <p class="mt-2 text-sm text-gray-600 max-w-2xl">
-                    With this reward, your account is not charged a subscription
-                    even after paid plans are introduced.
+                    With this reward you can issue as many invoices as you like without the monthly plan.
                 </p>
                 <div class="mt-5 flex flex-wrap gap-2">
                     <a href="{{ $waShare }}" target="_blank" rel="noopener"

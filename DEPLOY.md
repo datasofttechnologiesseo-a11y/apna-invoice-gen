@@ -61,7 +61,7 @@ Edit `.env`:
 ### 3. Database
 
 ```bash
-php artisan migrate --force     # runs all 55 migrations, including the legacy paid_amount back-fill
+php artisan migrate --force     # runs every migration, including the legacy paid_amount back-fill
 ```
 
 ### 4. Storage symlink
@@ -137,14 +137,17 @@ numprocs=1
 
 ### 10. Reverse-proxy & HTTPS
 
-The app trusts all proxies by default (see `bootstrap/app.php`). If you
-front with Cloudflare, Nginx, or a load balancer, make sure it forwards
+The app believes `X-Forwarded-*` headers only from this machine by default
+(`config/trustedproxy.php`), which is right for nginx with php-fpm on the same
+server. If Cloudflare or a load balancer sits in front, set `TRUSTED_PROXIES`
+in `.env` to its addresses or ranges, separated by commas, run
+`php artisan config:cache`, and make sure it forwards
 `X-Forwarded-Proto: https` and `X-Forwarded-For: <client-ip>` so signed
 invoice-share URLs validate and rate-limit buckets work per client.
 
-For hardened deployments, replace the `'*'` in
-`bootstrap/app.php` → `$middleware->trustProxies(at: '*')` with an
-explicit list of your proxy IPs.
+Without it, every visitor behind the proxy shares one login limit. Avoid
+`TRUSTED_PROXIES=*` unless only the proxy can reach the server: anyone else
+could send a false address and avoid the login limit.
 
 ### 11. Performance & SEO server config (nginx)
 
@@ -317,3 +320,23 @@ window during `optimize:clear`/`cache` is expected.
   is running as a user without write access to `storage/framework`.
 - **Invoice PDF spills to 2 pages**: we already trimmed the meta strip;
   remaining long invoices may need fewer line items or shorter terms.
+
+## Monthly plan (UPI)
+
+Add these to the server's `.env`, then run `php artisan config:cache`:
+
+    BILLING_UPI_ID=<the UPI ID of the QR code>
+    BILLING_UPI_ACCOUNT_NAME="<the name UPI apps show for it>"
+
+With `BILLING_UPI_ID` empty the plan is off and nobody is limited.
+
+1. `php artisan migrate --force`. Accounts registered before 1 January 2027 need
+   no plan until 31 March 2027; later ones get 5 invoices and 5 quotations. The
+   dates are in `config/billing.php` and go by the day the account was made.
+2. `php artisan plan:emails --notice --dry-run` lists who would be told about it.
+   Without `--dry-run` it sends the email, once per account.
+3. Renewal emails go out daily from the scheduler (`php artisan schedule:run`
+   every minute in cron).
+4. Match reported payments with the bank account under Admin, Plan payments.
+5. `php artisan blog:check-wording` lists blog posts to edit for the new price.
+   Then run `php artisan blog:images` once: it makes light copies of the article covers (the scheduler does new ones daily).

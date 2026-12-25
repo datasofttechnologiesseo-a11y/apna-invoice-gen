@@ -27,7 +27,7 @@
             <div class="flex items-center justify-between gap-3">
                 <x-input-label for="password" :value="__('Password *')" class="font-semibold text-gray-800" />
                 @if (Route::has('password.request'))
-                    <a class="text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline underline-offset-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-600" href="{{ route('password.request') }}">
+                    <a class="inline-flex items-center min-h-[40px] -my-2.5 text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline underline-offset-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-600" href="{{ route('password.request') }}">
                         {{ __('Forgot your password?') }}
                     </a>
                 @endif

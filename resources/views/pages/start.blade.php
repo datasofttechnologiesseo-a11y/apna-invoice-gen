@@ -69,7 +69,7 @@
         description="GST billing software for Indian businesses. Invoices with UPI QR and WhatsApp share, GSTR-1 file, purchases and stock. No card required to sign up."
         :noindex="true" />
 
-    <link rel="preload" href="{{ asset('brand/apna-invoice-logo-xs.webp') }}?v=4" as="image" type="image/webp">
+    <link rel="preload" href="{{ asset('brand/apna-invoice-wordmark.webp') }}?v=5" as="image" type="image/webp">
     <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 

@@ -141,9 +141,10 @@
                     @if ($post->featured_image_path)
                         <div class="aspect-[16/9] bg-gray-100 overflow-hidden border-b border-gray-200">
                             <img src="{{ asset('storage/' . $post->featured_image_path) }}"
+                                 @if ($set = \App\Support\BlogImage::srcset($post->featured_image_path)) srcset="{{ $set }}" sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" @endif
                                  alt="{{ $post->featured_image_alt ?: $post->title }}"
                                  class="w-full h-full object-cover"
-                                 loading="lazy" width="800" height="450">
+                                 loading="{{ $loop->index < 3 ? 'eager' : 'lazy' }}" decoding="async" width="800" height="450">
                         </div>
                     @else
                         {{-- No cover: a ruled-ledger panel rather than a stretched
@@ -181,7 +182,7 @@
         <div class="mt-10">{{ $posts->links() }}</div>
     @endif
 
-    {{-- Two plain next steps, below the list: the free calculator (no
+    {{-- Two plain next steps, below the list: the calculator (no
          account) and sign-up. --}}
     <aside aria-label="Tools" class="mt-14 grid gap-4 md:grid-cols-2">
         <a href="{{ route('pages.gst-calculator') }}" class="group flex flex-col rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5 sm:p-6 hover:ring-gray-300 hover:shadow transition">

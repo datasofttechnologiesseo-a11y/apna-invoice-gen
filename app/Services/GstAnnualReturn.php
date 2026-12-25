@@ -16,8 +16,7 @@ use Illuminate\Support\Carbon;
  *    year's GSTR-3B returns, monthly or quarterly as the business files.
  *  - Table 17 (HSN of outward supplies) from GSTR-1 Table 12.
  *
- * What the app does not record (deemed exports, advances, debit notes,
- * amendments, the split of ITC into inputs, capital goods and input
+ * What the app does not record (deemed exports, amendments, the split of ITC into inputs, capital goods and input
  * services) is left at nil and said on the page.
  */
 class GstAnnualReturn
@@ -32,9 +31,9 @@ class GstAnnualReturn
         $to = Carbon::create($fyStart + 1, 3, 31)->endOfDay();
         $g1 = $this->gstr1->build($company, $from, $to);
 
-        $zero = fn () => ['taxable' => 0.0, 'igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
+        $zero = fn () => ['taxable' => 0.0, 'igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0, 'cess' => 0.0];
         $add = function (array &$row, array $r, float $sign = 1.0) {
-            foreach (['taxable', 'igst', 'cgst', 'sgst'] as $k) {
+            foreach (['taxable', 'igst', 'cgst', 'sgst', 'cess'] as $k) {
                 $row[$k] += $sign * abs((float) ($r[$k] ?? 0));
             }
         };
@@ -47,7 +46,7 @@ class GstAnnualReturn
         foreach (array_merge($g1['b2cs'], $g1['b2cl']) as $r) {
             // B2CS rows already net the credit notes on small B2C invoices,
             // and can be negative: keep the sign.
-            foreach (['taxable', 'igst', 'cgst', 'sgst'] as $h) {
+            foreach (['taxable', 'igst', 'cgst', 'sgst', 'cess'] as $h) {
                 $t4['A'][$h] += (float) ($r[$h] ?? 0);
             }
         }
@@ -71,6 +70,10 @@ class GstAnnualReturn
             } else {
                 $t5['A'] += (float) $r['taxable'];
             }
+        }
+        // 4F: advances for services with tax paid and no invoice in the year.
+        foreach ($g1['at'] ?? [] as $r) {
+            $add($t4['F'], $r);
         }
         // Notes in Table 9B: credit notes reduce (4I, 5H), sales debit notes
         // add (4J, 5I).
@@ -179,6 +182,11 @@ class GstAnnualReturn
         $hsn = array_values(array_map(fn ($r) => array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $r), $hsn));
         usort($hsn, fn ($a, $b) => [$a['hsn'], $a['rate']] <=> [$b['hsn'], $b['rate']]);
 
+        // Cash and credit used can add up to more than the tax payable: credit
+        // given back when suppliers' credit notes were larger than the month's
+        // credit is paid with the return. Shown so the row adds up.
+        $givenBack = array_map(fn ($h) => max(0.0, round($cash[$h] + $byItc[$h] - $payable[$h], 2)), array_combine($heads, $heads));
+
         return [
             'fy' => $fyStart,
             'from' => $from,
@@ -188,7 +196,7 @@ class GstAnnualReturn
             't5' => $t5,
             'itc' => $itc,
             't7' => $t7,
-            't9' => ['payable' => $round($payable), 'cash' => $round($cash), 'itc' => $round($byItc)],
+            't9' => ['payable' => $round($payable), 'cash' => $round($cash), 'itc' => $round($byItc), 'given_back' => $givenBack],
             'hsn' => $hsn,
             'turnover' => $t5['O'],
             // 31 December after the year (Section 44, Rule 80).

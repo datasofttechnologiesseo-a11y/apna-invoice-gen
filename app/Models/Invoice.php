@@ -74,7 +74,7 @@ class Invoice extends Model
     protected static function booted(): void
     {
         // The referral offer: an invoice issued for the first time by someone
-        // who was referred earns their referrer lifetime free access. Runs
+        // who was referred earns their referrer lifetime access. Runs
         // after the issue is committed, from the web, the app or a team member.
         static::saved(function (Invoice $invoice) {
             $justIssued = $invoice->finalized_at !== null
@@ -809,6 +809,19 @@ class Invoice extends Model
     }
 
     /**
+     * Call inside a transaction before writing a draft's figures: waits for
+     * anyone issuing this invoice (they hold the same company lock) and says
+     * whether it is still a draft. Without it a save that had already passed
+     * isEditable() rewrote an invoice issued in the meantime.
+     */
+    public function lockIfDraft(): bool
+    {
+        $this->company()->lockForUpdate()->first();
+
+        return static::whereKey($this->getKey())->lockForUpdate()->value('status') === 'draft';
+    }
+
+    /**
      * Soft-edit allowed (notes, terms, due date, transporter details).
      * Finalized invoices can fix non-amount fields; cancelled cannot.
      */
@@ -1128,7 +1141,7 @@ class Invoice extends Model
      * Generate the share/reminder message text — WhatsApp, SMS, email body all
      * use this so a single source of truth controls what customers see.
      *
-     * Crucially: balance is read fresh from $this at call time. The Vyapar
+     * Crucially: balance is read fresh from $this at call time. The well known
      * pattern of "got a Balance Due message AFTER I paid cash" cannot happen
      * here because:
      *   1. ReminderService::isEligible() rejects invoices with balance ≤ 0
@@ -1172,7 +1185,7 @@ class Invoice extends Model
             return implode("\n", $lines);
         }
 
-        // PAID IN FULL — explicit thank-you message. Prevents the Vyapar
+        // PAID IN FULL — explicit thank-you message. Prevents the well known
         // trust-killer where users get "Balance Due" reminders after paying.
         // It quotes what was actually paid, as the rest may have been credited.
         if ($balance <= 0 && $paid > 0) {

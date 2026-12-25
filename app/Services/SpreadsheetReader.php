@@ -16,6 +16,14 @@ use OpenSpout\Reader\XLSX\Reader as XlsxReader;
  */
 class SpreadsheetReader
 {
+    /** Cells kept per row. A few bytes can name column 16,384 on every row. */
+    public const MAX_COLUMNS = 256;
+
+    /** The most columns and rows Excel and LibreOffice sheets have. */
+    private const SHEET_COLUMNS = 16384;
+
+    private const SHEET_ROWS = 1048576;
+
     /**
      * @return array{headers: array<int, string>, rows: array<int, array{line: int, cells: array<int, string>}>}
      */
@@ -29,6 +37,9 @@ class SpreadsheetReader
             default => throw new \InvalidArgumentException('Upload an Excel (.xlsx), OpenDocument (.ods) or CSV file.'),
         };
 
+        if ($ext === 'xlsx' || $ext === 'ods') {
+            self::refuseOversized($file->getRealPath());
+        }
         $reader->open($file->getRealPath());
         $headers = null;
         $rows = [];
@@ -36,8 +47,10 @@ class SpreadsheetReader
             foreach ($reader->getSheetIterator() as $sheet) {
                 $line = 0;
                 foreach ($sheet->getRowIterator() as $row) {
-                    $line++;
-                    $cells = array_map(fn ($v) => $this->stringify($v), $row->toArray());
+                    if (++$line > self::SHEET_ROWS) {
+                        break 2;
+                    }
+                    $cells = array_map(fn ($v) => $this->stringify($v), self::firstColumns($row->toArray()));
                     if ($headers === null) {
                         if (count(array_filter($cells, fn ($c) => $c !== '')) >= 2) {
                             $headers = $cells;
@@ -59,6 +72,68 @@ class SpreadsheetReader
         }
 
         return ['headers' => $headers ?? [], 'rows' => $rows];
+    }
+
+    /** The cells worth keeping of a row, under their own column numbers. */
+    public static function firstColumns(array $cells): array
+    {
+        return count($cells) > self::MAX_COLUMNS
+            ? array_filter($cells, fn ($i) => $i < self::MAX_COLUMNS, ARRAY_FILTER_USE_KEY)
+            : $cells;
+    }
+
+    /**
+     * Refuses a workbook that declares more columns, rows or spaces than a
+     * sheet can have. OpenSpout reserves memory for whatever these attributes
+     * say, so a tiny file could use up the server's memory
+     * (GHSA-84qc-g7hh-cwgg; the fixed versions need PHP 8.4). Every part of
+     * the zip is checked, as the workbook itself says which one is a sheet.
+     */
+    public static function refuseOversized(string $path): void
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($path) !== true) {
+            return; // the reader itself reports a file it cannot open
+        }
+        $parts = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $parts[] = (string) $zip->getNameIndex($i);
+        }
+        $zip->close();
+
+        $errors = libxml_use_internal_errors(true);
+        try {
+            foreach ($parts as $part) {
+                $xml = new \XMLReader();
+                if (str_ends_with($part, '/') || ! @$xml->open('zip://' . $path . '#' . $part, null, LIBXML_NONET)) {
+                    continue;
+                }
+                $columns = $spaces = 0;
+                while (@$xml->read()) {
+                    if ($xml->nodeType !== \XMLReader::ELEMENT) {
+                        continue;
+                    }
+                    if ($xml->localName === 'table-cell') {
+                        $spaces = 0;
+                    }
+                    $tooBig = match ($xml->localName) {
+                        'row' => (int) (explode(':', (string) $xml->getAttribute('spans'))[1] ?? 0) > self::SHEET_COLUMNS,
+                        'table-row' => ($columns = 0) || (int) $xml->getAttribute('table:number-rows-repeated') > self::SHEET_ROWS,
+                        'table-cell' => ($columns += max(1, (int) $xml->getAttribute('table:number-columns-repeated'))) > self::SHEET_COLUMNS,
+                        's' => ($spaces += (int) $xml->getAttribute('text:c')) > 32767, // the longest text a cell holds
+                        default => false,
+                    };
+                    if ($tooBig) {
+                        $xml->close();
+                        throw new \InvalidArgumentException('The sheet says it has more rows or columns than a spreadsheet can hold. Copy the data into a new file and upload that.');
+                    }
+                }
+                $xml->close();
+            }
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($errors);
+        }
     }
 
     private function stringify(mixed $v): string

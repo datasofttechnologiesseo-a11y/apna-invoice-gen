@@ -22,7 +22,7 @@ class RefundDueMissingOnScreenTest extends ReportsAuditCase
 
         $csv = $this->csvRows($this->export('receivables-aging', 'csv'));
         $total = collect($csv)->first(fn ($r) => ($r[0] ?? null) === 'Total');
-        $this->assertSame(['1180.00', '-236.00', '944.00'], array_slice($total, 8, 3), 'precondition: export total, refund, net');
+        $this->assertSame(['1180.00', '-236.00', '0.00', '944.00'], array_slice($total, 8, 4), 'precondition: export total, refund, advance, net');
 
         $html = $this->actingAs($this->user)->get(route('reports.show', 'receivables-aging'))->getContent();
         $this->assertStringContainsString('Refund due', $html, 'Screen omits the Refund due column the export has.');

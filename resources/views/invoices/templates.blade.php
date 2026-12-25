@@ -106,7 +106,7 @@
                                 {{-- mini "TAX INVOICE" header (styled per template style) --}}
                                 <div class="px-3 py-2 {{ $styleTheme['bg'] }} {{ $styleTheme['border'] }} flex items-center justify-between">
                                     <div class="min-w-0">
-                                        <div class="text-[10px] font-bold uppercase tracking-widest {{ $styleTheme['accent'] }}">Tax Invoice · {{ $styleMeta['label'] }} style</div>
+                                        <div class="text-xs font-bold uppercase tracking-widest {{ $styleTheme['accent'] }}">Tax Invoice · {{ $styleMeta['label'] }} style</div>
                                         <div class="text-xs font-semibold {{ $styleTheme['text'] }} truncate">{{ $company->name }}</div>
                                     </div>
                                     <div class="text-[9px] {{ $styleTheme['accent'] }} whitespace-nowrap">INV-XXXX</div>
@@ -114,7 +114,7 @@
 
                                 @if ($hasItems)
                                     {{-- line items table --}}
-                                    <table class="w-full text-[11px]">
+                                    <table class="w-full text-xs">
                                         <thead>
                                             <tr class="text-gray-500">
                                                 <th class="px-3 py-1.5 text-left font-medium">Item</th>
@@ -133,7 +133,7 @@
                                                 </tr>
                                             @endforeach
                                         </tbody>
-                                        <tfoot class="bg-gray-50/80 border-t border-gray-200 text-[11px]">
+                                        <tfoot class="bg-gray-50/80 border-t border-gray-200 text-xs">
                                             <tr>
                                                 <td colspan="3" class="px-3 py-1 text-right text-gray-500">Subtotal</td>
                                                 <td class="px-3 py-1 text-right font-mono tabular-nums">₹{{ rupees($totals['subtotal']) }}</td>

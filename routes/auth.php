@@ -16,8 +16,10 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
+    // Each limit below has its own name. Unnamed ones share one count per
+    // visitor, so wrong codes used up the "Resend code" limit.
     Route::post('register', [RegisteredUserController::class, 'store'])
-        ->middleware('throttle:5,1');
+        ->middleware('throttle:5,1,auth-register');
 
     // Sign up / sign in with Google (OAuth).
     Route::get('auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])
@@ -31,17 +33,17 @@ Route::middleware('guest')->group(function () {
     Route::get('register/mobile', [RegisteredUserController::class, 'showMobile'])
         ->name('register.mobile');
     Route::post('register/mobile', [RegisteredUserController::class, 'storeMobile'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,auth-register-mobile')
         ->name('register.mobile.store');
 
     // Mobile OTP verification (step 2 of registration).
     Route::get('register/verify', [RegisteredUserController::class, 'showVerify'])
         ->name('register.verify');
     Route::post('register/verify', [RegisteredUserController::class, 'verify'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,auth-register-verify')
         ->name('register.verify.store');
     Route::post('register/resend', [RegisteredUserController::class, 'resend'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,auth-register-resend')
         ->name('register.resend');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
@@ -53,14 +55,14 @@ Route::middleware('guest')->group(function () {
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,auth-password-email')
         ->name('password.email');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,auth-password-store')
         ->name('password.store');
 });
 
@@ -69,11 +71,11 @@ Route::middleware('auth')->group(function () {
         ->name('verification.notice');
 
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
+        ->middleware(['signed', 'throttle:6,1,auth-verify-email'])
         ->name('verification.verify');
 
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,auth-verification-send')
         ->name('verification.send');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])

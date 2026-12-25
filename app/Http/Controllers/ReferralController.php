@@ -23,7 +23,7 @@ class ReferralController extends Controller
             'rewarded'  => $referrals->where('reward_status', 'rewarded')->count(),
         ];
 
-        // Who earned the reward first, for the "lifetime free access" banner.
+        // Who earned the reward first, for the lifetime access banner.
         $rewardedBy = $referrals->where('reward_status', 'rewarded')->sortBy('rewarded_at')->first();
 
         $shareUrl = url('/register?ref=' . $code);

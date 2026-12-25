@@ -14,6 +14,9 @@
     // Palette: in print mode everything resolves to greys + a single dark
     // accent. In color mode we use the brand teal + amber stripe.
     $print = $print ?? true;
+    $tight = $tight ?? false;
+    $copyLabels = $copyLabels ?? [null];
+    $isChallan = $quotation->docType() === 'challan';
     $palette = $print ? [
         'accent'        => '#111111',
         'accent_soft'   => '#f5f5f5',  // very light grey for header bands (low ink)
@@ -22,8 +25,8 @@
         'rule_strong'   => '#888888',
         'tbl_head_bg'   => '#f0f0f0',
         'tbl_head_color'=> '#111111',
-        'grand_bg'      => '#222222',
-        'grand_color'   => '#ffffff',
+        'grand_bg'      => '#f0f0f0',
+        'grand_color'   => '#111111',
         'subject_bar'   => '#666666',
         'subject_bg'    => '#fafafa',
         'bank_border'   => '#888888',
@@ -78,13 +81,12 @@
     <meta charset="utf-8">
     <title>{{ $quotation->docTitle() }} {{ $number }}</title>
     <style>
-        @page { size: A4; margin: 0; }
+        @page { size: A4; margin: 10mm 12mm 12mm; }
         * { box-sizing: border-box; }
-        html, body { margin: 0; padding: 0; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #111; line-height: 1.45; }
-        .page { padding: 11mm 12mm 9mm; border-top: 2px solid {{ $palette['accent'] }}; }
+        body { margin: 0; padding: 0; font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #111; line-height: 1.45; }
+        .page { padding: 3mm 0 0; border-top: 2px solid {{ $palette['accent'] }}; }
         h1, h2, h3 { margin: 0; }
-        .title { font-size: 24px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: {{ $palette['title'] }}; line-height: 1; }
+        .title { font-size: {{ $quotation->isQuote() ? 24 : 18 }}px; font-weight: 700; letter-spacing: {{ $quotation->isQuote() ? 2 : 1 }}px; text-transform: uppercase; color: {{ $palette['title'] }}; line-height: 1; }
         .co-name { font-weight: 700; font-size: 14px; }
         .small { font-size: 9px; }
         .x-small { font-size: 8.5px; }
@@ -142,11 +144,39 @@
         .closing-line { font-style: italic; font-size: 10px; color: #444; }
         .sig { margin-top: 14mm; width: 100%; border-collapse: collapse; }
         .sig td { vertical-align: bottom; }
+        .acceptance, .closing, .bank-block, .totals, .disclaimer { page-break-inside: avoid; }
+        table.items tr { page-break-inside: avoid; }
+        table.items thead { display: table-header-group; }
+        .copy { font-size: 8.5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 5px; }
         .sig .line { border-top: 1px solid {{ $palette['sig_line'] }}; padding-top: 3px; font-size: 9px; color: #444; }
+        @if ($tight)
+        body { font-size: 9px; line-height: 1.35; }
+        .header-table { margin-bottom: 2mm; padding-top: 0; }
+        .meta, .parties, .subject-row, table.items { margin-top: 2.5mm; }
+        .meta td { padding: 3px 6px; }
+        .parties td { padding: 4px 7px; }
+        .intro { margin-top: 2mm; font-size: 9px; }
+        table.items th, table.items td { padding: 4px 6px; }
+        .totals { margin-top: 2mm; }
+        .totals td { padding: 3px 8px; }
+        .totals tr.grand td { font-size: 11px; }
+        .terms-block { margin-top: 2.5mm; padding: 2.5mm 4mm; }
+        .terms-block ol li { margin-bottom: 0; font-size: 8.5px; line-height: 1.35; }
+        .bank-block { margin-top: 2mm; padding: 2mm 4mm; }
+        .bank-grid td { padding: 1px 6px; }
+        .disclaimer { margin-top: 2mm; padding: 2mm 4mm; font-size: 8.5px; }
+        .closing { margin-top: 3mm; }
+        .sig { margin-top: 2mm; }
+        .acceptance { margin-top: 3mm; }
+        .acceptance .body { padding: 2.5mm 4mm 2mm; }
+        .acceptance .signrow { margin-top: 0; }
+        .acceptance .signrow td { padding-top: 9mm; }
+        @endif
     </style>
 </head>
 <body>
-<div class="page">
+@foreach ($copyLabels as $copyIndex => $copyLabel)
+<div class="page"@if ($copyIndex > 0) style="page-break-before: always;"@endif>
     {{-- ─── Letterhead ─────────────────────────────────────────────────── --}}
     <table class="header-table">
         <tr>
@@ -171,6 +201,9 @@
                     @else Price proposal · Not a tax invoice
                     @endif
                 </div>
+                @if ($copyLabel)
+                    <div class="copy">{{ $copyLabel }}</div>
+                @endif
             </td>
         </tr>
     </table>
@@ -215,9 +248,8 @@
                 <div class="label">{{ $quotation->isQuote() ? 'Quoted to' : ($quotation->docType() === 'challan' ? 'Consignee' : 'Bill to') }}</div>
                 <div class="bold">{{ $custNameDisplay }}</div>
                 <div class="small muted">
-                    @if ($cust?->billing_address_line1){{ $cust->billing_address_line1 }}@endif
-                    @if ($cust?->billing_address_line2), {{ $cust->billing_address_line2 }}@endif
-                    @if ($cust?->billing_city)<br>{{ $cust->billing_city }}@if ($cust?->state), {{ $cust->state->name }}@endif @if ($cust?->billing_postal_code) - {{ $cust->billing_postal_code }}@endif @endif
+                    @php $custAddress = array_filter([implode(', ', array_filter([$cust?->address_line1, $cust?->address_line2])), place_line($cust?->city, $cust?->state?->name, $cust?->postal_code)]); @endphp
+                    {!! implode('<br>', array_map('e', $custAddress)) !!}
                     @if ($cust?->phone)<br>Phone: {{ $cust->phone }}@endif
                     @if ($cust?->email) · {{ $cust->email }}@endif
                     @if ($cust?->gstin)<br>GSTIN: <span class="mono">{{ $cust->gstin }}</span>@endif
@@ -226,9 +258,9 @@
             <td>
                 <div class="label">Place of supply</div>
                 <div class="bold">{{ $cust?->state?->name ?? '-' }}</div>
-                <div class="small muted" style="margin-top: 4px;">
-                    Tax determined by your state ({{ $c->state?->name ?? '-' }}) vs the customer's state. Place of supply is informational on this {{ $quotation->docWord() }}; the tax invoice records it on GSTR-1.
-                </div>
+                @if ($cust?->state?->gst_code)
+                    <div class="small muted" style="margin-top: 4px;">State code: {{ $cust->state->gst_code }}</div>
+                @endif
             </td>
         </tr>
     </table>
@@ -353,7 +385,7 @@
     @endif
 
     {{-- ─── Bank details (only if company has them - for advance payment) ──── --}}
-    @if ($hasBankDetails)
+    @if ($hasBankDetails && ! $isChallan)
         <div class="bank-block">
             <div class="label">Bank details for advance payment</div>
             <table class="bank-grid">
@@ -391,7 +423,9 @@
 
     {{-- ─── Closing & signatory ────────────────────────────────────────── --}}
     <div class="closing">
-        <div class="closing-line">Yours faithfully,</div>
+        @unless ($isChallan)
+            <div class="closing-line">Yours faithfully,</div>
+        @endunless
         <table class="sig">
             <tr>
                 <td style="width: 50%;"></td>
@@ -427,5 +461,6 @@
          <a href> as a real PDF link annotation). --}}
     <div style="margin-top: 6mm; text-align: center; font-size: 8px; color: #9ca3af;"><a href="https://apnainvoice.com/?utm_source=quotation_pdf&utm_medium=pdf&utm_campaign=byline" style="color: #9ca3af; text-decoration: none;">Made with Apna Invoice · apnainvoice.com · GST billing software for Indian businesses</a></div>
 </div>
+@endforeach
 </body>
 </html>

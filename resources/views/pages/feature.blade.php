@@ -14,7 +14,7 @@
     $tones = [
         'app' => ['Apna Invoice', 'bg-brand-50 text-brand-800 ring-brand-200', 'bg-brand-700 text-white'],
         'portal' => ['Government portal', 'bg-accent-50 text-accent-800 ring-accent-200', 'bg-accent-500 text-accent-950'],
-        'tally' => ['Tally', 'bg-sky-50 text-sky-800 ring-sky-200', 'bg-sky-700 text-white'],
+        'ca' => ['Your CA', 'bg-sky-50 text-sky-800 ring-sky-200', 'bg-sky-700 text-white'],
     ];
     $faqSchema = [
         '@context' => 'https://schema.org',
@@ -146,7 +146,7 @@
     @if (! empty($page['table']))
         <section aria-labelledby="rules-title" class="pt-14 md:pt-20">
             <h2 id="rules-title" class="{{ $h2 }}">{{ $page['table']['title'] }}</h2>
-            <div class="mt-6 overflow-x-auto rounded-2xl ring-1 ring-gray-200" tabindex="0" role="region" aria-labelledby="rules-title">
+            <div class="mt-6 overflow-x-auto rounded-2xl ring-1 ring-gray-200" tabindex="0" role="group" aria-labelledby="rules-title">
                 <table class="w-full text-left text-[15px]">
                     <thead class="bg-brand-900 text-white">
                         <tr>@foreach ($page['table']['head'] as $th)<th scope="col" class="px-4 py-3 font-semibold sm:px-6">{{ $th }}</th>@endforeach</tr>

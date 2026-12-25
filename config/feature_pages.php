@@ -20,7 +20,7 @@
 
 return [
 
-    'updated' => '2026-12-24',
+    'updated' => '2026-12-25',
 
     'pages' => [
 
@@ -244,7 +244,7 @@ return [
                 ['Does it cover the annual return?', 'Yes. GSTR-9 Tables 4 to 9 and 17 come from the same figures as the year\'s GSTR-1 and GSTR-3B.'],
                 ['Can a composition dealer use it?', 'Yes. Set your registration to composition and you get bills of supply, CMP-08 for each quarter and GSTR-4 for the year.'],
             ],
-            'related' => ['gstr-2b-reconciliation', 'gstr-1', 'tally-export'],
+            'related' => ['gstr-2b-reconciliation', 'gstr-1', 'accounting-export'],
         ],
 
         'whatsapp-invoice' => [
@@ -383,7 +383,7 @@ return [
             'title' => 'GST billing with inventory management',
             'lead' => 'Bill an item and its stock goes down. Enter a purchase and it goes up. You always know what is on the shelf and what to order next.',
             'description' => 'Billing software with inventory management for Indian shops and traders. Stock moves with every invoice and purchase, with low-stock alerts.',
-            'keywords' => 'inventory management software, billing software with inventory, stock management for small business, low stock alert, stock summary',
+            'keywords' => 'inventory management software, billing software with inventory, stock management for small business, low stock alert, stock summary, barcode billing software',
             'screen' => ['stock.webp', 'Stock summary with opening, in, out and closing quantity for each item'],
             'phone' => ['m-stock.webp', 'Stock summary on a phone with opening, in, out and closing quantity'],
             'facts' => [['Automatic', 'Invoices, purchases and returns move the stock'], ['Low-stock alert', 'On your dashboard, at the level you set'], ['Excel import', 'Bring items and opening stock in one sheet']],
@@ -400,6 +400,7 @@ return [
                 ['Stock summary', 'Opening, in, out and closing quantity for any period, in Excel or PDF.'],
                 ['Cancelled bills', 'Cancel an invoice and its stock comes back. A draft never moves stock.'],
                 ['Goods and services', 'Track stock for goods only. Labour, fitting and other services are billed without it.'],
+                ['Barcode billing', 'Save the barcode with the item, then scan it with a USB scanner or the phone\'s camera to add it to a bill.'],
                 ['Units', 'Pieces, kilos, metres, boxes and the other units used in GST returns.'],
             ],
             'table' => null,
@@ -447,29 +448,29 @@ return [
                 ['What if two payments have the same amount?', 'The date and the reference number help to pick the right one. Where it is not certain, the line is left for you to choose.'],
                 ['Can it match payments that came with TDS deducted?', 'Yes. If the amount equals the bill less TDS at a common rate, the bill is suggested and the TDS is recorded with the payment.'],
             ],
-            'related' => ['whatsapp-invoice', 'gstr-2b-reconciliation', 'tally-export'],
+            'related' => ['whatsapp-invoice', 'gstr-2b-reconciliation', 'accounting-export'],
         ],
 
-        'tally-export' => [
-            'nav' => 'Tally and CA access',
+        'accounting-export' => [
+            'nav' => 'Accounting export and CA access',
             'hint' => 'Books your accountant can work from',
             'group' => 'accounts',
             'icon' => 'team',
-            'title' => 'Invoice to Tally export and CA login',
-            'lead' => 'Bill in Apna Invoice and let your CA keep working in Tally. Export the period\'s sales as Tally XML, or give your CA a login of their own.',
-            'description' => 'Export GST invoices to Tally as XML with ledgers, GSTIN and tax. Give your CA an Accountant login for GST returns, registers and ledgers.',
-            'keywords' => 'export invoice to Tally, Tally XML import, billing software with Tally export, software for CA clients, accountant access',
+            'title' => 'Accounting export and CA login',
+            'lead' => 'Bill in Apna Invoice and let your CA keep working in their own software. Export the period\'s sales as accounting XML, or give your CA a login.',
+            'description' => 'Export GST invoices as accounting XML with ledgers, GSTIN and tax. Give your CA an Accountant login for GST returns, registers and ledgers.',
+            'keywords' => 'export invoices for CA, accounting XML export, sales vouchers and ledgers, software for CA clients, accountant access',
             'screen' => ['reports.webp', 'Reports page listing registers, aging and summary reports ready to download'],
-            'facts' => [['Tally XML', 'Sales, credit and debit notes and receipts'], ['Ledgers made', 'Customers with GSTIN, sales by rate, tax and round off'], ['CA login', 'With the Accountant role, no shared password']],
+            'facts' => [['Accounting XML', 'Sales, credit and debit notes and receipts'], ['Ledgers made', 'Customers with GSTIN, sales by rate, tax and round off'], ['CA login', 'With the Accountant role, no shared password']],
             'steps_title' => 'Handing over the month',
             'steps' => [
-                ['Choose the period', 'A month, a quarter or any dates. Download the Tally XML from your reports.', 'app'],
-                ['Import in Tally', 'In TallyPrime or Tally.ERP 9, import the file as transactions. Missing ledgers are created with it.', 'tally'],
-                ['Close with confidence', 'Your CA checks the registers and returns in Apna Invoice, and you lock the period.', 'app'],
+                ['Choose the period', 'A month, a quarter or any dates. Download the accounting XML from your reports.', 'app'],
+                ['Your CA imports it', 'The file goes into desktop accounting software as transactions. Missing ledgers are created with it.', 'ca'],
+                ['Close the month', 'Your CA checks the registers and returns in Apna Invoice, and you lock the period.', 'app'],
             ],
             'sections_title' => 'What your CA will ask for',
             'sections' => [
-                ['Bill by bill', 'Receipts are set against the invoice number, so outstanding in Tally agrees with yours.'],
+                ['Bill by bill', 'Receipts are set against the invoice number, so the outstanding your CA sees agrees with yours.'],
                 ['Balanced to the paisa', 'Every voucher balances, with round off in its own ledger.'],
                 ['Registers in Excel', 'Sales, purchases, receipts, payments, expenses and credit notes for any period, in Excel, CSV or PDF.'],
                 ['The right access', 'An accountant sees sales, purchases, GST and reports. Billing staff see bills and customers, not your accounts.'],
@@ -477,10 +478,10 @@ return [
                 ['Activity log', 'See who issued, changed or cancelled a document, and when.'],
             ],
             'table' => null,
-            'note' => 'The Tally file covers sales, credit and debit notes, and receipts. Purchases are not in it yet. Use the purchase register in Excel for those.',
+            'note' => 'The XML file covers sales, credit and debit notes, and receipts. Purchases are not in it yet. Use the purchase register in Excel for those.',
             'faqs' => [
-                ['Which versions of Tally can import the file?', 'TallyPrime and Tally.ERP 9. Open the company, go to Import, then Transactions, and choose the XML file.'],
-                ['Will it make duplicate customers in Tally?', 'Tally matches ledgers by name. If a customer has the same name in both, the entries go to the existing ledger. Import into a copy of the company the first time and check.'],
+                ['Will the file open in my CA\'s software?', 'It holds ledgers and vouchers in the XML layout that desktop accounting software in India commonly imports. Send your CA one month first and ask them to try it.'],
+                ['Will it make duplicate customers in my CA\'s books?', 'Ledgers are matched by name. If a customer has the same name in both, the entries go to the existing ledger. Import into a copy of the company the first time and check.'],
                 ['Can my CA log in without my password?', 'Yes. Invite them by email with the Accountant role. They get their own login, and you can remove them at any time.'],
                 ['Can a CA handle several clients?', 'Yes. Each client invites the CA to their own business, and every GSTIN keeps separate books.'],
             ],

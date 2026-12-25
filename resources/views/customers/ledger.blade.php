@@ -121,7 +121,7 @@
                         @if ($openAdv->isNotEmpty())
                             ₹{{ inr($openAdv->sum(fn ($a) => $a->remaining())) }} of advances is not yet set against an invoice:
                             @foreach ($openAdv as $a)
-                                <a href="{{ route('advances.show', $a) }}" class="font-mono text-brand-700 hover:underline">{{ $a->voucher_number }}</a>@if (! $loop->last), @endif
+                                <a href="{{ route('advances.show', $a) }}" class="font-mono text-brand-700 underline underline-offset-2 hover:no-underline">{{ $a->voucher_number }}</a>@if (! $loop->last), @endif
                             @endforeach
                         @else
                             Paid before the invoice? Record it as an advance to give a receipt voucher.

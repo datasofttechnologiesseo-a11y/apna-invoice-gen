@@ -515,7 +515,7 @@
                                                    @keydown.enter.prevent="enterKey()"
                                                    @keydown.escape="combo.open = false; quickAdd.open = false"
                                                    @blur="commitTypedText()"
-                                                   placeholder="Search by name, SKU or HSN…"
+                                                   placeholder="Search, or scan a barcode" data-item-box
                                                    autocomplete="off"
                                                    class="mt-1 block w-full h-10 {{ $cell }} pr-9">
                                             <button type="button" x-show="item.product_id || combo.search" @click="clearRow()"
@@ -678,7 +678,7 @@
                                                                @keydown.enter.prevent="enterKey()"
                                                                @keydown.escape="combo.open = false; quickAdd.open = false"
                                                                @blur="commitTypedText()"
-                                                               placeholder="Search or add an item"
+                                                               placeholder="Search or scan" data-item-box
                                                                autocomplete="off"
                                                                class="w-full h-9 {{ $cell }} pr-8">
                                                         <button type="button" x-show="item.product_id || combo.search" @click="clearRow()"
@@ -708,7 +708,7 @@
                                         <td class="px-1.5 py-2"><input :name="`items[${idx}][rate]`" aria-label="Rate" x-model.number="item.rate" @input="recompute()" type="number" step="any" min="0" inputmode="decimal" class="w-24 xl:w-28 h-9 px-2 rounded-md text-sm text-right focus:border-brand-600 focus:ring-brand-600" :class="fieldHasError(idx, 'rate') ? 'border-danger-400 ring-1 ring-danger-300' : 'border-gray-300'" required></td>
                                         <td class="px-1.5 py-2">
                                             {{-- "18%" only; the full slab name and note are in each option's title. --}}
-                                            <select :name="`items[${idx}][gst_rate]`" aria-label="GST rate" x-model.number="item.gst_rate" @change="recompute()" class="w-20 h-9 {{ $cell }}">
+                                            <select :name="`items[${idx}][gst_rate]`" aria-label="GST rate" x-model.number="item.gst_rate" @change="recompute()" class="w-20 h-9 {{ $cell }} !pl-2.5 !pr-7 !bg-[position:right_0.35rem_center]">
                                                 @foreach (config('gst.rates') as $r)
                                                     <option value="{{ $r['value'] }}" title="{{ $r['label'] . ' · ' . $r['note'] }}">{{ (float) $r['value'] }}%</option>
                                                 @endforeach
@@ -742,7 +742,7 @@
                     @unless ($restricted)
                         <div class="px-4 sm:px-8 py-3 flex items-center gap-3 max-lg:border-t max-lg:border-gray-200">
                             <button type="button" @click="addRow()" class="inline-flex items-center justify-center h-10 px-4 rounded-md text-sm font-semibold bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50">+ Add row</button>
-                            <span class="hidden lg:inline text-xs text-gray-600">or press F2. Type in the item box to pick a saved item or add a new one.</span>
+                            <span class="hidden lg:inline text-xs text-gray-600">or press F2. Type in the item box to pick a saved item or add a new one, or scan its barcode.</span>
                         </div>
                     @endunless
 
@@ -1589,8 +1589,13 @@
                     if (this.$refs.postSaveAction) {
                         this.$refs.postSaveAction.value = action;
                     }
-                    const form = document.getElementById('invoice-form');
-                    if (form) form.requestSubmit();
+                    // A line nothing was put in (the scanner leaves one ready for the
+                    // next item) must not stop the save by asking for its HSN code.
+                    if (this.$root?.dataset?.restricted !== '1') {
+                        const filled = this.items.filter((r) => this.rowHasContent(r) || (r.hsn_sac || '').toString().trim() || parseFloat(r.rate) > 0);
+                        if (filled.length && filled.length < this.items.length) this.items = filled;
+                    }
+                    this.$nextTick(() => document.getElementById('invoice-form')?.requestSubmit());
                 },
                 removeRow(i) {
                     if (this.items.length > 1) this.items.splice(i, 1);
@@ -1771,7 +1776,7 @@
                     return this._idx0;
                 },
                 combo: { search: '', open: false, highlight: 0, results: [], loading: false, failed: false, lastFetch: null },
-                quickAdd: { open: false, name: '', rate: '', gst_rate: 18, hsn_sac: '', unit: 'NOS', submitting: false, error: '', errors: {} },
+                quickAdd: { open: false, name: '', sku: '', rate: '', gst_rate: 18, hsn_sac: '', unit: 'NOS', submitting: false, error: '', errors: {} },
                 // Position of the teleported dropdown (recomputed on open, scroll, resize).
                 // Why: the dropdown is teleported out to <body> to escape the table's
                 // overflow-x-auto clip. Fixed positioning means we must track the
@@ -1899,6 +1904,8 @@
                 },
 
                 onInput() {
+                    // Enter came before this (delayed) search: it has been dealt with.
+                    if (Date.now() - (this._enteredAt || 0) < 400) return;
                     this.combo.open = true;
                     this.combo.highlight = 0;
                     this.quickAdd.open = false;
@@ -1934,6 +1941,7 @@
                         if (res.ok) {
                             const data = await res.json();
                             this.combo.results = data || [];
+                            this.combo.answered = q;
                             // Cache results into the parent invoiceForm's productMap
                             // so pickProduct() can find them by id when the user clicks.
                             if (this.parent?.productMap) {
@@ -1956,18 +1964,57 @@
                     this.combo.highlight = (this.combo.highlight + direction + len) % len;
                 },
 
-                enterKey() {
+                async enterKey() {
                     if (this.quickAdd.open) {
                         this.submitQuickAdd();
                         return;
                     }
+                    // A barcode scanner types the code and presses Enter before the
+                    // search has answered. Wait for the answer to this very text, or
+                    // the first item of the list shown before it would be picked.
+                    const typed = this.combo.search.trim();
+                    this._enteredAt = Date.now();
+                    if (typed && this.combo.answered !== typed && !this.parent?.items?.[this.idx]?.product_id) {
+                        await this.fetchResults(typed);
+                        this._enteredAt = Date.now();
+                        if (this.combo.answered !== typed) { this.combo.open = true; return; }
+                    }
                     const list = this.combo.results;
+                    const scanned = typed && list.find((p) => (p.sku || '').toLowerCase() === typed.toLowerCase());
+                    if (scanned) {
+                        this.pickScanned(scanned);
+                        return;
+                    }
                     if (list.length > 0 && this.combo.highlight >= 0 && this.combo.highlight < list.length) {
                         this.pick(list[this.combo.highlight]);
                     } else if (this.combo.search.trim()) {
                         // No matches - open quick-add panel with typed text as the name.
                         this.openQuickAdd();
                     }
+                },
+
+                /**
+                 * The item code or barcode in full: put the item on the bill, or
+                 * one more of it when it is already there, and be ready for the
+                 * next scan.
+                 */
+                pickScanned(p) {
+                    const rows = this.parent.items;
+                    const there = rows.findIndex((r, i) => i !== this.idx && r.product_id === p.id);
+                    if (there >= 0) {
+                        rows[there].quantity = Math.round(((parseFloat(rows[there].quantity) || 0) + 1) * 1000) / 1000;
+                        this.clearRow();
+                        rows[this.idx].description = '';
+                        rows[this.idx]._typedDesc = null;
+                        this.parent.recompute();
+                    } else {
+                        this.pick(p);
+                    }
+                    if (rows[rows.length - 1].product_id || (rows[rows.length - 1].description || '').trim()) this.parent.addRow();
+                    this.$nextTick(() => {
+                        const boxes = [...document.querySelectorAll('[data-item-box]')].filter((b) => b.offsetParent);
+                        boxes[boxes.length - 1]?.focus();
+                    });
                 },
 
                 pick(p) {
@@ -2063,7 +2110,12 @@
                     // invoice row. Pre-filling row's rate/gst_rate/hsn lets users save
                     // a new product by simply typing the name - fields are already filled.
                     const item = this.parent?.items?.[this.idx];
-                    this.quickAdd.name = this.combo.search.trim();
+                    // Eight digits or more is a barcode that was scanned, not a name:
+                    // keep it as the item's code and leave the name to be typed.
+                    const typed = this.combo.search.trim();
+                    const barcode = /^\d{8,14}$/.test(typed);
+                    this.quickAdd.sku = barcode ? typed : '';
+                    this.quickAdd.name = barcode ? '' : typed;
                     this.quickAdd.rate = item && parseFloat(item.rate) > 0 ? item.rate : '';
                     this.quickAdd.gst_rate = item?.gst_rate ?? 18;
                     this.quickAdd.hsn_sac = item?.hsn_sac || '';
@@ -2091,6 +2143,7 @@
                             },
                             body: JSON.stringify({
                                 name: this.quickAdd.name,
+                                sku: this.quickAdd.sku || null,
                                 rate: this.quickAdd.rate,
                                 gst_rate: this.quickAdd.gst_rate,
                                 hsn_sac: this.quickAdd.hsn_sac || null,
@@ -2105,7 +2158,7 @@
                             if (this.parent?.productMap) {
                                 this.parent.productMap[p.id] = p;
                             }
-                            this.pick(p);
+                            this.quickAdd.sku ? this.pickScanned(p) : this.pick(p);
                             return;
                         }
                         if (res.status === 422) {

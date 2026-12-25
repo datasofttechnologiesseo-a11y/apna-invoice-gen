@@ -5,7 +5,7 @@
         <div class="max-w-xl">
             <p lang="hi" class="text-sm font-semibold text-accent-300">आज ही शुरू करें</p>
             <h2 id="signup-band-title" class="mt-1.5 font-display text-2xl font-extrabold leading-tight tracking-tight text-white md:text-3xl">Make your first GST invoice today</h2>
-            <p class="mt-2 leading-relaxed text-brand-100">Your business name and state are enough to start. No card required, and no limit on invoices.</p>
+            <p class="mt-2 leading-relaxed text-brand-100">Your business name and state are enough to start. Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations are included, and no card is required.</p>
         </div>
         <div class="mt-6 flex flex-wrap gap-3 md:mt-0 md:shrink-0">
             @auth

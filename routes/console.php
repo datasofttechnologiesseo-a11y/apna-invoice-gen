@@ -37,12 +37,32 @@ Schedule::command('emails:send-activation')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Lighter copies of article covers. A cover uploaded in the admin gets its
+// copies at once; this picks up the older ones.
+Schedule::command('blog:images')
+    ->dailyAt('02:15')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Plan renewal reminders, a few days before the end.
+Schedule::command('plan:emails')
+    ->dailyAt('10:00')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // DPDP erasure completion. Daily sweep that hard-deletes depersonalised
 // accounts once their retained GST records have aged past the retention window,
 // so personal data is never kept longer than the law requires.
 Schedule::command('accounts:purge-erased')
     ->dailyAt('03:30')
     ->withoutOverlapping()
+    ->onOneServer();
+
+// Entries made without internet: the record of what was already saved is
+// needed only until the device has had its answer.
+Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('offline_entries')->where('created_at', '<', now()->subDays(90))->delete())
+    ->name('offline:prune')
+    ->dailyAt('03:50')
     ->onOneServer();
 
 // Note: database sessions are garbage-collected automatically via the session

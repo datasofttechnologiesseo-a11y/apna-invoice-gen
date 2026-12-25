@@ -18,10 +18,12 @@
  * appears. Devanagari is deliberately avoided - the PDF font (DejaVu Sans)
  * has no Devanagari glyphs and would render empty boxes.
  */
+$billing = require __DIR__ . '/billing.php';
+
 return [
 
-    'version' => '1.1',
-    'updated' => '2026-12-09',
+    'version' => '1.2',
+    'updated' => '2026-12-25',
 
     'quick_start' => [
         'title' => 'Quick start',
@@ -110,6 +112,7 @@ return [
                 ['type' => 'p', 'text' => 'Add a GSTIN only if your customer is GST-registered. That makes the sale B2B, which is reported separately in GSTR-1. Without a GSTIN the sale is treated as B2C.'],
                 ['type' => 'note', 'label' => 'Faster way', 'text' => 'You do not have to leave the invoice screen to add a customer. Start typing a name in the customer box and choose add new. A small window opens, you fill in name and state, and you are back on the invoice.'],
                 ['type' => 'p', 'text' => 'Each customer also has a ledger: a running statement of every bill raised to them and every payment received. You can download it as a PDF if they ask for an account statement.'],
+                ['type' => 'p', 'text' => 'If your goods carry barcodes, scan the barcode into Item code or barcode when you save the product. On a new invoice, click the item box and scan. The product is added, the next line is ready, and scanning the same product again adds one more.'],
                 ['type' => 'p', 'text' => 'Saving products is optional but saves typing. For anything you sell regularly, save it once with its name, HSN or SAC code, unit, price and GST rate. On future invoices, type the first few letters and the rest fills in. HSN codes are for goods and SAC codes are for services.'],
             ],
         ],
@@ -215,7 +218,8 @@ return [
                 ['type' => 'table', 'head' => ['Report', 'What it shows', 'When to use it'], 'rows' => [
                     ['GSTR-1', 'Every issued invoice for a period, split into B2B and B2C, with place of supply and an HSN summary.', 'Monthly or quarterly filing of outward supplies.'],
                     ['GSTR-3B', 'Outward supplies net of credit notes, input tax credit, and net GST payable.', 'Monthly summary return.'],
-                    ['Receivables aging', 'Who owes you money and for how long, in 0-30, 30-60, 60-90 and 90+ day buckets.', 'Following up on overdue payments.'],
+                    ['Day book', 'Every bill, receipt, payment and expense of a day, with total money in and out.', 'Closing the counter in the evening.'],
+                    ['Receivables aging', 'Who owes you money and for how long, in 0-30, 31-60, 61-90 and 90+ day buckets.', 'Following up on overdue payments.'],
                     ['Profit and loss', 'Income minus expenses for the period, excluding GST.', 'Checking whether you are making money.'],
                     ['Expenses', 'All spending by category with GST input separated.', 'Books and ITC checks.'],
                 ]],
@@ -229,6 +233,34 @@ return [
                 ['type' => 'p', 'text' => 'If you run several firms, each with its own GSTIN, you can keep them all in one login. Add each one under Companies. The business you are working in is shown at the top of the screen under Active company. Click it to switch. Every invoice, customer, product and report belongs to the active business only, so figures never mix between firms.'],
                 ['type' => 'p', 'text' => 'Under Settings, then Backups, you can download a ZIP file containing CSV copies of your invoices, customers, products and payments. A backup can also come to your email every week.'],
                 ['type' => 'note', 'label' => 'Tip', 'text' => 'Take a backup at the end of every financial year and keep the ZIP somewhere safe. It is a plain CSV file that any accountant or spreadsheet can read, even years later.'],
+            ],
+        ],
+
+        [
+            'title' => 'When there is no internet',
+            'blocks' => [
+                ['type' => 'p', 'text' => 'You can go on billing without internet, on a computer or a phone, once you have signed in on that device. The main pages open as they were when last seen, with a line on top that says so.'],
+                ['type' => 'steps', 'items' => [
+                    'Make the invoice as usual and press Save and issue. It is saved on the device.',
+                    'If the customer is waiting, press Print estimate for a slip with the items and the total.',
+                    'When the internet is back, open Apna Invoice. The invoice is sent, gets its number and is issued.',
+                ]],
+                ['type' => 'p', 'text' => 'Quotations, customers, items, expenses, cash memos, purchases and payments work the same way. The yellow line on top shows how many entries are waiting. If one is refused, it says why, and you can open and correct it.'],
+                ['type' => 'note', 'label' => 'Good to know', 'text' => 'Waiting entries are only on that device. Do not clear the browser data or remove the app before they are sent. Editing an issued bill, PDFs, GST returns and reports not opened before need internet.'],
+            ],
+        ],
+
+        [
+            'title' => 'The monthly plan',
+            'blocks' => [
+                ['type' => 'p', 'text' => 'Your first ' . $billing['included_invoices'] . ' issued invoices and ' . $billing['included_quotations'] . ' quotations come with your account. After that the plan is ₹' . $billing['price'] . ' a month, GST included. It covers every feature, all your businesses and your team.'],
+                ['type' => 'steps', 'items' => [
+                    'Open Settings, then Plan and billing.',
+                    'Choose 1, 3, 6 or 12 months.',
+                    'Scan the QR code with any UPI app and pay.',
+                    'Type the 12-digit UPI reference number from your UPI app and send it. You can go on billing while we check the payment.',
+                ]],
+                ['type' => 'note', 'label' => 'Good to know', 'text' => 'The plan does not renew by itself. If it ends, your drafts, old invoices, reports, returns and downloads stay open. Only new invoices and quotations wait. Accounts registered before 1 January 2027 need no plan until 31 March 2027.'],
             ],
         ],
 

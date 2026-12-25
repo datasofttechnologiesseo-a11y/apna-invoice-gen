@@ -493,14 +493,7 @@ class InvoiceController extends Controller
     public function duplicate(Request $request, Invoice $invoice): RedirectResponse
     {
         $this->authorizeInvoice($request, $invoice);
-        $invoice->load('items');
-
-        $copy = app(\App\Services\InvoiceCopier::class)->draftFrom($invoice, $request->user()->id, now());
-
-        \App\Models\AuditLog::record('invoice.duplicated',
-            "Draft #{$copy->id} created by duplicating " . $invoice->displayNumber(),
-            $copy
-        );
+        $copy = app(\App\Services\InvoiceDuplicator::class)->duplicate($invoice, $request->user());
 
         return redirect()->route('invoices.edit', $copy)
             ->with('status', 'Invoice copied to a new draft. Check the date and details, then save.');
@@ -617,7 +610,11 @@ class InvoiceController extends Controller
         $calc = $this->calculator->recalculate($invoice, $data['items'], $isInterstate, $noTax);
         $this->guardPaidAmount($data, $calc);
 
-        DB::transaction(function () use ($invoice, $customer, $data, $calc, $isInterstate, $supplyType) {
+        $saved = DB::transaction(function () use ($invoice, $customer, $data, $calc, $isInterstate, $supplyType) {
+            // Issued in another tab or on the app since this request began.
+            if (! $invoice->lockIfDraft()) {
+                return false;
+            }
             $paid = (float) ($data['paid_amount'] ?? 0);
             $invoice->update([
                 'customer_id' => $customer->id,
@@ -656,7 +653,13 @@ class InvoiceController extends Controller
 
             $invoice->items()->delete();
             $invoice->items()->createMany($calc['items']);
+
+            return true;
         });
+        if (! $saved) {
+            return redirect()->route('invoices.show', $invoice)
+                ->with('error', 'This invoice was issued or cancelled while you were editing it, so your changes were not saved.');
+        }
 
         return $this->afterSave($request, $invoice, 'Invoice updated.');
     }
@@ -719,21 +722,30 @@ class InvoiceController extends Controller
             );
         }
 
-        $logMessage = "Draft #{$invoice->id} deleted";
+        $reopened = DB::transaction(function () use ($invoice) {
+            // Issued in another tab or on the app since this request began.
+            if ($invoice->isDraft() && ! $invoice->lockIfDraft()) {
+                return null;
+            }
 
-        \App\Models\AuditLog::record('invoice.deleted',
-            $logMessage,
-            $invoice,
-            $invoice->only(['invoice_number', 'invoice_date', 'grand_total', 'status', 'cancelled_at', 'cancellation_reason'])
-        );
+            \App\Models\AuditLog::record('invoice.deleted',
+                "Draft #{$invoice->id} deleted",
+                $invoice,
+                $invoice->only(['invoice_number', 'invoice_date', 'grand_total', 'status', 'cancelled_at', 'cancellation_reason'])
+            );
 
-        // A draft made from a quotation: deleting it must reopen the quote, or
-        // the quote stays "converted" pointing at nothing and can never be
-        // converted again.
-        $reopened = \App\Models\Quotation::where('converted_to_invoice_id', $invoice->id)
-            ->update(['status' => 'accepted', 'converted_to_invoice_id' => null, 'converted_at' => null]);
+            // A draft made from a quotation: deleting it must reopen the
+            // quote, or the quote stays "converted" pointing at nothing and
+            // can never be converted again.
+            $reopened = \App\Models\Quotation::where('converted_to_invoice_id', $invoice->id)
+                ->update(['status' => 'accepted', 'converted_to_invoice_id' => null, 'converted_at' => null]);
+            $invoice->delete();
 
-        $invoice->delete();
+            return $reopened;
+        });
+        if ($reopened === null) {
+            return redirect()->route('invoices.show', $invoice)->with('error', 'This invoice was issued in the meantime, so it was not deleted.');
+        }
 
         $successMessage = 'Draft deleted.' . ($reopened ? ' Its quotation is open again and can be converted.' : '');
 
@@ -744,6 +756,15 @@ class InvoiceController extends Controller
     {
         $this->authorizeInvoice($request, $invoice);
         abort_unless($invoice->isDraft(), 403);
+
+        $plans = app(\App\Services\PlanService::class);
+        if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
+            $message = $plans->neededMessage($request->user());
+
+            return \App\Support\Team::can('plan.index')
+                ? redirect()->route('plan.index', ['invoice' => $invoice->id])->with('warning', $message)
+                : back()->withErrors(['finalize' => $message . ' Ask the owner of the business.']);
+        }
 
         if ($invoice->items()->count() === 0) {
             return back()->withErrors(['finalize' => 'Cannot issue an invoice with no line items.']);
@@ -1537,6 +1558,10 @@ class InvoiceController extends Controller
         }
 
         DB::transaction(function () use ($invoice, $posState, $calc, $isInterstate, $paid) {
+            // Issued by another request meanwhile: finalize() finds that next.
+            if (! $invoice->lockIfDraft()) {
+                return;
+            }
             $invoice->update([
                 'is_interstate' => $isInterstate,
                 'place_of_supply_state_id' => $posState,
@@ -1553,6 +1578,7 @@ class InvoiceController extends Controller
 
     private function guardPaidAmount(array $data, array $calc): void
     {
+        \App\Support\AmountLimits::guardTotals($calc['totals']);
         $paid = round((float) ($data['paid_amount'] ?? 0), 2);
         $grand = (float) $calc['totals']['grand_total'];
         if ($paid > $grand + 0.001) {
@@ -1705,9 +1731,9 @@ class InvoiceController extends Controller
             'items.*.description' => ['nullable', 'string', 'max:150'],
             // HSN required only when either party is GST-registered.
             'items.*.hsn_sac' => [$hsnRequired ? 'required' : 'nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.gst_rate' => ['required', 'numeric', 'in:' . implode(',', config('gst.allowed_values'))],
             // Tax category (nil / exempt / non-GST) and compensation cess.
@@ -1872,6 +1898,8 @@ class InvoiceController extends Controller
             $messages["items.$i.rate.required"] = "Row {$n}: enter a rate.";
             $messages["items.$i.rate.numeric"] = "Row {$n}: rate must be a number.";
             $messages["items.$i.rate.min"] = "Row {$n}: rate cannot be negative.";
+            $messages["items.$i.quantity.max"] = "Row {$n}: the quantity is too large.";
+            $messages["items.$i.rate.max"] = "Row {$n}: the rate is too large.";
             $messages["items.$i.discount.numeric"] = "Row {$n}: discount must be a number.";
             $messages["items.$i.discount.min"] = "Row {$n}: discount cannot be negative.";
             $messages["items.$i.gst_rate.required"] = "Row {$n}: select a GST rate.";

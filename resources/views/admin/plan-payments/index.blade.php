@@ -1,0 +1,58 @@
+<x-layouts.admin title="Plan payments" subtitle="Match each UPI reference with the bank account, then confirm it">
+    <x-flash />
+    @if ($errors->any())<x-flash type="error" :message="$errors->first()" :auto="false" />@endif
+
+    <div class="my-4 flex flex-wrap items-center justify-between gap-3">
+        <nav class="flex flex-wrap gap-2" aria-label="Payment status">
+            @foreach (['pending' => 'To check', 'approved' => 'Confirmed', 'rejected' => 'Not found'] as $key => $label)
+                <a href="{{ route('admin.plan-payments.index', ['status' => $key]) }}" @if ($status === $key) aria-current="page" @endif
+                   class="inline-flex items-center min-h-[40px] px-4 rounded-lg text-sm font-semibold {{ $status === $key ? 'bg-gray-900 text-white' : 'bg-white ring-1 ring-gray-300 text-gray-700 hover:bg-gray-50' }}">{{ $label }} ({{ $counts[$key] ?? 0 }})</a>
+            @endforeach
+        </nav>
+        <p class="text-sm text-gray-600">Confirmed this month: <strong class="text-gray-900 tabular-nums">₹{{ inr($collected, 0) }}</strong></p>
+    </div>
+
+    @if (config('billing.upi_id') === '')
+        <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">The plan is switched off: set BILLING_UPI_ID in the server's .env file to take payments.</p>
+    @endif
+
+    <ul class="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+        @forelse ($payments as $p)
+            <li class="p-4 sm:px-5 lg:flex lg:items-center lg:justify-between lg:gap-6">
+                <div class="min-w-0 text-sm">
+                    <p class="font-semibold text-gray-900 text-base tabular-nums">₹{{ inr($p->amount, 0) }} <span class="font-normal text-gray-600 text-sm">for {{ $p->periodLabel() }}</span></p>
+                    <p class="mt-0.5 tabular-nums text-gray-900">UPI reference <strong class="select-all">{{ $p->upi_reference }}</strong></p>
+                    <p class="mt-0.5 text-gray-600 break-words">
+                        @if ($p->user)
+                            <a href="{{ route('admin.users.show', $p->user) }}" class="font-medium text-brand-700 hover:underline">{{ $p->user->name }}</a>, {{ $p->user->email }}{{ $p->user->phone ? ', ' . $p->user->phone : '' }}
+                        @else
+                            Account closed
+                        @endif
+                    </p>
+                    <p class="mt-0.5 text-gray-500">
+                        Sent {{ $p->created_at->format('d M Y, g:i A') }}@if ($p->ends_on). Plan {{ $p->starts_on->format('d M Y') }} to {{ $p->ends_on->format('d M Y') }}@endif
+                        @if ($p->note). Note: {{ $p->note }}@endif
+                    </p>
+                </div>
+                @if ($p->status !== 'approved' && $p->user)
+                    <div class="mt-3 lg:mt-0 flex flex-wrap items-center gap-2 shrink-0">
+                        <form method="POST" action="{{ route('admin.plan-payments.approve', $p) }}">
+                            @csrf
+                            <button class="inline-flex items-center min-h-[40px] px-4 rounded-lg bg-money-700 hover:bg-money-800 text-white text-sm font-semibold">Money received</button>
+                        </form>
+                        @if ($p->status === 'pending')
+                            <form method="POST" action="{{ route('admin.plan-payments.reject', $p) }}" class="flex flex-wrap items-center gap-2">
+                                @csrf
+                                <input name="note" maxlength="200" aria-label="Note for the customer" placeholder="Note for the customer" class="h-10 w-52 rounded-lg border-gray-300 text-sm">
+                                <button class="inline-flex items-center min-h-[40px] px-4 rounded-lg bg-white ring-1 ring-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold">Not found</button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+            </li>
+        @empty
+            <li class="px-4 py-10 text-center text-gray-500">{{ $status === 'pending' ? 'No payments to check.' : 'Nothing here yet.' }}</li>
+        @endforelse
+    </ul>
+    <div class="mt-4">{{ $payments->links() }}</div>
+</x-layouts.admin>

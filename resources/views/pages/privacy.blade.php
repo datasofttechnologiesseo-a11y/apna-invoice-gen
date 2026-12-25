@@ -1,4 +1,4 @@
-@php $effective = '18 April 2026'; @endphp
+@php $effective = '25 December 2026'; @endphp
 <x-layouts.marketing
     title="Privacy policy under the DPDP Act, 2023"
     eyebrow="Legal"
@@ -36,8 +36,12 @@
 
     <h2>4. Where data is stored</h2>
     <p>
-        Your account and invoice data is stored on secured servers run by our hosting provider. Backups are
-        encrypted.
+        Your account and invoice data is stored on secured servers run by our hosting provider.
+    </p>
+
+    <p>
+        So that you can work without internet, the pages you use and entries not sent yet are also kept in the browser or app on
+        your own device. The pages are removed when you log out. Do not stay signed in on a device other people use.
     </p>
 
     <h2>5. Sharing</h2>
@@ -68,8 +72,7 @@
 
     <h2>8. Security</h2>
     <p>
-        We use TLS in transit, AES-256 at rest for backups, role-based access controls, and regular security
-        reviews. See our <a href="{{ route('pages.security') }}">Security page</a> for detail.
+        We use TLS in transit, hashed passwords, role-based access controls and an activity log. See our <a href="{{ route('pages.security') }}">Security page</a> for detail.
     </p>
 
     <h2>9. Cookies</h2>

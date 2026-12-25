@@ -11,7 +11,6 @@ use App\Models\QuotationItem;
 use App\Models\State;
 use App\Services\InvoiceCalculator;
 use App\Support\NumberToWords;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -85,6 +84,9 @@ class QuotationController extends Controller
     public function duplicate(Request $request, Quotation $quotation): RedirectResponse
     {
         abort_unless($quotation->user_id === $request->user()->id, 403);
+        if ($toPlan = $this->planNeeded($request, $quotation->docType())) {
+            return $toPlan;
+        }
         $quotation->load(['items', 'customer', 'company']);
         $company = $quotation->company;
         $customer = $quotation->customer;
@@ -164,6 +166,10 @@ class QuotationController extends Controller
 
         $type = Quotation::docTypesReady() && array_key_exists((string) $request->query('type'), Quotation::DOC_TYPES)
             ? $request->query('type') : 'quotation';
+        // Not when a form comes back with what was typed.
+        if (! $request->session()->hasOldInput() && ($toPlan = $this->planNeeded($request, $type))) {
+            return $toPlan;
+        }
         $quotation = new Quotation([
             'quote_date' => now()->toDateString(),
             'valid_until' => $type === 'challan' ? null : now()->addDays(30)->toDateString(),
@@ -214,8 +220,21 @@ class QuotationController extends Controller
         $isInterstate = $this->calculator->isInterstate($company->state_id, $customer->state_id);
         // Composition dealers quote without GST, as they bill (s.10(4)).
         $result = $this->calculator->recalculate(new \App\Models\Invoice(), $data['items'], $isInterstate, (bool) $company->composition_dealer);
+        \App\Support\AmountLimits::guardTotals($result['totals']);
 
-        $quotation = DB::transaction(function () use ($user, $company, $customer, $data, $result, $isInterstate) {
+        $once = \App\Support\SavedOnce::for($request, 'quotation', $company->id);
+        $alreadySaved = false;
+        $quotation = DB::transaction(function () use ($user, $company, $customer, $data, $result, $isInterstate, $once, &$alreadySaved) {
+            // One at a time per business: a repeat can arrive while the first
+            // is still being saved.
+            $company->newQuery()->whereKey($company->id)->lockForUpdate()->first();
+            if (($id = $once->id()) && ($first = Quotation::where('company_id', $company->id)->find($id))) {
+                $alreadySaved = true;
+
+                return $first;
+            }
+            $this->guardPlan($user, $data['doc_type'] ?? 'quotation');
+
             $quote = Quotation::create([
                 'user_id' => $user->id,
                 'company_id' => $company->id,
@@ -241,8 +260,13 @@ class QuotationController extends Controller
             foreach ($result['items'] as $row) {
                 $quote->items()->create($row);
             }
+            $once->remember($quote->id);
+
             return $quote;
         });
+        if ($alreadySaved) {
+            return redirect()->route('quotations.show', $quotation)->with('status', \App\Support\SavedOnce::MESSAGE);
+        }
 
         AuditLog::record('quotation.created',
             ucfirst($quotation->docWord()) . " draft created · ₹" . inr($quotation->grand_total) . " · " . $customer->name,
@@ -291,6 +315,10 @@ class QuotationController extends Controller
 
         $company = $quotation->company;
         $data = $this->validateQuotation($request, $company->id);
+        // A proforma or challan turned into a quotation is one more quotation.
+        if (! $quotation->isQuote()) {
+            $this->guardPlan($request->user(), $data['doc_type'] ?? $quotation->docType());
+        }
         $data = $this->hydrateProductDescriptions($data, $company->id);
 
         $data = $this->applyQuoteDiscount($data);
@@ -298,6 +326,7 @@ class QuotationController extends Controller
         $isInterstate = $this->calculator->isInterstate($company->state_id, $customer->state_id);
         // Composition dealers quote without GST, as they bill (s.10(4)).
         $result = $this->calculator->recalculate(new \App\Models\Invoice(), $data['items'], $isInterstate, (bool) $company->composition_dealer);
+        \App\Support\AmountLimits::guardTotals($result['totals']);
 
         DB::transaction(function () use ($quotation, $customer, $data, $result, $isInterstate) {
             $quotation->update([
@@ -431,6 +460,11 @@ class QuotationController extends Controller
                 'rate' => $qi->rate,
                 'discount' => $qi->discount,
                 'gst_rate' => $qi->gst_rate,
+                // The quotation has no tax category or cess of its own: they
+                // come from the item, as on a new invoice.
+                'tax_category' => $qi->product?->tax_category,
+                'cess_rate' => $qi->product?->cess_rate,
+                'cess_per_unit' => $qi->product?->cess_per_unit,
             ])->all(), $isInterstate, (bool) $quotation->company?->composition_dealer);
             $t = $calc['totals'];
 
@@ -486,15 +520,12 @@ class QuotationController extends Controller
     public function pdf(Request $request, Quotation $quotation): Response
     {
         abort_unless($quotation->user_id === $request->user()->id, 403);
-        $quotation->load(['customer.state', 'company.state', 'items.product:id,name']);
-        $amountInWords = NumberToWords::indianRupees((float) $quotation->grand_total, $quotation->currency);
 
         // Default to ink-saver ($print=true). Pass ?color=1 to get the
         // full-colour teal/amber version for digital sharing.
         $print = ! $request->boolean('color');
 
-        $pdf = Pdf::loadView('quotations.pdf', compact('quotation', 'amountInWords', 'print'))
-            ->setPaper('a4');
+        $pdf = \App\Support\QuotationPdf::make($quotation, $print, (int) $request->input('copies', 1));
 
         $filename = $quotation->pdfFilename();
         return $request->boolean('inline') ? $pdf->stream($filename) : $pdf->download($filename);
@@ -551,6 +582,29 @@ class QuotationController extends Controller
         return $data;
     }
 
+    /** Off to the plan page when the included quotations are used up. Staff are sent back to the list. */
+    private function planNeeded(Request $request, string $docType): ?RedirectResponse
+    {
+        $plans = app(\App\Services\PlanService::class);
+        if ($plans->canQuote($request->user(), $docType)) {
+            return null;
+        }
+        $message = $plans->quotationNeededMessage($request->user());
+
+        return \App\Support\Team::can('plan.index')
+            ? redirect()->route('plan.index')->with('warning', $message)
+            : redirect()->route('quotations.index')->with('error', $message . ' Ask the owner of the business.');
+    }
+
+    /** The same check while saving: the form comes back with what was typed. */
+    private function guardPlan(\App\Models\User $user, string $docType): void
+    {
+        $plans = app(\App\Services\PlanService::class);
+        if (! $plans->canQuote($user, $docType)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['doc_type' => $plans->quotationNeededMessage($user)]);
+        }
+    }
+
     /** Kind of document and the challan's purpose, once the columns exist. */
     private function docFields(array $data): array
     {
@@ -591,9 +645,9 @@ class QuotationController extends Controller
             // Description optional — server backfills from product name if blank.
             'items.*.description' => ['nullable', 'string', 'max:255'],
             'items.*.hsn_sac' => ['nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             // One discount for the whole quote (bottom box), spread before tax.
             'quote_discount' => ['nullable', 'numeric', 'min:0'],

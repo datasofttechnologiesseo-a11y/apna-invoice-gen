@@ -69,6 +69,24 @@ class CompositionReturns
         ];
     }
 
+    /**
+     * Tax a composition dealer owes on its turnover of any period, at its
+     * scheme's rate (nil until a scheme is chosen). It cannot be collected
+     * from customers (Section 10(4)), so it is a cost of the business.
+     */
+    public function turnoverTax(Company $company, Carbon $from, Carbon $to): float
+    {
+        $scheme = self::SCHEMES[$company->composition_scheme] ?? null;
+        if (! $company->composition_dealer || ! $scheme) {
+            return 0.0;
+        }
+        $s = $this->gstr1->build($company, $from->copy(), $to->copy())['summary'];
+        $base = (float) $s['taxable'] + (float) $s['zero_taxable'] + (float) $s['rcm_taxable']
+            + ($scheme['base'] === 'all' ? (float) $s['nil'] : 0.0);
+
+        return round(round($base * $scheme['rate'] / 200, 2) * 2, 2);
+    }
+
     /** GSTR-4 for the financial year starting 1 April $fyStart. */
     public function gstr4(Company $company, int $fyStart): array
     {
@@ -91,7 +109,8 @@ class CompositionReturns
         // whether the business paid the tax under reverse charge.
         $from = Carbon::create($fyStart, 4, 1)->startOfDay();
         $to = Carbon::create($fyStart + 1, 3, 31)->endOfDay();
-        $bills = $company->purchaseBills()->whereBetween('bill_date', [$from, $to])->with('vendor')->get();
+        // By the date booked, as the CMP-08 quarters above take them.
+        $bills = $company->purchaseBills()->whereBetween(\Illuminate\Support\Facades\DB::raw('COALESCE(booked_on, bill_date)'), [$from, $to])->with('vendor')->get();
         $group = fn ($set) => [
             'count' => $set->count(),
             'taxable' => round((float) $set->sum('subtotal'), 2),
@@ -99,11 +118,13 @@ class CompositionReturns
             'cgst' => round((float) $set->sum('total_cgst'), 2),
             'sgst' => round((float) $set->sum('total_sgst'), 2),
         ];
+        [$imports, $bills] = $bills->partition(fn ($b) => $b->type() === \App\Models\PurchaseBill::TYPE_IMPORT_SERVICES);
         $registered = $bills->filter(fn ($b) => filled($b->vendor?->gstin));
         $inward = [
             '4A' => $group($registered->where('reverse_charge', false)),
             '4B' => $group($registered->where('reverse_charge', true)),
             '4C' => $group($bills->filter(fn ($b) => blank($b->vendor?->gstin))),
+            '4D' => $group($imports),
         ];
 
         return [
