@@ -41,15 +41,15 @@ final class BrandSchema
                 '@type' => 'ContactPoint',
                 'contactType' => 'customer support',
                 'telephone' => $c['phone_e164'] ?? null,
-                'email' => config('contacts.support'),
+                'email' => config('contacts.email'),
                 'areaServed' => 'IN',
                 'availableLanguage' => ['English', 'Hindi'],
             ],
-            config('contacts.sales') ? [
+            config('contacts.email') ? [
                 '@type' => 'ContactPoint',
                 'contactType' => 'sales',
                 'telephone' => $c['phone_e164'] ?? null,
-                'email' => config('contacts.sales'),
+                'email' => config('contacts.email'),
                 'areaServed' => 'IN',
                 'availableLanguage' => ['English', 'Hindi'],
             ] : null,

@@ -60,7 +60,7 @@
         <li>Withdraw consent for non-essential processing.</li>
     </ul>
     <p>
-        To exercise these rights, use the in-app <strong>Data and privacy</strong> page (Settings, Data and privacy) or email <a href="mailto:privacy@datasofttechnologies.com">privacy@datasofttechnologies.com</a>.
+        To exercise these rights, use the in-app <strong>Data and privacy</strong> page (Settings, Data and privacy) or email <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a>.
         We respond within 30 days.
     </p>
 
@@ -94,6 +94,6 @@
     <h2>Grievance officer</h2>
     <p>
         As required under Indian law, you may contact our grievance officer at
-        <a href="mailto:grievance@datasofttechnologies.com">grievance@datasofttechnologies.com</a>.
+        <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a>.
     </p>
 </x-layouts.marketing>

@@ -666,7 +666,7 @@ function tiles(s, items, cols, x0, y0, w, h, gap = 0.2) {
     header(s, "We are here to help", "Help from our team in India");
     tiles(s, [
       { icon: I.book, title: "Help inside the app", text: "Open Help from your account. Every screen is explained step by step, with examples." },
-      { icon: I.mail, title: "Email support", text: "support@datasofttechnologies.com. We reply within one business day." },
+      { icon: I.mail, title: "Email support", text: "sales@datasofttechnologies.com. We reply within one business day." },
       { icon: I.call, title: "Call or WhatsApp", text: "+91 74286 93901, 9.30 am to 7 pm, Monday to Saturday. English and Hindi." },
       { icon: I.gift, title: "Refer a business", text: "When a business you refer issues its first invoice, you never pay a subscription fee. See Refer a friend in the account menu." },
     ], 2, 0.5, 1.42, 4.4, 1.6);

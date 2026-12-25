@@ -15,17 +15,17 @@ return [
     // The data fiduciary (the legal operator of the Service).
     'operator' => env('LEGAL_OPERATOR', 'Datasoft Technologies'),
 
-    // Grievance Officer - must be a real, monitored mailbox.
+    // Grievance Officer. The address is the one in config/contacts.php.
     'grievance' => [
         'name' => env('LEGAL_GRIEVANCE_NAME', 'Grievance Officer'),
-        'email' => env('LEGAL_GRIEVANCE_EMAIL', 'grievance@datasofttechnologies.com'),
+        'email' => (require __DIR__ . '/contacts.php')['email'],
     ],
 
     // Where data principals send access / correction / erasure requests.
-    'privacy_email' => env('LEGAL_PRIVACY_EMAIL', 'privacy@datasofttechnologies.com'),
+    'privacy_email' => (require __DIR__ . '/contacts.php')['email'],
 
     // Internal contact notified when a personal-data breach is logged.
-    'breach_email' => env('LEGAL_BREACH_EMAIL', 'security@datasofttechnologies.com'),
+    'breach_email' => (require __DIR__ . '/contacts.php')['email'],
 
     // Statutory retention for GST invoice records (months). Section 36 of the
     // CGST Act requires books/records be kept 72 months from the due date of

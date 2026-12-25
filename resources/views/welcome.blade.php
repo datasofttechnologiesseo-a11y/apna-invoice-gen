@@ -58,7 +58,7 @@
                 '@type' => 'ContactPoint',
                 'contactType' => 'customer support',
                 'telephone' => config('seo.contact.phone_e164'),
-                'email' => 'support@datasofttechnologies.com',
+                'email' => config('contacts.email'),
                 'areaServed' => 'IN',
                 'availableLanguage' => ['English', 'Hindi'],
             ],

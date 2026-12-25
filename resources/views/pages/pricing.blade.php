@@ -40,7 +40,7 @@
     ];
 
     $steps = [
-        ['Create your account', 'Your business name and state are enough. No card required.'],
+        ['Create your account', 'Registration costs nothing and no card is required. Your business name and state are enough.'],
         ["Make {$included} invoices and {$quotes} quotations", 'With every feature open. Draft invoices are not counted.'],
         ["Continue at ₹{$price} a month", "Pay {$payee} from any UPI app by scanning a QR code in your account."],
     ];
@@ -58,7 +58,7 @@
     ];
 
     $faqs = [
-        ['Do I need a card to sign up?', "No. Sign-up asks for no card or bank details. You can issue {$included} invoices and make {$quotes} quotations before you pay anything."],
+        ['Do I need a card to sign up?', "No. Registration costs nothing and asks for no card or bank details. You can issue {$included} invoices and make {$quotes} quotations before you pay anything."],
         ["What happens after {$included} invoices or {$quotes} quotations?", "The two are counted separately. For the next one you need the monthly plan, ₹{$price}. Until you pay you can still save draft invoices, download old invoices, record payments and use your reports and GST returns."],
         ['Are proforma invoices and delivery challans counted?', 'No. Only issued invoices and quotations are counted. A quotation you delete is not counted.'],
         ['How do I pay?', "By UPI. Open Plan and billing in your account, scan the QR code and pay {$payee}. Then enter the 12 digit UPI reference number so that we can match your payment."],
@@ -145,7 +145,7 @@
                 @else
                     <a href="{{ route('register') }}" class="{{ $cta }} mt-7 bg-accent-500 text-accent-950 hover:bg-accent-400 focus-visible:ring-accent-200">Create account</a>
                 @endauth
-                <p class="mt-3 text-center text-sm text-brand-100">No card required</p>
+                <p class="mt-3 text-center text-sm text-brand-100">Nothing to pay to register. No card required.</p>
             </div>
         </section>
 

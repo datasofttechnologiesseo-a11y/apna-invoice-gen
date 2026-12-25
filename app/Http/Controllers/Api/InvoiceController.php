@@ -376,8 +376,9 @@ class InvoiceController extends Controller
             return response()->json(['message' => 'Only draft invoices can be issued.'], 422);
         }
         $plans = app(\App\Services\PlanService::class);
+        $planNeeded = fn () => response()->json(['message' => $plans->neededMessage($request->user()), 'code' => 'plan_needed'], 422);
         if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
-            return response()->json(['message' => $plans->neededMessage($request->user()), 'code' => 'plan_needed'], 422);
+            return $planNeeded();
         }
         if ($invoice->items()->count() === 0) {
             return response()->json(['message' => 'Cannot issue an invoice with no line items.'], 422);
@@ -421,13 +422,17 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        $issued = DB::transaction(function () use ($invoice) {
+        $issued = $plans->oneAtATime($request->user(), fn () => DB::transaction(function () use ($invoice, $plans, $request) {
             $company = $invoice->company()->lockForUpdate()->first();
             // A retried or double-sent request waits here; the invoice may be
             // issued by then and must not be numbered a second time.
             $invoice->refresh();
             if (! $invoice->isDraft()) {
                 return false;
+            }
+            // Counted again, one at a time: another invoice may have been issued meanwhile.
+            if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
+                return null;
             }
 
             // Same rule as the web path: a number the business already put on
@@ -475,8 +480,11 @@ class InvoiceController extends Controller
             }
 
             return true;
-        });
+        }));
 
+        if ($issued === null) {
+            return $planNeeded();
+        }
         if (! $issued) {
             return new InvoiceResource($invoice->fresh(['items', 'customer.state', 'payments']));
         }

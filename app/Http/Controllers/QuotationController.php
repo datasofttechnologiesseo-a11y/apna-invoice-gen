@@ -106,7 +106,9 @@ class QuotationController extends Controller
             'gst_rate' => $qi->gst_rate,
         ])->all(), $isInterstate, (bool) $company->composition_dealer);
 
-        $copy = DB::transaction(function () use ($request, $quotation, $validDays, $isInterstate, $result) {
+        $copy = app(\App\Services\PlanService::class)->oneAtATime($request->user(), fn () => DB::transaction(function () use ($request, $quotation, $validDays, $isInterstate, $result) {
+            $this->guardPlan($request->user(), $quotation->docType());
+
             $new = Quotation::create([
                 'user_id' => $request->user()->id,
                 'company_id' => $quotation->company_id,
@@ -133,7 +135,7 @@ class QuotationController extends Controller
             }
 
             return $new;
-        });
+        }));
 
         AuditLog::record('quotation.duplicated',
             "Draft quotation #{$copy->id} created by copying " . $quotation->displayNumber(),
@@ -224,7 +226,7 @@ class QuotationController extends Controller
 
         $once = \App\Support\SavedOnce::for($request, 'quotation', $company->id);
         $alreadySaved = false;
-        $quotation = DB::transaction(function () use ($user, $company, $customer, $data, $result, $isInterstate, $once, &$alreadySaved) {
+        $quotation = app(\App\Services\PlanService::class)->oneAtATime($user, fn () => DB::transaction(function () use ($user, $company, $customer, $data, $result, $isInterstate, $once, &$alreadySaved) {
             // One at a time per business: a repeat can arrive while the first
             // is still being saved.
             $company->newQuery()->whereKey($company->id)->lockForUpdate()->first();
@@ -263,7 +265,7 @@ class QuotationController extends Controller
             $once->remember($quote->id);
 
             return $quote;
-        });
+        }));
         if ($alreadySaved) {
             return redirect()->route('quotations.show', $quotation)->with('status', \App\Support\SavedOnce::MESSAGE);
         }
@@ -328,7 +330,10 @@ class QuotationController extends Controller
         $result = $this->calculator->recalculate(new \App\Models\Invoice(), $data['items'], $isInterstate, (bool) $company->composition_dealer);
         \App\Support\AmountLimits::guardTotals($result['totals']);
 
-        DB::transaction(function () use ($quotation, $customer, $data, $result, $isInterstate) {
+        app(\App\Services\PlanService::class)->oneAtATime($request->user(), fn () => DB::transaction(function () use ($request, $quotation, $customer, $data, $result, $isInterstate) {
+            if (! $quotation->isQuote()) {
+                $this->guardPlan($request->user(), $data['doc_type'] ?? $quotation->docType());
+            }
             $quotation->update([
                 'customer_id' => $customer->id,
                 // Blank means "use the auto series", assigned when sent.
@@ -353,7 +358,7 @@ class QuotationController extends Controller
             foreach ($result['items'] as $row) {
                 $quotation->items()->create($row);
             }
-        });
+        }));
 
         return redirect()->route('quotations.show', $quotation)->with('status', ucfirst($quotation->docWord()) . ' updated.');
     }

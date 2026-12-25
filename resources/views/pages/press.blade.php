@@ -52,7 +52,7 @@
     <h2>Press contact</h2>
     <p>
         For interviews, review accounts, or comment on Indian SaaS/GST news, email
-        <a href="mailto:press@datasofttechnologies.com">press@datasofttechnologies.com</a>
+        <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a>
         or call / WhatsApp <a href="tel:{{ config('seo.contact.phone_e164') }}">{{ config('seo.contact.phone_display') }}</a>.
         We typically reply within 24 hours.
     </p>

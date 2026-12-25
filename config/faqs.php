@@ -24,7 +24,7 @@ $groups = [
         'items' => [
             'card' => [
                 'q' => 'Do I need a card to sign up?',
-                'a' => 'No. Sign-up asks for no card, and your first ' . $billing['included_invoices'] . ' invoices and ' . $billing['included_quotations'] . ' quotations are included.',
+                'a' => 'No. Registration costs nothing and asks for no card. Your first ' . $billing['included_invoices'] . ' invoices and ' . $billing['included_quotations'] . ' quotations are included.',
             ],
             'price' => [
                 'q' => 'What does it cost?',

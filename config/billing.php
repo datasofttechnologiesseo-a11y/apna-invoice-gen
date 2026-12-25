@@ -26,7 +26,7 @@ return [
     // The name the bank account is held in. UPI apps show it before paying.
     'upi_account_name' => trim((string) env('BILLING_UPI_ACCOUNT_NAME', '')),
 
-    'email' => env('BILLING_EMAIL', 'sales@datasofttechnologies.com'),
+    'email' => (require __DIR__ . '/contacts.php')['email'],
 
     // Accounts registered before this day (midnight, Indian time) need no plan
     // up to and including 'early_until', the end of the financial year:

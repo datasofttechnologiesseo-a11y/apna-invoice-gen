@@ -1,7 +1,7 @@
 @php
     $appName = config('seo.name', 'Apna Invoice');
     $contact = config('seo.contact');
-    $supportEmail = config('contacts.support');
+    $supportEmail = config('contacts.email');
     $pageUrl = rtrim(config('app.url'), '/') . route('pages.how-to-use', [], false);
 
     // The first-invoice path, used for the HowTo rich result. Same steps as

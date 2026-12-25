@@ -7,6 +7,7 @@ use App\Models\PlanPayment;
 use App\Models\Quotation;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -112,6 +113,41 @@ class PlanService
             'quotes_included' => $quotesIncluded,
             'quotes_left' => max(0, $quotesIncluded - $quotes),
         ];
+    }
+
+    /**
+     * Documents saved at the same moment, in any of the owner's businesses,
+     * must not both take the last included place, so they go one by one while
+     * an account is still counting. The queue is a named lock taken before the
+     * transaction, not a lock on the user's row: every save that writes a
+     * user_id needs that row, and the two would block each other.
+     * If the lock cannot be had, the document is saved all the same.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $save  its own transaction, counting again inside
+     * @return T
+     */
+    public function oneAtATime(User $user, callable $save): mixed
+    {
+        if (! in_array($this->status($user)['state'], ['included', 'needed'], true)) {
+            return $save();
+        }
+
+        $lock = null;
+        try {
+            $lock = Cache::lock("plan-count:{$user->id}", 30);
+            $lock->block(10);
+        } catch (\Throwable $e) {
+            report($e);
+            $lock = null;
+        }
+
+        try {
+            return $save();
+        } finally {
+            $lock?->release();
+        }
     }
 
     public function canIssue(User $user): bool

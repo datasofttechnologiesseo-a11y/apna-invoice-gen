@@ -15,7 +15,7 @@
     ];
 
     $contact = config('seo.contact');
-    $supportEmail = $contact['email'] ?? 'support@datasofttechnologies.com';
+    $supportEmail = config('contacts.email');
 @endphp
 
 <x-layouts.marketing

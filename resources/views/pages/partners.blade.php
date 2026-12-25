@@ -43,11 +43,11 @@
     <h2>Apply</h2>
     <p>
         Tell us about your practice and the clients you would bring onto Apna Invoice. Email
-        <a href="mailto:partners@datasofttechnologies.com">partners@datasofttechnologies.com</a> with "Partner application" in the
+        <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a> with "Partner application" in the
         subject line.
     </p>
     <div class="mt-5">
-        <a href="mailto:partners@datasofttechnologies.com?subject={{ rawurlencode('Partner application') }}"
+        <a href="mailto:{{ config('contacts.email') }}?subject={{ rawurlencode('Partner application') }}"
            class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">
             Email your application
         </a>

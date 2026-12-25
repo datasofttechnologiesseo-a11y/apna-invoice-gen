@@ -55,7 +55,7 @@
 
     <h2>How to request</h2>
     <p>
-        Email <a href="mailto:sales@datasofttechnologies.com">sales@datasofttechnologies.com</a> from the email on your
+        Email <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a> from the email on your
         account, with the UPI reference number of the payment and a brief reason. We reply within one business day.
     </p>
 </x-layouts.marketing>

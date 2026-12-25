@@ -762,12 +762,15 @@ class InvoiceController extends Controller
         abort_unless($invoice->isDraft(), 403);
 
         $plans = app(\App\Services\PlanService::class);
-        if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
+        $toPlan = function () use ($plans, $request, $invoice) {
             $message = $plans->neededMessage($request->user());
 
             return \App\Support\Team::can('plan.index')
                 ? redirect()->route('plan.index', ['invoice' => $invoice->id])->with('warning', $message)
                 : back()->withErrors(['finalize' => $message . ' Ask the owner of the business.']);
+        };
+        if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
+            return $toPlan();
         }
 
         if ($invoice->items()->count() === 0) {
@@ -820,7 +823,7 @@ class InvoiceController extends Controller
             $splitUpdated = true;
         }
 
-        $issued = DB::transaction(function () use ($invoice) {
+        $issued = $plans->oneAtATime($request->user(), fn () => DB::transaction(function () use ($invoice, $plans, $request) {
             $company = $invoice->company()->lockForUpdate()->first();
 
             // A double-click or a second tab sends "issue" twice. The second
@@ -829,6 +832,10 @@ class InvoiceController extends Controller
             $invoice->refresh();
             if (! $invoice->isDraft()) {
                 return false;
+            }
+            // Counted again, one at a time: another invoice may have been issued meanwhile.
+            if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
+                return null;
             }
 
             if ($invoice->isDebitNote()) {
@@ -885,8 +892,11 @@ class InvoiceController extends Controller
             }
 
             return true;
-        });
+        }));
 
+        if ($issued === null) {
+            return $toPlan();
+        }
         if (! $issued) {
             return redirect()->route('invoices.show', $invoice)
                 ->with('status', 'This invoice was already issued as ' . $invoice->invoice_number . '.');

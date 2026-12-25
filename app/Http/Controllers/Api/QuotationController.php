@@ -66,7 +66,11 @@ class QuotationController extends Controller
         $result = $this->calculator->recalculate(new Invoice(), $data['items'], $isInterstate, (bool) $company->composition_dealer);
         \App\Support\AmountLimits::guardTotals($result['totals']);
 
-        $quote = DB::transaction(function () use ($user, $company, $customer, $data, $result, $isInterstate) {
+        $quote = $plans->oneAtATime($user, fn () => DB::transaction(function () use ($user, $company, $customer, $data, $result, $isInterstate, $plans) {
+            if (! $plans->canQuote($user)) {
+                return null;
+            }
+
             $quote = Quotation::create([
                 'user_id' => $user->id,
                 'company_id' => $company->id,
@@ -91,7 +95,10 @@ class QuotationController extends Controller
             }
 
             return $quote;
-        });
+        }));
+        if ($quote === null) {
+            return response()->json(['message' => $plans->quotationNeededMessage($user), 'code' => 'plan_needed'], 422);
+        }
 
         AuditLog::record('quotation.created',
             "Quotation draft created · ₹" . inr($quote->grand_total) . " · " . $customer->name,

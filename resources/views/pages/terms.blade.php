@@ -98,5 +98,5 @@
     </p>
 
     <h2>Contact</h2>
-    <p>Questions about these Terms? Email <a href="mailto:legal@datasofttechnologies.com">legal@datasofttechnologies.com</a>.</p>
+    <p>Questions about these Terms? Email <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a>.</p>
 </x-layouts.marketing>

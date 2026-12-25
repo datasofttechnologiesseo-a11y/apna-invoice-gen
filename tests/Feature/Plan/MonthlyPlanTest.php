@@ -104,6 +104,39 @@ class MonthlyPlanTest extends TestCase
         $this->assertStringNotContainsString('shop@okbank', $body);
     }
 
+    /** Another document takes the last place after the first check, before this one's turn. */
+    private function someoneElseIsQuicker(callable $what): void
+    {
+        $this->app->instance(\App\Services\PlanService::class, new class($what) extends \App\Services\PlanService
+        {
+            public function __construct(private $what) {}
+
+            public function oneAtATime(User $user, callable $save): mixed
+            {
+                ($this->what)();
+
+                return parent::oneAtATime($user, $save);
+            }
+        });
+    }
+
+    public function test_the_sixth_invoice_is_refused_even_when_two_are_issued_at_the_same_moment(): void
+    {
+        $this->issue(4);
+        $other = $this->draft();
+        $web = $this->draft();
+        $app = $this->draft();
+        $this->someoneElseIsQuicker(fn () => $other->forceFill(['status' => 'final', 'invoice_number' => 'X-5', 'finalized_at' => now()])->save());
+
+        $this->post(route('invoices.finalize', $web))->assertRedirect(route('plan.index', ['invoice' => $web->id]))->assertSessionHas('warning');
+        $this->assertTrue($web->fresh()->isDraft());
+
+        $other->forceFill(['status' => 'draft', 'finalized_at' => null])->save();
+        Sanctum::actingAs($this->user);
+        $this->postJson("/api/invoices/{$app->id}/finalize")->assertStatus(422)->assertJson(['code' => 'plan_needed']);
+        $this->assertTrue($app->fresh()->isDraft());
+    }
+
     public function test_without_a_upi_id_nobody_is_limited(): void
     {
         config(['billing.upi_id' => '']);
