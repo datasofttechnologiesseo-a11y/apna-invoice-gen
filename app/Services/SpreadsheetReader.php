@@ -24,6 +24,9 @@ class SpreadsheetReader
 
     private const SHEET_ROWS = 1048576;
 
+    /** The most a workbook may unpack to (100 MB). Real ones of 10 MB stay below it. */
+    public const MAX_UNPACKED = 100 * 1024 * 1024;
+
     /**
      * @return array{headers: array<int, string>, rows: array<int, array{line: int, cells: array<int, string>}>}
      */
@@ -86,7 +89,8 @@ class SpreadsheetReader
      * Refuses a workbook that declares more columns, rows or spaces than a
      * sheet can have. OpenSpout reserves memory for whatever these attributes
      * say, so a tiny file could use up the server's memory
-     * (GHSA-84qc-g7hh-cwgg; the fixed versions need PHP 8.4). Every part of
+     * (GHSA-84qc-g7hh-cwgg; the fixed versions, 4.33.1 and later,
+     * need PHP 8.3). Every part of
      * the zip is checked, as the workbook itself says which one is a sheet.
      */
     public static function refuseOversized(string $path): void
@@ -100,6 +104,19 @@ class SpreadsheetReader
             $parts[] = (string) $zip->getNameIndex($i);
         }
         $zip->close();
+
+        // Counted by unpacking, as the size written in the zip can be false.
+        $unpacked = 0;
+        foreach ($parts as $part) {
+            $in = str_ends_with($part, '/') ? false : @fopen('zip://' . $path . '#' . $part, 'rb');
+            while ($in && ! feof($in) && ($chunk = @fread($in, 1048576)) !== false && $chunk !== '') {
+                if (($unpacked += strlen($chunk)) > self::MAX_UNPACKED) {
+                    fclose($in);
+                    throw new \InvalidArgumentException('This file is too large once opened. Copy only the rows you need into a new file and upload that.');
+                }
+            }
+            $in && fclose($in);
+        }
 
         $errors = libxml_use_internal_errors(true);
         try {
@@ -116,11 +133,13 @@ class SpreadsheetReader
                     if ($xml->localName === 'table-cell') {
                         $spaces = 0;
                     }
+                    $number = fn (string $name) => (int) $xml->getAttribute($name);
                     $tooBig = match ($xml->localName) {
-                        'row' => (int) (explode(':', (string) $xml->getAttribute('spans'))[1] ?? 0) > self::SHEET_COLUMNS,
-                        'table-row' => ($columns = 0) || (int) $xml->getAttribute('table:number-rows-repeated') > self::SHEET_ROWS,
-                        'table-cell' => ($columns += max(1, (int) $xml->getAttribute('table:number-columns-repeated'))) > self::SHEET_COLUMNS,
-                        's' => ($spaces += (int) $xml->getAttribute('text:c')) > 32767, // the longest text a cell holds
+                        'row' => ($last = (int) (explode(':', (string) $xml->getAttribute('spans'))[1] ?? 0)) > self::SHEET_COLUMNS || $last < 0,
+                        'table-row' => ($columns = 0) || $number('table:number-rows-repeated') > self::SHEET_ROWS,
+                        'table-cell' => ($columns += max(1, $number('table:number-columns-repeated'))) > self::SHEET_COLUMNS,
+                        // The library repeats all three; 32,767 is the longest text a cell holds.
+                        's', 'tab', 'line-break' => $number('text:c') < 0 || ($spaces += $number('text:c')) > 32767,
                         default => false,
                     };
                     if ($tooBig) {
