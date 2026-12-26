@@ -58,7 +58,7 @@
                 '@type' => 'ContactPoint',
                 'contactType' => 'customer support',
                 'telephone' => config('seo.contact.phone_e164'),
-                'email' => 'support@datasofttechnologies.com',
+                'email' => config('contacts.email'),
                 'areaServed' => 'IN',
                 'availableLanguage' => ['English', 'Hindi'],
             ],
@@ -156,7 +156,7 @@
 
     {{-- The logo is the one image in the first view (the sign-up form
          fills the hero; the screens sit below it). --}}
-    <link rel="preload" href="{{ asset('brand/apna-invoice-logo-sm.webp') }}?v=4" as="image" type="image/webp">
+    <link rel="preload" href="{{ asset('brand/apna-invoice-wordmark.webp') }}?v=5" as="image" type="image/webp">
     <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 

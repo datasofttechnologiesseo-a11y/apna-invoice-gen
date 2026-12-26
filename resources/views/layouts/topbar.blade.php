@@ -156,6 +156,7 @@
                 @if (\App\Support\Team::can('profile.edit'))<x-dropdown-link :href="route('profile.edit')">Profile</x-dropdown-link>@endif
                 @if (\App\Support\Team::can('company.edit'))<x-dropdown-link :href="route('company.edit')">Company settings</x-dropdown-link>@endif
                 @if (\App\Support\Team::can('profile.activity'))<x-dropdown-link :href="route('profile.activity')">Activity log</x-dropdown-link>@endif
+                @if (\App\Support\Team::can('plan.index'))<x-dropdown-link :href="route('plan.index')">Plan and billing</x-dropdown-link>@endif
                 @if (\App\Support\Team::can('referrals.index'))<x-dropdown-link :href="route('referrals.index')">Refer a friend</x-dropdown-link>@endif
                 <div class="border-t border-gray-100"></div>
                 @if (\App\Support\Team::can('help'))<x-dropdown-link :href="route('help')">Help</x-dropdown-link>@endif
@@ -163,7 +164,7 @@
                 <div class="border-t border-gray-100">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">Log out</x-dropdown-link>
+                        <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); try { Object.keys(localStorage).filter((k) => k.startsWith('keptInvoice:')).forEach((k) => localStorage.removeItem(k)); } catch (e) {} this.closest('form').requestSubmit();">Log out</x-dropdown-link>
                     </form>
                 </div>
             </x-slot>

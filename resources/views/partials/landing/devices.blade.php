@@ -21,7 +21,7 @@
     ]];
     // [figure, title, text]
     $facts = [
-        ['1', 'One login', 'The same account on every device you use.'],
+        ['1', 'One login', 'Use it on one computer and one phone.'],
         ['₹', 'The same books', 'A bill issued on the phone is on the computer when you open it.'],
         ['CA', 'Your team too', 'Staff and your CA sign in with their own logins and roles.'],
     ];
@@ -59,7 +59,7 @@
             <article class="flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
                 <div class="flex flex-1 items-end justify-center bg-gradient-to-br from-accent-100 via-accent-50 to-white px-5 pt-9 sm:px-9">
                     <x-screen src="m-invoice-form.webp" :mobile="true" sizes="(min-width: 640px) 150px, 26vw"
-                              alt="New invoice on a phone with the customer chosen"
+                              alt="New invoice on a phone with three items and the total"
                               class="!mx-0 -mr-[3%] !w-[29%] origin-bottom -rotate-[5deg] translate-y-[14%]" />
                     <x-screen src="m-dashboard.webp" :mobile="true" sizes="(min-width: 640px) 190px, 34vw"
                               alt="The dashboard on a phone with sales this month, receivables and what needs attention"

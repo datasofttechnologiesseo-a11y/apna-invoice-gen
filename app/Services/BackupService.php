@@ -2,11 +2,16 @@
 
 namespace App\Services;
 
+use App\Models\AdvanceAdjustment;
+use App\Models\AdvanceRefund;
 use App\Models\BankStatement;
 use App\Models\BankStatementLine;
+use App\Models\CustomerAdvance;
 use App\Models\Gstr2bEntry;
 use App\Models\QuotationItem;
+use App\Models\RecurringInvoice;
 use App\Models\StockMovement;
+use App\Models\SupplierNote;
 use App\Models\User;
 use Illuminate\Support\Str;
 use ZipArchive;
@@ -90,11 +95,13 @@ class BackupService
                 "{$folder}/products.csv",
                 $this->csv(
                     ['id', 'name', 'sku', 'kind', 'hsn_sac', 'unit', 'rate', 'gst_rate', 'is_active', 'description',
-                     'purchase_rate', 'track_stock', 'opening_stock', 'low_stock_level'],
+                     'purchase_rate', 'track_stock', 'opening_stock', 'low_stock_level',
+                     'tax_category', 'cess_rate', 'cess_per_unit'],
                     $products->map(fn ($p) => [
                         $p->id, $p->name, $p->sku, $p->kind, $p->hsn_sac, $p->unit,
                         $p->rate, $p->gst_rate, $p->is_active ? 1 : 0, $p->description,
                         $p->purchase_rate, $p->track_stock ? 1 : 0, $p->opening_stock, $p->low_stock_level,
+                        $p->tax_category, $p->cess_rate, $p->cess_per_unit,
                     ])->all()
                 )
             );
@@ -110,7 +117,8 @@ class BackupService
                      // Added later, at the end so sheets built on older backups still line up.
                      'customer_gstin', 'place_of_supply', 'is_interstate', 'reverse_charge', 'supply_type',
                      'export_port_code', 'shipping_bill_number', 'shipping_bill_date',
-                     'exchange_rate', 'round_off', 'credited_amount', 'eway_bill_number', 'notes', 'terms'],
+                     'exchange_rate', 'round_off', 'credited_amount', 'eway_bill_number', 'notes', 'terms',
+                     'cess', 'document_type'],
                     $invoices->map(fn ($i) => [
                         $i->id, $i->invoice_number, $i->status, $i->customer?->name,
                         $i->invoice_date?->toDateString(), $i->due_date?->toDateString(),
@@ -123,6 +131,7 @@ class BackupService
                         $i->is_interstate ? 1 : 0, $i->reverse_charge ? 1 : 0, $i->supply_type,
                         $i->export_port_code, $i->shipping_bill_number, $this->day($i->shipping_bill_date),
                         $i->exchange_rate, $i->round_off, $i->credited_amount, $i->eway_bill_number, $i->notes, $i->terms,
+                        $i->total_cess, $i->isDebitNote() ? 'debit note' : 'invoice',
                     ])->all()
                 )
             );
@@ -138,6 +147,7 @@ class BackupService
                         $item->amount, $item->gst_rate,
                         $item->cgst_amount, $item->sgst_amount, $item->igst_amount,
                         $item->total, $item->discount, $item->product_id,
+                        $item->tax_category, $item->cess_rate, $item->cess_per_unit, $item->cess_amount,
                     ];
                 }
             }
@@ -145,7 +155,8 @@ class BackupService
                 "{$folder}/invoice_items.csv",
                 $this->csv(
                     ['invoice_number', 'description', 'hsn_sac', 'quantity', 'unit', 'rate',
-                     'amount', 'gst_rate', 'cgst', 'sgst', 'igst', 'total', 'discount', 'product_id'],
+                     'amount', 'gst_rate', 'cgst', 'sgst', 'igst', 'total', 'discount', 'product_id',
+                     'tax_category', 'cess_rate', 'cess_per_unit', 'cess'],
                     $itemRows
                 )
             );
@@ -315,6 +326,57 @@ class BackupService
                 ])->all()
             ));
 
+            // Advances from customers, what was set against invoices and what was refunded
+            if (CustomerAdvances::available()) {
+                $advances = CustomerAdvance::where('company_id', $company->id)->with(['customer:id,name', 'placeOfSupply'])->orderBy('received_on')->orderBy('id')->get();
+                $zip->addFromString("{$folder}/customer_advances.csv", $this->csv(
+                    ['id', 'voucher_number', 'received_on', 'customer', 'amount', 'method', 'reference', 'supply_kind', 'gst_rate',
+                     'place_of_supply', 'taxable_value', 'igst', 'cgst', 'sgst', 'description', 'notes'],
+                    $advances->map(fn ($a) => [
+                        $a->id, $a->voucher_number, $this->day($a->received_on), $a->customer?->name, $a->amount, $a->method, $a->reference_number,
+                        $a->supply_kind, $a->gst_rate, $a->placeOfSupply ? $a->placeOfSupply->gst_code . ' ' . $a->placeOfSupply->name : null,
+                        $a->taxable_value, $a->igst, $a->cgst, $a->sgst, $a->description, $a->notes,
+                    ])->all()
+                ));
+                $numbers = $advances->pluck('voucher_number', 'id');
+                $invoiceNumbers = $invoices->pluck('invoice_number', 'id');
+                $uses = AdvanceAdjustment::where('company_id', $company->id)->orderBy('adjusted_on')->orderBy('id')->get()
+                    ->map(fn ($j) => [$numbers[$j->customer_advance_id] ?? null, 'adjusted', $this->day($j->adjusted_on), $invoiceNumbers[$j->invoice_id] ?? null,
+                        $j->amount, $j->taxable_value, $j->igst, $j->cgst, $j->sgst])->all();
+                if (CustomerAdvances::refundsAvailable()) {
+                    $uses = array_merge($uses, AdvanceRefund::where('company_id', $company->id)->orderBy('refunded_on')->orderBy('id')->get()
+                        ->map(fn ($r) => [$numbers[$r->customer_advance_id] ?? null, 'refunded', $this->day($r->refunded_on), $r->voucher_number,
+                            $r->amount, $r->taxable_value, $r->igst, $r->cgst, $r->sgst])->all());
+                }
+                $zip->addFromString("{$folder}/customer_advance_uses.csv", $this->csv(
+                    ['advance_voucher', 'use', 'date', 'document_number', 'amount', 'taxable_value', 'igst', 'cgst', 'sgst'], $uses
+                ));
+            }
+
+            // Credit and debit notes from suppliers
+            if (SupplierNote::available()) {
+                $billNumbers = $bills->pluck('bill_number', 'id');
+                $zip->addFromString("{$folder}/supplier_notes.csv", $this->csv(
+                    ['note_number', 'kind', 'note_date', 'booked_on', 'bill_number', 'amount', 'taxable_value', 'cgst', 'sgst', 'igst', 'reason', 'notes'],
+                    SupplierNote::where('company_id', $company->id)->orderBy('note_date')->orderBy('id')->get()->map(fn ($n) => [
+                        $n->note_number, $n->kind, $this->day($n->note_date), $this->day($n->booked_on), $billNumbers[$n->purchase_bill_id] ?? null,
+                        $n->amount, $n->taxable_value, $n->total_cgst, $n->total_sgst, $n->total_igst, $n->reason, $n->notes,
+                    ])->all()
+                ));
+            }
+
+            // Repeating invoices
+            if (RecurringInvoice::available()) {
+                $sources = $invoices->mapWithKeys(fn ($i) => [$i->id => $i->invoice_number ?: 'DRAFT-' . $i->id]);
+                $zip->addFromString("{$folder}/recurring_invoices.csv", $this->csv(
+                    ['copied_from', 'frequency', 'next_on', 'ends_on', 'last_run_on', 'runs', 'active'],
+                    RecurringInvoice::where('company_id', $company->id)->orderBy('id')->get()->map(fn ($r) => [
+                        $sources[$r->source_invoice_id] ?? null, $r->frequency, $this->day($r->next_on), $this->day($r->ends_on),
+                        $this->day($r->last_run_on), $r->runs, $r->active ? 1 : 0,
+                    ])->all()
+                ));
+            }
+
             // GSTR-2B documents uploaded from the portal
             $twoB = Gstr2bEntry::where('company_id', $company->id)->orderBy('period')->orderBy('id')->get();
             $zip->addFromString("{$folder}/gstr2b_entries.csv", $this->csv(
@@ -386,6 +448,9 @@ class BackupService
         - vendor_payments.csv         Payments made to vendors
         - cash_memos.csv      Cash purchase memos
         - quotation_items.csv Quotation lines (keyed by quote number)
+        - customer_advances.csv, customer_advance_uses.csv  Advances received, and where they were adjusted or refunded
+        - supplier_notes.csv  Credit and debit notes from suppliers
+        - recurring_invoices.csv  Repeating invoices
         - stock_movements.csv Every stock in and out (opening stock is in products.csv)
         - bank_statements.csv, bank_statement_lines.csv  Uploaded bank statements and their matches
         - gstr2b_entries.csv  GSTR-2B documents uploaded from the GST portal

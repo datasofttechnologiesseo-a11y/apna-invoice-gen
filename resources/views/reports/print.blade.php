@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,12 +21,21 @@
         table.grid td { padding: 5px 6px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
         table.grid tbody tr:nth-child(even) td { background: #f8fafb; }
         table.grid tfoot td { font-weight: 700; border-top: 2px solid #333; background: #eef4f5; }
+        table.grid th.r { text-align: right; }
+        table.grid td.num, table.grid td.nw { white-space: nowrap; }
         thead { display: table-header-group; }
+        /* The grand total comes once, at the end, not at the foot of every sheet. */
+        tfoot { display: table-row-group; }
         tr { page-break-inside: avoid; }
         .r { text-align: right; }
         .num { font-variant-numeric: tabular-nums; }
-        .empty { text-align: center; color: #777; padding: 20px; }
-        .foot { margin-top: 10px; font-size: 9px; color: #888; text-align: center; }
+        .empty { text-align: center; color: #595959; padding: 20px; }
+        @if (count($columns) > 14)
+        @media print { body { font-size: 8.5px; } table.grid th { font-size: 7.5px; padding: 4px 3px; } table.grid td { padding: 3px; } }
+        @endif
+        .foot { margin-top: 10px; font-size: 9px; color: #595959; text-align: center; }
+        /* A wide register scrolls inside the page on a phone; on paper it is laid out whole. */
+        @media screen { .sheet { overflow-x: auto; } .bar button { min-height: 40px; } }
         @media print { .bar { display: none; } body { padding: 0; } }
     </style>
 </head>
@@ -35,7 +44,9 @@
         <button type="button" onclick="window.close()">Close</button>
         <button type="button" class="primary" onclick="window.print()">Print</button>
     </div>
-    @include('reports.partials.table')
+    <main class="sheet" tabindex="0">
+        @include('reports.partials.table')
+    </main>
     <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
 </body>
 </html>

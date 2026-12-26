@@ -20,6 +20,7 @@
             ['label' => $invoice->displayNumber()],
         ]" />
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight flex flex-wrap items-center gap-2">
                 @if ($isDraft)
                     <span class="text-gray-600">Draft #{{ $invoice->id }}</span>
@@ -28,6 +29,15 @@
                 @endif
                 <x-status-badge :status="$invoice->isCreditedInFull() ? 'credited' : $invoice->status" :label="$invoice->statusLabel()" />
             </h1>
+            {{-- A draft is still being written: editing it is one click, beside its
+                 name. An issued invoice's limited edit stays under More. --}}
+            @if ($invoice->isEditable() && \App\Support\Team::can('invoices.edit'))
+                <a href="{{ route('invoices.edit', $invoice) }}" id="edit-draft-button" class="{{ $btnSecondary }}">
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.86 4.49l2.65 2.65M4 20l.9-3.6L16.2 5.1a1.87 1.87 0 012.65 2.65L7.6 19.1 4 20z"/></svg>
+                    Edit {{ $invoice->docWord() }}
+                </a>
+            @endif
+            </div>
 
             {{-- One primary action, one secondary, the rest under More. --}}
             <div class="flex flex-wrap items-center gap-2">
@@ -100,10 +110,10 @@
                     </button>
                     <div x-show="open" @click.outside="open = false" x-cloak
                          class="absolute left-0 lg:left-auto lg:right-0 z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] bg-white ring-1 ring-gray-200 rounded-xl shadow-lg p-1.5">
-                        @if ($invoice->isSoftEditable())
+                        @if ($invoice->isSoftEditable() && ! $invoice->isEditable())
                             <a href="{{ route('invoices.edit', $invoice) }}" class="{{ $menuItem }}"
-                               title="{{ $invoice->isEditable() ? 'Edit the draft' : 'Notes, terms, due date and transporter details. Amounts are locked.' }}">
-                                {{ $invoice->isEditable() ? 'Edit' : 'Edit details' }}
+                               title="Notes, terms, due date and transporter details. Amounts are locked.">
+                                Edit details
                             </a>
                         @endif
                         {{-- Duplicate into a fresh editable draft: repeat billing. --}}
@@ -251,7 +261,6 @@
                         <div class="{{ $card }} p-4 text-sm">
                             <h2 class="font-semibold text-gray-900">Not issued yet</h2>
                             <p class="mt-1 text-gray-600">Issue it to assign the {{ $invoice->docWord() }} number and lock the amounts. Until then you can still change anything.</p>
-                            <a href="{{ route('invoices.edit', $invoice) }}" class="mt-3 w-full {{ $btnSecondary }}">Edit draft</a>
                         </div>
                     @endif
 
@@ -532,7 +541,7 @@
     @if ($isIssued || $isDraft)
         @php
             $waLink = $isIssued ? $invoice->whatsAppShareLink('share') : null;
-            $barBtn = 'inline-flex flex-1 items-center justify-center gap-1.5 h-11 px-3 rounded-md text-sm font-semibold transition';
+            $barBtn = 'inline-flex flex-1 items-center justify-center gap-1.5 h-11 px-3 max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-[13px] rounded-md text-sm font-semibold transition';
             $barSecondary = $barBtn . ' bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50';
             $barPrimary = $barBtn . ' bg-brand-700 hover:bg-brand-800 text-white shadow-sm';
         @endphp
@@ -542,7 +551,7 @@
             <div class="max-w-xl mx-auto flex items-center gap-2">
                 @if ($isDraft)
                     @if ($invoice->isEditable())
-                        <a href="{{ route('invoices.edit', $invoice) }}" class="{{ $barSecondary }}">Edit draft</a>
+                        <a href="{{ route('invoices.edit', $invoice) }}" class="{{ $barSecondary }}">Edit {{ $invoice->docWord() }}</a>
                     @endif
                     {{-- Opens the same confirmation as the Issue button at the top. --}}
                     <button type="button" @click="document.getElementById('issue-invoice-button')?.click()" class="{{ $barPrimary }}">Issue {{ $invoice->docWord() }}</button>
@@ -574,6 +583,25 @@
                 @endif
             </div>
         </div>
+    @endif
+
+    {{-- Saved: the copy of the form kept on this device is no longer needed
+         (invoices/partials/keep-typing). --}}
+    @if (session('kept_invoice_done'))
+        @php
+            $keptStart = 'keptInvoice:' . auth()->id() . ':' . $invoice->company_id . ':';
+            $keptDone = session('kept_invoice_done') === 'new' ? ($invoice->isDebitNote() ? 'debit-' : 'new') : session('kept_invoice_done') . ':';
+        @endphp
+        @push('scripts')
+        <script>
+            (() => {
+                const start = @json($keptStart . $keptDone);
+                try {
+                    Object.keys(localStorage).filter((k) => k.startsWith(start)).forEach((k) => localStorage.removeItem(k));
+                } catch (e) { /* storage blocked: nothing was kept either */ }
+            })();
+        </script>
+        @endpush
     @endif
 
     {{-- One-click "Save & Download PDF" support: when the edit form sets

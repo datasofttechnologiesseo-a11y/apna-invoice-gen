@@ -36,6 +36,8 @@
                 $fyStart = now()->month >= 4 ? now()->year : now()->year - 1;
                 $sampleNo = 'INV/' . $fyStart . '-' . substr((string) ($fyStart + 1), -2) . '/0042';
             @endphp
+            {{-- The colour runs the full height, also beside a form longer than the screen. --}}
+            <div class="hidden lg:block bg-brand-900">
             <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto gap-10 p-10 xl:p-14 bg-brand-900 text-white">
                 <a href="{{ url('/') }}" aria-label="Apna Invoice home" class="inline-flex self-start bg-white rounded-lg px-3 py-2">
                     <x-brand-logo class="h-11 w-auto block" />
@@ -73,7 +75,7 @@
                             'CGST, SGST and IGST with HSN/SAC',
                             'GSTR-1 and GSTR-3B from your own books',
                             'UPI QR on every invoice PDF',
-                            'Your data is never sold or shared',
+                            'Your data is never sold',
                         ] as $point)
                             <li class="flex items-start gap-3">
                                 <svg class="mt-0.5 w-5 h-5 shrink-0 text-accent-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -87,6 +89,7 @@
                     Made in India by <a href="https://www.datasofttechnologies.com/" target="_blank" rel="noopener" class="font-semibold text-white underline decoration-white/30 underline-offset-2 hover:decoration-white transition">Datasoft Technologies</a>
                 </p>
             </aside>
+            </div>
 
             {{-- Form panel --}}
             <main id="main-content" tabindex="-1" class="flex flex-col min-h-screen focus:outline-none">

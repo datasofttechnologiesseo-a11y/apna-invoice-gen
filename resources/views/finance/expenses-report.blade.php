@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Expense Statement · {{ $company->name }}</title>
     <style>
-        @page { size: A4 portrait; margin: 10mm; }
+        @page { size: A4 portrait; margin: 10mm 10mm 13mm; }
         * { box-sizing: border-box; }
         body { font-family: DejaVu Sans, sans-serif; font-size: 9px; color: #111; margin: 0; }
 
@@ -29,7 +29,7 @@
         h3 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 4px 0; color: #111; border-bottom: 1px solid #999; padding-bottom: 2px; }
 
         .cat-table, .data-table { width: 100%; border-collapse: collapse; }
-        .cat-table th, .data-table th { background: #111; color: #fff; padding: 4px 5px; text-align: left; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+        .cat-table th, .data-table th { background: #f0f0f0; color: #111; border-top: 1px solid #555; border-bottom: 1px solid #555; padding: 4px 5px; text-align: left; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.3px; }
         .cat-table th.r, .data-table th.r { text-align: right; }
         .cat-table td, .data-table td { padding: 3px 5px; border-bottom: 1px solid #e0e0e0; font-size: 8.5px; vertical-align: top; }
         .cat-table td.r, .data-table td.r { text-align: right; font-family: DejaVu Sans Mono, monospace; }
@@ -43,7 +43,8 @@
         .words .lbl { font-size: 8px; color: #777; text-transform: uppercase; letter-spacing: 0.5px; }
         .words .val { font-style: italic; font-size: 10px; color: #111; margin-top: 2px; }
 
-        .sign { margin-top: 28px; }
+        .sign { margin-top: 12px; page-break-inside: avoid; }
+        .words { page-break-inside: avoid; page-break-after: avoid; }
         .sign-table { width: 100%; border-collapse: collapse; }
         .sign-table td { vertical-align: bottom; padding: 0; font-size: 9px; }
         .sign-block { border-top: 1px solid #777; padding-top: 4px; min-width: 180px; text-align: center; }
@@ -102,9 +103,9 @@
     <table class="summary-cards">
         <tr>
             <td><div class="summary-card"><div class="lbl">Total Entries</div><div class="val">{{ number_format($summary['count']) }}</div></div></td>
-            <td><div class="summary-card"><div class="lbl">Taxable Value</div><div class="val">Rs. {{ inr($summary['taxable']) }}</div></div></td>
-            <td><div class="summary-card"><div class="lbl">GST paid</div><div class="val">Rs. {{ inr($summary['gst']) }}</div>@if ($blockedGst > 0.004)<div style="font-size: 8px; color: #555;">ITC claimable Rs. {{ inr($itcGst) }}</div>@endif</div></td>
-            <td><div class="summary-card"><div class="lbl">Total including GST</div><div class="val">Rs. {{ inr($summary['cash_out']) }}</div></div></td>
+            <td><div class="summary-card"><div class="lbl">Taxable Value</div><div class="val">₹{{ inr_col($summary['taxable']) }}</div></div></td>
+            <td><div class="summary-card"><div class="lbl">GST paid</div><div class="val">₹{{ inr_col($summary['gst']) }}</div>@if ($blockedGst > 0.004)<div style="font-size: 8px; color: #555;">ITC claimable ₹{{ inr_col($itcGst) }}</div>@endif</div></td>
+            <td><div class="summary-card"><div class="lbl">Total including GST</div><div class="val">₹{{ inr_col($summary['cash_out']) }}</div></div></td>
         </tr>
     </table>
 
@@ -116,9 +117,9 @@
                 <tr>
                     <th>Category</th>
                     <th class="r" style="width: 60px;">Entries</th>
-                    <th class="r" style="width: 100px;">Taxable (Rs.)</th>
-                    <th class="r" style="width: 100px;">GST (Rs.)</th>
-                    <th class="r" style="width: 110px;">Total (Rs.)</th>
+                    <th class="r" style="width: 100px;">Taxable (₹)</th>
+                    <th class="r" style="width: 100px;">GST (₹)</th>
+                    <th class="r" style="width: 110px;">Total (₹)</th>
                     <th class="r" style="width: 60px;">Share</th>
                 </tr>
             </thead>
@@ -127,18 +128,18 @@
                     <tr>
                         <td>{{ $cat['label'] }}</td>
                         <td class="r">{{ $cat['count'] }}</td>
-                        <td class="r">{{ inr($cat['taxable']) }}</td>
-                        <td class="r">{{ $cat['gst'] > 0 ? inr($cat['gst']) : '-' }}</td>
-                        <td class="r">{{ inr($cat['taxable'] + $cat['gst']) }}</td>
+                        <td class="r">{{ inr_col($cat['taxable']) }}</td>
+                        <td class="r">{{ $cat['gst'] > 0 ? inr_col($cat['gst']) : '-' }}</td>
+                        <td class="r">{{ inr_col($cat['taxable'] + $cat['gst']) }}</td>
                         <td class="r">{{ $summary['taxable'] > 0 ? number_format($cat['taxable'] / $summary['taxable'] * 100, 1) . '%' : '-' }}</td>
                     </tr>
                 @endforeach
                 <tr class="tot">
                     <td>TOTAL</td>
                     <td class="r">{{ $summary['count'] }}</td>
-                    <td class="r">{{ inr($summary['taxable']) }}</td>
-                    <td class="r">{{ inr($summary['gst']) }}</td>
-                    <td class="r">{{ inr($summary['cash_out']) }}</td>
+                    <td class="r">{{ inr_col($summary['taxable']) }}</td>
+                    <td class="r">{{ inr_col($summary['gst']) }}</td>
+                    <td class="r">{{ inr_col($summary['cash_out']) }}</td>
                     <td class="r">100%</td>
                 </tr>
             </tbody>
@@ -154,37 +155,37 @@
             <thead>
                 <tr>
                     <th style="width: 20px;">#</th>
-                    <th style="width: 52px;">Date</th>
+                    <th style="width: 62px;">Date</th>
                     <th style="width: 70px;">Category</th>
                     <th>Particulars / Vendor / Ref</th>
                     <th style="width: 60px;" class="r">Taxable</th>
                     <th style="width: 50px;" class="r">GST</th>
                     <th style="width: 62px;" class="r">Total</th>
-                    <th style="width: 40px;">Mode</th>
+                    <th style="width: 50px;">Mode</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($rows as $i => $e)
                     <tr>
                         <td>{{ $i + 1 }}</td>
-                        <td>{{ $e->entry_date->format('d-M-Y') }}</td>
+                        <td style="white-space: nowrap;">{{ $e->entry_date->format('d M Y') }}</td>
                         <td>{{ config('expense_categories.' . $e->category . '.label', ucfirst($e->category)) }}</td>
                         <td>
                             <span class="desc">{{ $e->description }}</span>
                             @if ($e->vendor_name)<span class="vendor">Vendor: {{ $e->vendor_name }}</span>@endif
                             @if ($e->reference_number)<span class="ref">Ref: {{ $e->reference_number }}</span>@endif
                         </td>
-                        <td class="r">{{ inr($e->amount) }}</td>
-                        <td class="r">{{ (float) $e->gst_amount > 0 ? inr($e->gst_amount) : '-' }}</td>
-                        <td class="r" style="font-weight: bold;">{{ inr($e->amount + (float) $e->gst_amount) }}</td>
-                        <td style="text-transform: uppercase; font-size: 8px;">{{ $e->payment_method ?: '-' }}</td>
+                        <td class="r">{{ inr_col($e->amount) }}</td>
+                        <td class="r">{{ (float) $e->gst_amount > 0 ? inr_col($e->gst_amount) : '-' }}</td>
+                        <td class="r" style="font-weight: bold;">{{ inr_col($e->amount + (float) $e->gst_amount) }}</td>
+                        <td style="text-transform: uppercase; font-size: 8px;">{{ $e->paymentLabel() ?: '-' }}</td>
                     </tr>
                 @endforeach
                 <tr class="tot">
                     <td colspan="4" style="text-align: right;">GRAND TOTAL</td>
-                    <td class="r">{{ inr($summary['taxable']) }}</td>
-                    <td class="r">{{ inr($summary['gst']) }}</td>
-                    <td class="r">{{ inr($summary['cash_out']) }}</td>
+                    <td class="r">{{ inr_col($summary['taxable']) }}</td>
+                    <td class="r">{{ inr_col($summary['gst']) }}</td>
+                    <td class="r">{{ inr_col($summary['cash_out']) }}</td>
                     <td></td>
                 </tr>
             </tbody>
@@ -202,12 +203,12 @@
             <tr>
                 <td style="width: 50%;">
                     <div style="font-size: 8.5px; color: #666;">
-                        Notes: This is a computer-generated expense statement. Figures shown are taxable value and GST as recorded against each entry. Total including GST = taxable value + GST. GST paid includes GST that cannot be claimed as input tax credit. Subject to verification of underlying invoices and cash memos. E&amp;OE.
+                        GST paid includes GST that cannot be claimed as input tax credit. Subject to the underlying invoices and cash memos. E&amp;OE.
                     </div>
                 </td>
                 <td style="width: 50%; text-align: right;">
                     <div class="sign-block" style="display: inline-block;">
-                        <div style="font-size: 9px; color: #444; padding-bottom: 24px;">For <strong>{{ $company->name }}</strong></div>
+                        <div style="font-size: 9px; color: #444; padding-bottom: 20px;">For <strong>{{ $company->name }}</strong></div>
                         <div style="font-size: 8.5px; color: #888;">Authorised Signatory</div>
                     </div>
                 </td>
@@ -215,7 +216,7 @@
         </table>
     </div>
 
-    <div class="footer">{{ $company->name }} · Expense Statement · Page printed {{ now()->format('d M Y') }}</div>
+
 
 </body>
 </html>

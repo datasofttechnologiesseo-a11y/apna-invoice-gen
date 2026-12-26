@@ -15,13 +15,13 @@
         'applicationSubCategory' => 'BillingAndInvoicing',
         'operatingSystem' => 'Any (web-based)',
         'inLanguage' => 'en-IN',
-        'description' => 'Online billing software for Indian shops, MSMEs and service businesses. GST bills with auto CGST/SGST/IGST, counter bills, thermal receipt printing, UPI QR and WhatsApp share. No installation, no licence fee.',
+        'description' => 'Online billing software for Indian shops, MSMEs and service businesses. GST bills with auto CGST/SGST/IGST, counter bills, thermal receipt printing, UPI QR and WhatsApp share. Nothing to install.',
         'publisher' => ['@type' => 'Organization', '@id' => rtrim(config('app.url'), '/') . '#organization', 'name' => config('seo.organization.name'), 'url' => config('seo.organization.url')],
     ];
 
     $faqs = [
         ['q' => 'Do I need a card to sign up?',
-         'a' => 'No. ' . $appName . ' asks for no card at sign-up, and there is no limit on bills, customers or products. It runs in your browser, so there is nothing to install.'],
+         'a' => 'No. ' . $appName . ' asks for no card at sign-up, and your first ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations are included. After that it is ₹' . config('billing.price') . ' a month, GST included. It runs in your browser, so there is nothing to install.'],
         ['q' => 'Can I use it for a small shop without a computer?',
          'a' => 'Yes. It works on any phone in the browser and can be installed like an app from Chrome. Retail counters can print 80mm thermal receipts directly, and every bill can be shared on WhatsApp.'],
         ['q' => 'Does it make GST bills?',
@@ -57,9 +57,8 @@
     :json-ld="[$appSchema, $faqSchema]">
 
     <p>
-        Most billing software in India is either a desktop program licensed per computer, or a monthly
-        subscription. <strong>{{ $appName }}</strong> is
-        billing software that runs in the browser on any phone, tablet or computer. Make GST bills, print receipts,
+        <strong>{{ $appName }}</strong> is billing software that runs in the browser on any phone, tablet or
+        computer, so there is no program to install or licence to buy for each machine. Make GST bills, print receipts,
         track who owes you money and give your CA clean reports at filing time.
     </p>
 
@@ -69,13 +68,15 @@
             sales and IGST for inter-state, amount in words, and Original/Duplicate/Triplicate copies for goods per
             CGST Rule 48.</li>
         <li><strong>Counter sales.</strong> Bill walk-in customers and print on 80 mm thermal paper at the counter.
-            Cash purchases from sellers who give no bill are recorded as cash memos.</li>
+            Scan barcodes with a USB scanner or the phone's camera to add items.</li>
+        <li><strong>Works when the internet does not.</strong> Keep making bills without a connection. They are sent
+            when it returns, and each invoice gets its number then.</li>
         <li><strong>Collect payments.</strong> A UPI QR code on every bill, one-tap WhatsApp share with a pre-written
             message, and payment reminders for overdue bills.</li>
         <li><strong>Know your dues.</strong> Every bill tracks paid, partially paid and outstanding amounts, and the
             receivables aging report shows who owes you and for how long.</li>
         <li><strong>Filing-ready books.</strong> GSTR-1 JSON and Excel export, GSTR-3B and GSTR-9 figures, the checks to run
-            before filing, expense tracking with input tax credit, and a full ZIP backup your accountant can open.</li>
+            before filing, a day book, expense tracking with input tax credit, and a full ZIP backup your accountant can open.</li>
     </ul>
 
     {{-- A counter bill as the 80 mm thermal print lays it out
@@ -118,7 +119,7 @@
 
     <h2>Built for Indian businesses</h2>
     <p>
-        Indian number format (lakhs and crores), all GST slabs pre-loaded, financial-year invoice numbering that
+        Indian number format (lakhs and crores), every GST rate in the list, financial-year invoice numbering that
         resets on 1 April, state-wise place of supply for correct tax splits, and UPI payments.
     </p>
 
@@ -134,7 +135,7 @@
 
     <h2>Start billing</h2>
     <p>
-        <a href="{{ route('register') }}">Create your account</a>. No card and no trial period. Add your business
+        <a href="{{ route('register') }}">Create your account</a>. No card required, and your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations are included. Add your business
         once and issue your first GST bill. To check the numbers first, try the
         <a href="{{ route('pages.gst-calculator') }}">GST calculator</a>, or read what a compliant bill must contain
         in our <a href="{{ route('pages.gst-invoice-format') }}">GST invoice format guide</a>.

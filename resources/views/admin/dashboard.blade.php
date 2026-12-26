@@ -2,6 +2,8 @@
 
     <div class="space-y-6">
 
+        @include('admin.partials.backup-status')
+
         {{-- Headline KPIs, each one links to its list --}}
         <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
             @php
@@ -246,7 +248,7 @@
                     @forelse ($gstRateUsage as $row)
                         @php $pct = round(($row->line_count / $totalLines) * 100, 1); @endphp
                         <tr>
-                            <td class="px-5 py-2 font-mono">{{ rtrim(rtrim(inr($row->gst_rate), '0'), '.') }}%</td>
+                            <td class="px-5 py-2 font-mono">{{ (0 + (float) $row->gst_rate) }}%</td>
                             <td class="px-5 py-2 text-right font-mono tabular-nums">{{ number_format($row->line_count) }}</td>
                             <td class="px-5 py-2">
                                 <div class="flex items-center gap-2">

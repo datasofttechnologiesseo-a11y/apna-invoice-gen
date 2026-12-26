@@ -1,5 +1,7 @@
 import './bootstrap';
 import './html-to-markdown';
+import './images';
+import './offline';
 
 import Alpine from 'alpinejs';
 
@@ -103,7 +105,7 @@ function openTrap(dialog) {
     // frames rather than guessing a delay.
     const grab = (tries = 0) => {
         if (!trapped.has(dialog)) return;
-        const first = focusablesIn(dialog)[0];
+        const first = dialog.querySelector('[data-first-focus]') || focusablesIn(dialog)[0];
         if (first) { first.focus(); return; }
         if (tries < 30) requestAnimationFrame(() => grab(tries + 1));
     };
@@ -142,6 +144,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     syncTraps();
 });
+
+// A wide table scrolls sideways inside its box. With nothing in it to tab to,
+// a keyboard could not reach the far columns, so the box itself takes focus.
+function focusableScrollers() {
+    document.querySelectorAll('.overflow-x-auto, .max-sm\\:overflow-x-auto').forEach((el) => {
+        if (el.dataset.scroller !== undefined ? false : el.hasAttribute('tabindex')) return;
+        const needs = el.scrollWidth > el.clientWidth + 1 && !el.querySelector('a[href], button, input, select, textarea');
+        if (needs) { el.tabIndex = 0; el.dataset.scroller = ''; } else if (el.dataset.scroller !== undefined) { el.removeAttribute('tabindex'); delete el.dataset.scroller; }
+    });
+}
+window.addEventListener('load', () => setTimeout(focusableScrollers, 100));
+window.addEventListener('resize', () => setTimeout(focusableScrollers, 100));
 
 Alpine.start();
 
@@ -206,7 +220,7 @@ window.addEventListener('pageshow', () => {
  * ---------------------------------------------------------------- */
 (() => {
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || /\.(test|localhost)$/.test(location.hostname);
-    const down = () => !local && navigator.onLine === false;
+    const down = () => (!local && navigator.onLine === false) || window.apnaOffline.onCopy();
 
     let note; let noteTimer;
     const say = (text, tone) => {
@@ -252,16 +266,17 @@ window.addEventListener('pageshow', () => {
         say('Back online.', 'on');
         noteTimer = setTimeout(hush, 3000);
     });
-    if (down()) say('No internet. What you have typed stays on this screen.', 'off');
+    if (down() && !window.apnaOffline.onCopy()) say('No internet. What you have typed stays on this screen.', 'off');
 
     // Capture phase, ahead of every other submit handler: nothing is locked
     // or sent while there is no connection.
     document.addEventListener('submit', (e) => {
-        if (!(e.target instanceof HTMLFormElement)) return;
+        if (!(e.target instanceof HTMLFormElement) || e.target.hasAttribute('data-works-offline')) return;
         if (down()) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            say('No internet. Nothing was sent and what you typed is still here. Press the button again when the connection is back.', 'off');
+            if ((e.target.getAttribute('method') || 'get').toLowerCase() === 'get') say('No internet. Search and filters work again when the connection is back.', 'off');
+            else say('No internet. Nothing was sent and what you typed is still here. Press the button again when the connection is back.', 'off');
         }
     }, true);
 
@@ -287,8 +302,12 @@ window.addEventListener('pageshow', () => {
         if (url.origin !== location.origin) return;
         if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
         if (down()) {
+            // Pages kept on this device open without internet.
             e.preventDefault();
-            say('No internet. This page will open when the connection is back.', 'off');
+            window.apnaOffline.hasCopy(url).then((kept) => {
+                if (kept) location.assign(url.href);
+                else say('No internet. This page is not kept on this device, it will open when the connection is back.', 'off');
+            });
             return;
         }
         // Files that download leave the page where it is.
@@ -302,9 +321,8 @@ window.addEventListener('pageshow', () => {
 /* ------------------------------------------------------------------
  * PWA — register service worker for offline asset caching + install prompt.
  *
- * The worker (public/service-worker.js) is conservative: it caches only
- * /build/* (Vite-hashed) and /brand/* assets. HTML, POSTs, and dynamic
- * routes always hit the network so CSRF/sessions can never go stale.
+ * The worker (public/service-worker.js) answers from the network whenever
+ * there is one. Without it, pages kept on this device open; see offline.js.
  *
  * Skipped on localhost without HTTPS would normally fail, but localhost
  * is treated as a secure context by browsers, so SW registers there too.

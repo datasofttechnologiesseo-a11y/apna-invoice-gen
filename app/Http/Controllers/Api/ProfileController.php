@@ -63,7 +63,9 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
-        $user->update(['password' => Hash::make($data['password'])]);
+        // A new remember token too, or a browser that ticked "Remember me"
+        // would sign itself back in.
+        $user->forceFill(['password' => Hash::make($data['password']), 'remember_token' => \Illuminate\Support\Str::random(60)])->save();
 
         // Sign out every other device signed in with the old password. The
         // token making this request stays, so the app in hand keeps working.
@@ -71,6 +73,8 @@ class ProfileController extends Controller
         $user->tokens()
             ->when($current instanceof PersonalAccessToken, fn ($q) => $q->whereKeyNot($current->getKey()))
             ->delete();
+        // And every browser, as the website does.
+        $user->endOtherBrowserSessions();
 
         return response()->json(['message' => 'Password updated.']);
     }

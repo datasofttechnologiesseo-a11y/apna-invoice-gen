@@ -90,11 +90,11 @@
                             <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums text-gray-700 max-xl:hidden print:!table-cell">{{ $p['count'] }}</td>
                             <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap max-xl:hidden print:!table-cell {{ $p['oldest'] > 90 ? 'text-danger-700 font-semibold' : 'text-gray-600' }}">{{ $p['oldest'] }} {{ \Illuminate\Support\Str::plural('day', $p['oldest']) }}</td>
                             @foreach (array_keys($buckets) as $key)
-                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) $p[$key] == 0.0 ? 'text-gray-400' : ($key === 'b90' ? 'text-danger-700 font-semibold' : 'text-gray-900') }}">{{ $money($p[$key]) }}</td>
+                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) $p[$key] == 0.0 ? 'text-gray-500' : ($key === 'b90' ? 'text-danger-700 font-semibold' : 'text-gray-900') }}">{{ $money($p[$key]) }}</td>
                             @endforeach
                             <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">₹{{ rupees($p['total']) }}</td>
                             @if ($hasRefund)
-                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) ($p['refund_due'] ?? 0) == 0.0 ? 'text-gray-400' : 'text-gray-900' }}">{{ $money($p['refund_due'] ?? 0) }}</td>
+                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) ($p['refund_due'] ?? 0) == 0.0 ? 'text-gray-500' : 'text-gray-900' }}">{{ $money($p['refund_due'] ?? 0) }}</td>
                                 <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{{ $money($p['net'] ?? $p['total']) }}</td>
                             @endif
                             @if ($parties->contains(fn ($p) => ! empty($p['url'])))
@@ -152,11 +152,11 @@
                         <div class="text-xs text-gray-500">{{ $p['count'] }} {{ \Illuminate\Support\Str::plural($docLabel, $p['count']) }} · oldest {{ $p['oldest'] }} {{ \Illuminate\Support\Str::plural('day', $p['oldest']) }}</div>
                     </div>
                 </div>
-                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs max-[359px]:grid-cols-1">
                     @foreach ($buckets as $key => $label)
                         <div class="flex items-baseline justify-between gap-2">
                             <dt class="text-gray-500">{{ $label }}</dt>
-                            <dd class="tabular-nums {{ (float) $p[$key] == 0.0 ? 'text-gray-400' : ($key === 'b90' ? 'text-danger-700 font-semibold' : 'text-gray-900 font-medium') }}">{{ $money($p[$key]) }}</dd>
+                            <dd class="tabular-nums {{ (float) $p[$key] == 0.0 ? 'text-gray-500' : ($key === 'b90' ? 'text-danger-700 font-semibold' : 'text-gray-900 font-medium') }}">{{ $money($p[$key]) }}</dd>
                         </div>
                     @endforeach
                 </dl>

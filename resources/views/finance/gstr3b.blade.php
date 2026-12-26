@@ -116,7 +116,7 @@
                                 <tr>
                                     <td class="px-4 py-3"><strong>{{ $code }}</strong> {{ $label }} @if ($note)<span class="text-xs text-gray-500">({{ $note }})</span>@endif</td>
                                     @foreach ([$taxable, $igst, $cgst, $sgst, $cess] as $i => $v)
-                                        <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap {{ $v === null || (float) $v == 0.0 ? 'text-gray-400' : ($i === 0 ? 'font-semibold text-gray-900' : 'text-gray-900') }}">{{ $show($v) }}</td>
+                                        <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap {{ $v === null || (float) $v == 0.0 ? 'text-gray-500' : ($i === 0 ? 'font-semibold text-gray-900' : 'text-gray-900') }}">{{ $show($v) }}</td>
                                     @endforeach
                                 </tr>
                             @endforeach
@@ -133,7 +133,7 @@
                                 @foreach ([$taxable, $igst, $cgst, $sgst] as $i => $v)
                                     <div class="flex items-baseline justify-between gap-2">
                                         <dt class="text-xs text-gray-500">{{ $heads31[$i] }}</dt>
-                                        <dd class="tabular-nums {{ $v === null || (float) $v == 0.0 ? 'text-gray-400' : 'font-medium text-gray-900' }}">{{ $show($v) }}</dd>
+                                        <dd class="tabular-nums {{ $v === null || (float) $v == 0.0 ? 'text-gray-500' : 'font-medium text-gray-900' }}">{{ $show($v) }}</dd>
                                     </div>
                                 @endforeach
                             </dl>
@@ -414,8 +414,8 @@
                     <tbody>
                         <tr>
                             <td class="px-4 sm:px-5 py-3">From a supplier under composition scheme, exempt and nil rated supply</td>
-                            <td class="px-4 sm:px-5 py-3 text-right font-mono tabular-nums {{ (float) $ex['inter'] > 0 ? '' : 'text-gray-400' }}">{{ $amt($ex['inter']) }}</td>
-                            <td class="px-4 sm:px-5 py-3 text-right font-mono tabular-nums {{ (float) $ex['intra'] > 0 ? '' : 'text-gray-400' }}">{{ $amt($ex['intra']) }}</td>
+                            <td class="px-4 sm:px-5 py-3 text-right font-mono tabular-nums {{ (float) $ex['inter'] > 0 ? '' : 'text-gray-500' }}">{{ $amt($ex['inter']) }}</td>
+                            <td class="px-4 sm:px-5 py-3 text-right font-mono tabular-nums {{ (float) $ex['intra'] > 0 ? '' : 'text-gray-500' }}">{{ $amt($ex['intra']) }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -495,7 +495,7 @@
                                     <tr class="bg-gray-50/60 text-xs text-gray-600">
                                         <td class="{{ $cellLabel }} py-2 pl-5 sm:pl-10">from {{ $creditLabel }} credit</td>
                                         @foreach (['igst', 'cgst', 'sgst'] as $head)
-                                            <td class="{{ $cellNum }} py-2 {{ $matrix[$credit][$head] > 0 ? '' : 'text-gray-400' }}">{{ $matrix[$credit][$head] > 0 ? '−' . $paise($matrix[$credit][$head]) : '–' }}</td>
+                                            <td class="{{ $cellNum }} py-2 {{ $matrix[$credit][$head] > 0 ? '' : 'text-gray-500' }}">{{ $matrix[$credit][$head] > 0 ? '−' . $paise($matrix[$credit][$head]) : '–' }}</td>
                                         @endforeach
                                     </tr>
                                 @endforeach

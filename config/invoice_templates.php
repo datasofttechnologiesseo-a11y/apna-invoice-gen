@@ -35,7 +35,7 @@ return [
         'style' => 'classic',
         'icon' => 'M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z',
         'gradient' => 'from-brand-600 to-brand-800',
-        'tag' => 'Popular',
+        'tag' => 'Services',
         'currency' => 'INR',
         'items' => $emptyRow(18),
     ],

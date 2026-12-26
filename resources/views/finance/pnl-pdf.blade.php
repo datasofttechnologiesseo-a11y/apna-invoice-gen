@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Profit and loss {{ $periodStart->format('d M Y') }} to {{ $periodEnd->format('d M Y') }}</title>
     @php
-        $m = fn ($v) => ((float) $v < 0 ? '-' : '') . inr(abs((float) $v));
+        $m = fn ($v) => ((float) $v < 0 ? '-' : '') . inr_col(abs((float) $v));
         $hasStock = (float) $stock['opening'] > 0 || (float) $stock['closing'] > 0;
         $debitTotal = (float) $stock['opening'] + (float) $expense['taxable'] + max(0, (float) $netProfit);
         $creditTotal = (float) $revenue['taxable'] + (float) $stock['closing'] + max(0, -(float) $netProfit);
@@ -20,6 +20,7 @@
         .sub { text-align: center; font-size: 9.5px; color: #555; margin-bottom: 12px; }
         .ac td { padding: 5px 8px; border-bottom: 1px solid #e5e5e5; }
         .ac th { padding: 6px 8px; background: #f0f0f0; text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #999; }
+        .ac th.r { text-align: right; }
         .r { text-align: right; }
         .mono { font-family: DejaVu Sans Mono, monospace; }
         .indent td:first-child { padding-left: 22px; color: #444; }
@@ -70,7 +71,9 @@
             @if ((float) $rcmTax > 0)<tr><td>Reverse charge tax on purchases</td><td class="r mono">{{ $m($rcmTax) }}</td></tr>@endif
             <tr><td>Input tax credit on purchases and expenses</td><td class="r mono">{{ $m($expense['gst_itc']) }}</td></tr>
             @if (abs((float) $itcReversedRule37) >= 0.01)<tr><td>Credit reversed under Rule 37 (suppliers unpaid after 180 days)</td><td class="r mono">{{ $m($itcReversedRule37) }}</td></tr>@endif
-            <tr class="sum"><td>Net GST (before set-off in GSTR-3B)</td><td class="r mono">{{ $m($gstPayable) }}</td></tr>
+            @if ($expense['itc_reversed'] > 0)<tr><td>Credit reversed under Rules 42 and 43 (exempt supplies)</td><td class="r mono">{{ $m($expense['itc_reversed']) }}</td></tr>@endif
+            @if ($expense['composition_tax'] > 0)<tr><td>Composition tax on turnover</td><td class="r mono">{{ $m($expense['composition_tax']) }}</td></tr>@endif
+            <tr class="sum"><td>Net GST ({{ $company->composition_dealer ? 'paid with CMP-08' : 'before set-off in GSTR-3B' }})</td><td class="r mono">{{ $m($gstPayable) }}</td></tr>
         </table>
     </div>
 

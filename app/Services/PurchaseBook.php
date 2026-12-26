@@ -103,10 +103,8 @@ class PurchaseBook
         }
         $notes = [];
         if ($bill->rule37Applies() && (float) $bill->balance > 0 && now()->gt($bill->rule37PayBy()->endOfDay())) {
-            $payBy = $bill->rule37PayBy()->toDateString();
-            $paidInTime = (float) $bill->payments->filter(fn ($p) => $p->paid_on->toDateString() <= $payBy)->sum('amount');
-            $unpaid = max(0.0, round((float) $bill->grand_total - $paidInTime, 2));
-            $credit = round((float) $bill->total_tax * $unpaid / (float) $bill->grand_total, 2);
+            $r37 = $bill->rule37Position();
+            $credit = $r37['total'] > 0 ? round(($r37['igst'] + $r37['cgst'] + $r37['sgst']) * $r37['unpaid'] / $r37['total'], 2) : 0.0;
             $notes['rule37'] = 'Not paid within 180 days of the invoice date (by '.$bill->rule37PayBy()->format('d M Y').'). Input credit of ₹'.inr($credit)
                 .' on the unpaid part is reversed in the GSTR-3B for '.$bill->rule37ReversalOn()->format('F Y')
                 .' (Rule 37). It is claimed again in the month you pay.';
@@ -179,19 +177,19 @@ class PurchaseBook
             'expense_category' => ['nullable', 'string', 'in:'.implode(',', $categories)],
             'reference_number' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'paid_now' => ['nullable', 'numeric', 'min:0'],
+            'paid_now' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             // One discount for the whole bill (bottom box), spread before tax.
-            'bill_discount' => ['nullable', 'numeric', 'min:0'],
+            'bill_discount' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             'paid_on' => ['nullable', 'date', 'before_or_equal:today'],
             'payment_method' => ['nullable', 'string', 'in:'.implode(',', $methods)],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['nullable', 'integer'],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.hsn_sac' => ['nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-            'items.*.discount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
+            'items.*.discount' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             'items.*.gst_rate' => ['required', 'numeric', 'in:'.implode(',', config('gst.allowed_values'))],
             // Rule 42: what the line's credit is used for (common by default).
             'items.*.itc_use' => ['nullable', 'in:'.implode(',', \App\Support\TaxCategory::ITC_USES)],
@@ -235,7 +233,7 @@ class PurchaseBook
         $this->refuseSameSupplierInvoice($company, $data, $ignoreId);
 
         // Checkboxes: absent means unticked. ITC defaults to ticked in the form.
-        $data['itc_eligible'] = $request->boolean('itc_eligible');
+        $data['itc_eligible'] = $request->boolean('itc_eligible') && ! $company->composition_dealer;
         $data['reverse_charge'] = $request->boolean('reverse_charge');
         if ($request->has('is_interstate')) {
             $data['is_interstate'] = $request->boolean('is_interstate');
@@ -556,6 +554,7 @@ class PurchaseBook
         // computed normally; only the amount owed to the vendor leaves them out.
         $calc = $this->calculator->recalculate(new Invoice, $data['items'], $isInterstate, false);
         $t = $calc['totals'];
+        \App\Support\AmountLimits::guardTotals($t);
 
         // Owed to the vendor: the value only when the tax is paid elsewhere
         // (by you under reverse charge, or at customs on imported goods);
@@ -578,7 +577,7 @@ class PurchaseBook
             'due_date' => $data['due_date'] ?? null,
             'is_interstate' => $isInterstate,
             'reverse_charge' => $reverseCharge,
-            'itc_eligible' => (bool) ($data['itc_eligible'] ?? true),
+            'itc_eligible' => (bool) ($data['itc_eligible'] ?? true) && ! $company->composition_dealer,
             'subtotal' => $t['subtotal'],
             'total_cgst' => $t['total_cgst'],
             'total_sgst' => $t['total_sgst'],

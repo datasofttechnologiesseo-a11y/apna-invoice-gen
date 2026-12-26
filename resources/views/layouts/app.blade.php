@@ -16,6 +16,12 @@
         <meta name="apple-mobile-web-app-title" content="Apna Invoice">
 
 
+        {{-- Working without internet: whose copies and entries these are, and
+             the pages to keep ready (resources/js/offline.js). --}}
+        @if ($offlineKey = \App\Support\Offline::key(request()))
+            <meta name="offline" content="{{ json_encode(['key' => $offlineKey, 'pages' => \App\Support\Offline::readyPages(), 'fixing' => is_string(old('_offline_id')) ? old('_offline_id') : null]) }}">
+        @endif
+
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -171,6 +177,9 @@
                     <a href="{{ route('companies.index') }}" class="underline font-semibold">Switch firm</a>
                 </div>
             @endif
+
+            @include('partials.offline')
+            <x-plan-notice />
 
             <!-- Page Content (heading slot renders in-flow above the body) -->
             <main id="main-content" class="flex-1" tabindex="-1">

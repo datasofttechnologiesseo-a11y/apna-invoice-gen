@@ -11,7 +11,7 @@
         $th = 'px-3 sm:px-4 py-2.5 text-right whitespace-nowrap';
         $td = 'px-3 sm:px-4 py-2.5 text-right tabular-nums whitespace-nowrap';
         $tdLabel = 'px-3 sm:px-4 py-2.5';
-        $cell = fn ($v) => (float) $v == 0.0 ? '<span class="text-gray-400">0.00</span>' : e($money($v));
+        $cell = fn ($v) => (float) $v == 0.0 ? '<span class="text-gray-500">0.00</span>' : e($money($v));
     @endphp
 
     <x-slot name="header">
@@ -94,6 +94,7 @@
             @if ($type === 'gstr9')
                 @php $t4 = $gstr9['t4']; $t5 = $gstr9['t5']; @endphp
                 {{-- Table 4 --}}
+                @php $hasCess = $t4['H']['cess'] + $t4['I']['cess'] + $t4['J']['cess'] > 0; @endphp
                 <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="t4">
                     <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
                         <div class="text-xs font-semibold text-brand-700">Table 4</div>
@@ -102,7 +103,7 @@
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm min-w-[640px]">
                             <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                                <tr><th class="px-3 sm:px-4 py-2.5 text-left">Nature of supplies</th><th class="{{ $th }}">Taxable value (₹)</th><th class="{{ $th }}">IGST (₹)</th><th class="{{ $th }}">CGST (₹)</th><th class="{{ $th }}">SGST (₹)</th></tr>
+                                <tr><th class="px-3 sm:px-4 py-2.5 text-left">Nature of supplies</th><th class="{{ $th }}">Taxable value (₹)</th><th class="{{ $th }}">IGST (₹)</th><th class="{{ $th }}">CGST (₹)</th><th class="{{ $th }}">SGST (₹)</th>@if ($hasCess)<th class="{{ $th }}">Cess (₹)</th>@endif</tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
                                 @foreach ([
@@ -120,7 +121,7 @@
                                 ] as $k => $label)
                                     <tr class="{{ in_array($k, ['H', 'N'], true) ? 'bg-gray-50 font-semibold text-gray-900' : '' }}">
                                         <td class="{{ $tdLabel }}"><strong>{{ $k }}</strong> {{ $label }}</td>
-                                        @foreach (['taxable', 'igst', 'cgst', 'sgst'] as $h)
+                                        @foreach (array_merge(['taxable', 'igst', 'cgst', 'sgst'], $hasCess ? ['cess'] : []) as $h)
                                             <td class="{{ $td }}">{!! $cell($t4[$k][$h]) !!}</td>
                                         @endforeach
                                     </tr>
@@ -167,7 +168,7 @@
                 </section>
 
                 {{-- Tables 6, 7 and 9 --}}
-                @php $itc = $gstr9['itc']; $t7 = $gstr9['t7']; $t9 = $gstr9['t9']; @endphp
+                @php $itc = $gstr9['itc']; $t7 = $gstr9['t7']; $t9 = $gstr9['t9']; $givenBack = array_sum($t9['given_back'] ?? []) > 0; @endphp
                 <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="t6">
                     <div class="px-4 sm:px-5 py-3.5 border-b border-gray-200">
                         <div class="text-xs font-semibold text-brand-700">Tables 6 and 7</div>
@@ -215,13 +216,14 @@
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm min-w-[560px]">
                             <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                                <tr><th class="px-3 sm:px-4 py-2.5 text-left">Tax</th><th class="{{ $th }}">Tax payable (₹)</th><th class="{{ $th }}">Paid in cash (₹)</th><th class="{{ $th }}">Paid through ITC (₹)</th></tr>
+                                <tr><th class="px-3 sm:px-4 py-2.5 text-left">Tax</th><th class="{{ $th }}">Tax payable (₹)</th>@if ($givenBack)<th class="{{ $th }}">Credit given back (₹)</th>@endif<th class="{{ $th }}">Paid in cash (₹)</th><th class="{{ $th }}">Paid through ITC (₹)</th></tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
                                 @foreach (['igst' => 'Integrated tax', 'cgst' => 'Central tax', 'sgst' => 'State / UT tax'] as $h => $label)
                                     <tr>
                                         <td class="{{ $tdLabel }}">{{ $label }}</td>
                                         <td class="{{ $td }}">{!! $cell($t9['payable'][$h]) !!}</td>
+                                        @if ($givenBack)<td class="{{ $td }}">{!! $cell($t9['given_back'][$h]) !!}</td>@endif
                                         <td class="{{ $td }}">{!! $cell($t9['cash'][$h]) !!}</td>
                                         <td class="{{ $td }}">{!! $cell($t9['itc'][$h]) !!}</td>
                                     </tr>
@@ -230,7 +232,7 @@
                         </table>
                     </div>
                     <div class="px-4 sm:px-5 py-3 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
-                        The sum of the year's {{ $quarterly ? 'quarterly' : 'monthly' }} GSTR-3B returns as worked out here. Compare with the cash and credit ledgers on the portal before you file; pay any shortfall with DRC-03.
+                        The sum of the year's {{ $quarterly ? 'quarterly' : 'monthly' }} GSTR-3B returns as worked out here. @if ($givenBack) Credit given back is input credit reversed because suppliers' credit notes were larger than that month's credit (7H).@endif Compare with the cash and credit ledgers on the portal before you file; pay any shortfall with DRC-03.
                     </div>
                 </section>
 
@@ -267,12 +269,12 @@
                 </details>
 
                 <div class="p-4 rounded-xl bg-gray-50 ring-1 ring-gray-200 text-sm text-gray-700">
-                    <strong class="text-gray-900">Left at nil here:</strong> deemed exports (4E), advances (4F), debit notes (4J), amendments (4K, 4L, 5I, 5J), Tables 10 to 14 (changes made after the year) and Tables 15, 16 and 18. Enter them on the portal if they apply to you.
+                    <strong class="text-gray-900">Left at nil here:</strong> deemed exports (4E), amendments (4K, 4L, 5J, 5K), Tables 10 to 14 (changes made after the year) and Tables 15, 16 and 18. Enter them on the portal if they apply to you.
                 </div>
 
                 <section class="bg-white rounded-xl ring-1 ring-gray-200 p-4 sm:p-5" aria-labelledby="gstr9-steps">
                     <h2 id="gstr9-steps" class="font-semibold text-gray-900">Filing GSTR-9 on the portal</h2>
-                    <ol class="mt-3 space-y-2 text-sm text-gray-700 list-decimal pl-5 marker:text-gray-400">
+                    <ol class="mt-3 space-y-2 text-sm text-gray-700 list-decimal pl-5 marker:text-gray-500">
                         <li>File every GSTR-1 and GSTR-3B of the year first; GSTR-9 opens only after that.</li>
                         <li>On the <a href="{{ \App\Support\GstPortal::RETURNS_DASHBOARD }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 hover:underline">Returns Dashboard</a> choose Annual Return, pick {{ $fyLabel }} and open GSTR-9, Prepare Online.</li>
                         <li>Answer the questionnaire, then download the system computed GSTR-9 to compare with the tables above.</li>
@@ -294,7 +296,7 @@
                                 <tr><th class="px-3 sm:px-4 py-2.5 text-left">Supplier</th><th class="{{ $th }}">Bills</th><th class="{{ $th }}">Taxable value (₹)</th><th class="{{ $th }}">IGST (₹)</th><th class="{{ $th }}">CGST (₹)</th><th class="{{ $th }}">SGST (₹)</th></tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
-                                @foreach (['4A' => 'Registered suppliers, other than reverse charge', '4B' => 'Registered suppliers, reverse charge', '4C' => 'Unregistered suppliers'] as $k => $label)
+                                @foreach (['4A' => 'Registered suppliers, other than reverse charge', '4B' => 'Registered suppliers, reverse charge', '4C' => 'Unregistered suppliers', '4D' => 'Import of services'] as $k => $label)
                                     <tr>
                                         <td class="{{ $tdLabel }}"><strong>{{ $k }}</strong> {{ $label }}</td>
                                         <td class="{{ $td }}">{{ $g4['inward'][$k]['count'] }}</td>
@@ -347,7 +349,7 @@
 
                 <section class="bg-white rounded-xl ring-1 ring-gray-200 p-4 sm:p-5" aria-labelledby="gstr4-steps">
                     <h2 id="gstr4-steps" class="font-semibold text-gray-900">Filing GSTR-4 on the portal</h2>
-                    <ol class="mt-3 space-y-2 text-sm text-gray-700 list-decimal pl-5 marker:text-gray-400">
+                    <ol class="mt-3 space-y-2 text-sm text-gray-700 list-decimal pl-5 marker:text-gray-500">
                         <li>On the <a href="{{ \App\Support\GstPortal::RETURNS_DASHBOARD }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 hover:underline">Returns Dashboard</a> pick {{ $fyLabel }} and open GSTR-4 (Annual Return), Prepare Online.</li>
                         <li>Check Table 4 against the inward supplies above and Table 5 against your CMP-08s.</li>
                         <li>Enter the rate-wise outward supplies in Table 6, then pay any difference and file with DSC or EVC.</li>

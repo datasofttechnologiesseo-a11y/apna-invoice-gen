@@ -1,7 +1,7 @@
 @php
     $appName = config('seo.name', 'Apna Invoice');
     $contact = config('seo.contact');
-    $supportEmail = config('contacts.support');
+    $supportEmail = config('contacts.email');
     $pageUrl = rtrim(config('app.url'), '/') . route('pages.how-to-use', [], false);
 
     // The first-invoice path, used for the HowTo rich result. Same steps as
@@ -47,8 +47,8 @@
     :json-ld="[$howToSchema]">
 
     <p>
-        Apna Invoice works in the browser on your phone or computer. No card is required to sign up, and there is no
-        limit on invoices. Button names in this guide are in bold, exactly as they appear on screen.
+        Apna Invoice works in the browser on your phone or computer. No card is required to sign up, and your
+        first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations are included. Button names in this guide are in bold, exactly as they appear on screen.
     </p>
     <p>
         The screens shown are from a sample business, Sharma Electricals in Pune. To read on paper, the same steps
@@ -75,14 +75,15 @@
     <div class="mt-4 grid gap-8 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-start">
         <ol class="{{ $ol }}">
             <li>Go to <strong>Invoices</strong> and tap <strong>New invoice</strong>. Right after setup, the first invoice opens with your customer already chosen.</li>
-            <li>Under <strong>Customer</strong>, type a few letters of the name, or tap <strong>+ New</strong> to add one. The line below the name shows whether the bill is intra-state (CGST + SGST) or inter-state (IGST).</li>
+            <li>Under <strong>Bill to</strong>, type a few letters of the name, or tap <strong>+ New</strong> to add one. The line below the name shows whether the bill is intra-state (CGST + SGST) or inter-state (IGST).</li>
             <li>Leave <strong>Invoice no.</strong> blank. The number is given when you issue.</li>
-            <li>Under <strong>Items</strong>, type in the item box to pick a saved item or add a new one. Fill in HSN/SAC, quantity, rate and GST rate. If you are not sure of a code, <strong>Find code</strong> opens the HSN search on the GST portal.</li>
+            <li>Under <strong>Items</strong>, type in the item box to pick a saved item or add a new one. Fill in HSN/SAC, quantity, rate and GST rate. If you are not sure of a code, <strong>Find code</strong> opens the HSN search on the GST portal.
+                With a barcode scanner, save the barcode as the item code once. After that, scan into the item box: the item is added, and another scan adds one more.</li>
             <li>Tap <strong>Preview PDF</strong> to check it. A draft PDF is marked DRAFT, so it cannot be sent by mistake as the real bill.</li>
             <li>Tap <strong>Save and issue</strong>, then <strong>Issue invoice</strong> to confirm. The invoice gets its number, and the amounts, items and customer are locked.</li>
         </ol>
         <x-screen src="m-invoice-form.webp" :mobile="true"
-                  alt="New invoice form on a phone with the customer chosen, the invoice number left blank and the Save draft and Save and issue buttons at the bottom"
+                  alt="New invoice form on a phone with three items added, the grand total and the Save draft and Save and issue buttons at the bottom"
                   caption="New invoice on a phone" />
     </div>
     <p>
@@ -276,7 +277,16 @@
                   caption="Dashboard on a phone" />
     </div>
 
-    {{-- 9. Team --}}
+    {{-- 9. Without internet --}}
+    <h2 id="offline">Bill without internet</h2>
+    <ol>
+        <li>Sign in once with internet on each computer or phone you bill from. The main pages, customers and items are then kept on it.</li>
+        <li>With no internet, make the invoice as usual and tap <strong>Save and issue</strong>. It is saved on the device. <strong>Print estimate</strong> gives the customer a slip.</li>
+        <li>When the internet is back, open Apna Invoice. The invoice is sent, gets its number and is issued. The yellow line on top shows what is still waiting.</li>
+    </ol>
+    <p>Quotations, customers, items, expenses, cash memos, purchases and payments work the same way. Editing old bills, PDFs and GST returns need internet.</p>
+
+    {{-- 10. Team --}}
     <h2 id="team">Give your CA access</h2>
     <ol>
         <li>Go to <strong>Team</strong>, under Settings.</li>
@@ -313,7 +323,7 @@
         business and switch between them from the business name at the top of the screen.
     </p>
 
-    {{-- 10. Manuals (route names and anchor used elsewhere) --}}
+    {{-- 11. Manuals (route names and anchor used elsewhere) --}}
     <h2 id="downloads">Download the handbook</h2>
     <p>
         Print a copy for the shop or send one to your accountant. Both are PDFs and need no sign-up.
@@ -347,7 +357,7 @@
         @endforeach
     </div>
 
-    {{-- 11. Help --}}
+    {{-- 12. Help --}}
     <h2 id="help">Stuck on a step</h2>
     <p>
         Message us on <a href="{{ $contact['whatsapp_url'] }}" target="_blank" rel="noopener">WhatsApp</a>, call

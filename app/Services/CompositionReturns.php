@@ -69,6 +69,50 @@ class CompositionReturns
         ];
     }
 
+    /**
+     * The first day a composition dealer's books follow the scheme; null when
+     * it is not on it. The business may have been a regular taxpayer before:
+     * up to its last invoice that charged GST it was, since a dealer cannot
+     * collect tax. A regular taxpayer joins the scheme from 1 April (Rule
+     * 3(3)), so it starts with the financial year after that invoice, or, when
+     * that has not come yet, with the next month. Earlier figures stay.
+     */
+    public static function since(Company $company): ?Carbon
+    {
+        if (! $company->composition_dealer) {
+            return null;
+        }
+        $last = $company->invoices()->whereIn('status', ['final', 'partially_paid', 'paid'])
+            ->where('total_tax', '>', 0)->max('invoice_date');
+
+        if (! $last) {
+            return Carbon::create(2017, 7, 1)->startOfDay();
+        }
+        $last = Carbon::parse($last);
+        $april = Carbon::create($last->month >= 4 ? $last->year + 1 : $last->year, 4, 1)->startOfDay();
+
+        return $april->isFuture() ? $last->copy()->startOfMonth()->addMonth() : $april;
+    }
+
+    /**
+     * Tax a composition dealer owes on its turnover of any period, at its
+     * scheme's rate (nil until a scheme is chosen). It cannot be collected
+     * from customers (Section 10(4)), so it is a cost of the business.
+     */
+    public function turnoverTax(Company $company, Carbon $from, Carbon $to): float
+    {
+        $scheme = self::SCHEMES[$company->composition_scheme] ?? null;
+        $since = $scheme ? self::since($company) : null;
+        if (! $since || $since->gt($to)) {
+            return 0.0;
+        }
+        $s = $this->gstr1->build($company, $from->copy()->max($since), $to->copy())['summary'];
+        $base = (float) $s['taxable'] + (float) $s['zero_taxable'] + (float) $s['rcm_taxable']
+            + ($scheme['base'] === 'all' ? (float) $s['nil'] : 0.0);
+
+        return round(round($base * $scheme['rate'] / 200, 2) * 2, 2);
+    }
+
     /** GSTR-4 for the financial year starting 1 April $fyStart. */
     public function gstr4(Company $company, int $fyStart): array
     {
@@ -91,7 +135,8 @@ class CompositionReturns
         // whether the business paid the tax under reverse charge.
         $from = Carbon::create($fyStart, 4, 1)->startOfDay();
         $to = Carbon::create($fyStart + 1, 3, 31)->endOfDay();
-        $bills = $company->purchaseBills()->whereBetween('bill_date', [$from, $to])->with('vendor')->get();
+        // By the date booked, as the CMP-08 quarters above take them.
+        $bills = $company->purchaseBills()->whereBetween(\Illuminate\Support\Facades\DB::raw('COALESCE(booked_on, bill_date)'), [$from, $to])->with('vendor')->get();
         $group = fn ($set) => [
             'count' => $set->count(),
             'taxable' => round((float) $set->sum('subtotal'), 2),
@@ -99,11 +144,13 @@ class CompositionReturns
             'cgst' => round((float) $set->sum('total_cgst'), 2),
             'sgst' => round((float) $set->sum('total_sgst'), 2),
         ];
+        [$imports, $bills] = $bills->partition(fn ($b) => $b->type() === \App\Models\PurchaseBill::TYPE_IMPORT_SERVICES);
         $registered = $bills->filter(fn ($b) => filled($b->vendor?->gstin));
         $inward = [
             '4A' => $group($registered->where('reverse_charge', false)),
             '4B' => $group($registered->where('reverse_charge', true)),
             '4C' => $group($bills->filter(fn ($b) => blank($b->vendor?->gstin))),
+            '4D' => $group($imports),
         ];
 
         return [

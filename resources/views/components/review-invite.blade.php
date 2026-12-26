@@ -33,7 +33,7 @@
     {{-- given(): tell the server the review is done so the invite retires.
          Fire-and-forget; the modal closes either way. --}}
     <div x-data="{
-            open: {{ $delay ? 'false' : 'true' }},
+            open: {{ $delay || $waitFor ? 'false' : 'true' }},
             given() {
                 fetch('{{ route('review-invite.given') }}', {
                     method: 'POST',

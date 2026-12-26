@@ -18,23 +18,44 @@
                         <div class="font-semibold text-money-900">Your account has no subscription fee, for life.</div>
                         <div class="text-sm text-money-800 mt-0.5">
                             Earned on {{ $lifetimeFreeAt->format('d M Y') }}{{ $rewardedBy ? ', when ' . $rewardedBy . ' issued their first invoice' : '' }}.
-                            You will not be charged a subscription when paid plans are introduced.
+                            You will never be charged for the monthly plan.
                         </div>
                     </div>
                 </div>
             @endif
+
+            @unless ($lifetimeFreeAt)
+                @php
+                    $most = (int) config('billing.referral_friends');
+                    $left = $most - $stats['counted'];
+                @endphp
+                <div class="p-5 sm:p-6 bg-white ring-1 ring-gray-200 rounded-xl">
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                        <h2 class="font-display font-bold text-lg text-gray-900">{{ $stats['counted'] }} of {{ $most }} friends</h2>
+                        <p class="text-sm text-gray-600">for your next month</p>
+                    </div>
+                    <div class="mt-3 h-2.5 rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-label="Friends counted towards your next month" aria-valuemin="0" aria-valuemax="{{ $most }}" aria-valuenow="{{ $stats['counted'] }}">
+                        <div class="h-full rounded-full bg-money-600" style="width: {{ round($stats['counted'] / $most * 100) }}%"></div>
+                    </div>
+                    <p class="mt-3 text-sm text-gray-700">
+                        {{ $left }} more {{ \Illuminate\Support\Str::plural('friend', $left) }} and you get 1 month of the plan at no charge.
+                        @if ($monthsLeft > 0)
+                            <strong class="font-semibold text-money-800">You have {{ $monthsLeft }} {{ \Illuminate\Support\Str::plural('month', $monthsLeft) }} to use.</strong>
+                            <a href="{{ route('plan.index') }}" class="font-semibold text-brand-700 hover:underline">Start it under Plan and billing</a>
+                        @endif
+                    </p>
+                </div>
+            @endunless
 
             {{-- Code and sharing --}}
             <div class="bg-white rounded-xl ring-1 ring-gray-200 p-5 sm:p-8">
                 <div class="text-sm font-medium text-gray-600">Your referral code</div>
                 <div class="mt-1 font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-gray-900 tabular-nums">{{ $code }}</div>
                 <p class="mt-3 text-gray-700 max-w-2xl">
-                    Refer a friend and <strong>never pay a subscription fee</strong> for Apna Invoice.
-                    It counts when your friend signs up with your code and issues their first invoice.
+                    {{ \App\Services\ReferralRewards::offer() }}
                 </p>
                 <p class="mt-2 text-sm text-gray-600 max-w-2xl">
-                    With this reward, your account is not charged a subscription
-                    even after paid plans are introduced.
+                    You choose when the month starts. The next {{ config('billing.referral_friends') }} friends give you another month.
                 </p>
                 <div class="mt-5 flex flex-wrap gap-2">
                     <a href="{{ $waShare }}" target="_blank" rel="noopener"
@@ -61,7 +82,7 @@
                 @foreach ([
                     ['Share your code', 'Send your code or sign-up link on WhatsApp or by email.'],
                     ['Your friend signs up', 'They create their account with your code.'],
-                    ['They issue an invoice', 'You never pay a subscription fee. One friend is enough.'],
+                    ['They issue an invoice', 'Once all ' . config('billing.referral_friends') . ' friends have done this, you get 1 month of the plan at no charge.'],
                 ] as $i => [$title, $text])
                     <li class="p-4 bg-white rounded-xl ring-1 ring-gray-200 flex gap-3">
                         <span class="shrink-0 w-7 h-7 rounded-full bg-brand-50 text-brand-700 font-bold flex items-center justify-center">{{ $i + 1 }}</span>
@@ -81,7 +102,7 @@
                     <div class="text-2xl sm:text-3xl font-display font-extrabold mt-2 text-gray-900">{{ $stats['pending'] }}</div>
                 </div>
                 <div class="p-4 sm:p-5 bg-white rounded-xl ring-1 ring-gray-200">
-                    <div class="text-sm font-medium text-gray-600">Rewarded</div>
+                    <div class="text-sm font-medium text-gray-600">Counted</div>
                     <div class="text-2xl sm:text-3xl font-display font-extrabold mt-2 text-gray-900">{{ $stats['rewarded'] }}</div>
                 </div>
             </div>
@@ -114,7 +135,7 @@
                                     ][$r->reward_status] ?? 'bg-gray-100 text-gray-700';
                                 @endphp
                                 <span class="text-xs font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap {{ $badge }}">
-                                    {{ ['pending' => 'Waiting for first invoice', 'rewarded' => 'Rewarded', 'disqualified' => 'Not eligible'][$r->reward_status] ?? ucfirst($r->reward_status) }}
+                                    {{ ['pending' => 'Waiting for first invoice', 'rewarded' => 'Counted', 'disqualified' => 'Not eligible'][$r->reward_status] ?? ucfirst($r->reward_status) }}
                                 </span>
                             </li>
                         @endforeach

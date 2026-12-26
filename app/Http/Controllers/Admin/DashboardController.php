@@ -234,8 +234,9 @@ class DashboardController extends Controller
             "{$request->user()->name} started impersonating {$user->name} (#{$user->id})", $user);
 
         $originalId = $request->user()->id;
-        Auth::login($user);
+        // Set before the login, so opening an account here does not sign its owner out (App\Support\OnePlace).
         $request->session()->put('impersonator_id', $originalId);
+        Auth::login($user);
 
         return redirect()->route('dashboard')
             ->with('status', "Now viewing the app as {$user->name}.");
@@ -270,6 +271,9 @@ class DashboardController extends Controller
 
         Auth::login($original);
         $request->session()->forget('impersonator_id');
+        // The account just left may have been a team member's.
+        app()->forgetInstance('team.member');
+        app()->forgetInstance('team.membership');
 
         // Now back as the super-admin, so this entry is attributed to them.
         AuditLog::record('admin.impersonate.stop', "{$original->name} stopped impersonating and returned to their super-admin account");

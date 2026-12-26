@@ -17,8 +17,8 @@
         .value-strong { font-weight: bold; font-size: 12px; color: #111; }
 
         .section { margin-bottom: 12px; }
-        .section-head { background: #111; color: #fff; padding: 6px 10px; font-size: 10px; font-weight: bold; }
-        .section-head .num { font-size: 8px; color: #ccc; text-transform: uppercase; letter-spacing: 1px; }
+        .section-head { background: #f0f0f0; color: #111; border: 1px solid #555; padding: 6px 10px; font-size: 10px; font-weight: bold; }
+        .section-head .num { font-size: 8px; color: #555; text-transform: uppercase; letter-spacing: 1px; }
         .section-head .title { font-size: 11px; }
 
         table.gstr { width: 100%; border-collapse: collapse; }
@@ -31,11 +31,11 @@
         table.gstr tbody td .label-sub { font-size: 8px; color: #777; }
         table.gstr tbody td.muted { color: #aaa; }
 
-        .total-banner { padding: 12px 14px; background: #111; color: #fff; margin-top: 8px; }
+        .total-banner { padding: 12px 14px; background: #f5f5f5; color: #111; border: 1.5px solid #111; margin-top: 8px; }
         .total-banner table { width: 100%; }
-        .total-banner td { color: #fff; padding: 0; vertical-align: middle; }
-        .total-banner .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: #ccc; }
-        .total-banner .lbl-sub { font-size: 8px; color: #aaa; margin-top: 2px; }
+        .total-banner td { color: #111; padding: 0; vertical-align: middle; }
+        .total-banner .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: #444; }
+        .total-banner .lbl-sub { font-size: 8px; color: #555; margin-top: 2px; }
         .total-banner .amt { font-size: 18px; font-weight: bold; text-align: right; font-family: DejaVu Sans Mono, monospace; }
 
         .note { margin-top: 10px; padding: 6px 8px; border-left: 3px solid #888; background: #f7f7f7; font-size: 8.5px; font-style: italic; color: #555; }
@@ -89,23 +89,23 @@
             <tbody>
                 <tr class="highlight">
                     <td><strong>(a)</strong> Outward taxable supplies <span class="label-sub">(other than zero rated, nil rated and exempted)</span></td>
-                    <td class="r">{{ inr($outward['taxable']) }}</td>
-                    <td class="r">{{ inr($outward['igst']) }}</td>
-                    <td class="r">{{ inr($outward['cgst']) }}</td>
-                    <td class="r">{{ inr($outward['sgst']) }}</td>
-                    <td class="r {{ (float) ($outward_cess ?? 0) ? '' : 'muted' }}">{{ inr($outward_cess ?? 0) }}</td>
+                    <td class="r">{{ inr_col($outward['taxable']) }}</td>
+                    <td class="r">{{ inr_col($outward['igst']) }}</td>
+                    <td class="r">{{ inr_col($outward['cgst']) }}</td>
+                    <td class="r">{{ inr_col($outward['sgst']) }}</td>
+                    <td class="r {{ (float) ($outward_cess ?? 0) ? '' : 'muted' }}">{{ inr_col($outward_cess ?? 0) }}</td>
                 </tr>
                 <tr>
                     <td><strong>(b)</strong> Outward taxable supplies <span class="label-sub">(zero rated: exports, SEZ)</span></td>
-                    <td class="r {{ $outward_zero['taxable'] ? '' : 'muted' }}">{{ inr($outward_zero['taxable']) }}</td>
-                    <td class="r {{ $outward_zero['igst'] ? '' : 'muted' }}">{{ inr($outward_zero['igst']) }}</td>
+                    <td class="r {{ $outward_zero['taxable'] ? '' : 'muted' }}">{{ inr_col($outward_zero['taxable']) }}</td>
+                    <td class="r {{ $outward_zero['igst'] ? '' : 'muted' }}">{{ inr_col($outward_zero['igst']) }}</td>
                     <td class="r muted">0</td>
                     <td class="r muted">0</td>
-                    <td class="r {{ (float) ($outward_zero_cess ?? 0) ? '' : 'muted' }}">{{ inr($outward_zero_cess ?? 0) }}</td>
+                    <td class="r {{ (float) ($outward_zero_cess ?? 0) ? '' : 'muted' }}">{{ inr_col($outward_zero_cess ?? 0) }}</td>
                 </tr>
                 <tr>
                     <td><strong>(c)</strong> Other outward supplies <span class="label-sub">(Nil rated, exempted)</span></td>
-                    <td class="r {{ $outward_nil ? '' : 'muted' }}">{{ inr($outward_nil) }}</td>
+                    <td class="r {{ $outward_nil ? '' : 'muted' }}">{{ inr_col($outward_nil) }}</td>
                     <td class="r muted">-</td>
                     <td class="r muted">-</td>
                     <td class="r muted">-</td>
@@ -113,15 +113,15 @@
                 </tr>
                 <tr class="highlight">
                     <td><strong>(d)</strong> Inward supplies <span class="label-sub">(liable to reverse charge)</span></td>
-                    <td class="r">{{ inr($rcm_inward['taxable']) }}</td>
-                    <td class="r">{{ inr($rcm_inward['igst']) }}</td>
-                    <td class="r">{{ inr($rcm_inward['cgst']) }}</td>
-                    <td class="r">{{ inr($rcm_inward['sgst']) }}</td>
+                    <td class="r">{{ inr_col($rcm_inward['taxable']) }}</td>
+                    <td class="r">{{ inr_col($rcm_inward['igst']) }}</td>
+                    <td class="r">{{ inr_col($rcm_inward['cgst']) }}</td>
+                    <td class="r">{{ inr_col($rcm_inward['sgst']) }}</td>
                     <td class="r muted">0</td>
                 </tr>
                 <tr>
                     <td><strong>(e)</strong> Non-GST outward supplies</td>
-                    <td class="r {{ (float) ($outward_non_gst ?? 0) ? '' : 'muted' }}">{{ inr($outward_non_gst ?? 0) }}</td>
+                    <td class="r {{ (float) ($outward_non_gst ?? 0) ? '' : 'muted' }}">{{ inr_col($outward_non_gst ?? 0) }}</td>
                     <td class="r muted">-</td>
                     <td class="r muted">-</td>
                     <td class="r muted">-</td>
@@ -160,54 +160,54 @@
                 @if ((float) ($impGoods['igst'] ?? 0) + (float) ($impGoods['cgst'] ?? 0) + (float) ($impGoods['sgst'] ?? 0) != 0)
                     <tr>
                         <td><strong>(A)(1)</strong> Import of goods</td>
-                        <td class="r">{{ inr($impGoods['igst']) }}</td>
-                        <td class="r">{{ inr($impGoods['cgst']) }}</td>
-                        <td class="r">{{ inr($impGoods['sgst']) }}</td>
+                        <td class="r">{{ inr_col($impGoods['igst']) }}</td>
+                        <td class="r">{{ inr_col($impGoods['cgst']) }}</td>
+                        <td class="r">{{ inr_col($impGoods['sgst']) }}</td>
                         <td class="r muted">0</td>
                     </tr>
                 @endif
                 @if ((float) ($impServices['igst'] ?? 0) + (float) ($impServices['cgst'] ?? 0) + (float) ($impServices['sgst'] ?? 0) != 0)
                     <tr>
                         <td><strong>(A)(2)</strong> Import of services</td>
-                        <td class="r">{{ inr($impServices['igst']) }}</td>
-                        <td class="r">{{ inr($impServices['cgst']) }}</td>
-                        <td class="r">{{ inr($impServices['sgst']) }}</td>
+                        <td class="r">{{ inr_col($impServices['igst']) }}</td>
+                        <td class="r">{{ inr_col($impServices['cgst']) }}</td>
+                        <td class="r">{{ inr_col($impServices['sgst']) }}</td>
                         <td class="r muted">0</td>
                     </tr>
                 @endif
                 <tr>
                     <td><strong>(A)(3)</strong> Inward supplies liable to reverse charge</td>
-                    <td class="r">{{ inr($itc_rcm['igst']) }}</td>
-                    <td class="r">{{ inr($itc_rcm['cgst']) }}</td>
-                    <td class="r">{{ inr($itc_rcm['sgst']) }}</td>
+                    <td class="r">{{ inr_col($itc_rcm['igst']) }}</td>
+                    <td class="r">{{ inr_col($itc_rcm['cgst']) }}</td>
+                    <td class="r">{{ inr_col($itc_rcm['sgst']) }}</td>
                     <td class="r muted">0</td>
                 </tr>
                 @if ((float) ($isdCredit['igst'] ?? 0) + (float) ($isdCredit['cgst'] ?? 0) + (float) ($isdCredit['sgst'] ?? 0) != 0)
                     <tr>
                         <td><strong>(A)(4)</strong> Inward supplies from ISD</td>
-                        <td class="r">{{ inr($isdCredit['igst']) }}</td>
-                        <td class="r">{{ inr($isdCredit['cgst']) }}</td>
-                        <td class="r">{{ inr($isdCredit['sgst']) }}</td>
+                        <td class="r">{{ inr_col($isdCredit['igst']) }}</td>
+                        <td class="r">{{ inr_col($isdCredit['cgst']) }}</td>
+                        <td class="r">{{ inr_col($isdCredit['sgst']) }}</td>
                         <td class="r muted">0</td>
                     </tr>
                 @endif
                 @php
                     $reversed = $itc_reversed ?? ['igst' => 0, 'cgst' => 0, 'sgst' => 0, 'total' => 0];
                     $barred = $itc_time_barred ?? ['total' => 0, 'count' => 0];
-                    $signed = fn ($v) => (float) $v < 0 ? '−' . inr(-(float) $v) : inr($v);
+                    $signed = fn ($v) => (float) $v < 0 ? '−' . inr_col(-(float) $v) : inr_col($v);
                 @endphp
                 <tr class="highlight">
-                    <td><strong>(A)(5)</strong> All other ITC <span class="label-sub">(purchase invoices, expenses + cash memos{{ ($itc_reclaimed['total'] ?? 0) > 0 ? '; includes ' . inr($itc_reclaimed['total']) . ' re-claimed under Rule 37' : '' }})</span></td>
-                    <td class="r">{{ inr($itc_other['igst']) }}</td>
-                    <td class="r">{{ inr($itc_other['cgst']) }}</td>
-                    <td class="r">{{ inr($itc_other['sgst']) }}</td>
+                    <td><strong>(A)(5)</strong> All other ITC <span class="label-sub">(purchase invoices, expenses + cash memos{{ ($itc_reclaimed['total'] ?? 0) > 0 ? '; includes ' . inr_col($itc_reclaimed['total']) . ' re-claimed under Rule 37' : '' }})</span></td>
+                    <td class="r">{{ inr_col($itc_other['igst']) }}</td>
+                    <td class="r">{{ inr_col($itc_other['cgst']) }}</td>
+                    <td class="r">{{ inr_col($itc_other['sgst']) }}</td>
                     <td class="r muted">0</td>
                 </tr>
                 @if ((float) ($itc_reversed_rule42['total'] ?? 0) > 0)
                     <tr>
                         <td><strong>(B)(1)</strong> ITC reversed <span class="label-sub">(Rule 42: common credit for exempt sales)</span></td>
                         @foreach (['igst', 'cgst', 'sgst'] as $head)
-                            <td class="r">{{ inr($itc_reversed_rule42[$head]) }}</td>
+                            <td class="r">{{ inr_col($itc_reversed_rule42[$head]) }}</td>
                         @endforeach
                         <td class="r muted">-</td>
                     </tr>
@@ -215,7 +215,7 @@
                 <tr>
                     <td><strong>(B)(2)</strong> ITC reversed <span class="label-sub">(Rule 37: supplier not paid within 180 days)</span></td>
                     @foreach (['igst', 'cgst', 'sgst'] as $head)
-                        <td class="r {{ (float) $reversed[$head] > 0 ? '' : 'muted' }}">{{ inr($reversed[$head]) }}</td>
+                        <td class="r {{ (float) $reversed[$head] > 0 ? '' : 'muted' }}">{{ inr_col($reversed[$head]) }}</td>
                     @endforeach
                     <td class="r muted">-</td>
                 </tr>
@@ -223,7 +223,7 @@
                     <tr>
                         <td><strong>(B)(2)</strong> ITC reversed <span class="label-sub">(suppliers' credit notes larger than the month's other credit)</span></td>
                         @foreach (['igst', 'cgst', 'sgst'] as $head)
-                            <td class="r">{{ inr($notesReversed[$head]) }}</td>
+                            <td class="r">{{ inr_col($notesReversed[$head]) }}</td>
                         @endforeach
                         <td class="r muted">-</td>
                     </tr>
@@ -238,9 +238,9 @@
                 @if ((float) $barred['total'] > 0)
                     <tr>
                         <td>Time-barred, not claimed <span class="label-sub">(Section 16(4): {{ $barred['count'] }} purchase {{ \Illuminate\Support\Str::plural('invoice', $barred['count']) }} booked after the time limit)</span></td>
-                        <td class="r muted">{{ inr($barred['igst']) }}</td>
-                        <td class="r muted">{{ inr($barred['cgst']) }}</td>
-                        <td class="r muted">{{ inr($barred['sgst']) }}</td>
+                        <td class="r muted">{{ inr_col($barred['igst']) }}</td>
+                        <td class="r muted">{{ inr_col($barred['cgst']) }}</td>
+                        <td class="r muted">{{ inr_col($barred['sgst']) }}</td>
                         <td class="r muted">-</td>
                     </tr>
                 @endif
@@ -266,15 +266,15 @@
             <tbody>
                 <tr>
                     <td>Tax on outward supplies <span class="label-sub">(3.1(a) + (b))</span></td>
-                    <td class="r">{{ inr($liability['igst']) }}</td>
-                    <td class="r">{{ inr($liability['cgst']) }}</td>
-                    <td class="r">{{ inr($liability['sgst']) }}</td>
+                    <td class="r">{{ inr_col($liability['igst']) }}</td>
+                    <td class="r">{{ inr_col($liability['cgst']) }}</td>
+                    <td class="r">{{ inr_col($liability['sgst']) }}</td>
                 </tr>
                 @if (array_sum($negative_carry_in ?? []) < 0)
                     <tr>
                         <td>Less: negative liability from earlier periods</td>
                         @foreach (['igst', 'cgst', 'sgst'] as $head)
-                            <td class="r">{{ $negative_carry_in[$head] < 0 ? '−' . inr(-$negative_carry_in[$head]) : inr(0) }}</td>
+                            <td class="r">{{ $negative_carry_in[$head] < 0 ? '−' . inr_col(-$negative_carry_in[$head]) : inr_col(0) }}</td>
                         @endforeach
                     </tr>
                 @endif
@@ -282,49 +282,49 @@
                     <tr>
                         <td>Add: net ITC below nil <span class="label-sub">(4(C), credit reversed beyond this month's credit)</span></td>
                         @foreach (['igst', 'cgst', 'sgst'] as $head)
-                            <td class="r">+{{ inr(max(0, -(float) $itc[$head])) }}</td>
+                            <td class="r">+{{ inr_col(max(0, -(float) $itc[$head])) }}</td>
                         @endforeach
                     </tr>
                 @endif
                 @if (($itc_carry_in['total'] ?? 0) > 0)
                     <tr>
                         <td>ITC brought forward <span class="label-sub">(unused credit from earlier periods)</span></td>
-                        <td class="r">{{ inr($itc_carry_in['igst']) }}</td>
-                        <td class="r">{{ inr($itc_carry_in['cgst']) }}</td>
-                        <td class="r">{{ inr($itc_carry_in['sgst']) }}</td>
+                        <td class="r">{{ inr_col($itc_carry_in['igst']) }}</td>
+                        <td class="r">{{ inr_col($itc_carry_in['cgst']) }}</td>
+                        <td class="r">{{ inr_col($itc_carry_in['sgst']) }}</td>
                     </tr>
                 @endif
                 <tr>
                     <td>Less: paid through ITC <span class="label-sub">(s.49(5) order)</span></td>
-                    <td class="r">−{{ inr($itc_used['igst']) }}</td>
-                    <td class="r">−{{ inr($itc_used['cgst']) }}</td>
-                    <td class="r">−{{ inr($itc_used['sgst']) }}</td>
+                    <td class="r">−{{ inr_col($itc_used['igst']) }}</td>
+                    <td class="r">−{{ inr_col($itc_used['cgst']) }}</td>
+                    <td class="r">−{{ inr_col($itc_used['sgst']) }}</td>
                 </tr>
                 <tr>
                     <td>Add: reverse charge on inward supplies <span class="label-sub">(3.1(d), cash only)</span></td>
-                    <td class="r">+{{ inr($rcm_inward['igst']) }}</td>
-                    <td class="r">+{{ inr($rcm_inward['cgst']) }}</td>
-                    <td class="r">+{{ inr($rcm_inward['sgst']) }}</td>
+                    <td class="r">+{{ inr_col($rcm_inward['igst']) }}</td>
+                    <td class="r">+{{ inr_col($rcm_inward['cgst']) }}</td>
+                    <td class="r">+{{ inr_col($rcm_inward['sgst']) }}</td>
                 </tr>
                 <tr class="total">
                     <td>Net cash payable</td>
-                    <td class="r">{{ inr($netCash['igst']) }}</td>
-                    <td class="r">{{ inr($netCash['cgst']) }}</td>
-                    <td class="r">{{ inr($netCash['sgst']) }}</td>
+                    <td class="r">{{ inr_col($netCash['igst']) }}</td>
+                    <td class="r">{{ inr_col($netCash['cgst']) }}</td>
+                    <td class="r">{{ inr_col($netCash['sgst']) }}</td>
                 </tr>
                 @if ($itc_carried['total'] > 0)
                     <tr>
                         <td>ITC carried forward <span class="label-sub">(available next month)</span></td>
-                        <td class="r">{{ inr($itc_carried['igst']) }}</td>
-                        <td class="r">{{ inr($itc_carried['cgst']) }}</td>
-                        <td class="r">{{ inr($itc_carried['sgst']) }}</td>
+                        <td class="r">{{ inr_col($itc_carried['igst']) }}</td>
+                        <td class="r">{{ inr_col($itc_carried['cgst']) }}</td>
+                        <td class="r">{{ inr_col($itc_carried['sgst']) }}</td>
                     </tr>
                 @endif
                 @if (array_sum($negative_carry_out ?? []) < 0)
                     <tr>
                         <td>Negative liability carried forward <span class="label-sub">(comes off next period's tax)</span></td>
                         @foreach (['igst', 'cgst', 'sgst'] as $head)
-                            <td class="r">{{ inr(-$negative_carry_out[$head]) }}</td>
+                            <td class="r">{{ inr_col(-$negative_carry_out[$head]) }}</td>
                         @endforeach
                     </tr>
                 @endif
@@ -338,7 +338,7 @@
                         <div class="lbl">Total cash to deposit (PMT-06)</div>
                         <div class="lbl-sub">IGST + CGST + SGST · pay on the GST portal</div>
                     </td>
-                    <td class="amt">Rs. {{ inr($netCash['total']) }}</td>
+                    <td class="amt">₹{{ inr_col($netCash['total']) }}</td>
                 </tr>
             </table>
         </div>
@@ -347,12 +347,12 @@
     @php $g2b = $itc_2b ?? null; @endphp
     @if ($g2b && ! $g2b['not_uploaded'])
         <div class="note" style="font-style: normal; border-left-color: #b45309;">
-            <strong>GSTR-2B check.</strong> GSTR-2B confirms Rs. {{ inr($g2b['confirmed']['total']) }} of the credit in Table 4(A).
+            <strong>GSTR-2B check.</strong> GSTR-2B confirms ₹{{ inr_col($g2b['confirmed']['total']) }} of the credit in Table 4(A).
             @if ((float) $g2b['not_in_2b']['total'] > 0)
-                Rs. {{ inr($g2b['not_in_2b']['total']) }} is in your books but not in GSTR-2B yet: hold it until the supplier files (Section 16(2)(aa)). Claiming only the confirmed credit, cash to deposit is Rs. {{ inr($g2b['cash_if_2b_only']['total']) }}.
+                ₹{{ inr_col($g2b['not_in_2b']['total']) }} is in your books but not in GSTR-2B yet: hold it until the supplier files (Section 16(2)(aa)). Claiming only the confirmed credit, cash to deposit is ₹{{ inr_col($g2b['cash_if_2b_only']['total']) }}.
             @endif
             @if ((float) $g2b['unchecked']['total'] > 0)
-                Rs. {{ inr($g2b['unchecked']['total']) }} from expenses and cash memos could not be matched to GSTR-2B.
+                ₹{{ inr_col($g2b['unchecked']['total']) }} from expenses and cash memos could not be matched to GSTR-2B.
             @endif
         </div>
     @elseif ((float) $itc_other['igst'] + (float) $itc_other['cgst'] + (float) $itc_other['sgst'] > 0)
@@ -362,7 +362,7 @@
     @endif
     @if ((float) ($itc_no_gstin ?? 0) > 0)
         <div class="note" style="font-style: normal; border-left-color: #b91c1c;">
-            <strong>Rs. {{ inr($itc_no_gstin) }} of ITC is on bills without a supplier GSTIN.</strong> Credit needs a tax invoice from a registered supplier (imports aside). Add the GSTIN or mark those entries not eligible.
+            <strong>₹{{ inr_col($itc_no_gstin) }} of ITC is on bills without a supplier GSTIN.</strong> Credit needs a tax invoice from a registered supplier (imports aside). Add the GSTIN or mark those entries not eligible.
         </div>
     @endif
 

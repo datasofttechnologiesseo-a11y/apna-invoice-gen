@@ -17,7 +17,9 @@ use Illuminate\Support\Collection;
  * two returns can never disagree.
  *
  * Rules applied:
- *  - Issued invoices only; drafts never, cancelled ones only in "docs".
+ *  - Issued invoices only; drafts never, cancelled ones only in "docs" -
+ *    except one amended to nil in a later return, which stays in the return
+ *    it was filed in, since the amendment is what takes it off.
  *  - B2B = the recipient had a GSTIN when the invoice was issued (snapshot).
  *  - B2CL = unregistered, inter-state, invoice value > ₹1,00,000
  *    (Rule 59(4) as amended by Notfn 12/2024-CT, from 1 Aug 2024); other B2C
@@ -92,7 +94,8 @@ class Gstr1Builder
         [$issued, $notes, $late] = app(Gstr1LateDocuments::class)->apply($company, $from, $to, $issued, $notes,
             ['items', 'placeOfSupply', 'customer.state'],
             array_merge(CreditNote::linesAvailable() ? ['items'] : [], ['invoice.items', 'invoice.placeOfSupply', 'invoice.customer.state']));
-        $live = $issued->where('status', '!=', 'cancelled');
+        $nilledLater = $this->nilledAfter($company, $to);
+        $live = $issued->filter(fn ($inv) => $inv->status !== 'cancelled' || in_array($inv->id, $nilledLater, true));
 
         $b2b = $b2cl = $b2csMap = $cdnr = $cdnur = $exp = $hsn = [];
         $exemp = $this->emptyExemp();
@@ -417,6 +420,22 @@ class Gstr1Builder
     }
 
     /**
+     * Invoices cancelled after filing and amended to nil in a return after
+     * $to. Amended by $to, the invoice and its amendment cancel out in the
+     * build, and both are left out of its totals.
+     *
+     * @return list<int>
+     */
+    private function nilledAfter(Company $company, Carbon $to): array
+    {
+        return Gstr1Amendments::available()
+            ? \App\Models\Gstr1Amendment::where('company_id', $company->id)->where('kind', \App\Models\Gstr1Amendment::KIND_NIL)
+                ->whereNull('credit_note_id')->whereDate('amended_on', '>', $to->toDateString())
+                ->pluck('invoice_id')->map(fn ($id) => (int) $id)->all()
+            : [];
+    }
+
+    /**
      * Put this period's amendments into the build: the amendment tables, the
      * net change in GSTR-3B (revised less original), Table 8 and Table 12.
      */
@@ -447,9 +466,14 @@ class Gstr1Builder
             $o = $a->original;
             $r = $a->revised;
             $sign = $o['doc'] === 'credit_note' ? -1 : 1;
-            $this->amendSummary($out['summary'], $o, -$sign);
-            $this->amendSummary($out['summary'], $r, $sign);
-            foreach ([[$o, -$sign], [$r, $sign]] as [$doc, $s]) {
+            // A cancelled invoice of this same period is not in the totals to
+            // begin with (a year or quarter build): nothing to take off.
+            $netted = $a->isNil() && $o['doc'] !== 'credit_note' && $o['date'] >= $from->toDateString();
+            if (! $netted) {
+                $this->amendSummary($out['summary'], $o, -$sign);
+                $this->amendSummary($out['summary'], $r, $sign);
+            }
+            foreach ($netted ? [] : [[$o, -$sign], [$r, $sign]] as [$doc, $s]) {
                 if (isset($exemp[$doc['exemp_key'] ?? ''])) {
                     foreach (['nil', 'exempt', 'non_gst'] as $h) {
                         $exemp[$doc['exemp_key']][$h] = round($exemp[$doc['exemp_key']][$h] + $s * (float) ($doc['zero'][$h] ?? 0), 2);
@@ -554,9 +578,11 @@ class Gstr1Builder
                 $filedMap[$row['pos'] . '|' . (0 + $row['rate'])] = $row;
             }
             // What was filed also had the B2C invoices cancelled since: the
-            // build of that period today leaves them out.
+            // build of that period today leaves them out, unless amended to
+            // nil after it.
             if (! empty($first['filed_on'])) {
                 $cancelled = $company->invoices()->where('status', 'cancelled')
+                    ->whereNotIn('id', $this->nilledAfter($company, Carbon::parse($first['filed_to'])))
                     ->whereBetween('invoice_date', [$first['filed_from'], $first['filed_to']])
                     ->where('cancelled_at', '>', Carbon::parse($first['filed_on'])->endOfDay())
                     ->whereNotNull('finalized_at')->where('finalized_at', '<=', Carbon::parse($first['filed_on'])->endOfDay())

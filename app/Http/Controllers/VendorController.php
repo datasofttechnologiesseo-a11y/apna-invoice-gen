@@ -114,6 +114,7 @@ class VendorController extends Controller
 
         $data = $this->ledgerData($request, $vendor);
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('vendors.ledger-pdf', $data)->setPaper('a4');
+        \App\Support\PdfPages::numbered($pdf, 'Vendor ledger · ' . $vendor->name);
         $name = 'vendor-ledger-' . (\Illuminate\Support\Str::slug($vendor->name) ?: $vendor->id)
             . ($data['from'] ? '-' . $data['from']->format('Ymd') . '-' . $data['to']->format('Ymd') : '') . '.pdf';
 

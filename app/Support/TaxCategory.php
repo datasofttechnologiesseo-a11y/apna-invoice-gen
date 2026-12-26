@@ -159,8 +159,8 @@ final class TaxCategory
     /**
      * GST 2.0 (56th GST Council, rates in force from 22 September 2025)
      * folded the 12% and 28% slabs into 5%, 18% and 40% for most goods.
-     * 28% (with compensation cess) stays for tobacco and pan masala until
-     * the cess ends, and some items still carry 12%. So this is a warning,
+     * Tobacco and pan masala stayed at 28% plus compensation cess until
+     * 31 January 2026. Some items may still differ, so this is a warning,
      * never a block.
      */
     public const GST_2_0_FROM = '2025-09-22';

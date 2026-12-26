@@ -96,7 +96,7 @@ class BankSettlement
             . '. If this bank line is that money, do not record it again.';
 
         if ($line->isCredit()) {
-            $p = Payment::where('company_id', $line->company_id)->whereBetween('received_at', [$from, $to])
+            $p = Payment::movedMoney()->where('company_id', $line->company_id)->whereBetween('received_at', [$from, $to])
                 ->where(fn ($q) => $q->whereNull('method')->orWhere('method', '!=', 'cash'))
                 ->whereRaw('ABS((amount - COALESCE(tds_amount, 0)) - ?) < 0.005', [$amount])->get()->first($notTaken);
             if ($p) {

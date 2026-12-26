@@ -37,6 +37,7 @@ class ReceivablesAging extends Report
     {
         return array_merge(Aging::columns('Customer'), [
             ['key' => 'refund_due', 'label' => 'Refund due', 'type' => 'money', 'total' => true],
+            ['key' => 'advance', 'label' => 'Advance held', 'type' => 'money', 'total' => true],
             ['key' => 'net', 'label' => 'Net (ledger)', 'type' => 'money', 'total' => true],
         ]);
     }
@@ -94,6 +95,18 @@ class ReceivablesAging extends Report
             $rows->put($customerId, $row);
         }
 
+        // Advances received and not yet set against an invoice: the ledger
+        // counts them, so the net does too.
+        foreach (app(\App\Services\CustomerAdvances::class)->openByCustomer($this->company) as $customerId => $open) {
+            $customer = $customers[$customerId] ??= $open['customer'];
+            $row = $rows->get($customerId) ?? array_merge(
+                ['party' => $customer?->name ?? '-', 'gstin' => $customer?->gstin, 'count' => 0, 'oldest' => 0, 'total' => 0.0],
+                array_fill_keys(array_keys(Aging::BUCKETS), 0.0),
+            );
+            $row['advance'] = -1 * (float) $open['remaining'];
+            $rows->put($customerId, $row);
+        }
+
         // Same-named customers carry their city (or state) to tell them apart.
         $shared = $rows->countBy('party')->filter(fn ($n) => $n > 1);
 
@@ -103,7 +116,8 @@ class ReceivablesAging extends Report
                 $row['party'] .= ' (' . $where . ')';
             }
             $row['refund_due'] = $row['refund_due'] ?? 0.0;
-            $row['net'] = round($row['total'] + $row['refund_due'], 2);
+            $row['advance'] = $row['advance'] ?? 0.0;
+            $row['net'] = round($row['total'] + $row['refund_due'] + $row['advance'], 2);
 
             return $row;
         })->sortByDesc('total')->values()->all();

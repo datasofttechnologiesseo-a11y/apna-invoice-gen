@@ -1,4 +1,6 @@
 @php
+    // The account starts with a stand-in name. It must not end up on a bill.
+    $suggestedName = $company->name === auth()->user()->name . "'s Company" ? '' : $company->name;
     [$fyStart, $fyEnd] = \App\Models\Company::financialYearFor(now());
     $fyLabel = sprintf('%04d-%02d', $fyStart, $fyEnd % 100);
     $previewPrefix = old('invoice_prefix', $company->invoice_prefix ?? 'INV');
@@ -40,16 +42,8 @@
         class="bg-white rounded-2xl shadow-card ring-1 ring-gray-100 overflow-hidden"
     >
         <div class="p-6 md:p-8 bg-gradient-to-br from-brand-900 to-brand-800 text-white">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <h1 class="font-display text-2xl md:text-3xl font-extrabold">Set up your business</h1>
-                    <p class="mt-2 text-brand-100">Only the business name and state are required to start billing.</p>
-                </div>
-                <a href="{{ route('dashboard') }}"
-                   class="hidden sm:inline-flex flex-shrink-0 items-center px-3 py-1.5 rounded-lg text-xs font-semibold text-brand-100 ring-1 ring-white/25 hover:bg-white/10 transition">
-                    Skip for now
-                </a>
-            </div>
+            <h1 class="font-display text-2xl md:text-3xl font-extrabold">Set up your business</h1>
+            <p class="mt-2 text-brand-100">Only the business name and state are required to start billing.</p>
         </div>
 
         <form method="POST" action="{{ route('onboarding.business.save') }}" enctype="multipart/form-data" class="p-6 md:p-8 space-y-6">
@@ -70,7 +64,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="md:col-span-2">
                     <x-input-label for="name" value="Business name *" />
-                    <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $company->name)" required autofocus autocomplete="organization" placeholder="Acme Consulting LLP" aria-describedby="name-hint" />
+                    <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $suggestedName)" required autofocus autocomplete="organization" placeholder="Acme Consulting LLP" aria-describedby="name-hint" />
                     <p id="name-hint" class="mt-1 text-xs text-gray-500">Printed as the letterhead on invoices.</p>
                     <x-input-error :messages="$errors->get('name')" for="name" class="mt-2" />
                 </div>
@@ -207,7 +201,7 @@
                         <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div class="md:col-span-2">
                                 <x-input-label for="bank_account_name" value="Payee name (as in bank)" />
-                                <x-text-input id="bank_account_name" name="bank_account_name" type="text" class="mt-1 block w-full" :value="old('bank_account_name', $company->bank_account_name)" maxlength="120" :placeholder="$company->name ?: 'Name on the bank account'" aria-describedby="bank_account_name-hint" />
+                                <x-text-input id="bank_account_name" name="bank_account_name" type="text" class="mt-1 block w-full" :value="old('bank_account_name', $company->bank_account_name)" maxlength="120" :placeholder="$suggestedName ?: 'Name on the bank account'" aria-describedby="bank_account_name-hint" />
                                 <p id="bank_account_name-hint" class="mt-1 text-xs text-gray-500">Name on the bank account, if different from the business name.</p>
                                 <x-input-error :messages="$errors->get('bank_account_name')" for="bank_account_name" class="mt-2" />
                             </div>
@@ -255,8 +249,7 @@
 
             <input type="hidden" name="default_currency" value="INR">
 
-            <div class="border-t pt-6 flex flex-col-reverse sm:flex-row items-center justify-between gap-4">
-                <a href="{{ route('dashboard') }}" class="text-sm text-gray-600 hover:text-gray-800 py-2">Do this later</a>
+            <div class="border-t pt-6 flex justify-end">
                 <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-brand-700 hover:bg-brand-800 text-white font-semibold rounded-lg shadow-brand transition">
                     Save and continue
                     <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5-5 5M5 12h13"/></svg>

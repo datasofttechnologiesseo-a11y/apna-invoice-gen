@@ -29,6 +29,7 @@ class SalesRegister extends Report
     {
         return [
             ['key' => 'number', 'label' => 'Invoice No.'],
+            ['key' => 'doc', 'label' => 'Type', 'width' => 14],
             ['key' => 'date', 'label' => 'Date', 'type' => 'date'],
             ['key' => 'customer', 'label' => 'Customer', 'width' => 28],
             ['key' => 'gstin', 'label' => 'GSTIN', 'width' => 18],
@@ -37,6 +38,8 @@ class SalesRegister extends Report
             ['key' => 'cgst', 'label' => 'CGST', 'type' => 'money', 'total' => true],
             ['key' => 'sgst', 'label' => 'SGST/UTGST', 'type' => 'money', 'total' => true],
             ['key' => 'igst', 'label' => 'IGST', 'type' => 'money', 'total' => true],
+            ['key' => 'cess', 'label' => 'Cess', 'type' => 'money', 'total' => true, 'optional' => true],
+            ['key' => 'round_off', 'label' => 'Round Off', 'type' => 'money', 'total' => true],
             ['key' => 'total', 'label' => 'Invoice Value', 'type' => 'money', 'total' => true],
             ['key' => 'received', 'label' => 'Received', 'type' => 'money', 'total' => true],
             ['key' => 'credited', 'label' => 'Credit Notes', 'type' => 'money', 'total' => true],
@@ -78,6 +81,7 @@ class SalesRegister extends Report
             yield [
                 '_url' => route('invoices.show', $inv),
                 'number' => $inv->invoice_number ?: 'Draft #' . $inv->id,
+                'doc' => $inv->isDebitNote() ? 'Debit note' : 'Invoice',
                 'date' => $inv->invoice_date,
                 'customer' => $cust?->name,
                 'gstin' => $cust?->gstin,
@@ -88,6 +92,8 @@ class SalesRegister extends Report
                 'cgst' => $cancelled ? 0 : (float) $inv->total_cgst,
                 'sgst' => $cancelled ? 0 : (float) $inv->total_sgst,
                 'igst' => $cancelled ? 0 : (float) $inv->total_igst,
+                'cess' => $cancelled ? 0 : (float) ($inv->total_cess ?? 0),
+                'round_off' => $cancelled ? 0 : (float) $inv->round_off,
                 'total' => $cancelled ? 0 : (float) $inv->grand_total,
                 'received' => (float) $inv->paid_amount,
                 'credited' => (float) $inv->credited_amount,

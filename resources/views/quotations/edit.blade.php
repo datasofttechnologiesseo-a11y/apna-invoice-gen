@@ -69,6 +69,10 @@
             <form method="POST" action="{{ $quotation->exists ? route('quotations.update', $quotation) : route('quotations.store') }}" class="space-y-6">
                 @csrf
                 @if ($quotation->exists) @method('PATCH') @endif
+                {{-- The same form sent twice is saved once. See App\Support\SavedOnce. --}}
+                @unless ($quotation->exists)
+                    <input type="hidden" name="form_key" value="{{ old('form_key', (string) \Illuminate\Support\Str::uuid()) }}">
+                @endunless
                 @if (\App\Models\Quotation::docTypesReady())
                     <input type="hidden" name="doc_type" value="{{ $quotation->docType() }}">
                 @endif
@@ -283,7 +287,7 @@
                                     <th class="px-3 py-2 text-right">Rate (₹)</th>
                                     <th class="px-3 py-2 text-right">GST%</th>
                                     <th class="px-3 py-2 text-right">Amount</th>
-                                    <th class="px-3 py-2"></th>
+                                    <th class="px-3 py-2"><span class="sr-only">Remove</span></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -310,7 +314,7 @@
                                         </td>
                                         <td class="px-2 py-2"><input :name="`items[${idx}][rate]`" :aria-label="`Rate for line item ${idx + 1}`" x-model.number="item.rate" @input="recompute()" type="number" step="any" min="0" inputmode="decimal" class="w-28 border-gray-300 rounded text-sm text-right" required></td>
                                         <td class="px-2 py-2">
-                                            <select :name="`items[${idx}][gst_rate]`" :aria-label="`GST rate for line item ${idx + 1}`" x-model.number="item.gst_rate" @change="recompute()" class="w-20 border-gray-300 rounded text-sm">
+                                            <select :name="`items[${idx}][gst_rate]`" :aria-label="`GST rate for line item ${idx + 1}`" x-model.number="item.gst_rate" @change="recompute()" class="w-20 border-gray-300 rounded text-sm !pl-2.5 !pr-7 !bg-[position:right_0.35rem_center]">
                                                 @foreach (config('gst.rates') as $r)
                                                     <option value="{{ $r['value'] }}" title="{{ $r['label'] . ' · ' . $r['note'] }}">{{ (float) $r['value'] }}%</option>
                                                 @endforeach
@@ -361,8 +365,8 @@
                                 <label for="quote_discount_input" class="flex items-center gap-1.5">
                                     Discount
                                     <span class="inline-flex rounded border border-gray-300 overflow-hidden text-xs font-semibold">
-                                        <button type="button" @click="discountMode = 'amount'; recompute()" :class="discountMode === 'amount' ? 'bg-brand-700 text-white' : 'bg-white text-gray-600'" :aria-pressed="(discountMode === 'amount').toString()" aria-label="Discount in rupees" class="px-2.5 py-1.5">₹</button>
-                                        <button type="button" @click="discountMode = 'percent'; recompute()" :class="discountMode === 'percent' ? 'bg-brand-700 text-white' : 'bg-white text-gray-600'" :aria-pressed="(discountMode === 'percent').toString()" aria-label="Discount in percent" class="px-2.5 py-1.5">%</button>
+                                        <button type="button" @click="discountMode = 'amount'; recompute()" :class="discountMode === 'amount' ? 'bg-brand-700 text-white' : 'bg-white text-gray-600'" :aria-pressed="(discountMode === 'amount').toString()" aria-label="Discount in rupees" class="min-w-[36px] min-h-[36px] px-2.5">₹</button>
+                                        <button type="button" @click="discountMode = 'percent'; recompute()" :class="discountMode === 'percent' ? 'bg-brand-700 text-white' : 'bg-white text-gray-600'" :aria-pressed="(discountMode === 'percent').toString()" aria-label="Discount in percent" class="min-w-[36px] min-h-[36px] px-2.5">%</button>
                                     </span>
                                 </label>
                                 <input id="quote_discount_input" type="number" step="any" min="0" inputmode="decimal"

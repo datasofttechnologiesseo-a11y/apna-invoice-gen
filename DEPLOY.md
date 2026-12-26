@@ -61,7 +61,7 @@ Edit `.env`:
 ### 3. Database
 
 ```bash
-php artisan migrate --force     # runs all 55 migrations, including the legacy paid_amount back-fill
+php artisan migrate --force     # runs every migration, including the legacy paid_amount back-fill
 ```
 
 ### 4. Storage symlink
@@ -82,7 +82,7 @@ php artisan event:cache
 ```
 
 > If you ever edit a route / view / config and don't see the change, run
-> `php artisan optimize:clear` to flush the caches.
+> `php artisan optimize:clear --except=cache` to flush the caches.
 
 ### 6. File-system permissions
 
@@ -110,7 +110,7 @@ Add to the `www-data` user's crontab (`sudo crontab -u www-data -e`):
 ```
 
 Just that one line — Laravel's internal scheduler dispatches every
-defined job (`invoices:send-reminders` daily at `REMINDERS_SEND_HOUR`,
+defined job (`backup:database` nightly, `invoices:send-reminders` daily at `REMINDERS_SEND_HOUR`,
 `backups:send-weekly` on Sundays at 07:00 IST).
 
 Verify after 1 minute:
@@ -137,14 +137,17 @@ numprocs=1
 
 ### 10. Reverse-proxy & HTTPS
 
-The app trusts all proxies by default (see `bootstrap/app.php`). If you
-front with Cloudflare, Nginx, or a load balancer, make sure it forwards
+The app believes `X-Forwarded-*` headers only from this machine by default
+(`config/trustedproxy.php`), which is right for nginx with php-fpm on the same
+server. If Cloudflare or a load balancer sits in front, set `TRUSTED_PROXIES`
+in `.env` to its addresses or ranges, separated by commas, run
+`php artisan config:cache`, and make sure it forwards
 `X-Forwarded-Proto: https` and `X-Forwarded-For: <client-ip>` so signed
 invoice-share URLs validate and rate-limit buckets work per client.
 
-For hardened deployments, replace the `'*'` in
-`bootstrap/app.php` → `$middleware->trustProxies(at: '*')` with an
-explicit list of your proxy IPs.
+Without it, every visitor behind the proxy shares one login limit. Avoid
+`TRUSTED_PROXIES=*` unless only the proxy can reach the server: anyone else
+could send a false address and avoid the login limit.
 
 ### 11. Performance & SEO server config (nginx)
 
@@ -179,9 +182,20 @@ Consider wiring an exception tracker — Sentry, Bugsnag, or Flare — to
 - **App data**: users can opt into the weekly auto-backup in
   `Profile → Backups`, or download on demand. That backup is a CSV ZIP of
   their own account — not a full DB dump.
-- **Platform backups**: take nightly MySQL dumps + snapshot the
-  `storage/app/public` directory (logos + signatures) to off-host
-  storage. Restore drill: `mysql < dump.sql && tar -xf storage.tar.gz`.
+- **Whole database**: `php artisan backup:database` runs every night at
+  01:30 from the scheduler (section 8), needs `mysqldump`, and keeps 14 days in
+  `storage/app/db-backups/`. The admin overview shows when the last one was
+  made and turns red when it is late. To restore:
+
+  ```bash
+  php artisan down
+  gunzip -c storage/app/db-backups/db-<date>.sql.gz | mysql -u <user> -p <database>
+  php artisan up
+  ```
+
+- **A copy elsewhere**: these files are on the same server. Also turn on your
+  hosting provider's server snapshots, or copy `storage/app/db-backups` and
+  `storage/app/public` (logos and signatures) to another machine.
 
 ### Emergency switches
 
@@ -213,7 +227,7 @@ To confirm after deploying: open the site, check the browser console for `Refuse
 load`, and load the embed inside a third-party page.
 
 Rollback for the headers alone is one line - remove `SecurityHeaders::class` from the
-`web` group in `bootstrap/app.php` and run `php artisan optimize:clear`. No migration
+`web` group in `bootstrap/app.php` and run `php artisan optimize:clear --except=cache`. No migration
 or data change is involved.
 
 ## Subsequent deploys
@@ -255,7 +269,7 @@ Read the last `[WARN]`/`[ERROR]` lines of the deploy output.
   php8.2 $(which composer) install --no-dev --optimize-autoloader
   # only if a migration failed part way (the message names the file):
   gunzip -c storage/app/deploy-backups/db-<stamp>.sql.gz | mysql -u <user> -p <database>
-  php8.2 artisan optimize:clear && php8.2 artisan optimize
+  php8.2 artisan optimize:clear --except=cache && php8.2 artisan optimize
   sudo systemctl restart php8.2-fpm
   php8.2 artisan up
   ```
@@ -275,7 +289,7 @@ git pull
 composer install --optimize-autoloader --no-dev
 npm ci && npm run build
 php artisan migrate --force
-php artisan optimize:clear
+php artisan optimize:clear --except=cache
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
@@ -297,7 +311,7 @@ window during `optimize:clear`/`cache` is expected.
   ls /run/php/                             # phpX.Y-fpm.sock = the website's PHP
   git checkout -- composer.lock
   php8.2 $(which composer) install --no-dev --optimize-autoloader   # use the website's version
-  php8.2 artisan optimize:clear && php8.2 artisan optimize
+  php8.2 artisan optimize:clear --except=cache && php8.2 artisan optimize
   sudo systemctl restart php8.2-fpm
   ```
 
@@ -317,3 +331,22 @@ window during `optimize:clear`/`cache` is expected.
   is running as a user without write access to `storage/framework`.
 - **Invoice PDF spills to 2 pages**: we already trimmed the meta strip;
   remaining long invoices may need fewer line items or shorter terms.
+
+## Monthly plan (UPI)
+
+Add these to the server's `.env`, then run `php artisan config:cache`:
+
+    BILLING_UPI_ID=<the UPI ID of the QR code>
+
+With `BILLING_UPI_ID` empty the plan is off and nobody is limited.
+
+1. `php artisan migrate --force`. Accounts registered before 1 January 2027 need
+   no plan until 31 March 2027; later ones get 5 invoices and 5 quotations. The
+   dates are in `config/billing.php` and go by the day the account was made.
+2. `php artisan plan:emails --notice --dry-run` lists who would be told about it.
+   Without `--dry-run` it sends the email, once per account.
+3. Renewal emails go out daily from the scheduler (`php artisan schedule:run`
+   every minute in cron).
+4. Match reported payments with the bank account under Admin, Plan payments.
+5. `php artisan blog:check-wording` lists blog posts to edit for the new price.
+   Then run `php artisan blog:images` once: it makes light copies of the article covers (the scheduler does new ones daily).

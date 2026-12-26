@@ -110,7 +110,7 @@
                                     </div>
                                     <div class="text-right shrink-0">
                                         <div class="text-xs text-gray-500">Outstanding</div>
-                                        <div class="font-semibold tabular-nums {{ $owes > 0 ? 'text-gray-900' : 'text-gray-400' }}">{{ $owes > 0 ? '₹' . rupees($owes) : '–' }}</div>
+                                        <div class="font-semibold tabular-nums {{ $owes > 0 ? 'text-gray-900' : 'text-gray-500' }}">{{ $owes > 0 ? '₹' . rupees($owes) : '–' }}</div>
                                         @if ($late > 0)
                                             <div class="text-xs font-medium text-danger-700 whitespace-nowrap">Overdue {{ $late }} {{ \Illuminate\Support\Str::plural('day', $late) }}</div>
                                         @endif
@@ -183,10 +183,10 @@
                                     <td class="px-3 xl:px-4 py-3 text-gray-600">
                                         @if ($c->email)<div class="truncate max-w-[200px]" title="{{ $c->email }}">{{ $c->email }}</div>@endif
                                         @if ($c->phone)<div class="text-gray-500 font-mono text-xs">{{ $c->phone }}</div>@endif
-                                        @if (! $c->email && ! $c->phone)<span class="text-gray-400">–</span>@endif
+                                        @if (! $c->email && ! $c->phone)<span class="text-gray-500">–</span>@endif
                                     </td>
                                     <td class="px-3 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">
-                                        <div class="{{ $owes > 0 ? 'font-semibold text-gray-900' : 'text-gray-400' }}">{{ $owes > 0 ? '₹' . rupees($owes) : '–' }}</div>
+                                        <div class="{{ $owes > 0 ? 'font-semibold text-gray-900' : 'text-gray-500' }}">{{ $owes > 0 ? '₹' . rupees($owes) : '–' }}</div>
                                         @if ($late > 0)
                                             <div class="text-xs font-medium text-danger-700">Overdue {{ $late }} {{ \Illuminate\Support\Str::plural('day', $late) }}</div>
                                         @endif

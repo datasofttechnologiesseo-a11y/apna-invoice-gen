@@ -9,6 +9,10 @@
         </p>
     </div>
 
+    @if ($slot = session('place_lost'))
+        <p role="alert" class="mb-5 rounded-lg border border-accent-300 bg-accent-50 px-4 py-3 text-sm leading-relaxed text-gray-900">{{ \App\Support\OnePlace::message($slot) }} Log in below to use it here.</p>
+    @endif
+
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
@@ -27,7 +31,7 @@
             <div class="flex items-center justify-between gap-3">
                 <x-input-label for="password" :value="__('Password *')" class="font-semibold text-gray-800" />
                 @if (Route::has('password.request'))
-                    <a class="text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline underline-offset-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-600" href="{{ route('password.request') }}">
+                    <a class="inline-flex items-center min-h-[40px] -my-2.5 text-sm font-medium text-brand-700 hover:text-brand-800 hover:underline underline-offset-2 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-600" href="{{ route('password.request') }}">
                         {{ __('Forgot your password?') }}
                     </a>
                 @endif

@@ -216,8 +216,11 @@ class ProductController extends Controller
                   ->orWhereLiteralLike('sku', $q)
                   ->orWhereLiteralLike('hsn_sac', $q);
             }))
+            // An item code or barcode typed or scanned in full comes first.
+            ->when($q !== '', fn ($qb) => $qb->orderByRaw('CASE WHEN LOWER(sku) = ? THEN 0 ELSE 1 END', [mb_strtolower($q)]))
             ->orderBy('name')
-            ->limit(50)
+            // all=1: the list the device keeps for working without internet.
+            ->limit($request->boolean('all') ? 5000 : 50)
             ->withSum('stockMovements', 'quantity')
             ->get()
             // "stock" is on hand for items that track it, null otherwise; the
@@ -252,6 +255,7 @@ class ProductController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'sku' => ['nullable', 'string', 'max:60', Rule::unique('products', 'sku')->where(fn ($q) => $q->where('company_id', $company->id))],
             // HSN/SAC is required by Rule 46(g) on the invoice line, but at the
             // product level we let the user defer it. They'll still type it into
             // the invoice row if missing. 4-8 digits if provided.
@@ -266,6 +270,7 @@ class ProductController extends Controller
             'user_id' => $user->id,
             'company_id' => $company->id,
             'name' => $data['name'],
+            'sku' => $data['sku'] ?? null,
             'hsn_sac' => $data['hsn_sac'] ?? '',
             'rate' => $data['rate'],
             'gst_rate' => $data['gst_rate'],

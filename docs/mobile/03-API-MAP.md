@@ -123,6 +123,7 @@ the API version is in `app/Http/Controllers/Api/`. Both must call the **same ser
 | Team invite / roles / remove / leave | `GET/POST team`, `PATCH/DELETE team/{id}`, `POST team/{id}/resend`, `POST team/leave/{id}` | ✅ |
 | Company logo / signature | `POST companies/{id}/branding` (multipart) | ✅ |
 | Referrals | `GET referrals` | ✅ |
+| Plan status | `GET plan` | ✅ no prices or payment details, by design |
 | Blog (public) | `GET blog`, `GET blog/{slug}` | ✅ |
 | Backups (info / download / email / toggle) | `backup/*` | ✅ |
 | Push notifications (device token register) | — | ❌ (new) |

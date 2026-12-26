@@ -437,7 +437,7 @@ class CashMemoController extends Controller
 
         // ITC eligibility: checkbox defaults to ticked in the form, so an
         // absent value means the user unticked it (blocked credit per §17(5)).
-        $data['itc_eligible'] = $request->boolean('itc_eligible');
+        $data['itc_eligible'] = $request->boolean('itc_eligible') && ! $request->user()->ensureCompany()->composition_dealer;
 
         return $data;
     }

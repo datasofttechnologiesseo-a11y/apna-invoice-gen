@@ -17,9 +17,8 @@ class CustomerController extends Controller
 
         $customers = $company->customers()
             ->with('state')
-            ->when($request->search, fn ($q, $s) => $q->where(function ($w) use ($s) {
-                $w->whereLiteralLike('name', $s)->orWhereLiteralLike('email', $s);
-            }))
+            // Name, mobile, email or GSTIN, as on the website.
+            ->when(trim((string) $request->search), fn ($q, $s) => $q->search($s))
             ->orderBy('name')
             ->paginate(min((int) $request->integer('per_page', 20), 100));
 
@@ -55,70 +54,25 @@ class CustomerController extends Controller
     public function ledger(Request $request, Customer $customer): JsonResponse
     {
         $this->authorizeCustomer($request, $customer);
-        $customer->load('state');
+        // The website's own ledger, so the two can never disagree: opening
+        // balance, advances and refunds included.
+        $ledger = app(\App\Http\Controllers\CustomerController::class)->ledgerData($request, $customer->company, $customer);
+        $totals = $ledger['totals'];
 
-        $invoices = $customer->invoices()
-            ->whereIn('status', ['final', 'partially_paid', 'paid'])
-            ->with(['payments', 'creditNotes'])
-            ->orderBy('invoice_date')
-            ->orderBy('id')
-            ->get();
-
-        $totals = [
-            'invoiced' => (float) $invoices->sum('grand_total'),
-            'received' => (float) $invoices->sum('paid_amount'),
-            'credited' => (float) $invoices->sum('credited_amount'),
-        ];
-        $totals['outstanding'] = $totals['invoiced'] - $totals['received'] - $totals['credited'];
-
-        $entries = collect();
-        foreach ($invoices as $inv) {
-            $entries->push([
-                'date' => optional($inv->invoice_date)->toDateString() ?? (string) $inv->invoice_date,
-                'type' => 'invoice',
-                'ref' => $inv->invoice_number,
-                'particulars' => 'Invoice raised',
-                'debit' => (float) $inv->grand_total,
-                'credit' => 0.0,
-            ]);
-            foreach ($inv->payments as $p) {
-                $entries->push([
-                    'date' => optional($p->received_at ?? $p->created_at)->toDateString(),
-                    'type' => 'payment',
-                    'ref' => $p->reference_number ?: 'Payment',
-                    'particulars' => 'Payment received · ' . strtoupper($p->method ?? 'received'),
-                    'debit' => 0.0,
-                    'credit' => (float) $p->amount,
-                ]);
-            }
-            foreach ($inv->creditNotes as $cn) {
-                $entries->push([
-                    'date' => optional($cn->credit_note_date)->toDateString() ?? (string) $cn->credit_note_date,
-                    'type' => 'credit_note',
-                    'ref' => $cn->credit_note_number,
-                    'particulars' => 'Credit note · ' . $cn->reasonLabel(),
-                    'debit' => 0.0,
-                    'credit' => (float) $cn->amount,
-                ]);
-            }
-        }
-        // Same day: the invoice first, then what settles it (credit note,
-        // then payment). Sorting the type names alphabetically put a credit
-        // note before its own invoice and the running balance went negative.
-        $typeOrder = ['invoice' => 0, 'credit_note' => 1, 'payment' => 2];
+        // App versions in use know three entry types and stop working on any
+        // other, so the rest are sent as the nearest of those. The wording
+        // (particulars) still says what each one is.
+        $typeForApp = ['opening' => 'invoice', 'advance' => 'payment', 'refund' => 'payment'];
         $day = fn ($d) => $d instanceof \DateTimeInterface ? $d->format('Y-m-d') : substr((string) $d, 0, 10);
-        $entries = $entries->sortBy([
-            fn ($a, $b) => strcmp($day($a['date']), $day($b['date'])),
-            fn ($a, $b) => ($typeOrder[$a['type']] ?? 9) <=> ($typeOrder[$b['type']] ?? 9),
+        $entries = $ledger['entries']->map(fn ($e) => [
+            'date' => $day($e['date']),
+            'type' => $typeForApp[$e['type']] ?? $e['type'],
+            'ref' => $e['ref'],
+            'particulars' => $e['particulars'],
+            'debit' => $e['debit'],
+            'credit' => $e['credit'],
+            'balance' => round($e['balance'], 2),
         ])->values();
-
-        $running = 0.0;
-        $entries = $entries->map(function ($e) use (&$running) {
-            $running += ($e['debit'] - $e['credit']);
-            $e['balance'] = round($running, 2);
-
-            return $e;
-        });
 
         return response()->json([
             'customer' => new CustomerResource($customer),

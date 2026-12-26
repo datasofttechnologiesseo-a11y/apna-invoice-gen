@@ -39,22 +39,7 @@ class FinanceController extends Controller
         // Each category includes the GST that cannot be claimed back (blocked
         // credit, s.17(5)), as the headline expense figure does, so the
         // categories add up to that figure to the rupee.
-        $byCategory = (clone $expensesInPeriod)
-            ->select('category', DB::raw('SUM(amount + CASE WHEN itc_eligible = 0 THEN COALESCE(gst_amount, 0) ELSE 0 END) as total'), DB::raw('COUNT(*) as count'))
-            ->groupBy('category')
-            ->orderByDesc('total')
-            ->get()
-            ->map(function ($row) use ($expense) {
-                $cfg = config('expense_categories.' . $row->category, ['label' => ucfirst($row->category), 'color' => '#6b7280']);
-                return [
-                    'category' => $row->category,
-                    'label' => $cfg['label'],
-                    'color' => $cfg['color'],
-                    'total' => (float) $row->total,
-                    'count' => $row->count,
-                    'share' => $expense['taxable'] > 0 ? (float) $row->total / $expense['taxable'] * 100 : 0,
-                ];
-            });
+        $byCategory = app(\App\Services\ProfitAndLoss::class)->byCategory($company, $periodStart, $periodEnd, $expense);
 
         // ── Top 10 expenses ──
         $topExpenses = (clone $expensesInPeriod)
@@ -126,6 +111,7 @@ class FinanceController extends Controller
         [$periodStart, $periodEnd, $periodLabel, $periodKey] = $this->resolvePeriod($request);
 
         $rows = $this->filteredExpensesQuery($company, $request, $periodStart, $periodEnd)
+            ->with('purchaseBill.payments')
             ->orderBy('entry_date')->orderBy('id')->get();
 
         $byCategory = $rows->groupBy('category')->map(function ($items, $cat) {
@@ -155,6 +141,7 @@ class FinanceController extends Controller
             'company', 'rows', 'byCategory', 'summary', 'summaryWords',
             'periodStart', 'periodEnd', 'periodLabel', 'filters'
         ))->setPaper('a4', 'portrait');
+        \App\Support\PdfPages::numbered($pdf, $company->name . ' · Expense statement');
 
         $filename = 'expenses-' . $periodStart->format('Ymd') . '-' . $periodEnd->format('Ymd') . '.pdf';
         return $pdf->download($filename);
@@ -166,6 +153,7 @@ class FinanceController extends Controller
         [$periodStart, $periodEnd, $periodLabel] = $this->resolvePeriod($request);
 
         $rows = $this->filteredExpensesQuery($company, $request, $periodStart, $periodEnd)
+            ->with('purchaseBill.payments')
             ->orderBy('entry_date')->orderBy('id')->get();
 
         $filename = 'expenses-' . $periodStart->format('Ymd') . '-' . $periodEnd->format('Ymd') . '.csv';
@@ -204,7 +192,7 @@ class FinanceController extends Controller
                     number_format($taxable, 2, '.', ''),
                     number_format($gst, 2, '.', ''),
                     number_format($taxable + $gst, 2, '.', ''),
-                    strtoupper((string) $e->payment_method),
+                    $e->paymentLabel(),
                     $e->reference_number,
                     str_replace(["\r", "\n"], ' ', (string) $e->notes),
                 ]);
@@ -247,14 +235,7 @@ class FinanceController extends Controller
         $company = $request->user()->ensureCompany();
         $today = now()->startOfDay();
 
-        $invoices = $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid'])
-            ->where('balance', '>', 0)
-            ->with('customer')
-            ->orderBy('due_date')
-            ->get();
-
-        $rows = $this->bucketAging($invoices, $today);
+        $rows = app(\App\Services\AgingRows::class)->for($company, $today);
 
         // Aggregate per customer for the headline view (one row per customer)
         $byCustomer = $rows->groupBy('customer_id')->map(function ($group, $custId) use ($today) {
@@ -291,13 +272,7 @@ class FinanceController extends Controller
         $company = $request->user()->ensureCompany();
         $today = now()->startOfDay();
 
-        $invoices = $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid'])
-            ->where('balance', '>', 0)
-            ->with('customer')
-            ->orderBy('due_date')->get();
-
-        $rows = $this->bucketAging($invoices, $today);
+        $rows = app(\App\Services\AgingRows::class)->for($company, $today);
         $byCustomer = $rows->groupBy('customer_id')->map(function ($group, $custId) {
             $first = $group->first();
             return [
@@ -325,6 +300,7 @@ class FinanceController extends Controller
 
         $pdf = Pdf::loadView('finance.aging-pdf', compact('company', 'rows', 'byCustomer', 'summary', 'today'))
             ->setPaper('a4', 'landscape');
+        \App\Support\PdfPages::numbered($pdf, $company->name . ' · Receivables aging');
 
         return $pdf->download('receivables-aging-' . $today->format('Ymd') . '.pdf');
     }
@@ -374,6 +350,12 @@ class FinanceController extends Controller
                 csv_put($out, ['GST on advances received (less adjusted and refunded)', $m($d['revenue']['gst_on_advances'])]);
             }
             csv_put($out, ['Input tax credit on purchases and expenses', $m($d['expense']['gst_itc'])]);
+            if ($d['expense']['itc_reversed'] > 0) {
+                csv_put($out, ['Credit reversed under Rules 42 and 43', $m($d['expense']['itc_reversed'])]);
+            }
+            if ($d['expense']['composition_tax'] > 0) {
+                csv_put($out, ['Composition tax on turnover', $m($d['expense']['composition_tax'])]);
+            }
             csv_put($out, ['Net GST (before set-off)', $m($d['gstPayable'])]);
             csv_put($out, []);
             csv_put($out, ['Money received (receipts, advances and old dues, after TDS)', $m($d['revenue']['cash_in'])]);
@@ -387,13 +369,7 @@ class FinanceController extends Controller
         $company = $request->user()->ensureCompany();
         [$periodStart, $periodEnd, $periodLabel] = $this->resolvePeriod($request);
         $pnl = app(\App\Services\ProfitAndLoss::class)->summary($company, $periodStart, $periodEnd);
-        $byCategory = $company->expenses()->whereBetween('entry_date', [$periodStart, $periodEnd])
-            ->select('category', DB::raw('SUM(amount + CASE WHEN itc_eligible = 0 THEN COALESCE(gst_amount, 0) ELSE 0 END) as total'))
-            ->groupBy('category')->orderByDesc('total')->get()
-            ->map(fn ($row) => [
-                'label' => config('expense_categories.' . $row->category . '.label', ucfirst((string) $row->category)),
-                'total' => (float) $row->total,
-            ]);
+        $byCategory = app(\App\Services\ProfitAndLoss::class)->byCategory($company, $periodStart, $periodEnd, $pnl['expense']);
 
         return $pnl + compact('company', 'periodStart', 'periodEnd', 'periodLabel', 'byCategory');
     }
@@ -403,13 +379,7 @@ class FinanceController extends Controller
         $company = $request->user()->ensureCompany();
         $today = now()->startOfDay();
 
-        $invoices = $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid'])
-            ->where('balance', '>', 0)
-            ->with('customer')
-            ->orderBy('due_date')->get();
-
-        $rows = $this->bucketAging($invoices, $today);
+        $rows = app(\App\Services\AgingRows::class)->for($company, $today);
         $filename = 'receivables-aging-' . $today->format('Ymd') . '.csv';
 
         return response()->streamDownload(function () use ($rows, $company, $today) {
@@ -434,7 +404,7 @@ class FinanceController extends Controller
                     $r['invoice_date']?->format('d-M-Y'),
                     $r['due_date']?->format('d-M-Y'),
                     $r['days_overdue'],
-                    $r['bucket'],
+                    ['current' => '0-30 days', '30-60' => '31-60 days', '60-90' => '61-90 days', '90+' => '90+ days'][$r['bucket']] ?? $r['bucket'],
                     number_format((float) $r['grand_total'], 2, '.', ''),
                     number_format((float) $r['paid_amount'], 2, '.', ''),
                     // Grand total - paid - credit notes = balance, so the row adds up.
@@ -446,44 +416,6 @@ class FinanceController extends Controller
             csv_put($out, ['', '', '', '', '', '', '', 'TOTAL', '', '', '', number_format((float) $rows->sum('balance'), 2, '.', '')]);
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    /**
-     * Compute days overdue + bucket for each open invoice. Shared by the
-     * view, PDF and CSV endpoints — single source of bucket truth.
-     */
-    private function bucketAging($invoices, Carbon $today)
-    {
-        return $invoices->map(function ($inv) use ($today) {
-            $base = $inv->due_date ?? $inv->invoice_date ?? $today;
-            $days = (int) max(0, $today->diffInDays($base, false) * -1);
-            // Bucket the same way Tally and Zoho Books do — "current" includes
-            // not-yet-due and ≤30 days overdue; sub-₹5cr owners think in "this month vs older"
-            if ($days <= 30) {
-                $bucket = 'current';
-            } elseif ($days <= 60) {
-                $bucket = '30-60';
-            } elseif ($days <= 90) {
-                $bucket = '60-90';
-            } else {
-                $bucket = '90+';
-            }
-            return [
-                'invoice_id' => $inv->id,
-                'invoice_number' => $inv->invoice_number,
-                'invoice_date' => $inv->invoice_date,
-                'due_date' => $inv->due_date,
-                'customer_id' => $inv->customer_id,
-                'customer_name' => $inv->customer?->name ?? '—',
-                'customer_gstin' => $inv->customer?->gstin,
-                'grand_total' => (float) $inv->grand_total,
-                'paid_amount' => (float) $inv->paid_amount,
-                'credited_amount' => (float) $inv->credited_amount,
-                'balance' => (float) $inv->balance,
-                'days_overdue' => $days,
-                'bucket' => $bucket,
-            ];
-        });
     }
 
     /*
@@ -842,7 +774,25 @@ class FinanceController extends Controller
                 ->with('error', "Books are locked up to {$company->books_locked_until->format('d M Y')}. Date the expense after that.");
         }
 
-        $expense = $company->expenses()->create(array_merge($data, ['user_id' => $user->id]));
+        $once = \App\Support\SavedOnce::for($request, 'expense', $company->id);
+        $alreadySaved = false;
+        $expense = DB::transaction(function () use ($company, $user, $data, $once, &$alreadySaved) {
+            // One at a time per business: a repeat can arrive while the first
+            // is still being saved.
+            $company->newQuery()->whereKey($company->id)->lockForUpdate()->first();
+            if (($id = $once->id()) && ($first = $company->expenses()->find($id))) {
+                $alreadySaved = true;
+
+                return $first;
+            }
+            $expense = $company->expenses()->create(array_merge($data, ['user_id' => $user->id]));
+            $once->remember($expense->id);
+
+            return $expense;
+        });
+        if ($alreadySaved) {
+            return redirect()->route('finance.expenses')->with('status', \App\Support\SavedOnce::MESSAGE);
+        }
 
         AuditLog::record('expense.created',
             "Expense ₹" . inr($expense->amount) . " · " . ($expense->vendor_name ?: $expense->description),
@@ -994,8 +944,8 @@ class FinanceController extends Controller
             'category' => ['required', 'string', 'in:' . implode(',', array_keys(config('expense_categories')))],
             'vendor_name' => ['nullable', 'string', 'max:120'],
             'description' => ['required', 'string', 'max:255'],
-            'amount' => ['required', 'numeric', 'min:0'],
-            'gst_amount' => ['nullable', 'numeric', 'min:0'],
+            'amount' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
+            'gst_amount' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             'is_interstate' => ['nullable', 'boolean'],
             'itc_eligible' => ['nullable', 'boolean'],
             'payment_method' => ['nullable', 'string', 'in:cash,bank,upi,card,cheque,other'],
@@ -1014,7 +964,7 @@ class FinanceController extends Controller
 
         // ITC eligibility: the form ships a hidden "0" plus the checkbox, so an
         // unticked box reads as not-eligible (blocked credit per §17(5)).
-        $data['itc_eligible'] = $request->boolean('itc_eligible');
+        $data['itc_eligible'] = $request->boolean('itc_eligible') && ! $request->user()->ensureCompany()->composition_dealer;
         Expense::assertGstWithinSlab((float) $data['amount'], (float) $data['gst_amount']);
 
         return $data;

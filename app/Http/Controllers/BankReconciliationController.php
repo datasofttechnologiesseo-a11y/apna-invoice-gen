@@ -289,7 +289,7 @@ class BankReconciliationController extends Controller
                 'amount' => round((float) $line->debit, 2),
                 'gst_amount' => 0,
                 'is_interstate' => false,
-                'itc_eligible' => true,
+                'itc_eligible' => ! $company->composition_dealer,
                 'payment_method' => 'bank',
                 'reference_number' => mb_substr((string) $line->reference, 0, 50) ?: null,
             ]);

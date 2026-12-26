@@ -20,7 +20,7 @@
     $hasProducts = $invoice->items->contains(fn ($i) => $i->product_id !== null && $i->product?->name);
 @endphp
 
-<div class="p-4 sm:p-6 print:p-8 text-gray-900 invoice-doc">
+<div class="p-4 sm:p-6 print:p-0 text-gray-900 invoice-doc">
     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 pb-5 border-b-2 border-gray-800 print:flex-row print:justify-between">
         @php
             // A wide wordmark sits above the business name; a square or tall
@@ -57,7 +57,7 @@
             </div>
         </div>
         <div class="sm:text-right print:text-right">
-            <h2 class="text-2xl font-bold tracking-wide uppercase leading-none">{{ $documentTitle }}</h2>
+            <h2 class="text-2xl font-bold tracking-wide uppercase leading-none whitespace-nowrap">{{ $documentTitle }}</h2>
             @if ($invoice->isCancelled())
                 {{-- A cancelled invoice must never look payable, on screen or printed. --}}
                 <div class="mt-2 inline-block text-center px-3 py-1 border-2 border-danger-700 text-danger-700 rounded">
@@ -101,29 +101,29 @@
     @endphp
     <dl class="doc-facts mt-5 grid grid-cols-2 sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr print:grid-cols-none print:grid-flow-col print:auto-cols-fr gap-px overflow-hidden rounded-md border border-gray-200 bg-gray-200 text-sm">
         <div class="bg-gray-50 px-4 py-2.5">
-            <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $invoice->isDebitNote() ? 'Date' : 'Invoice date' }}</dt>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $invoice->isDebitNote() ? 'Date' : 'Invoice date' }}</dt>
             <dd class="mt-0.5 font-semibold text-gray-900 whitespace-nowrap">{{ $invoice->invoice_date?->format('d M Y') }}</dd>
         </div>
         @if ($invoice->due_date)
             <div class="bg-gray-50 px-4 py-2.5">
-                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Due date</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Due date</dt>
                 <dd class="mt-0.5 font-semibold text-gray-900 whitespace-nowrap">{{ $invoice->due_date->format('d M Y') }}</dd>
             </div>
         @endif
         @if ($invoice->placeOfSupply?->name)
             <div class="bg-gray-50 px-4 py-2.5">
-                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Place of supply</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Place of supply</dt>
                 <dd class="mt-0.5 font-semibold text-gray-900">{{ $invoice->placeOfSupply->name }}@if ($invoice->placeOfSupply->gst_code) ({{ $invoice->placeOfSupply->gst_code }})@endif</dd>
             </div>
         @endif
         {{-- Rule 46(p): "No" is a required statement, not an omission. --}}
         <div class="bg-gray-50 px-4 py-2.5 {{ $factCount % 2 === 1 && ! $showDocDue ? 'max-sm:col-span-2' : '' }}">
-            <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Reverse charge</dt>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">Reverse charge</dt>
             <dd class="mt-0.5 font-semibold {{ $invoice->reverse_charge ? 'text-accent-700' : 'text-gray-900' }}">{{ $invoice->reverse_charge ? 'Yes · Section 9(3)/9(4)' : 'No' }}</dd>
         </div>
         @if ($showDocDue)
             <div class="bg-gray-50 px-4 py-2.5 sm:text-right print:text-right {{ $factCount % 2 === 1 ? 'max-sm:col-span-2' : '' }}">
-                <dt class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{{ $docDueLabel }}</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $docDueLabel }}</dt>
                 <dd class="mt-0.5 text-base font-bold text-brand-800 whitespace-nowrap">{{ $currencySymbol }}{{ inr($docDue) }}</dd>
             </div>
         @endif
@@ -245,9 +245,9 @@
                     @if ($untaxed)
                         {{ \App\Support\TaxCategory::label($item->tax_category) }}
                     @elseif ($invoice->reverse_charge)
-                        GST {{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}% under reverse charge
+                        GST {{ (0 + (float) $item->gst_rate) }}% under reverse charge
                     @else
-                        {{ $invoice->is_interstate ? 'IGST' : 'CGST + ' . $invoice->stateTaxLabel() }} {{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}% <span class="font-mono">{{ inr($lineTax) }}</span>
+                        {{ $invoice->is_interstate ? 'IGST' : 'CGST + ' . $invoice->stateTaxLabel() }} {{ (0 + (float) $item->gst_rate) }}% <span class="font-mono">{{ inr($lineTax) }}</span>
                     @endif
                     @if ((float) ($item->cess_amount ?? 0) > 0)<span class="mx-1" aria-hidden="true">·</span>Cess <span class="font-mono">{{ inr($item->cess_amount) }}</span>@endif
                 </div>
@@ -258,7 +258,7 @@
     <div class="mt-6 overflow-x-auto print:overflow-visible max-sm:hidden lg:max-xl:hidden print:!block">
     <table class="doc-items w-full text-sm min-w-[520px] print:min-w-0">
         <thead>
-            <tr class="bg-gray-100 text-gray-700 text-left text-[11px] uppercase tracking-wide border-y border-gray-400 whitespace-nowrap">
+            <tr class="bg-gray-100 text-gray-700 text-left text-xs uppercase tracking-wide border-y border-gray-400 whitespace-nowrap">
                 <th class="px-2 py-2 font-semibold">#</th>
                 <th class="px-2 py-2 font-semibold">Description</th>
                 <th class="px-2 py-2 font-semibold">HSN/SAC</th>
@@ -303,11 +303,11 @@
                          line actually costs the buyer, GST included. Under reverse
                          charge no GST is collected, so the two are equal. --}}
                     <td class="px-2 py-2 text-right font-mono">{{ inr($item->amount) }}</td>
-                    <td class="px-2 py-2 text-right font-mono text-gray-700">
+                    <td class="doc-tax px-2 py-2 text-right font-mono text-gray-700">
                         @if (in_array($item->tax_category ?? null, ['exempt', 'non_gst'], true))
                             <div class="text-xs text-gray-600">{{ \App\Support\TaxCategory::label($item->tax_category) }}</div>
                         @else
-                            <div class="text-xs text-gray-600">{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}%</div>
+                            <div class="text-xs text-gray-600">{{ (0 + (float) $item->gst_rate) }}%</div>
                         @endif
                         @if ($invoice->reverse_charge)
                             <span class="text-xs text-gray-600" title="Payable by the recipient under reverse charge">RCM</span>
@@ -325,6 +325,8 @@
     </table>
     </div>
 
+    {{-- Totals to signature stay on one sheet when printed (.doc-tail). --}}
+    <div class="doc-tail">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 mt-6 print:grid-cols-2">
         <div class="text-sm">
             <div class="text-xs uppercase tracking-wide text-gray-500 font-semibold">Amount in words</div>
@@ -409,10 +411,10 @@
     @if ($c->bank_name || $c->bank_account_number || $c->upi_id)
         <div class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-md text-sm">
             <div class="text-xs font-semibold uppercase text-gray-500">{{ $invoice->isCancelled() ? 'Bank details' : 'Bank details for payment' }}</div>
-            <div class="mt-2 flex gap-4 items-start">
-                <div class="flex-1 grid grid-cols-2 gap-y-1 gap-x-6 text-xs">
+            <div class="mt-2 flex flex-col sm:flex-row print:flex-row gap-4 items-start">
+                <div class="w-full sm:flex-1 print:flex-1 min-w-0 break-words grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-y-1 gap-x-6 text-xs">
                     @if ($c->bank_account_name)
-                        <div class="col-span-2"><strong>Payee:</strong> {{ $c->bank_account_name }}</div>
+                        <div class="sm:col-span-2 print:col-span-2"><strong>Payee:</strong> {{ $c->bank_account_name }}</div>
                     @endif
                     @if ($c->bank_name)
                         <div><strong>Bank:</strong> {{ $c->bank_name }}</div>
@@ -427,11 +429,11 @@
                         <div><strong>IFSC:</strong> <span class="font-mono">{{ $c->bank_ifsc }}</span></div>
                     @endif
                     @if ($c->upi_id)
-                        <div class="col-span-2"><strong>UPI:</strong> <span class="font-mono">{{ $c->upi_id }}</span></div>
+                        <div class="sm:col-span-2 print:col-span-2"><strong>UPI:</strong> <span class="font-mono">{{ $c->upi_id }}</span></div>
                     @endif
                 </div>
                 @if ($showUpiQr)
-                    <div class="pl-4 border-l border-gray-200 text-center">
+                    <div class="sm:pl-4 sm:border-l print:pl-4 print:border-l border-gray-200 text-center">
                         <img src="{{ $qrDataUri }}" alt="UPI QR" style="width: 84px; height: 84px; display: block;">
                         <div class="mt-1 text-xs text-gray-600">Scan to pay {{ $currencySymbol }}{{ inr($payableAmount) }}</div>
                         <div class="text-xs text-gray-500">Any UPI app</div>
@@ -474,5 +476,6 @@
             </div>
             <div class="border-t border-gray-500 pt-1 text-xs text-gray-600">Authorised signatory</div>
         </div>
+    </div>
     </div>
 </div>

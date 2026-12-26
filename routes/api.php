@@ -44,9 +44,11 @@ Route::get('blog/{slug}', [BlogController::class, 'show'])->where('slug', '[a-z0
 // --- Authenticated ---
 // "team": a team member's app requests run in the business they joined,
 // under their role (see App\Http\Middleware\ActAsTeamMember).
-Route::middleware(['auth:sanctum', 'team'])->group(function () {
+// "once": the same save sent twice is saved once (ReplayRepeatedRequest).
+Route::middleware(['auth:sanctum', 'team', 'once'])->group(function () {
     // Session
     Route::get('me', [AuthController::class, 'me']);
+    Route::get('plan', [\App\Http\Controllers\Api\PlanController::class, 'index']);
     Route::post('auth/logout', [AuthController::class, 'logout']);
 
     // Dashboard

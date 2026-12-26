@@ -162,9 +162,9 @@ class DeepCheckDec2026Test extends TestCase
     {
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-10 10:00:00'));
         $user = User::factory()->create();
-        $company = Company::factory()->recycle($user)->create(['default_due_days' => 15]);
-        $user->forceFill(['active_company_id' => $company->id])->save();
         $state = State::factory()->create(['name' => 'Maharashtra', 'gst_code' => '27']);
+        $company = Company::factory()->recycle([$user, $state])->create(['default_due_days' => 15]);
+        $user->forceFill(['active_company_id' => $company->id])->save();
         $company->update(['state_id' => $state->id]);
         $customer = $user->customers()->create(['name' => 'Terms Traders', 'state_id' => $state->id, 'country' => 'India', 'company_id' => $company->id]);
 

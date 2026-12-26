@@ -7,7 +7,7 @@
     // it was published AND modified "today" on every single request, which
     // Google distrusts. Bump dateModified only when this guide's content changes.
     $datePublished = '2026-05-04';
-    $dateModified = '2026-07-18';
+    $dateModified = '2026-12-25';
 
     $articleSchema = [
         '@context' => 'https://schema.org',
@@ -56,13 +56,13 @@
         ['q' => 'What fields are mandatory on a GST invoice?',
          'a' => 'Under CGST Rule 46 a tax invoice must show the supplier name, address and GSTIN, a unique invoice number and date, the customer details, HSN or SAC codes, the taxable value, the GST rate and amount split into CGST and SGST or IGST, the place of supply for inter-state sales, and the signature of the supplier.'],
         ['q' => 'Is HSN code mandatory on every invoice?',
-         'a' => 'HSN for goods and SAC for services is required when either party is GST registered. The number of digits depends on turnover. For sales between two unregistered parties it is not strictly required, though it is good practice.'],
+         'a' => 'HSN for goods and SAC for services is required when either party is GST registered. The number of digits depends on the seller\'s turnover: 4 digits on bills to registered buyers up to ₹5 crore, 6 digits on every bill above that. For sales between two unregistered parties it is not strictly required, though it is good practice.'],
         ['q' => 'When do I charge CGST and SGST versus IGST?',
          'a' => 'When the supplier and the place of supply are in the same state, you charge CGST and SGST. When they are in different states, you charge IGST. The total tax is the same, only the split changes.'],
         ['q' => 'What is the difference between a proforma invoice and a GST tax invoice?',
          'a' => 'A proforma invoice is sent before the supply, usually to ask for payment in advance. It carries no GST liability and gives the buyer no input tax credit. The tax invoice under CGST Rule 46 is the legal document raised once the supply happens, and it is what fixes your GST liability and the buyer\'s ITC.'],
         ['q' => 'Do I need to generate an e-invoice (IRN) for my invoices?',
-         'a' => 'E-invoicing, where each invoice gets an IRN and QR code from the government portal, applies only to businesses above the notified aggregate-turnover threshold (currently Rs 5 crore; always confirm the latest notification). Below that limit a normal Rule 46 tax invoice, like the format described here, is sufficient.'],
+         'a' => 'E-invoicing, where each invoice gets an IRN and QR code from the government portal, applies only to businesses above the notified aggregate-turnover threshold (currently ₹5 crore; always confirm the latest notification). Below that limit a normal Rule 46 tax invoice, like the format described here, is sufficient.'],
         ['q' => 'How do I make a GST invoice online?',
          'a' => 'Create it with ' . $appName . '. The CGST, SGST and IGST split, HSN and SAC fields and a clean PDF are handled for you.'],
     ];

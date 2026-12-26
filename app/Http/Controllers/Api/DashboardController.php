@@ -27,11 +27,6 @@ class DashboardController extends Controller
 
         $issued = ['final', 'partially_paid', 'paid'];
 
-        $outstanding = (float) $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid'])
-            ->where('balance', '>', 0)
-            ->sum('balance');
-
         $overdue = (float) $company->invoices()
             ->overdueOn(\App\Models\Invoice::todayInIndia())
             ->sum('balance');
@@ -66,7 +61,8 @@ class DashboardController extends Controller
             'data' => [
                 'company' => ['id' => $company->id, 'name' => $company->name, 'gstin' => $company->gstin],
                 'kpis' => [
-                    'outstanding' => round($outstanding, 2),
+                    // Old dues included, as the website's tile and the aging page.
+                    'outstanding' => round((float) $summary->stats()['outstanding'], 2),
                     'overdue' => round($overdue, 2),
                     'revenue_fy' => round($revenueFy, 2),
                     'revenue_this_month' => round($revenueThisMonth, 2),

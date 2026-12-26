@@ -15,13 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'super-admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
             'team' => \App\Http\Middleware\ActAsTeamMember::class,
+            'once' => \App\Http\Middleware\ReplayRepeatedRequest::class,
         ]);
 
-        // Trust reverse-proxy headers (X-Forwarded-Proto / -For / -Host) so
-        // HTTPS detection, signed-URL verification and client IP for rate
-        // limits work correctly behind Cloudflare / load balancers.
-        // In a fully locked-down deployment, swap '*' for an explicit allowlist.
-        $middleware->trustProxies(at: '*');
+        // Reverse-proxy headers (X-Forwarded-Proto / -For / -Host) are believed
+        // only from the proxies in config/trustedproxy.php (TRUSTED_PROXIES in
+        // .env; this machine by default). Believing them from everyone let a
+        // visitor change X-Forwarded-For and never reach the login limit.
 
         // Check a public link's signature before looking up the invoice or
         // quotation it names: otherwise an unsigned request for a number that
@@ -41,12 +41,19 @@ return Application::configure(basePath: dirname(__DIR__))
         // Security response headers on every HTML document.
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
+            // www to the main address, for visitors on public pages only.
+            \App\Http\Middleware\CanonicalHost::class,
             // Remembers the ad click / UTM tags a visitor arrived with, for sign-up attribution.
             \App\Http\Middleware\CaptureAttribution::class,
             // No-op unless APP_ENV=local and LOCAL_AUTO_LOGIN=true.
             \App\Http\Middleware\LocalAutoLogin::class,
+            // One computer and one phone per login. Before the line below, which
+            // swaps a team member for the owner.
+            \App\Http\Middleware\OnePlaceAtATime::class,
             // Team members work in the owner's business under their role.
             \App\Http\Middleware\ActAsTeamMember::class,
+            // Copies for reading and entries sent later, without internet.
+            \App\Http\Middleware\OfflineWork::class,
         ]);
         // ...and it has to sign in before the auth check runs, which Laravel
         // otherwise hoists ahead of anything not on its priority list.

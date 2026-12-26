@@ -414,9 +414,9 @@
 
                         <div>
                             <label class="flex items-start gap-2 text-sm">
-                                <input type="checkbox" name="itc_eligible" value="1" @checked(old('itc_eligible', $bill->exists ? $bill->itc_eligible : true)) class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
+                                <input type="checkbox" name="itc_eligible" value="1" @checked(old('itc_eligible', $bill->exists ? $bill->itc_eligible : ! $company->composition_dealer)) @disabled($company->composition_dealer) class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
                                 <span><span class="font-medium text-gray-800">Input tax credit claimable</span>
-                                    <span class="block text-xs text-gray-500">Untick for blocked credit. The GST is then added to cost.</span></span>
+                                    <span class="block text-xs text-gray-500">{{ $company->composition_dealer ? 'A composition dealer cannot claim input credit. The GST is part of the cost.' : 'Untick for blocked credit. The GST is then added to cost.' }}</span></span>
                             </label>
                             <details class="ml-6 mt-1 text-xs text-gray-600">
                                 <summary class="inline-flex items-center min-h-[40px] cursor-pointer font-semibold text-brand-700">Why?</summary>
@@ -463,10 +463,10 @@
                             <x-input-error :messages="$errors->get('bill_discount')" for="bill_discount" class="text-right" />
                             <div class="flex justify-between border-t border-gray-100 pt-1.5"><dt class="text-gray-600">Taxable value</dt><dd class="font-mono tabular-nums" x-text="'₹' + fmt(totals.subtotal)"></dd></div>
                             <template x-if="!isInterstate">
-                                <div class="space-y-1.5">
                                     <div class="flex justify-between"><dt class="text-gray-600">CGST</dt><dd class="font-mono tabular-nums" x-text="'₹' + fmt(totals.cgst)"></dd></div>
+                            </template>
+                            <template x-if="!isInterstate">
                                     <div class="flex justify-between"><dt class="text-gray-600" x-text="stateTaxLabel"></dt><dd class="font-mono tabular-nums" x-text="'₹' + fmt(totals.sgst)"></dd></div>
-                                </div>
                             </template>
                             <template x-if="isInterstate">
                                 <div class="flex justify-between"><dt class="text-gray-600">IGST</dt><dd class="font-mono tabular-nums" x-text="'₹' + fmt(totals.igst)"></dd></div>

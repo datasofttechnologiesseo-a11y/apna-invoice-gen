@@ -65,6 +65,9 @@ class CashMemoController extends Controller
         $memo = DB::transaction(function () use ($company, $user, $data) {
             $company = $company->lockForUpdate()->find($company->id);
             $computed = $this->compute($data);
+            // Credit needs the supplier's own tax invoice (Section 16(2)(a)), so
+            // a memo carries none unless it is asked for.
+            $claimable = (bool) ($data['itc_eligible'] ?? false) && ! $company->composition_dealer;
 
             $expense = $company->expenses()->create([
                 'user_id' => $user->id,
@@ -74,6 +77,7 @@ class CashMemoController extends Controller
                 'description' => 'Cash purchase from ' . $data['seller_name'],
                 'amount' => $computed['taxable_value'],
                 'gst_amount' => $computed['total_cgst'] + $computed['total_sgst'] + $computed['total_igst'],
+                'itc_eligible' => $claimable,
                 'payment_method' => $data['payment_mode'] ?? 'cash',
                 'reference_number' => $data['reference_number'] ?? null,
                 'notes' => $data['notes'] ?? null,
@@ -100,6 +104,7 @@ class CashMemoController extends Controller
                 'total_igst' => $computed['total_igst'],
                 'round_off' => $computed['round_off'],
                 'grand_total' => $computed['grand_total'],
+                'itc_eligible' => $claimable,
                 'amount_in_words' => NumberToWords::indianRupees($computed['grand_total']),
                 'payment_mode' => $data['payment_mode'] ?? 'cash',
                 'reference_number' => $data['reference_number'] ?? null,
@@ -144,7 +149,7 @@ class CashMemoController extends Controller
         $company = $cashMemo->company;
         $book = app(CashMemoBook::class);
         $data = $request->validate($book->rules($cashMemo->company_id, $cashMemo->id));
-        $data['itc_eligible'] = $request->has('itc_eligible') ? $request->boolean('itc_eligible') : (bool) ($cashMemo->itc_eligible ?? true);
+        $data['itc_eligible'] = $request->has('itc_eligible') ? $request->boolean('itc_eligible') : (bool) $cashMemo->itc_eligible;
 
         // Books-lock guards BOTH the existing date and the new date.
         if ($company->isBooksLockedOn($cashMemo->memo_date) || $company->isBooksLockedOn($data['memo_date'])) {
@@ -215,9 +220,10 @@ class CashMemoController extends Controller
             'seller_name' => ['required', 'string', 'max:160'],
             'seller_address' => ['nullable', 'string', 'max:500'],
             'seller_gstin' => ['nullable', 'string', 'max:20'],
+            'itc_eligible' => ['nullable', 'boolean'],
             'seller_phone' => ['nullable', 'string', 'max:30'],
             'seller_state' => ['nullable', 'string', 'max:80'],
-            'discount' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY],
             'gst_rate' => ['nullable', 'numeric', 'in:' . implode(',', config('gst.allowed_values'))],
             'is_interstate' => ['nullable', 'boolean'],
             'payment_mode' => ['required', 'string', 'in:cash,upi,card,bank,cheque,other'],
@@ -227,9 +233,9 @@ class CashMemoController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.hsn_sac' => ['nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
         ]);
     }
 

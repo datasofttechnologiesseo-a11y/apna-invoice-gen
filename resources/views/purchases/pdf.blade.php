@@ -26,6 +26,7 @@
         .meta td.k { color: #666; background: #f7f7f7; width: 18%; }
         .items { width: 100%; margin-bottom: 10px; }
         .items th { background: #f0f0f0; padding: 5px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid #999; text-align: left; }
+        .items th.r { text-align: right; }
         .items td { padding: 5px; border-bottom: 1px solid #e5e5e5; font-size: 9.5px; vertical-align: top; }
         .r { text-align: right; }
         .mono { font-family: DejaVu Sans Mono, monospace; }

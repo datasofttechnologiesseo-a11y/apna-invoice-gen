@@ -12,6 +12,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(\App\Services\PlanService::class);
         // One bank matcher per request: it keeps what is already matched in
         // memory, and the bill settler works from the same copy.
         $this->app->scoped(\App\Services\BankReconciler::class);
@@ -23,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, [\App\Support\OnePlace::class, 'signedIn']);
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Logout::class, [\App\Support\OnePlace::class, 'signedOut']);
+
         // Search boxes: what the user types is matched literally. A plain
         // LIKE '%{$s}%' treated % and _ as wildcards, so searching "%" listed
         // every record. '!' is the escape character: unlike a backslash it
@@ -54,8 +58,8 @@ class AppServiceProvider extends ServiceProvider
 
         // In production, pin every generated URL (route(), url(), signed links,
         // sitemap, canonicals) to the configured APP_URL origin regardless of
-        // the incoming Host header. With trustProxies('*') the request host is
-        // CDN/attacker-controlled, so without this a request to www./apex/an IP
+        // the incoming Host header. The request host is
+        // chosen by the visitor or a CDN, so without this a request to www./apex/an IP
         // vhost would emit self-referencing canonicals on the wrong host and
         // split indexing signals. Left untouched in local/testing so dev on
         // :8123 and the test suite keep using the request host.

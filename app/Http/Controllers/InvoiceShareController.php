@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Mail\InvoiceMail;
 use App\Models\Invoice;
 use App\Support\NumberToWords;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -164,9 +163,7 @@ class InvoiceShareController extends Controller
         $style = $invoice->style ?: 'classic';
         $print = ! $request->boolean('color');
 
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style', 'print'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+        $pdf = \App\Support\InvoicePdf::make(compact('invoice', 'amountInWords', 'style', 'print'));
 
         $filename = 'invoice-' . $invoice->filenameSafeNumber() . '.pdf';
 

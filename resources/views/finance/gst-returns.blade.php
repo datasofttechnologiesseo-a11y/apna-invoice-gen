@@ -107,7 +107,7 @@
                                         @if ($cmp['scheme'])<span class="block text-xs text-gray-500">{{ $cmp['scheme']['short'] }}: {{ 0 + $cmp['scheme']['rate'] }}% of ₹{{ $money($cmp['base']) }}{{ $cmp['scheme']['base'] === 'taxable' ? ' taxable turnover' : ' turnover' }}</span>@endif
                                     </td>
                                     <td class="px-4 py-3 text-right">{{ $money($cmp['outward']['value']) }}</td>
-                                    <td class="px-4 py-3 text-right text-gray-400">0.00</td>
+                                    <td class="px-4 py-3 text-right text-gray-500">0.00</td>
                                     <td class="px-4 py-3 text-right">{{ $money($cmp['outward']['cgst']) }}</td>
                                     <td class="px-4 sm:px-5 py-3 text-right">{{ $money($cmp['outward']['sgst']) }}</td>
                                 </tr>
@@ -203,7 +203,7 @@
                                 <div class="flex justify-between gap-3"><dt class="text-gray-600">Documents</dt><dd class="text-gray-900 tabular-nums">{{ $s1['invoices'] }} {{ \Illuminate\Support\Str::plural('invoice', $s1['invoices']) }}, {{ $s1['credit_notes'] }} {{ \Illuminate\Support\Str::plural('credit note', $s1['credit_notes']) }}</dd></div>
                             </dl>
                             @if ($fix1 > 0 && ! $f1)
-                                <a href="#before-you-file" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent-800 hover:underline">{{ $fix1 }} {{ \Illuminate\Support\Str::plural('point', $fix1) }} to check first</a>
+                                <a href="#before-you-file" class="mt-1 sm:mt-3 min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 text-xs font-semibold text-accent-800 hover:underline">{{ $fix1 }} {{ \Illuminate\Support\Str::plural('point', $fix1) }} to check first</a>
                             @endif
                             @if (isset($changed['gstr1']))
                                 <p class="mt-3 text-xs text-accent-900 bg-accent-50 ring-1 ring-accent-200 rounded-md px-2.5 py-2" role="alert">
@@ -284,7 +284,7 @@
                                 @endif
                             </div>
                             @if ($fix3 > 0 && ! $f3)
-                                <a href="#before-you-file" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent-800 hover:underline">{{ $fix3 }} {{ \Illuminate\Support\Str::plural('point', $fix3) }} to check first</a>
+                                <a href="#before-you-file" class="mt-1 sm:mt-3 min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 text-xs font-semibold text-accent-800 hover:underline">{{ $fix3 }} {{ \Illuminate\Support\Str::plural('point', $fix3) }} to check first</a>
                             @endif
                             @if (isset($changed['gstr3b']))
                                 <p class="mt-3 text-xs text-accent-900 bg-accent-50 ring-1 ring-accent-200 rounded-md px-2.5 py-2" role="alert">
@@ -393,7 +393,7 @@
                 <section class="grid grid-cols-1 lg:grid-cols-2 gap-4" aria-label="Filing on the GST portal">
                     <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 sm:p-5">
                         <h2 class="font-semibold text-gray-900">Filing GSTR-1 on the portal</h2>
-                        <ol class="mt-3 space-y-2 text-sm text-gray-700 list-decimal pl-5 marker:text-gray-400">
+                        <ol class="mt-3 space-y-2 text-sm text-gray-700 list-decimal pl-5 marker:text-gray-500">
                             <li>Download the JSON above.</li>
                             <li>Log in at <a href="{{ \App\Support\GstPortal::LOGIN }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 hover:underline">gst.gov.in</a>, open the <a href="{{ \App\Support\GstPortal::RETURNS_DASHBOARD }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 hover:underline">Returns Dashboard</a> and pick {{ $fyLabel }} and {{ $period->quarterly ? 'the quarter' : $period->start->format('F') }}.</li>
                             <li>On GSTR-1 choose Prepare Offline, then Upload, and select the file.</li>
@@ -407,7 +407,7 @@
                     </div>
                     <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 sm:p-5">
                         <h2 class="font-semibold text-gray-900">Filing GSTR-3B on the portal</h2>
-                        <ol class="mt-3 space-y-2 text-sm text-gray-700 list-decimal pl-5 marker:text-gray-400">
+                        <ol class="mt-3 space-y-2 text-sm text-gray-700 list-decimal pl-5 marker:text-gray-500">
                             <li>File GSTR-1 first. Table 3 of GSTR-3B fills from it and cannot be edited there; a mistake is corrected through GSTR-1A before GSTR-3B is filed.</li>
                             <li>On the Returns Dashboard open GSTR-3B, choose Prepare Online and answer the questions.</li>
                             <li>Check each table against <a href="{{ route('finance.gstr3b', $period->query()) }}" class="font-semibold text-brand-700 hover:underline">Figures to enter</a>. Table 4 fills from GSTR-2B; claim only credit that 2B confirms.</li>

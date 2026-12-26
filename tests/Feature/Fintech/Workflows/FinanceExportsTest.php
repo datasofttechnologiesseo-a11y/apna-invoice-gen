@@ -195,10 +195,10 @@ class FinanceExportsTest extends TestCase
         $this->assertCount(4, $lines);
         $want = [
             // invoice, customer, days, bucket, grand, paid, credited, balance
-            ['INV-0001', 'Kaveri Agencies', '133', '90+', 2360, 0, 236, 2124],
-            ['INV-0002', 'Patil Stores', '73', '60-90', 1050, 0, 0, 1050],
-            ['INV-0003', 'Kaveri Agencies', '41', '30-60', 590, 0, 0, 590],
-            ['INV-0004', 'Patil Stores', '0', 'current', 1180, 180, 0, 1000],
+            ['INV-0001', 'Kaveri Agencies', '133', '90+ days', 2360, 0, 236, 2124],
+            ['INV-0002', 'Patil Stores', '73', '61-90 days', 1050, 0, 0, 1050],
+            ['INV-0003', 'Kaveri Agencies', '41', '31-60 days', 590, 0, 0, 590],
+            ['INV-0004', 'Patil Stores', '0', '0-30 days', 1180, 180, 0, 1000],
         ];
         foreach ($want as $i => [$no, $cust, $days, $bucket, $grand, $paid, $cred, $bal]) {
             $r = $lines[$i];
@@ -226,8 +226,8 @@ class FinanceExportsTest extends TestCase
             $this->assertMoney($v, $pdfSummary[$k], "PDF summary {$k}");
         }
         $pdfText = $this->pdfText('finance.aging-pdf');
-        $this->assertStringContainsString('Rs. 4,764', $pdfText);
-        $this->assertStringContainsString('Rs. 2,124', $pdfText);
+        $this->assertStringContainsString('₹4,764', $pdfText);
+        $this->assertStringContainsString('₹2,124', $pdfText);
 
         // API: the same summary and per-customer split.
         $api = $this->apiAs($this->owner)->getJson('/api/finance/aging')->assertOk();
@@ -314,9 +314,9 @@ class FinanceExportsTest extends TestCase
         $this->assertMoney(2725, $ps['gst']);
         $this->assertMoney(20725, $ps['cash_out']);
         $pdfText = $this->pdfText('finance.expenses-report');
-        $this->assertStringContainsString('Rs. 18,000', $pdfText);
-        $this->assertStringContainsString('Rs. 20,725', $pdfText);
-        $this->assertStringContainsString('ITC claimable Rs. 1,825', $pdfText);
+        $this->assertStringContainsString('₹18,000', $pdfText);
+        $this->assertStringContainsString('₹20,725', $pdfText);
+        $this->assertStringContainsString('ITC claimable ₹1,825', $pdfText);
 
         // API: same files, and the list totals match for the same dates.
         $this->assertSame($this->body($csv), $this->body($this->apiAs($this->owner)->get('/api/finance/expenses/export/csv')->assertOk()));

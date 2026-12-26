@@ -71,8 +71,29 @@ class DashboardSummary
 
     public function todayCollected(): float
     {
-        return $this->remember('todayCollected', fn () => (float) $this->payments()
-            ->whereBetween('received_at', [now()->startOfDay(), now()->endOfDay()])->sum('amount'));
+        return $this->moneyIn()['today']['total'];
+    }
+
+    /** Money received today, this month, and on the same days of last month (MoneyReceived). */
+    private function moneyIn(): array
+    {
+        return $this->remember('moneyIn', function () {
+            [$prevStart, $prevTo] = $this->sameDaysLastMonth();
+
+            return app(MoneyReceived::class)->during($this->company, [
+                'today' => [now()->startOfDay(), now()->endOfDay()],
+                'month' => [now()->startOfMonth(), now()->endOfMonth()],
+                'prev' => [$prevStart, $prevTo],
+            ]);
+        });
+    }
+
+    /** The 1st of last month up to today's date in it. */
+    private function sameDaysLastMonth(): array
+    {
+        $start = now()->subMonthNoOverflow()->startOfMonth();
+
+        return [$start, (clone $start)->addDays(min(now()->day, $start->daysInMonth) - 1)->endOfDay()];
     }
 
     public function stats(): array
@@ -95,8 +116,7 @@ class DashboardSummary
                     ->whereIn('status', self::OPEN)->sum('balance'),
                 // Lifetime payments received (sum of receipts), and this-month subset.
                 'received_total' => (clone $payments)->sum('amount'),
-                'received_this_month' => (clone $payments)
-                    ->whereBetween('received_at', [$monthStart, $monthEnd])->sum('amount'),
+                'received_this_month' => $this->moneyIn()['month']['total'],
                 'receipts_issued' => (clone $payments)->where('amount', '>', 0)->count(),
                 // Two halves of one card: what this month's bills add up to, and
                 // how much of it has come in. Both exclude drafts (not issued) and
@@ -115,15 +135,13 @@ class DashboardSummary
                     ->whereNotIn('status', ['draft', 'cancelled'])
                     ->whereBetween('invoice_date', [$monthStart, $monthEnd])
                     ->sum('credited_amount'),
-                'received_count_this_month' => (clone $payments)->where('amount', '>', 0)
-                    ->whereBetween('received_at', [$monthStart, $monthEnd])->count(),
+                'received_count_this_month' => $this->moneyIn()['month']['count'],
             ];
 
             // The same days of last month (the 1st up to today's date), so "sales
             // this month" has something fair to stand against: a part month beside
             // a full one always looks like a fall. Same rules as the figures above.
-            $prevStart = now()->subMonthNoOverflow()->startOfMonth();
-            $prevTo = (clone $prevStart)->addDays(min(now()->day, $prevStart->daysInMonth) - 1)->endOfDay();
+            [$prevStart, $prevTo] = $this->sameDaysLastMonth();
             $prevSales = (clone $invoices)->where('currency', $currency)
                 ->whereNotIn('status', ['draft', 'cancelled'])
                 ->whereBetween('invoice_date', [$prevStart, $prevTo]);
@@ -132,8 +150,7 @@ class DashboardSummary
                 ->whereNotIn('status', ['draft', 'cancelled'])
                 ->whereBetween('invoice_date', [$monthStart, now()->endOfDay()]);
             $stats['sales_to_date'] = (float) (clone $salesToDate)->sum('grand_total') - (float) (clone $salesToDate)->sum('credited_amount');
-            $stats['received_prev_span'] = (float) (clone $payments)
-                ->whereBetween('received_at', [$prevStart, $prevTo])->sum('amount');
+            $stats['received_prev_span'] = $this->moneyIn()['prev']['total'];
             $stats['prev_span_label'] = $prevStart->format('j') === $prevTo->format('j')
                 ? $prevTo->format('j M')
                 : $prevStart->format('j').'–'.$prevTo->format('j M');
@@ -291,7 +308,7 @@ class DashboardSummary
                 // Net of credit notes, like the sales tile and the ring.
                 ['total' => 'grand_total - credited_amount']
             );
-            $collectedMonths = $byMonth($this->payments(), 'received_at', ['total' => 'amount']);
+            $collectedMonths = array_map(fn ($total) => ['total' => $total], app(MoneyReceived::class)->byMonth($this->company, $spineStart));
             $spendMonths = $byMonth(
                 $this->company->expenses(),
                 'entry_date',
@@ -541,9 +558,16 @@ class DashboardSummary
         });
     }
 
+    /** Customers' unpaid opening balances. They are kept in rupees. */
+    private function openingDues(): Collection
+    {
+        return $this->remember('openingDues', fn () => $this->currency() === 'INR'
+            ? app(OpeningBalances::class)->agingDocs($this->company, 'customer') : collect());
+    }
+
     /**
      * "Who owes you": the five customers with the largest unpaid balance on
-     * issued invoices, in the same currency and on the same basis as the
+     * issued invoices and old dues, in the same currency and on the same basis as the
      * Outstanding tile. Empty when the role cannot open customer ledgers.
      * Each customer carries owed, oldest_due (oldest open due date),
      * oldest_overdue_due, overdue_days and remind_url (WhatsApp, or null).
@@ -561,16 +585,26 @@ class DashboardSummary
                 ->where('balance', '>', 0);
             $indiaToday = Invoice::todayInIndia();
 
-            return $company->customers()
-                ->whereHas('invoices', $owing)
+            $dues = $this->openingDues()->keyBy('party_id');
+            $customers = fn () => $company->customers()
                 ->withSum(['invoices as owed' => $owing], 'balance')
                 ->withMin(['invoices as oldest_overdue_due' => fn ($q) => $owing($q)
                     ->whereRaw('DATE('.Invoice::DUE_ON_SQL.') < ?', [$indiaToday])], \Illuminate\Support\Facades\DB::raw(Invoice::DUE_ON_SQL))
-                ->withMin(['invoices as oldest_due' => $owing], 'due_date')
-                ->orderByDesc('owed')
-                ->orderBy('name')
-                ->take(5)
-                ->get()
+                ->withMin(['invoices as oldest_due' => $owing], 'due_date');
+
+            // The five who owe most on invoices, and everyone with an old due: the top five are among them.
+            return $customers()->whereHas('invoices', $owing)->orderByDesc('owed')->orderBy('name')->take(5)->get()
+                ->concat($dues->isEmpty() ? [] : $customers()->whereKey($dues->keys())->get())
+                ->unique('id')
+                ->each(function ($c) use ($dues) {
+                    if ($due = $dues->get($c->id)) {
+                        $on = Carbon::parse($due['due'])->toDateString();
+                        $c->owed = round((float) $c->owed + $due['balance'], 2);
+                        $c->oldest_due = min(array_filter([$c->oldest_due, $on]));
+                        $c->oldest_overdue_due = min(array_filter([$c->oldest_overdue_due, $on]));
+                    }
+                })
+                ->sortBy([['owed', 'desc'], ['name', 'asc']])->take(5)->values()
                 ->each(function ($c) use ($company, $indiaToday) {
                     $c->overdue_days = $c->oldest_overdue_due
                         ? (int) Carbon::parse($c->oldest_overdue_due)->startOfDay()->diffInDays(Carbon::parse($indiaToday))
@@ -610,6 +644,12 @@ class DashboardSummary
                     $out[$b]['amount'] += (float) $inv->balance;
                     $out[$b]['count']++;
                 });
+            // Dues from before the books were kept here, as the Outstanding tile and the aging page count them.
+            foreach ($this->openingDues() as $due) {
+                $b = Aging::bucketFor(Aging::daysPastDue($due['due'], $today));
+                $out[$b]['amount'] += $due['balance'];
+                $out[$b]['count']++;
+            }
 
             return array_values(array_map(fn ($row) => array_merge($row, ['amount' => round($row['amount'], 2)]), $out));
         });

@@ -71,7 +71,7 @@ class MassAssignmentTest extends TestCase
             'invoice_id' => $b['invoiceOpen']->id, 'vendor_id_override' => $b['vendor']->id, 'token' => 'attacker-known-token',
             'invoice_counter' => 500, 'receipt_counter' => 500, 'credit_note_counter' => 500, 'active_company_id' => $b['company']->id,
             'email_verified_at' => '2026-01-01 00:00:00', 'phone_verified_at' => '2026-01-01 00:00:00', 'referral_code' => 'HACKER',
-            'referred_by_user_id' => $b['owner']->id, 'taxable_value' => 1, 'amount_in_words' => 'One rupee', 'erased_at' => null,
+            'referred_by_user_id' => $b['owner']->id, 'referred_friends' => 10, 'referral_months_used' => 5, 'taxable_value' => 1, 'amount_in_words' => 'One rupee', 'erased_at' => null,
             'onboarded_at' => '2020-01-01 00:00:00', 'logo_path' => '../../.env', 'signature_path' => '../../.env',
         ], array_flip($except));
     }
@@ -340,7 +340,7 @@ class MassAssignmentTest extends TestCase
         $this->post('/register', [
             'name' => 'New Person', 'email' => 'new.person@example.test', 'phone' => '9876501234',
             'password' => 'S3cure-pass-word', 'password_confirmation' => 'S3cure-pass-word', 'terms_accepted' => '1',
-        ] + $this->extras())->assertRedirect(route('register.verify'));
+        ] + $this->extras(['referral_code']))->assertRedirect(route('register.verify'));
         $this->assertNull(User::where('email', 'new.person@example.test')->first(), 'no account before the code is verified');
 
         Sanctum::actingAs(new User()); // reset any guard state
@@ -348,12 +348,13 @@ class MassAssignmentTest extends TestCase
         $this->postJson('/api/auth/register', [
             'name' => 'Api Person', 'email' => 'api.person@example.test', 'phone' => '9876501235',
             'password' => 'S3cure-pass-word', 'password_confirmation' => 'S3cure-pass-word',
-        ] + $this->extras())->assertCreated();
+        ] + $this->extras(['referral_code']))->assertCreated();
         $u = User::where('email', 'api.person@example.test')->sole();
         $this->assertFalse((bool) $u->is_super_admin);
         $this->assertNull($u->lifetime_free_at);
         $this->assertNull($u->guide_completed_at);
         $this->assertNull($u->referred_by_user_id);
+        $this->assertSame(0, $u->referred_friends);
         $this->assertNotSame($this->b['company']->id, (int) $u->active_company_id);
     }
 

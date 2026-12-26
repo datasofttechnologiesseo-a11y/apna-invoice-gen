@@ -68,7 +68,7 @@
             </button>
         </div>
 
-        <form @submit.prevent="submit" class="p-5 space-y-4">
+        <form @submit.prevent="submit" data-works-offline class="p-5 space-y-4">
             {{-- Generic error banner --}}
             <div x-show="genericError" x-cloak role="alert" class="p-3 bg-danger-50 border border-danger-200 text-danger-800 rounded text-sm" x-text="genericError"></div>
 

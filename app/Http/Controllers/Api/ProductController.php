@@ -50,9 +50,10 @@ class ProductController extends Controller
                   ->orWhereLiteralLike('hsn_sac', $q);
             }))
             ->orderBy('name')
-            ->limit(50)
+            // all=1: the list the phone keeps for working without internet.
+            ->limit($request->boolean('all') ? 5000 : 50)
             ->withSum('stockMovements', 'quantity')
-            ->get(['id', 'name', 'sku', 'hsn_sac', 'unit', 'rate', 'gst_rate', 'track_stock', 'opening_stock']);
+            ->get();
 
         // Same fields as the website's item search, including stock on hand
         // (null for items that do not track stock), so the app can warn
@@ -65,6 +66,9 @@ class ProductController extends Controller
             'unit' => $p->unit,
             'rate' => $p->rate,
             'gst_rate' => $p->gst_rate,
+            'tax_category' => $p->tax_category,
+            'cess_rate' => (float) $p->cess_rate,
+            'cess_per_unit' => (float) $p->cess_per_unit,
             'stock' => $p->track_stock ? $p->stockOnHand() : null,
         ])->values());
     }
