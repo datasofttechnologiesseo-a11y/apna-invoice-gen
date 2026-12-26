@@ -58,7 +58,7 @@
     @if ($total <= 0)
         <div class="mt-6 py-8 text-center text-sm text-gray-500">{{ $empty }}</div>
     @else
-        <div class="mt-5 flex flex-col sm:flex-row items-center gap-6">
+        <div class="mt-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6">
             <div class="relative shrink-0 w-36 h-36">
                 <svg viewBox="0 0 42 42" class="w-full h-full -rotate-90" role="img"
                      aria-label="{{ $title }}: {{ $rows->map(fn ($r) => $r['label'] . ' ' . round($r['amount']))->join(', ') }}">
@@ -86,7 +86,7 @@
                 </div>
             </div>
 
-            <div class="flex-1 w-full space-y-2">
+            <div class="flex-1 w-full min-w-0 space-y-2">
                 @foreach ($arcs as $arc)
                     @php $row = $arc['row']; @endphp
                     <{{ $row['href'] ? 'a' : 'div' }}

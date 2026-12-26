@@ -54,7 +54,7 @@
                                 <div class="flex items-center justify-between">
                                     <x-input-label for="memo_number" value="Memo number" />
                                     <button type="button" @click="locked = !locked; if (!locked) $nextTick(() => $refs.memoInput.focus())"
-                                            class="inline-flex items-center min-h-[40px] -my-2.5 text-xs font-semibold text-brand-700 hover:underline">
+                                            class="inline-flex items-center pt-5 pb-1 -mt-5 -mb-1 text-xs font-semibold text-brand-700 hover:underline">
                                         <span x-show="locked">Edit manually</span>
                                         <span x-show="!locked">Use auto-generated</span>
                                     </button>

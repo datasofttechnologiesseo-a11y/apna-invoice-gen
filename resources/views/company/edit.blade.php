@@ -180,7 +180,7 @@
                         ] as $img)
                             <div x-data="imagePicker(@js($img['url']), {{ $img['max'] }})">
                                 <span class="block font-medium text-sm text-gray-700" id="{{ $img['field'] }}-label">{{ $img['label'] }}</span>
-                                <div class="mt-1.5 flex items-start gap-4">
+                                <div class="mt-1.5 flex items-start gap-4 max-[319px]:flex-wrap">
                                     <div class="w-36 {{ $img['box'] }} shrink-0 rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden">
                                         <img x-show="shown()" x-cloak :src="preview || false" alt="{{ $img['label'] }} preview" class="max-h-full max-w-full object-contain p-1.5">
                                         <span x-show="! shown()" class="px-2 text-center text-xs text-gray-500" x-text="removing ? 'Will be removed' : 'None yet'">{{ $img['url'] ? '' : 'None yet' }}</span>

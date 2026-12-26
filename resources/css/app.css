@@ -658,3 +658,8 @@ body:has(.wa-float) .app-shell {
         font-size: 1rem;
     }
 }
+
+/* A long email address wraps rather than widening a narrow phone screen. */
+a[href^="mailto:"] {
+    overflow-wrap: anywhere;
+}

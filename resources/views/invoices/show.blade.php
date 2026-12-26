@@ -578,7 +578,7 @@
                     @if ($hasBalance)
                         <a href="#record-payment"
                            @click="$nextTick(() => document.getElementById('pay-amount')?.focus({ preventScroll: true }))"
-                           class="{{ $barPrimary }} flex-[1.4] whitespace-nowrap">Record payment</a>
+                           class="{{ $barPrimary }} flex-[1.4] whitespace-nowrap max-[319px]:whitespace-normal max-[319px]:leading-tight max-[319px]:min-w-0">Record payment</a>
                     @endif
                 @endif
             </div>

@@ -15,25 +15,25 @@
     $off = 'bg-brand-800 text-white hover:bg-brand-700';
     $edge = 'conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100% repeat-x';
 @endphp
-<div {{ $attributes->merge(['class' => 'grid items-center gap-6']) }} x-data="gstCalculator(@js(url('/gst-calculator')))">
+<div {{ $attributes->merge(['class' => 'grid grid-cols-[minmax(0,1fr)] items-center gap-6']) }} x-data="gstCalculator(@js(url('/gst-calculator')))">
     {{-- The calculator --}}
     <div class="rounded-2xl bg-gradient-to-b from-gray-100 to-gray-300 p-3 shadow-xl shadow-black/30 ring-1 ring-white/60 sm:p-4">
         {{-- The name plate and solar strip every shop calculator has. --}}
         <div class="mb-2.5 flex items-center justify-between gap-3 px-1" aria-hidden="true">
             <span class="font-display text-lg font-extrabold uppercase leading-none tracking-wide text-brand-900 sm:text-xl"><span class="mr-1.5 rounded bg-brand-800 px-1.5 py-0.5 text-white">GST</span>Calculator</span>
-            <span class="grid h-6 w-24 shrink-0 grid-cols-4 gap-px overflow-hidden rounded bg-gray-500 ring-1 ring-gray-500">
+            <span class="grid h-6 w-24 min-w-10 grid-cols-4 gap-px overflow-hidden rounded bg-gray-500 ring-1 ring-gray-500">
                 @for ($i = 0; $i < 4; $i++)<span class="bg-gradient-to-br from-[#4a2c2a] to-[#241413]"></span>@endfor
             </span>
         </div>
         <div class="rounded-xl bg-[#dbe7d6] px-3.5 pb-1.5 pt-2 text-[#14261f] shadow-[inset_0_2px_6px_rgba(20,38,31,.35)]">
-            <div class="flex justify-between gap-2 text-xs font-semibold" aria-hidden="true">
+            <div class="flex flex-wrap justify-between gap-x-2 text-xs font-semibold" aria-hidden="true">
                 <span x-text="(mode === 'exclusive' ? 'Add GST ' : 'Remove GST ') + rate + '%'">Add GST 18%</span>
                 <span class="tabular-nums">Total ₹<span x-text="money(out.total)">11,800.00</span></span>
             </div>
             <div class="flex items-center">
                 <span class="text-2xl font-semibold" aria-hidden="true">₹</span>
                 <label for="gst-amount" class="sr-only">Amount in rupees</label>
-                <input id="gst-amount" type="text" inputmode="decimal" autocomplete="off" value="10,000" :value="shown"
+                <input id="gst-amount" type="text" inputmode="decimal" autocomplete="off" value="10,000" :value="shown" :style="shown.length > 11 ? 'font-size:1.25rem !important' : ''"
                        @focus="editing = true; $nextTick(() => $el.select())" @blur="editing = false; fresh = true"
                        @input="type($el.value); $el.value = raw"
                        class="w-full min-w-0 border-0 bg-transparent p-1 text-right !text-3xl font-bold tabular-nums tracking-wide focus:ring-0 sm:!text-4xl">
