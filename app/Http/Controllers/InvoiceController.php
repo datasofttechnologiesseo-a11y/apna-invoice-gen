@@ -466,14 +466,7 @@ class InvoiceController extends Controller
     public function duplicate(Request $request, Invoice $invoice): RedirectResponse
     {
         $this->authorizeInvoice($request, $invoice);
-        $invoice->load('items');
-
-        $copy = app(\App\Services\InvoiceCopier::class)->draftFrom($invoice, $request->user()->id, now());
-
-        \App\Models\AuditLog::record('invoice.duplicated',
-            "Draft #{$copy->id} created by duplicating " . $invoice->displayNumber(),
-            $copy
-        );
+        $copy = app(\App\Services\InvoiceDuplicator::class)->duplicate($invoice, $request->user());
 
         return redirect()->route('invoices.edit', $copy)
             ->with('status', 'Invoice copied to a new draft. Check the date and details, then save.');
