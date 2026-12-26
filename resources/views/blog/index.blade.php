@@ -36,6 +36,13 @@
                 : ['@type' => 'Organization', '@id' => $origin . '#organization', 'name' => config('seo.organization.name')],
         ])->all(),
     ];
+    $blogCrumb = [
+        '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', '@id' => $blogUrl . '#breadcrumb',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $origin . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Blog', 'item' => $blogUrl],
+        ],
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="en-IN">
@@ -60,7 +67,7 @@
         description="Guides on GST invoices, HSN codes, GSTR-1, GSTR-3B, credit notes and getting paid on time, for Indian shop owners, traders, freelancers and CAs."
         keywords="GST blog India, GST invoice rules, HSN SAC guide, GSTR-1 filing, GSTR-3B, GST billing software"
         type="website"
-        :json-ld="[$blogJsonLd]" />
+        :json-ld="[$blogCrumb, $blogJsonLd]" />
     <link rel="alternate" type="application/rss+xml" title="{{ config('seo.name', config('app.name')) }} Blog" href="{{ route('blog.feed') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.google-analytics')

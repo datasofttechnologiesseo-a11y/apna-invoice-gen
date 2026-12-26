@@ -27,7 +27,9 @@
     type="website"
     :json-ld="[$faqSchema]">
 
+    {{-- A question opened from the site search (#q-...) is opened for reading. --}}
     <div
+        x-init="$nextTick(() => { const d = location.hash.startsWith('#q-') && document.getElementById(location.hash.slice(1)); if (d) { d.open = true; d.scrollIntoView(); } })"
         x-data="{
             q: '',
             words() { return this.q.toLowerCase().trim().split(/\s+/).filter(w => w !== '') },
@@ -69,7 +71,7 @@
                     <h2 id="{{ $group['id'] }}" class="font-display text-2xl md:text-[1.75rem] font-bold leading-tight text-gray-900 scroll-mt-6">{{ $group['title'] }}</h2>
                     <div class="mt-4 divide-y divide-gray-200 border-y border-gray-200">
                         @foreach ($group['items'] as $f)
-                            <details class="group" data-faq
+                            <details class="group scroll-mt-24" data-faq id="{{ \App\Support\SiteSearch::faqId($f['q']) }}"
                                      data-text="{{ mb_strtolower($f['q'] . ' ' . $f['a']) }}"
                                      x-bind:class="{ 'hidden': ! hit($el) }"
                                      x-effect="if (words().length) $el.open = hit($el)"

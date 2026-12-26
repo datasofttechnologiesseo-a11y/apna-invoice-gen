@@ -17,7 +17,9 @@ class SearchController extends Controller
     public function suggest(Request $request, SearchSuggestions $search): JsonResponse
     {
         $q = SearchSuggestions::normalise($request->query('q'));
-        $scope = $request->query('scope') === 'customers' ? 'customers' : 'invoices';
+        // "all" (app 1.1 on) also returns quotations, items, vendors and
+        // purchase invoices; older apps ask for invoices or customers.
+        $scope = in_array($request->query('scope'), ['customers', 'all'], true) ? $request->query('scope') : 'invoices';
 
         return response()->json([
             'q' => $q,

@@ -4,45 +4,10 @@
     $origin = rtrim(config('app.url'), '/');
     $url = $origin . '/gst-calculator';
 
-    // The same Organization node the home page declares, by @id, so the tool
-    // is tied to the business behind Apna Invoice.
-    $orgRef = [
-        '@type' => 'Organization',
-        '@id' => $origin . '#organization',
-        'name' => config('seo.organization.name'),
-        'url' => config('seo.organization.url'),
-    ];
-
-    // WebApplication (the calculator is a real tool) and FAQPage (the
-    // questions below). There is no HowTo: its steps were not on the page,
-    // and structured data has to describe visible content (Google also
-    // retired HowTo rich results in 2023).
-    $appSchema = [
-        '@context' => 'https://schema.org',
-        '@type' => 'WebApplication',
-        '@id' => $url . '#app',
-        'name' => $appName . ' GST Calculator',
-        'url' => $url,
-        'image' => $origin . '/brand/og/gst-calculator.png',
-        'applicationCategory' => 'FinanceApplication',
-        'operatingSystem' => 'Any (web-based)',
-        'browserRequirements' => 'Requires JavaScript',
-        'inLanguage' => 'en-IN',
-        'description' => 'Online GST calculator for India. Add or remove GST at 5%, 18% or 40%, or any custom rate, with automatic CGST, SGST and IGST split for intra-state and inter-state supply.',
-        // Only what the widget on this page actually does.
-        'featureList' => [
-            'Add GST to an amount (GST exclusive)',
-            'Remove GST from an inclusive amount (reverse GST)',
-            '5%, 18% and 40% slabs, or any custom rate',
-            'CGST and SGST split for same-state supply',
-            'IGST for inter-state supply',
-            'Share the result on WhatsApp',
-            'Embed on your own website',
-            'No sign-up needed',
-        ],
-        'creator' => $orgRef,
-        'publisher' => $orgRef,
-    ];
+    // The calculator itself (BrandSchema::calculator, the same node as on the
+    // home page) and FAQPage for the questions below. No HowTo: its steps
+    // were not on the page, and structured data describes visible content.
+    $appSchema = \App\Support\BrandSchema::calculator();
 
     $faqs = [
         ['q' => 'How is GST calculated on an amount?',
@@ -75,7 +40,7 @@
     eyebrow="GST tool"
     lead="Add or remove GST at 5%, 18% or 40% in one tap. See the CGST and SGST split for same-state sales, or IGST for inter-state, with no sign up."
     description="Online GST calculator for India. Add or remove GST at 5, 18 or 40% with automatic CGST, SGST and IGST split, inclusive or exclusive, no sign-up."
-    keywords="GST calculator, GST calculator India, online GST calculator, CGST SGST IGST calculator, GST inclusive calculator, GST exclusive calculator, reverse GST calculator, GST calculator 5 12 18 28, GST percentage calculator"
+    keywords="GST calculator, GST calculator India, online GST calculator, CGST SGST IGST calculator, GST inclusive calculator, GST exclusive calculator, reverse GST calculator, GST calculator 5% 18% 40%, GST percentage calculator, add GST, remove GST"
     :json-ld="[$appSchema, $faqSchema]">
 
     {{-- ===== The calculator widget ===== --}}

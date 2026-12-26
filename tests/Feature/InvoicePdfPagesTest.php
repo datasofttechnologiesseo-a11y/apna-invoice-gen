@@ -69,6 +69,23 @@ class InvoicePdfPagesTest extends TestCase
         $this->assertSame(6, $this->pages($this->data($invoice, $invoice->copyLabels(3))));
     }
 
+    public function test_eighteen_items_fit_one_page_and_no_bill_is_in_tiny_type(): void
+    {
+        $this->assertSame(1, $this->pages($this->data($this->invoice(18))));
+
+        // 10 px is 7.5 points: nothing on a bill prints smaller than 7 points.
+        foreach (\App\Support\PdfFit::SIZES as $s) {
+            preg_match_all('/font-size:\s*([\d.]+)px/', view('invoices.pdf', ['size' => $s] + $this->data($this->invoice(3)))->render(), $m);
+            $this->assertNotEmpty($m[1]);
+            $this->assertGreaterThanOrEqual(9.3, min(array_map('floatval', $m[1])), $s);
+        }
+    }
+
+    public function test_the_upi_code_carries_a_plain_at_sign(): void
+    {
+        $this->assertStringContainsString('pa=sharma@okhdfc', \App\Support\UpiQr::buildLink('sharma@okhdfc', 'Sharma Electricals', 1180, 'SE/26-27/0042'));
+    }
+
     public function test_the_items_and_the_hsn_summary_carry_totals_and_rates(): void
     {
         $invoice = $this->invoice(4);

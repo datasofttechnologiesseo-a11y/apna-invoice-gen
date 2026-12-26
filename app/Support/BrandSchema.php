@@ -106,7 +106,12 @@ final class BrandSchema
             'url' => self::origin() . '/',
             'inLanguage' => 'en-IN',
             'publisher' => self::ref('organization'),
-            // No SearchAction: the site has no public search page.
+            // /search is a real page: it lists what matches the words typed.
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => ['@type' => 'EntryPoint', 'urlTemplate' => self::origin() . '/search?q={search_term_string}'],
+                'query-input' => 'required name=search_term_string',
+            ],
         ];
     }
 
@@ -150,6 +155,66 @@ final class BrandSchema
                 'priceCurrency' => 'INR',
                 'description' => 'Per month, GST included, after the first ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations.',
             ],
+            'creator' => self::ref('organization'),
+            'publisher' => self::ref('organization'),
+        ];
+    }
+
+    /** The features, in order, each with its own page: the home page and /features. */
+    public static function featureList(): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'ItemList',
+            '@id' => self::id('features'),
+            'name' => 'Apna Invoice features',
+            'itemListElement' => collect(config('feature_pages.pages'))
+                ->map(fn ($f, $slug) => ['name' => $f['nav'], 'url' => self::origin() . '/features/' . $slug])->values()
+                ->map(fn ($f, $i) => ['@type' => 'ListItem', 'position' => $i + 1] + $f)->all(),
+        ];
+    }
+
+    public static function calculatorId(): string
+    {
+        return self::origin() . '/gst-calculator#app';
+    }
+
+    /**
+     * The GST calculator: a tool with its own name, address and picture, made
+     * by Apna Invoice. The same node on the home page and /gst-calculator.
+     */
+    public static function calculator(): array
+    {
+        $url = self::origin() . '/gst-calculator';
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'WebApplication',
+            '@id' => self::calculatorId(),
+            'name' => 'GST Calculator by Apna Invoice',
+            'alternateName' => ['Apna Invoice GST Calculator', 'GST Calculator India'],
+            'url' => $url,
+            'mainEntityOfPage' => $url,
+            'image' => self::origin() . '/brand/og/gst-calculator.png',
+            'applicationCategory' => 'FinanceApplication',
+            'applicationSubCategory' => 'GST calculator',
+            'operatingSystem' => 'Web',
+            'browserRequirements' => 'Requires JavaScript',
+            'inLanguage' => 'en-IN',
+            'audience' => ['@type' => 'BusinessAudience', 'audienceType' => 'Shops, traders, service businesses and accountants in India'],
+            'description' => 'Online GST calculator for India. Add or remove GST at 5%, 18% or 40%, or any custom rate, with the CGST, SGST and IGST split. No sign-up needed.',
+            // Only what the calculator actually does.
+            'featureList' => [
+                'Add GST to an amount (GST exclusive)',
+                'Remove GST from an inclusive amount (reverse GST)',
+                '5%, 18% and 40% slabs, or any custom rate',
+                'CGST and SGST split for same-state supply',
+                'IGST for inter-state supply',
+                'Share the result on WhatsApp',
+                'Embed on your own website',
+                'No sign-up needed',
+            ],
+            'isPartOf' => self::ref('website'),
             'creator' => self::ref('organization'),
             'publisher' => self::ref('organization'),
         ];

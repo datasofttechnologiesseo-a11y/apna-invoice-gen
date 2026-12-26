@@ -38,7 +38,7 @@
             }
         }
     @endphp
-    <x-command-search :action="route($search[0])" :placeholder="'Search ' . $search[1] . ' or a page, e.g. GSTR-1'" short-placeholder="Search" :noun="$search[1]"
+    <x-command-search :action="route($search[0])" placeholder="Search bills, customers, items or any feature" short-placeholder="Search anything" :noun="$search[1]"
                       :value="request()->routeIs($search[0]) ? (string) request('search') : ''" />
 
     <div class="ml-auto flex items-center gap-1.5">

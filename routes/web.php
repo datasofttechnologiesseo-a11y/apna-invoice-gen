@@ -152,7 +152,8 @@ Route::get('/robots.txt', function () {
         'Disallow: /import',
         'Disallow: /team',
         'Disallow: /help',
-        'Disallow: /search',
+        // /search itself is a public page (noindex); only what is under it is private.
+        'Disallow: /search/',
         'Disallow: /api/',
         'Disallow: /storage/',
         // /build/ (the Vite CSS and JS) is deliberately NOT disallowed. Google
@@ -254,6 +255,11 @@ Route::prefix('/')->name('pages.')->group(function () {
     // ad group with ?for=. Not in the sitemap and noindex (it repeats the home page).
     Route::view('/start', 'pages.start')->name('start');
     Route::view('/faq', 'pages.faq')->name('faq');
+    // Search over every public page, guide and question. The list is fetched
+    // once and matched in the browser, so it answers while you type.
+    Route::view('/search', 'pages.search')->name('search');
+    Route::get('/search/site.json', fn () => response()->json(\App\Support\SiteSearch::entries())
+        ->header('Cache-Control', 'public, max-age=3600'))->name('search.index');
     Route::view('/about', 'pages.about')->name('about');
     Route::view('/press', 'pages.press')->name('press');
     // Partner programme page taken down for now (view kept in

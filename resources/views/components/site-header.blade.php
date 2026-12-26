@@ -13,10 +13,12 @@
     $featureGroups = collect(config('feature_pages.pages'))->groupBy('group', true);
     $onFeatures = request()->routeIs('pages.features', 'pages.feature');
 @endphp
-<header class="relative z-30 bg-white border-b border-gray-200" x-data="{ open: false, features: false }" @keydown.escape.window="open = false; features = false">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[4.5rem] flex items-center justify-between gap-4 max-[359px]:gap-2">
+<header class="relative z-30 bg-white border-b border-gray-200" x-data="{ open: false, features: false, find: false,
+            search() { this.open = this.features = false; this.find = true; this.$dispatch('site-search-open'); } }"
+        @keydown.escape.window="open = false; features = false; find = false">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[4.5rem] flex items-center justify-between gap-2 sm:gap-4">
         <a href="{{ url('/') }}" class="shrink-0 flex items-center" aria-label="Apna Invoice home">
-            <x-brand-logo class="h-11 md:h-12 w-auto block" />
+            <x-brand-logo class="h-[30px] min-[360px]:h-9 sm:h-11 md:h-12 w-auto block" />
         </a>
 
         <nav aria-label="Main" class="hidden lg:flex items-center gap-1">
@@ -65,14 +67,20 @@
             @endforeach
         </nav>
 
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-0.5 sm:gap-2">
+            {{-- Search over the whole site. A link, so it also works without JavaScript. --}}
+            <a href="{{ route('pages.search') }}" @click.prevent="search()" aria-haspopup="dialog" :aria-expanded="find.toString()"
+               class="inline-flex h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg text-[15px] text-gray-700 transition-colors hover:bg-gray-100 xl:w-44 xl:justify-start xl:bg-gray-100 xl:px-3.5 xl:hover:bg-gray-200">
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <span class="sr-only xl:not-sr-only">Search</span>
+            </a>
             @auth
-                <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-4 max-[359px]:px-2.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] max-[359px]:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap">
+                <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-3 max-[359px]:px-2.5 sm:px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm sm:text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">
                     <span class="sm:hidden">Dashboard</span><span class="hidden sm:inline">Go to dashboard</span>
                 </a>
             @else
                 <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center min-h-[44px] px-3 text-[15px] font-semibold text-gray-800 hover:text-brand-700 transition-colors">Log in</a>
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-4 max-[359px]:px-2.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] max-[359px]:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap">Start now</a>
+                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-3 max-[359px]:px-2.5 sm:px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm sm:text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">Start now</a>
             @endauth
             <button type="button"
                     class="lg:hidden inline-flex items-center justify-center w-[44px] h-[44px] -mr-2 rounded-lg text-gray-700 hover:bg-gray-100"
@@ -118,4 +126,21 @@
             </ul>
         </nav>
     </div>
+
+    {{-- The search panel, over whatever page is open. --}}
+    <template x-teleport="body">
+        <div x-show="find" x-cloak class="fixed inset-0 z-[70] overflow-y-auto bg-gray-900/50 p-3 sm:p-6 sm:pt-20" @click.self="find = false">
+            <div role="dialog" aria-modal="true" aria-label="Search Apna Invoice" class="mx-auto max-w-2xl rounded-2xl bg-white p-4 shadow-2xl sm:p-6">
+                <div class="mb-3 flex items-center justify-between">
+                    <p class="font-display text-lg font-bold text-gray-900">What are you looking for?</p>
+                    <button type="button" @click="find = false" class="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100">
+                        <span class="sr-only">Close search</span>
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                {{-- Following a result to a place on this same page closes the panel. --}}
+                <div @click="$event.target.closest('a') && (find = false)"><x-site-search /></div>
+            </div>
+        </div>
+    </template>
 </header>

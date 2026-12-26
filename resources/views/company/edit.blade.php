@@ -171,7 +171,7 @@
 
                 {{-- Branding --}}
                 <section class="{{ $section }}">
-                    <h2 class="text-base font-semibold text-gray-900">Logo and signature</h2>
+                    <h2 id="logo" class="scroll-mt-20 text-base font-semibold text-gray-900">Logo and signature</h2>
                     <p class="text-sm text-gray-500 mt-0.5">Printed on invoice PDFs. Changes apply when you save.</p>
                     <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-6">
                         @foreach ([
@@ -221,7 +221,7 @@
 
                 {{-- Invoice numbering --}}
                 <section class="{{ $section }}">
-                    <h2 class="text-base font-semibold text-gray-900">Invoice numbering</h2>
+                    <h2 id="numbering" class="scroll-mt-20 text-base font-semibold text-gray-900">Invoice numbering</h2>
                     <p class="text-sm text-gray-500 mt-0.5">Number series for new invoices.</p>
                     <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
@@ -294,7 +294,7 @@
 
                 {{-- Invoice defaults --}}
                 <section class="{{ $section }}">
-                    <h2 class="text-base font-semibold text-gray-900">Invoice defaults</h2>
+                    <h2 id="defaults" class="scroll-mt-20 text-base font-semibold text-gray-900">Invoice defaults</h2>
                     <p class="text-sm text-gray-500 mt-0.5">Payment terms, and what is printed at the foot of every invoice.</p>
                     <div class="mt-5 space-y-5">
                         @php $dueDays = (int) old('default_due_days', $company->default_due_days ?? 15); @endphp
@@ -334,7 +334,7 @@
 
                 {{-- Bank / payment --}}
                 <section class="{{ $section }}">
-                    <h2 class="text-base font-semibold text-gray-900">Bank and payment details</h2>
+                    <h2 id="bank-upi" class="scroll-mt-20 text-base font-semibold text-gray-900">Bank and payment details</h2>
                     <p class="text-sm text-gray-500 mt-0.5">Printed on invoice PDFs. Changes are recorded in the activity log.</p>
                     <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div class="md:col-span-2">
@@ -402,7 +402,7 @@
 
                 {{-- Exports and SEZ --}}
                 <section class="p-5 sm:p-8">
-                    <h2 class="text-base font-semibold text-gray-900">Exports and SEZ supplies</h2>
+                    <h2 id="exports" class="scroll-mt-20 text-base font-semibold text-gray-900">Exports and SEZ supplies</h2>
                     <p class="text-sm text-gray-500 mt-0.5">Needed only for exports or SEZ supplies without IGST.</p>
                     <div class="mt-5">
                         <x-input-label for="lut_number" value="LUT / bond reference number (optional)" />

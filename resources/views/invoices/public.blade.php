@@ -13,7 +13,7 @@
     // UPI intent deep-link - only meaningful when money is still owed and the
     // seller published a UPI ID. am/tn are URL-encoded per the UPI spec.
     $upiLink = ($upi && ! $isPaid)
-        ? 'upi://pay?pa=' . rawurlencode($upi)
+        ? 'upi://pay?pa=' . str_replace('%40', '@', rawurlencode($upi))
             . '&pn=' . rawurlencode($c?->name ?? '')
             . '&am=' . number_format($balance, 2, '.', '')
             . '&cu=INR&tn=' . rawurlencode(($docTitle) . ' ' . $number)

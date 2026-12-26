@@ -20,7 +20,8 @@ class UpiQr
             'cu' => 'INR',
         ]);
         // RFC 3986 (%20, not +): some UPI apps show a literal + in the payee name.
-        return 'upi://pay?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+        // The @ of the UPI ID stays as it is: not every app turns %40 back into @.
+        return 'upi://pay?' . str_replace('%40', '@', http_build_query($params, '', '&', PHP_QUERY_RFC3986));
     }
 
     /**
@@ -29,7 +30,7 @@ class UpiQr
     public static function svgDataUri(string $upiId, string $payeeName, float $amount, string $note = '', int $size = 220): string
     {
         $link = self::buildLink($upiId, $payeeName, $amount, $note);
-        $svg = QrCode::size($size)->margin(1)->format('svg')->generate($link);
+        $svg = QrCode::size($size)->margin(4)->format('svg')->generate($link);
         return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
 }

@@ -2,6 +2,7 @@ import './bootstrap';
 import './html-to-markdown';
 import './images';
 import './offline';
+import './search';
 
 import Alpine from 'alpinejs';
 
