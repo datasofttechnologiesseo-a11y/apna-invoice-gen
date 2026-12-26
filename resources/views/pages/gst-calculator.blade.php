@@ -17,9 +17,9 @@
         ['q' => 'What are the GST rates in India?',
          'a' => 'Since 22 September 2025 (GST 2.0) the main slabs are 5% and 18%, with 40% for luxury and sin goods. A few items use 0%, 0.25% or 3%. Tobacco products and pan masala moved from 28% to 40% on 1 February 2026, and bidis to 18%. Most services fall under 18%. Always confirm the rate for your specific HSN or SAC code.'],
         ['q' => 'How do I calculate GST inclusive and exclusive amounts?',
-         'a' => 'Exclusive means GST is added on top of the amount you enter. Inclusive means the amount you enter already contains GST, and the tool works backwards to find the base value and the tax inside it. Switch the toggle to do either.'],
+         'a' => 'Exclusive means GST is added on top of the amount you enter. Inclusive means the amount you enter already contains GST, and the tool works backwards to find the base value and the tax inside it. Press "Add GST" for exclusive or "Remove GST" for inclusive.'],
         ['q' => 'How do I do a reverse GST calculation?',
-         'a' => 'A reverse GST calculation removes GST from a price that already includes it. Divide the inclusive amount by 1 plus the rate. For example, ₹1,180 inclusive of 18% GST gives a base of ₹1,000 (1,180 divided by 1.18) and GST of ₹180. Switch this calculator to "GST inclusive" to do it automatically.'],
+         'a' => 'A reverse GST calculation removes GST from a price that already includes it. Divide the inclusive amount by 1 plus the rate. For example, ₹1,180 inclusive of 18% GST gives a base of ₹1,000 (1,180 divided by 1.18) and GST of ₹180. Press "Remove GST" on this calculator to do it automatically.'],
         ['q' => 'Do I need to sign up to use this GST calculator?',
          'a' => 'No. It works in your browser with no sign-up. When you are ready to turn a calculation into a proper GST invoice, you can create one with ' . $appName . '.'],
     ];
@@ -44,116 +44,12 @@
     :json-ld="[$appSchema, $faqSchema]">
 
     {{-- ===== The calculator widget ===== --}}
-    <div x-data="gstCalc()" x-cloak class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm overflow-hidden">
-        <div class="grid md:grid-cols-2">
-            {{-- Inputs --}}
-            <div class="p-6 sm:p-8 bg-white space-y-6">
-                <div>
-                    <label for="calc-amount" class="block text-sm font-semibold text-gray-800 mb-1.5">Amount (₹)</label>
-                    <input id="calc-amount" type="number" min="0" step="0.01" x-model.number="amount" @input="recompute()"
-                           aria-label="Amount in rupees"
-                           class="w-full text-lg border-gray-300 rounded-lg shadow-sm focus:ring-brand-600 focus:border-brand-600 font-mono"
-                           placeholder="1000" inputmode="decimal">
-                </div>
-
-                <div>
-                    <span class="block text-sm font-semibold text-gray-800 mb-1.5">This amount is</span>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" @click="mode='exclusive'; recompute()"
-                                :class="mode==='exclusive' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">GST exclusive</button>
-                        <button type="button" @click="mode='inclusive'; recompute()"
-                                :class="mode==='inclusive' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">GST inclusive</button>
-                    </div>
-                    <p class="mt-1.5 text-xs text-gray-500" x-text="mode==='exclusive' ? 'GST is added on top of this amount.' : 'This amount already includes GST. The tax is worked out backwards.'"></p>
-                </div>
-
-                <div>
-                    <span class="block text-sm font-semibold text-gray-800 mb-1.5">GST rate</span>
-                    <div class="flex flex-wrap gap-2">
-                        <template x-for="r in [5,18,40]" :key="r">
-                            <button type="button" @click="rate=r; recompute()"
-                                    :class="rate===r ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                    class="px-4 py-2 rounded-lg text-sm font-semibold ring-1 transition" x-text="r + '%'"></button>
-                        </template>
-                        <div class="flex items-center gap-1.5 px-2 rounded-lg ring-1 ring-[#878fa0] bg-white">
-                            <input type="number" min="0" max="100" step="0.01" x-model.number="rate" @input="recompute()"
-                                   class="h-10 w-20 border-0 p-1.5 text-sm font-mono focus:ring-0" aria-label="Custom GST rate">
-                            <span class="text-sm text-gray-500 pr-1">%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <span class="block text-sm font-semibold text-gray-800 mb-1.5">Supply type</span>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" @click="supply='intra'; recompute()"
-                                :class="supply==='intra' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Same state<br><span class="text-xs font-normal opacity-95">CGST + SGST</span></button>
-                        <button type="button" @click="supply='inter'; recompute()"
-                                :class="supply==='inter' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Different state<br><span class="text-xs font-normal opacity-95">IGST</span></button>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Result --}}
-            <div class="p-6 sm:p-8 bg-brand-900 text-white flex flex-col justify-center">
-                <div class="space-y-3 text-sm">
-                    <div class="flex items-center justify-between">
-                        <span class="text-brand-200">Taxable value</span>
-                        <span class="font-mono text-base" x-text="'₹ ' + fmt(out.base)"></span>
-                    </div>
-                    <template x-if="supply==='intra'">
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between">
-                                <span class="text-brand-200">CGST <span x-text="'(' + half(rate) + '%)'"></span></span>
-                                <span class="font-mono text-base" x-text="'₹ ' + fmt(out.cgst)"></span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-brand-200">SGST <span x-text="'(' + half(rate) + '%)'"></span></span>
-                                <span class="font-mono text-base" x-text="'₹ ' + fmt(out.sgst)"></span>
-                            </div>
-                        </div>
-                    </template>
-                    <template x-if="supply==='inter'">
-                        <div class="flex items-center justify-between">
-                            <span class="text-brand-200">IGST <span x-text="'(' + (rate||0) + '%)'"></span></span>
-                            <span class="font-mono text-base" x-text="'₹ ' + fmt(out.igst)"></span>
-                        </div>
-                    </template>
-                    <div class="flex items-center justify-between border-t border-white/15 pt-3">
-                        <span class="text-brand-100">Total GST</span>
-                        <span class="font-mono text-base font-semibold" x-text="'₹ ' + fmt(out.gst)"></span>
-                    </div>
-                    <div class="flex items-center justify-between border-t border-white/20 pt-3">
-                        <span class="font-semibold">Total amount</span>
-                        <span class="font-mono text-2xl font-extrabold" x-text="'₹ ' + fmt(out.total)"></span>
-                    </div>
-                </div>
-                <a href="{{ route('register') }}" class="mt-6 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white text-brand-800 font-semibold text-sm hover:bg-brand-50 transition">
-                    Turn this into a GST invoice
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-                </a>
-                {{-- Share-the-result loop: the calculation travels to another
-                     trader's WhatsApp with the calculator's link attached. --}}
-                <a :href="whatsAppShare()" target="_blank" rel="noopener"
-                   class="mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#25D366]/15 ring-1 ring-[#25D366]/50 text-white font-semibold text-sm hover:bg-[#25D366]/25 transition">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.511-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.884 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                    Share this calculation on WhatsApp
-                </a>
-                {{-- Native OS share sheet on mobile → reaches SMS, Telegram,
-                     email and any WhatsApp contact in one tap. --}}
-                <button type="button" @click="nativeShare()"
-                   class="mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white/10 ring-1 ring-white/30 text-white font-semibold text-sm hover:bg-white/20 transition w-full">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-                    <span x-text="copied ? 'Link copied' : 'Share…'">Share…</span>
-                </button>
-                <p class="mt-2 text-center text-xs text-brand-100">No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.</p>
-            </div>
-        </div>
+    <div class="rounded-2xl bg-gradient-to-br from-brand-700 to-brand-950 p-3 sm:p-6">
+        <x-gst-calculator class="lg:grid-cols-[minmax(0,1fr)_280px]" />
     </div>
+    <p class="mt-3 text-center text-sm">
+        <a href="{{ route('register') }}">Turn this into a GST invoice</a>. No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.
+    </p>
 
     {{-- ===== Supporting content (real, useful, indexable) ===== --}}
     <h2>How to calculate GST</h2>
@@ -192,8 +88,8 @@
     <p>
         A <strong>reverse GST calculation</strong> works backwards from a price that already includes tax to find the
         base value and the GST inside it. Divide the inclusive amount by <strong>1 plus the rate</strong>. For example,
-        ₹1,180 inclusive of 18% GST gives a base of ₹1,000 (₹1,180 ÷ 1.18) and GST of ₹180. Switch the toggle above to
-        <strong>GST inclusive</strong> and the calculator does this for you. This is useful when your MRP or quoted price
+        ₹1,180 inclusive of 18% GST gives a base of ₹1,000 (₹1,180 ÷ 1.18) and GST of ₹180. Press
+        <strong>Remove GST</strong> on the calculator above and it does this for you. This is useful when your MRP or quoted price
         already includes GST and you need to show the tax separately on a
         <a href="{{ route('pages.gst-invoice-format') }}">GST invoice</a> or a
         <a href="{{ route('pages.cash-memo-format') }}">cash memo</a>.
@@ -260,93 +156,4 @@
             <span x-text="copied ? 'Copied' : 'Copy embed code'">Copy embed code</span>
         </button>
     </div>
-
-    @push('scripts')
-    <script>
-        function gstCalc() {
-            return {
-                amount: 1000,
-                rate: 18,
-                mode: 'exclusive',   // 'exclusive' = add GST, 'inclusive' = extract GST
-                supply: 'intra',     // 'intra' = CGST+SGST, 'inter' = IGST
-                out: { base: 0, gst: 0, cgst: 0, sgst: 0, igst: 0, total: 0 },
-                init() {
-                    // Prefill from a shared deep link so a recipient sees the
-                    // exact calculation their friend sent - not a blank default.
-                    const q = new URLSearchParams(location.search);
-                    if (q.has('amount')) this.amount = parseFloat(q.get('amount')) || this.amount;
-                    if (q.has('rate')) this.rate = parseFloat(q.get('rate')) || this.rate;
-                    if (['inclusive', 'exclusive'].includes(q.get('mode'))) this.mode = q.get('mode');
-                    if (['intra', 'inter'].includes(q.get('supply'))) this.supply = q.get('supply');
-                    this.recompute();
-                },
-                half(r) { return (((parseFloat(r) || 0) / 2)); },
-                fmt(n) { const v = Math.round((parseFloat(n) || 0) * 100) / 100; return v.toLocaleString('en-IN', Number.isInteger(v) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
-                recompute() {
-                    const amt = parseFloat(this.amount) || 0;
-                    const rate = parseFloat(this.rate) || 0;
-                    let base, gst, total;
-                    if (this.mode === 'inclusive') {
-                        total = +amt.toFixed(2);
-                        base = +(amt / (1 + rate / 100)).toFixed(2);
-                        gst = +(total - base).toFixed(2);
-                    } else {
-                        base = +amt.toFixed(2);
-                        gst = +(base * rate / 100).toFixed(2);
-                        total = +(base + gst).toFixed(2);
-                    }
-                    let cgst = 0, sgst = 0, igst = 0;
-                    if (this.supply === 'intra') {
-                        cgst = +(gst / 2).toFixed(2);
-                        sgst = +(gst - cgst).toFixed(2);   // remainder so halves always sum to gst
-                    } else {
-                        igst = gst;
-                    }
-                    this.out = { base, gst, cgst, sgst, igst, total };
-                },
-                /**
-                 * Deep link to THIS calculation (prefills the recipient's
-                 * calculator) plus campaign tags so shared traffic is
-                 * attributable in analytics.
-                 */
-                deepLink(source) {
-                    const p = new URLSearchParams({
-                        amount: this.amount, rate: this.rate, mode: this.mode, supply: this.supply,
-                        utm_source: source, utm_medium: 'share', utm_campaign: 'gst_calculator',
-                    });
-                    return `{{ url('/gst-calculator') }}?${p.toString()}`;
-                },
-                shareText() {
-                    const split = this.supply === 'intra'
-                        ? `CGST ₹${this.fmt(this.out.cgst)} + SGST ₹${this.fmt(this.out.sgst)}`
-                        : `IGST ₹${this.fmt(this.out.igst)}`;
-                    return `GST @ ${this.rate || 0}% on ₹${this.fmt(this.out.base)}:\n${split}\nTotal: ₹${this.fmt(this.out.total)}`;
-                },
-                /**
-                 * WhatsApp share - the result plus a deep link, so the tool and
-                 * the exact calculation travel together between traders.
-                 */
-                whatsAppShare() {
-                    const text = `${this.shareText()}\n\nCalculated at ${this.deepLink('whatsapp')}`;
-                    return 'https://wa.me/?text=' + encodeURIComponent(text);
-                },
-                /**
-                 * Native OS share sheet on mobile (SMS, Telegram, email, any
-                 * WhatsApp contact) with a clipboard fallback on desktop.
-                 */
-                nativeShare() {
-                    const url = this.deepLink('web_share');
-                    if (navigator.share) {
-                        navigator.share({ title: 'GST calculation', text: this.shareText(), url }).catch(() => {});
-                    } else {
-                        navigator.clipboard?.writeText(this.shareText() + '\n\n' + url);
-                        this.copied = true;
-                        setTimeout(() => { this.copied = false; }, 2000);
-                    }
-                },
-                copied: false,
-            };
-        }
-    </script>
-    @endpush
 </x-layouts.marketing>

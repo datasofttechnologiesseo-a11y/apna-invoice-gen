@@ -210,4 +210,14 @@ class LandingPageTest extends TestCase
         // The ads page uses the same panels.
         $this->get('/start?for=ca')->assertOk()->assertSee('brand/photos/ca.webp', false);
     }
+
+    public function test_the_gst_calculator_and_its_slip_read_properly_before_any_script_runs(): void
+    {
+        foreach (['/', '/gst-calculator'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertSee('x-data="gstCalculator(', false)
+                ->assertSee('Rupees Eleven Thousand Eight Hundred Only')
+                ->assertSee('For working only. Not a tax invoice.');
+        }
+    }
 }
