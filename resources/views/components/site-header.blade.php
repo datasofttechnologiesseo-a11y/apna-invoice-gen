@@ -14,7 +14,7 @@
     $onFeatures = request()->routeIs('pages.features', 'pages.feature');
 @endphp
 <header class="relative z-30 bg-white border-b border-gray-200" x-data="{ open: false, features: false }" @keydown.escape.window="open = false; features = false">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[4.5rem] flex items-center justify-between gap-4">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[4.5rem] flex items-center justify-between gap-4 max-[359px]:gap-2">
         <a href="{{ url('/') }}" class="shrink-0 flex items-center" aria-label="Apna Invoice home">
             <x-brand-logo class="h-11 md:h-12 w-auto block" />
         </a>
@@ -67,12 +67,12 @@
 
         <div class="flex items-center gap-1.5 sm:gap-2">
             @auth
-                <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">
+                <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-4 max-[359px]:px-2.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] max-[359px]:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap">
                     <span class="sm:hidden">Dashboard</span><span class="hidden sm:inline">Go to dashboard</span>
                 </a>
             @else
                 <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center min-h-[44px] px-3 text-[15px] font-semibold text-gray-800 hover:text-brand-700 transition-colors">Log in</a>
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">Start now</a>
+                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-4 max-[359px]:px-2.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[15px] max-[359px]:text-sm font-semibold shadow-sm transition-colors whitespace-nowrap">Start now</a>
             @endauth
             <button type="button"
                     class="lg:hidden inline-flex items-center justify-center w-[44px] h-[44px] -mr-2 rounded-lg text-gray-700 hover:bg-gray-100"

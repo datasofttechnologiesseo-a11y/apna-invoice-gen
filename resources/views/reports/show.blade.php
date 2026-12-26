@@ -159,7 +159,7 @@
                             <div class="mt-1"><x-status-badge :status="$badge[0]" :label="$badge[1]" /></div>
                         @endif
                         @if ($moneyCols)
-                            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs max-[359px]:grid-cols-1">
                                 @foreach ($moneyCols as $col)
                                     @php $text = $cell($col, $row[$col['key']] ?? null); @endphp
                                     <div class="flex items-baseline justify-between gap-2">
@@ -181,7 +181,7 @@
                 @if ($totals && count($rows))
                     <li class="bg-gray-50 rounded-xl ring-1 ring-gray-200 p-4">
                         <div class="font-semibold text-gray-900">Total</div>
-                        <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                        <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs max-[359px]:grid-cols-1">
                             @foreach ($columns as $col)
                                 @if (array_key_exists($col['key'], $totals))
                                     <div class="flex items-baseline justify-between gap-2">

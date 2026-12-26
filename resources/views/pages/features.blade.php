@@ -256,7 +256,7 @@
     @foreach ($sections as $i => $s)
         <section id="{{ $s['id'] }}" class="scroll-mt-20 pt-14 md:pt-20" aria-labelledby="{{ $s['id'] }}-title">
             <div class="grid items-center gap-8 lg:gap-12 {{ ! empty($s['mobile']) ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : 'lg:grid-cols-2' }}">
-                <div class="{{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-2' : '' }}">
+                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-2' : '' }}">
                     <h2 id="{{ $s['id'] }}-title" class="font-display text-2xl md:text-[1.75rem] font-bold leading-tight text-gray-900">{{ $s['title'] }}</h2>
                     <p class="mt-2 text-gray-600 text-[1.0625rem] leading-relaxed">{{ $s['intro'] }}</p>
                     <dl class="mt-6 space-y-4">
@@ -275,7 +275,7 @@
                         </ul>
                     @endif
                 </div>
-                <div class="{{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }}">
+                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }}">
                     <x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url'] ?? null" :mobile="! empty($s['mobile'])" />
                 </div>
             </div>

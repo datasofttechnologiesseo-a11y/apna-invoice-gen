@@ -152,7 +152,7 @@
                         <div class="text-xs text-gray-500">{{ $p['count'] }} {{ \Illuminate\Support\Str::plural($docLabel, $p['count']) }} · oldest {{ $p['oldest'] }} {{ \Illuminate\Support\Str::plural('day', $p['oldest']) }}</div>
                     </div>
                 </div>
-                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs max-[359px]:grid-cols-1">
                     @foreach ($buckets as $key => $label)
                         <div class="flex items-baseline justify-between gap-2">
                             <dt class="text-gray-500">{{ $label }}</dt>

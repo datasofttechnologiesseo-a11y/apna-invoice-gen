@@ -541,7 +541,7 @@
     @if ($isIssued || $isDraft)
         @php
             $waLink = $isIssued ? $invoice->whatsAppShareLink('share') : null;
-            $barBtn = 'inline-flex flex-1 items-center justify-center gap-1.5 h-11 px-3 rounded-md text-sm font-semibold transition';
+            $barBtn = 'inline-flex flex-1 items-center justify-center gap-1.5 h-11 px-3 max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-[13px] rounded-md text-sm font-semibold transition';
             $barSecondary = $barBtn . ' bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50';
             $barPrimary = $barBtn . ' bg-brand-700 hover:bg-brand-800 text-white shadow-sm';
         @endphp

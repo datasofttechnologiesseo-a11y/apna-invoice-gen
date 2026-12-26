@@ -191,7 +191,7 @@
                         <div class="text-gray-500 text-xs">Received with thanks. Goods/services once sold are not returnable except as per agreement.</div>
                     </div>
                     <div class="text-right">
-                        <div class="border-t border-gray-400 pt-2 inline-block min-w-[180px]">
+                        <div class="border-t border-gray-400 pt-2 inline-block max-w-full sm:min-w-[180px]">
                             <div class="text-xs text-gray-600">For <strong>{{ $memo->seller_name }}</strong></div>
                             <div class="text-xs text-gray-500 mt-6">Authorised signatory</div>
                         </div>
