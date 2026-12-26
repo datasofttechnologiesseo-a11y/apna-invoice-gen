@@ -14,6 +14,7 @@ import { Icon, IconName } from '@/components/icon';
 import { InvoiceRow } from '@/components/invoice-row';
 import { PressableScale } from '@/components/pressable-scale';
 import { BarAction, Screen } from '@/components/screen';
+import { SearchEntry } from '@/components/search-entry';
 import { useDashboard } from '@/hooks/queries';
 import { hrefFor } from '@/navigation/targets';
 import { colors, fonts, gradient, shadow } from '@/theme';
@@ -54,11 +55,9 @@ export default function Home() {
       title={d?.company.name ?? 'Apna Invoice'}
       subtitle={`${greeting()}, ${firstName} ji`}
       right={
-        <>
-          <BarAction icon="search" label="Search" onPress={() => router.push('/search' as Href)} />
-          <BarAction icon="notifications-outline" label="Notifications" badge={!!d?.action_items?.length} onPress={() => router.push('/notifications' as Href)} />
-        </>
+        <BarAction icon="notifications-outline" label="Notifications" badge={!!d?.action_items?.length} onPress={() => router.push('/notifications' as Href)} />
       }
+      headerExtra={<SearchEntry />}
     >
       {q.isLoading ? (
         <Loading />

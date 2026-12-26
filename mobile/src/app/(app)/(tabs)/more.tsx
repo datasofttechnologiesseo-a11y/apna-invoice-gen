@@ -12,6 +12,7 @@ import { GovDisclaimer } from '@/components/gov-disclaimer';
 import { Icon, IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
+import { SearchEntry } from '@/components/search-entry';
 import { LINKS } from '@/config';
 import { useCan } from '@/hooks/role';
 import { useOutbox } from '@/offline/outbox';
@@ -264,7 +265,7 @@ export default function More() {
   };
 
   return (
-    <Screen tabBar title="More">
+    <Screen tabBar title="More" headerExtra={<SearchEntry />}>
       <PressableScale onPress={() => router.push('/account')} style={[styles.profile, shadow.soft]} accessibilityRole="button" accessibilityLabel="Profile and account">
         <Avatar name={user?.name ?? 'A'} tone="amber" size={48} />
         <View style={{ flex: 1 }}>
