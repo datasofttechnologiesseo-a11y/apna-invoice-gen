@@ -40,7 +40,7 @@ export default function Ledger() {
           <View style={{ height: 30 }} />
         )
       }
-      footer={<Button label={`New invoice for ${c.name}`} icon="add" onPress={() => router.push(`/invoices/new?customer=${c.id}`)} />}
+      footer={<Button label="New invoice" icon="add" onPress={() => router.push(`/invoices/new?customer=${c.id}`)} />}
     >
       <View style={[{ backgroundColor: colors.surface, borderRadius: 22, padding: 16, marginTop: -44, flexDirection: 'row', alignItems: 'center' }, shadow.card]}>
         <View style={{ flex: 1 }}>
