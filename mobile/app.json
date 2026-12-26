@@ -101,7 +101,11 @@
           "microphonePermission": "Apna Invoice listens while you speak a bill, so you do not have to type it.",
           "speechRecognitionPermission": "Apna Invoice turns the bill you speak into text to fill in the invoice."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-sharing",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
