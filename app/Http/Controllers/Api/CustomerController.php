@@ -17,6 +17,7 @@ class CustomerController extends Controller
 
         $customers = $company->customers()
             ->with('state')
+            ->withDues(\App\Models\Invoice::todayInIndia())
             // Name, mobile, email or GSTIN, as on the website.
             ->when(trim((string) $request->search), fn ($q, $s) => $q->search($s))
             ->orderBy('name')

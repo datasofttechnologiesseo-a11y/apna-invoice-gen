@@ -114,7 +114,7 @@
                         </template>
                         <div class="flex items-center gap-1.5 px-2 rounded-lg ring-1 ring-[#878fa0] bg-white">
                             <input type="number" min="0" max="100" step="0.01" x-model.number="rate" @input="recompute()"
-                                   class="w-16 border-0 p-1.5 text-sm font-mono focus:ring-0" aria-label="Custom GST rate">
+                                   class="h-10 w-20 border-0 p-1.5 text-sm font-mono focus:ring-0" aria-label="Custom GST rate">
                             <span class="text-sm text-gray-500 pr-1">%</span>
                         </div>
                     </div>
@@ -125,10 +125,10 @@
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" @click="supply='intra'; recompute()"
                                 :class="supply==='intra' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Same state<br><span class="text-[11px] font-normal opacity-95">CGST + SGST</span></button>
+                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Same state<br><span class="text-xs font-normal opacity-95">CGST + SGST</span></button>
                         <button type="button" @click="supply='inter'; recompute()"
                                 :class="supply==='inter' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Different state<br><span class="text-[11px] font-normal opacity-95">IGST</span></button>
+                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Different state<br><span class="text-xs font-normal opacity-95">IGST</span></button>
                     </div>
                 </div>
             </div>
@@ -185,7 +185,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
                     <span x-text="copied ? 'Link copied' : 'Share…'">Share…</span>
                 </button>
-                <p class="mt-2 text-center text-[11px] text-brand-100">No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.</p>
+                <p class="mt-2 text-center text-xs text-brand-100">No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.</p>
             </div>
         </div>
     </div>

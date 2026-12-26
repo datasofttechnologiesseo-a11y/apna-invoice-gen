@@ -460,6 +460,16 @@ class SpokenBillTest extends TestCase
         $this->assertStringContainsString('microphone=()', $this->get('/')->headers->get('Permissions-Policy'));
     }
 
+    public function test_a_name_said_without_its_last_s_is_the_saved_customer(): void
+    {
+        $saved = \App\Models\Customer::factory()->create(['user_id' => $this->user->id, 'company_id' => $this->dheeraj->company_id, 'name' => 'Patil Constructions', 'state_id' => $this->dheeraj->state_id]);
+        $draft = $this->read('Sold 3 computers to Patil Construction for 7500 rupees with GST 18%');
+        $this->assertSame($saved->id, $draft['customer']['id']);
+        $this->assertContains('Customer taken as Patil Constructions. You said "Patil Construction".', $draft['notes']);
+        // Another first name is another customer.
+        $this->assertTrue($this->read('Sold 3 computers to Pawar Construction for 7500 rupees')['customer']['is_new']);
+    }
+
     public function test_the_mobile_app_gets_the_same_reading(): void
     {
         \Laravel\Sanctum\Sanctum::actingAs($this->user);

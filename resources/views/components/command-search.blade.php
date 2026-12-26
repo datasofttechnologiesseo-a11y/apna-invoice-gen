@@ -19,7 +19,7 @@
                role="combobox" aria-autocomplete="list" aria-controls="global-search-results" :aria-expanded="(open && flat.length > 0).toString()"
                :aria-activedescendant="active >= 0 ? 'gs-opt-' + active : null"
                class="w-full h-10 sm:h-9 pl-8 pr-3 sm:pr-10 text-sm rounded-md border-gray-300 bg-gray-50 focus:bg-white focus:border-brand-500 focus:ring-brand-500/30">
-        <kbd class="hidden sm:block absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-gray-500 border border-gray-300 rounded px-1">/</kbd>
+        <kbd class="hidden sm:block absolute right-2 top-1/2 -translate-y-1/2 text-xs font-mono text-gray-500 border border-gray-300 rounded px-1">/</kbd>
 
         <div x-show="open && flat.length > 0" x-cloak x-transition.opacity.duration.100ms
              id="global-search-results" role="listbox" aria-label="Search results"

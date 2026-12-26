@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Models\RecurringInvoice;
+use App\Services\EInvoiceJson;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -50,6 +52,8 @@ class InvoiceResource extends JsonResource
             'vehicle_number' => $this->vehicle_number,
             'transport_mode' => $this->transport_mode,
             'eway_bill_number' => $this->eway_bill_number,
+            'eway_bill_valid_until' => $this->eway_bill_valid_until?->toDateString(),
+            'irn' => $this->irn,
 
             // Money
             'currency' => $this->currency,
@@ -81,6 +85,9 @@ class InvoiceResource extends JsonResource
                 'cancel' => $this->canBeCancelled(),
                 // Same rule as the website: an issued number is never deleted.
                 'delete' => $this->canBeDeleted(),
+                'eway_bill' => ! $this->isDraft() && ! $this->isCancelled(),
+                'einvoice' => ! $this->isDraft() && ! $this->isCancelled() && EInvoiceJson::covers($this->resource),
+                'repeat' => ! $this->isDraft() && ! $this->isCancelled() && ! $this->isDebitNote() && RecurringInvoice::available(),
             ],
 
             'finalized_at' => optional($this->finalized_at)->toIso8601String(),

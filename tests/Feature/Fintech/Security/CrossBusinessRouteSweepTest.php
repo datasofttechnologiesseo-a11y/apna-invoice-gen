@@ -72,6 +72,10 @@ class CrossBusinessRouteSweepTest extends TestCase
                 } else {
                     $status = $this->actingAs($this->b['owner']->fresh())->get($url)->getStatusCode();
                 }
+                // The app's portal files answer 422 with what to fix first; the owner got in.
+                if ($status === 422 && in_array($name, ['api.invoices.eway-bill.json', 'api.invoices.einvoice.json'], true)) {
+                    continue;
+                }
                 if ($status !== 200) {
                     $bad[] = "GET {$url} [{$name}] answered {$status} to its own owner";
                 }

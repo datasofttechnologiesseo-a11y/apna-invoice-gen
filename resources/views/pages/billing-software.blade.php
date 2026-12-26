@@ -85,11 +85,11 @@
     <figure class="mt-8 rounded-xl bg-gray-50 ring-1 ring-gray-200 px-4 py-8 sm:px-8">
         <div class="mx-auto w-[17.5rem] max-w-full bg-white shadow-md ring-1 ring-gray-200 px-4 pt-5 pb-6 font-mono text-[12px] leading-[1.45] text-gray-900 tabular-nums">
             <p class="text-center text-[15px] font-bold tracking-wide">Sharma General Store</p>
-            <p class="text-center text-[11px]">Shop 3, Karve Road, Pune (Maharashtra)</p>
-            <p class="text-center text-[11px]">GSTIN: 27BXPPS6621K1ZQ</p>
+            <p class="text-center text-xs">Shop 3, Karve Road, Pune (Maharashtra)</p>
+            <p class="text-center text-xs">GSTIN: 27BXPPS6621K1ZQ</p>
             <hr class="my-2 border-0 border-t border-dashed border-gray-500">
             <p class="text-center text-[13px] font-bold">TAX INVOICE</p>
-            <p class="flex justify-between text-[11px]"><span>No: <b>{{ $billNumber }}</b></span><span>{{ $billDate->format('d/m/Y') }}</span></p>
+            <p class="flex justify-between text-xs"><span>No: <b>{{ $billNumber }}</b></span><span>{{ $billDate->format('d/m/Y') }}</span></p>
             <hr class="my-2 border-0 border-t border-dashed border-gray-500">
             @foreach ([
                 ['Basmati rice 5 kg', '1 Bag', '600', '630'],
@@ -101,11 +101,11 @@
             @endforeach
             <hr class="my-2 border-0 border-t border-dashed border-gray-500">
             <p class="flex justify-between"><span>Subtotal</span><span>₹1,280</span></p>
-            <p class="flex justify-between text-[11px]"><span>CGST</span><span>₹32</span></p>
-            <p class="flex justify-between text-[11px]"><span>SGST</span><span>₹32</span></p>
+            <p class="flex justify-between text-xs"><span>CGST</span><span>₹32</span></p>
+            <p class="flex justify-between text-xs"><span>SGST</span><span>₹32</span></p>
             <hr class="my-2 border-0 border-t border-dashed border-gray-500">
             <p class="flex justify-between text-[15px] font-bold"><span>TOTAL</span><span>₹1,344</span></p>
-            <p class="flex justify-between text-[11px]"><span>Paid</span><span>₹1,344</span></p>
+            <p class="flex justify-between text-xs"><span>Paid</span><span>₹1,344</span></p>
         </div>
         <figcaption class="mt-5 text-center text-sm text-gray-500">A counter bill printed on 80 mm thermal paper.</figcaption>
     </figure>

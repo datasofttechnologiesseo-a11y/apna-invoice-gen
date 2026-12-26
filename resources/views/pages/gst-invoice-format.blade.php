@@ -147,27 +147,27 @@
                 </div>
                 <div class="sm:text-right">
                     <p class="font-bold tracking-wide text-gray-900">TAX INVOICE</p>
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Original for recipient</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Original for recipient</p>
                     <p class="mt-1 tabular-nums">No. {{ $sampleNumber }}</p>
                     <p class="tabular-nums">Date: {{ $sampleDate->format('d M Y') }}</p>
                 </div>
             </div>
             <div class="grid sm:grid-cols-2 border-b border-gray-200">
                 <div class="px-5 sm:px-6 py-3">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Billed to</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Billed to</p>
                     <p class="mt-1 font-semibold text-gray-900">Kulkarni Infotech Pvt Ltd</p>
                     <p>Baner, Pune 411045</p>
                     <p class="tabular-nums">GSTIN 27AABCK7781Q1ZP</p>
                 </div>
                 <div class="px-5 sm:px-6 py-3 border-t sm:border-t-0 sm:border-l border-gray-200">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Place of supply</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Place of supply</p>
                     <p class="mt-1 font-semibold text-gray-900">Maharashtra (27)</p>
                     <p>Reverse charge: No</p>
                 </div>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[36rem]">
-                    <thead class="bg-gray-50 text-[11px] uppercase tracking-wider text-gray-500">
+                    <thead class="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
                         <tr>
                             <th scope="col" class="text-left font-semibold px-5 sm:px-6 py-2.5">Description of goods / services</th>
                             <th scope="col" class="text-left font-semibold px-3 py-2.5">HSN/SAC</th>
@@ -199,7 +199,7 @@
             </div>
             <div class="grid sm:grid-cols-2 border-t border-gray-200">
                 <div class="px-5 sm:px-6 py-4 order-2 sm:order-1 border-t sm:border-t-0 border-gray-200">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Amount in words (INR)</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Amount in words (INR)</p>
                     <p class="mt-1 font-medium text-gray-900">Rupees One Lakh Eighteen Thousand Only</p>
                 </div>
                 <dl class="px-5 sm:px-6 py-4 space-y-1.5 tabular-nums order-1 sm:order-2 sm:border-l border-gray-200">

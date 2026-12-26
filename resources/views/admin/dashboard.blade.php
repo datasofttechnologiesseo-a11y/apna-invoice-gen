@@ -165,7 +165,7 @@
                     </div>
                 @endforeach
             </div>
-            <div class="mt-2 flex justify-between text-[10px] text-gray-500 font-medium">
+            <div class="mt-2 flex justify-between text-xs text-gray-500 font-medium">
                 <span>{{ $trend[0]['label'] }}</span>
                 <span>{{ $trend[count($trend) - 1]['label'] }}</span>
             </div>
@@ -216,7 +216,7 @@
                             <div class="flex-1 min-w-0">
                                 <div class="font-medium text-gray-900 flex items-center gap-1.5 min-w-0">
                                     <a href="{{ route('admin.users.show', $u) }}" class="hover:underline truncate py-2 -my-2">{{ $u->name }}</a>
-                                    @if ($u->isSuperAdmin())<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
+                                    @if ($u->isSuperAdmin())<span class="shrink-0 text-xs px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
                                 </div>
                                 <div class="text-xs text-gray-500 truncate">{{ $u->email }}</div>
                             </div>

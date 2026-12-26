@@ -109,7 +109,7 @@
                     @foreach ($items as [$label, $routeName, $params, $keys])
                         <x-dropdown-link :href="route($routeName, $params)" class="flex items-center justify-between gap-3">
                             <span>{{ $label }}</span>
-                            @if ($keys)<kbd class="text-[10px] text-gray-500 font-mono font-normal" aria-hidden="true">{{ $keys }}</kbd>@endif
+                            @if ($keys)<kbd class="text-xs text-gray-500 font-mono font-normal" aria-hidden="true">{{ $keys }}</kbd>@endif
                         </x-dropdown-link>
                     @endforeach
                 @endforeach

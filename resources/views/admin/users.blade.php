@@ -106,8 +106,8 @@
                                 <div class="min-w-0">
                                     <div class="font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
                                         {{ $u->name }}
-                                        @if ($u->isSuperAdmin())<span class="text-[10px] px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
-                                        @if ($u->email_verified_at)<span class="text-[10px] px-1.5 py-0.5 rounded bg-money-100 text-money-700 font-semibold">✓ Verified</span>@endif
+                                        @if ($u->isSuperAdmin())<span class="text-xs px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
+                                        @if ($u->email_verified_at)<span class="text-xs px-1.5 py-0.5 rounded bg-money-100 text-money-700 font-semibold">✓ Verified</span>@endif
                                     </div>
                                     <div class="text-xs text-gray-500 truncate">{{ $u->email }}</div>
                                     @if ($u->phone)

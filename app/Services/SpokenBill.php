@@ -558,6 +558,10 @@ class SpokenBill
             if ($this->sound($n) === $sound) {
                 return 0.97;
             }
+            // Speech drops a last s: "Patil Construction" is Patil Constructions.
+            if ($this->singular($n) === $this->singular($key)) {
+                return 0.96;
+            }
             $a = explode(' ', $key);
             $b = explode(' ', $n);
             if (count($a) >= 2 && count($b) >= 2 && (! array_diff($a, $b) || ! array_diff($b, $a))) {
@@ -614,7 +618,13 @@ class SpokenBill
             'corporation', 'corp', 'solutions', 'services', 'international', 'india', 'impex', 'exports', 'suppliers',
             'distributors', 'mart', 'emporium', 'works', 'associates', 'constructions', 'builders', 'electricals', 'hardware'];
 
-        return implode(' ', array_diff(explode(' ', $name), $common));
+        return implode(' ', array_diff(explode(' ', $this->singular($name)), $common, array_map(fn ($w) => $this->singular($w), $common)));
+    }
+
+    /** The name with the last s taken off its long words. */
+    private function singular(string $name): string
+    {
+        return implode(' ', array_map(fn ($w) => strlen($w) > 5 && ! str_ends_with($w, 'ss') ? preg_replace('/s$/', '', $w) : $w, explode(' ', $name)));
     }
 
     /** How a name sounds, so "Dhiraj" finds "Dheeraj". */

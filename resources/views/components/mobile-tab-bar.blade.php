@@ -15,7 +15,7 @@
         ['menu'],
     ];
     $tabs = array_values(array_filter($tabs, fn ($t) => count($t) === 1 ? ($t[0] !== 'new' || count($newMenu) > 0) : \App\Support\Team::can($t[1])));
-    $tab = 'flex flex-col items-center justify-center gap-0.5 min-h-[3.5rem] text-[11px] font-medium rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600';
+    $tab = 'flex flex-col items-center justify-center gap-0.5 min-h-[3.5rem] text-xs font-medium rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600';
 @endphp
 
 <nav class="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] pb-[env(safe-area-inset-bottom)] print:hidden"

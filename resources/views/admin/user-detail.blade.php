@@ -114,7 +114,7 @@
                             <div class="min-w-0">
                                 <div class="font-medium text-gray-900 flex flex-wrap items-center gap-2">
                                     <span class="break-words">{{ $co->name }}</span>
-                                    @if ($co->id === $user->active_company_id)<span class="text-[10px] px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 font-semibold">Active</span>@endif
+                                    @if ($co->id === $user->active_company_id)<span class="text-xs px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 font-semibold">Active</span>@endif
                                 </div>
                                 <div class="text-xs text-gray-500 mt-0.5">
                                     @if ($co->gstin)<span class="font-mono">GSTIN {{ $co->gstin }}</span> · @endif

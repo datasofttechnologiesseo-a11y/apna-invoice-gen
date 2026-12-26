@@ -23,7 +23,7 @@
                 :xlsx="$d['xlsx'] ?? null" :csv="$d['csv'] ?? null" :pdf="$d['pdf'] ?? null" :print="$d['print'] ?? null"
                 :items="$row['items']" />
             @if ($row['note'])
-                <span class="hidden sm:block mt-0.5 text-[11px] text-gray-500">{{ $row['note'] }}</span>
+                <span class="hidden sm:block mt-0.5 text-xs text-gray-500">{{ $row['note'] }}</span>
             @endif
         </div>
     @endif

@@ -190,7 +190,7 @@
                 @php
                     $month = now()->format('F');
                     $monthRange = ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
-                    $tile = 'group block rounded-xl bg-white ring-1 ring-gray-200 hover:ring-brand-300 p-4 sm:p-5 transition';
+                    $tile = 'group block lg:col-span-2 rounded-xl bg-white ring-1 ring-gray-200 hover:ring-brand-300 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 p-4 sm:p-5 transition';
                     $tileLabel = 'text-sm font-medium text-gray-600';
                     $tileValue = 'mt-1 font-display text-xl sm:text-2xl font-extrabold text-gray-900 tabular-nums whitespace-nowrap';
                     // "12% up on 1–9 Nov": this month so far against the same
@@ -216,9 +216,43 @@
 
                 {{-- Key figures. One row, one amount style (full rupees), and each
                      figure is the total of the report its tile opens. --}}
-                <section aria-label="Key figures" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <section aria-label="Key figures" class="grid grid-cols-2 lg:grid-cols-11 gap-3 sm:gap-4">
+                    {{-- What customers still owe leads the page: it is the figure
+                         a shop owner opens the software for. --}}
+                    @php
+                        $billedSoFar = (float) $receivables['collected'] + (float) $receivables['due'] + (float) $receivables['overdue'];
+                        $collectedShare = $billedSoFar > 0 ? min((float) $receivables['due'] + (float) $receivables['overdue'] > 0 ? 99 : 100, (int) round((float) $receivables['collected'] / $billedSoFar * 100)) : null;
+                    @endphp
+                    <div class="col-span-2 lg:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 via-brand-800 to-[#0e2843] p-5 sm:p-6 text-white shadow-lg shadow-brand-900/20">
+                        <span class="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full bg-white/[0.07]" aria-hidden="true"></span>
+                        <span class="pointer-events-none absolute -bottom-24 right-24 h-44 w-44 rounded-full bg-white/[0.05]" aria-hidden="true"></span>
+                        <div class="relative flex h-full flex-col">
+                            <a href="{{ route('finance.aging') }}" class="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white" title="Receivables aging">
+                                <div class="text-sm font-medium text-brand-50">Outstanding receivables</div>
+                                <div class="mt-1 font-display text-3xl sm:text-4xl font-extrabold tabular-nums whitespace-nowrap">₹{{ rupees($stats['outstanding']) }}</div>
+                                @if ($stats['outstanding_overdue'] > 0)
+                                    <div class="mt-2 inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-danger-700">₹{{ rupees($stats['outstanding_overdue']) }} overdue</div>
+                                @else
+                                    <div class="mt-2 text-xs font-medium text-brand-50">Nothing overdue</div>
+                                @endif
+                            </a>
+                            @if ($collectedShare !== null)
+                                <div class="mt-4">
+                                    <div class="h-2 overflow-hidden rounded-full bg-white/20" aria-hidden="true"><div class="h-full rounded-full bg-accent-400" style="width: {{ $collectedShare }}%"></div></div>
+                                    <p class="mt-1.5 text-xs text-brand-50">{{ $collectedShare }}% of ₹{{ rupees($billedSoFar) }} billed is collected</p>
+                                </div>
+                            @endif
+                            @if ($stats['outstanding'] > 0 && \App\Support\Team::can('invoices.index'))
+                                <div class="mt-auto flex flex-wrap gap-2 pt-4">
+                                    <a href="{{ route('invoices.index', ['status' => 'outstanding']) }}" class="inline-flex h-10 items-center rounded-lg bg-accent-400 px-4 text-sm font-semibold text-accent-950 transition hover:bg-accent-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Collect payment</a>
+                                    <a href="{{ route('finance.aging') }}" class="inline-flex h-10 items-center rounded-lg bg-white/15 px-4 text-sm font-semibold text-white transition hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Who owes you</a>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
                     @php $netSales = (float) $stats['invoiced_this_month'] - (float) $stats['credited_this_month']; @endphp
                     <a href="{{ route('invoices.index', $monthRange) }}" class="{{ $tile }}" title="View {{ $month }}'s invoices">
+                        <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></span>
                         <div class="{{ $tileLabel }}">Sales this month</div>
                         <div class="{{ $tileValue }}" title="₹{{ rupees($netSales) }}">₹{{ rupees($netSales) }}</div>
                         <div class="mt-1 text-xs text-gray-500">
@@ -240,6 +274,7 @@
                         </div>
                     </a>
                     <a href="{{ route('reports.show', ['report' => 'receipts'] + $monthRange) }}" class="{{ $tile }}" title="Payments received in {{ $month }}">
+                        <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-money-50 text-money-700" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
                         <div class="{{ $tileLabel }}">Received this month</div>
                         <div class="{{ $tileValue }}">₹{{ rupees($stats['received_this_month']) }}</div>
                         <div class="mt-1 text-xs text-gray-500">
@@ -252,14 +287,8 @@
                             {{ $stats['received_count_this_month'] }} {{ \Illuminate\Support\Str::plural('payment', $stats['received_count_this_month']) }} in {{ $month }}
                         </div>
                     </a>
-                    <a href="{{ route('finance.aging') }}" class="{{ $tile }}" title="Receivables aging">
-                        <div class="{{ $tileLabel }}">Outstanding receivables</div>
-                        <div class="{{ $tileValue }}">₹{{ rupees($stats['outstanding']) }}</div>
-                        <div class="mt-1 text-xs {{ $stats['outstanding_overdue'] > 0 ? 'text-danger-700 font-medium' : 'text-gray-500' }}">
-                            {{ $stats['outstanding_overdue'] > 0 ? '₹' . rupees($stats['outstanding_overdue']) . ' overdue' : 'Nothing overdue' }}
-                        </div>
-                    </a>
-                    <a href="{{ route('reports.show', ['report' => 'payables-aging']) }}" class="{{ $tile }}" title="Payables aging">
+                    <a href="{{ route('reports.show', ['report' => 'payables-aging']) }}" class="{{ $tile }} col-span-2" title="Payables aging">
+                        <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-accent-50 text-accent-700" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
                         <div class="{{ $tileLabel }}">Payables</div>
                         <div class="{{ $tileValue }}">₹{{ rupees($stats['payables']) }}</div>
                         <div class="mt-1 text-xs {{ $stats['payables_overdue'] > 0 ? 'text-danger-700 font-medium' : 'text-gray-500' }}">
@@ -276,12 +305,13 @@
 
             @endif
 
-            @if (! $isFirstRun || count($actionItems) > 0)
+            @if (! $isFirstRun || count($actionItems) > 0 || $setupComplete)
             <div class="grid grid-cols-1 lg:grid-cols-3 lg:items-start gap-6">
                 {{-- Needs attention: one list, most urgent first. It only says
                      "nothing" when nothing is overdue, due or low. --}}
                 @php $hasSideColumn = $gstCalendar || $whoOwes->isNotEmpty(); @endphp
-                <section class="{{ $hasSideColumn ? 'lg:col-span-2' : 'lg:col-span-3' }} min-w-0 bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="attention-title">
+                <div class="{{ $hasSideColumn ? 'lg:col-span-2' : 'lg:col-span-3' }} min-w-0 space-y-6">
+                <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="attention-title">
                     <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-3">
                         <h2 id="attention-title" class="font-semibold text-gray-900">Needs attention</h2>
                         @if (count($actionItems) > 0)
@@ -331,6 +361,43 @@
                         </div>
                     @endif
                 </section>
+            @if ($setupComplete)
+                {{-- Recent invoices --}}
+                <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="recent-title">
+                    <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-3">
+                        <h2 id="recent-title" class="font-semibold text-gray-900">Recent invoices</h2>
+                        <a href="{{ route('invoices.index') }}" class="inline-flex items-center py-2.5 -my-2.5 text-sm text-brand-700 hover:text-brand-800 font-semibold">View all</a>
+                    </div>
+                    @if ($recent->isEmpty())
+                        <div class="px-5 py-10 text-center">
+                            <p class="text-sm text-gray-500">Issued and draft invoices are listed here.</p>
+                            <a href="{{ route('invoices.create') }}" class="mt-4 inline-flex items-center h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md transition">New invoice</a>
+                        </div>
+                    @else
+                        <ul class="divide-y divide-gray-100">
+                            @foreach ($recent as $inv)
+                                <li>
+                                    <a href="{{ route('invoices.show', $inv) }}" class="flex items-center gap-3 sm:gap-4 px-5 py-3 hover:bg-gray-50 transition">
+                                        <span class="hidden sm:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-xs font-bold text-brand-800" aria-hidden="true">{{ mb_strtoupper(mb_substr($inv->customer?->name ?? '?', 0, 1)) }}</span>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="font-medium text-gray-900 truncate">{{ $inv->customer?->name ?? 'No customer' }}</div>
+                                            <div class="text-xs text-gray-500 whitespace-nowrap">
+                                                <span class="font-mono">{{ $inv->displayNumber() }}</span>
+                                                <span>·</span> {{ $inv->invoice_date?->format('d M Y') }}
+                                            </div>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <div class="font-semibold text-gray-900 tabular-nums">₹{{ rupees($inv->grand_total) }}</div>
+                                            <x-status-badge :status="$inv->displayStatus()" :label="$inv->displayStatusLabel()" class="mt-0.5" />
+                                        </div>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
+            @endif
+                </div>
 
                 @if ($hasSideColumn)
                 <div class="min-w-0 space-y-6">
@@ -443,43 +510,6 @@
                 </div>
                 @endif
             </div>
-            @endif
-
-            @if ($setupComplete)
-                {{-- Recent invoices --}}
-                <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="recent-title">
-                    <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-3">
-                        <h2 id="recent-title" class="font-semibold text-gray-900">Recent invoices</h2>
-                        <a href="{{ route('invoices.index') }}" class="inline-flex items-center py-2.5 -my-2.5 text-sm text-brand-700 hover:text-brand-800 font-semibold">View all</a>
-                    </div>
-                    @if ($recent->isEmpty())
-                        <div class="px-5 py-10 text-center">
-                            <p class="text-sm text-gray-500">Issued and draft invoices are listed here.</p>
-                            <a href="{{ route('invoices.create') }}" class="mt-4 inline-flex items-center h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md transition">New invoice</a>
-                        </div>
-                    @else
-                        <ul class="divide-y divide-gray-100">
-                            @foreach ($recent as $inv)
-                                <li>
-                                    {{-- Two lines on a phone, one line across on a wide screen. --}}
-                                    <a href="{{ route('invoices.show', $inv) }}" class="flex items-center gap-3 sm:gap-4 px-5 py-3 lg:py-2.5 hover:bg-gray-50 transition">
-                                        <div class="flex-1 min-w-0 lg:flex lg:items-center lg:gap-4">
-                                            <div class="font-medium text-gray-900 truncate lg:w-72 xl:w-96 lg:shrink-0">{{ $inv->customer?->name ?? 'No customer' }}</div>
-                                            <div class="text-xs lg:text-sm text-gray-500 whitespace-nowrap">
-                                                <span class="font-mono lg:inline-block lg:w-36">{{ $inv->displayNumber() }}</span>
-                                                <span class="lg:hidden">·</span> {{ $inv->invoice_date?->format('d M Y') }}
-                                            </div>
-                                        </div>
-                                        <div class="text-right shrink-0 lg:flex lg:flex-row-reverse lg:items-center lg:gap-4">
-                                            <div class="font-semibold text-gray-900 tabular-nums lg:w-28">₹{{ rupees($inv->grand_total) }}</div>
-                                            <x-status-badge :status="$inv->displayStatus()" :label="$inv->displayStatusLabel()" class="mt-0.5 lg:mt-0" />
-                                        </div>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </section>
             @endif
 
             @unless ($isFirstRun)

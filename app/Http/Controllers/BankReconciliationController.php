@@ -14,6 +14,7 @@ use App\Services\BankStatementReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -25,6 +26,12 @@ class BankReconciliationController extends Controller
     private const MATCHABLE = [Payment::class, PurchasePayment::class, Expense::class];
 
     public function index(Request $request, BankReconciler $reconciler): View
+    {
+        return view('bank.index', $this->overview($request, $reconciler));
+    }
+
+    /** Everything the bank page shows: totals, lines, and what each line may be. */
+    protected function overview(Request $request, BankReconciler $reconciler): array
     {
         $company = $request->user()->ensureCompany();
         $reconciler->releaseOrphans($company);
@@ -68,7 +75,7 @@ class BankReconciliationController extends Controller
 
         $sum = fn (string $st, string $col) => round((float) (clone $base)->where('status', $st)->sum($col), 2);
 
-        return view('bank.index', [
+        return [
             'company' => $company,
             'lines' => $lines,
             'status' => $status,
@@ -92,10 +99,19 @@ class BankReconciliationController extends Controller
             'matchedOut' => $sum('matched', 'debit'),
             'categories' => config('expense_categories', []),
             'bankChargeCategory' => array_key_exists('bank_charges', config('expense_categories', [])) ? 'bank_charges' : null,
-        ]);
+        ];
     }
 
     public function upload(Request $request, BankStatementReader $reader, BankReconciler $reconciler): RedirectResponse
+    {
+        ['account' => $account, 'message' => $msg, 'left' => $left] = $this->import($request, $reader, $reconciler);
+
+        return redirect()->route('bank.index', ['account' => $account])
+            ->with('status', $msg . ($left > 0 ? ' ' . $left . ' ' . \Illuminate\Support\Str::plural('line', $left) . ' to review below.' : ' All lines are reconciled.'));
+    }
+
+    /** @return array{account: string, message: string, left: int} */
+    protected function import(Request $request, BankStatementReader $reader, BankReconciler $reconciler): array
     {
         $company = $request->user()->ensureCompany();
         $data = $request->validate([
@@ -106,9 +122,9 @@ class BankReconciliationController extends Controller
         try {
             $parsed = $reader->read($request->file('file'));
         } catch (\InvalidArgumentException $e) {
-            return back()->withInput()->withErrors(['file' => $e->getMessage()]);
+            throw ValidationException::withMessages(['file' => $e->getMessage()]);
         } catch (\Throwable) {
-            return back()->withInput()->withErrors(['file' => 'This statement could not be read. Download it again from net banking as Excel (.xlsx) or CSV.']);
+            throw ValidationException::withMessages(['file' => 'This statement could not be read. Download it again from net banking as Excel (.xlsx) or CSV.']);
         }
 
         $account = trim($data['account_name']);
@@ -167,11 +183,16 @@ class BankReconciliationController extends Controller
         $left = BankStatementLine::where('company_id', $company->id)->where('status', 'unmatched')
             ->whereHas('statement', fn ($s) => $s->where('account_name', $account))->count();
 
-        return redirect()->route('bank.index', ['account' => $account])
-            ->with('status', $msg . ($left > 0 ? ' ' . $plural($left, 'line') . ' to review below.' : ' All lines are reconciled.'));
+        return ['account' => $account, 'message' => $msg, 'left' => $left];
     }
 
     public function match(Request $request, BankStatementLine $line, BankReconciler $reconciler): RedirectResponse
+    {
+        return back()->with(...$this->matchLine($request, $line, $reconciler));
+    }
+
+    /** @return array{0: 'status'|'error', 1: string} */
+    protected function matchLine(Request $request, BankStatementLine $line, BankReconciler $reconciler): array
     {
         $this->authorizeLine($request, $line);
         $data = $request->validate(['candidate' => ['required', 'string', 'max:120']]);
@@ -180,19 +201,19 @@ class BankReconciliationController extends Controller
             return $this->addExpense($request, $line, $reconciler);
         }
         if ($locked = $this->lockedMessage($request, $line, 'matched')) {
-            return back()->with('error', $locked);
+            return ['error', $locked];
         }
         if (str_starts_with($data['candidate'], BankSettlement::INVOICE . '#') || str_starts_with($data['candidate'], BankSettlement::BILL . '#')) {
             abort_unless($line->status === 'unmatched', 422, 'This bank line is already matched.');
             try {
                 $entry = app(BankSettlement::class)->settle($line, $data['candidate'], $request->user());
-            } catch (\Illuminate\Validation\ValidationException $e) {
-                return back()->with('error', collect($e->errors())->flatten()->first());
+            } catch (ValidationException $e) {
+                return ['error', collect($e->errors())->flatten()->first()];
             }
 
-            return back()->with('status', $entry instanceof Payment
+            return ['status', $entry instanceof Payment
                 ? "Receipt {$entry->receipt_number} recorded on invoice {$entry->invoice->invoice_number} and matched."
-                : "Payment recorded on purchase invoice {$entry->purchaseBill->bill_number} and matched.");
+                : "Payment recorded on purchase invoice {$entry->purchaseBill->bill_number} and matched."];
         }
         [$type, $id] = array_pad(explode('#', $data['candidate'], 2), 2, null);
         // Only something the reconciler itself offers for this line can be matched.
@@ -200,49 +221,71 @@ class BankReconciliationController extends Controller
         abort_unless($model, 422, 'That entry is not a match for this bank line.');
         $reconciler->match($line, $model);
 
-        return back()->with('status', 'Matched.');
+        return ['status', 'Matched.'];
     }
 
     public function unmatch(Request $request, BankStatementLine $line, BankReconciler $reconciler): RedirectResponse
     {
+        return back()->with(...$this->unmatchLine($request, $line, $reconciler));
+    }
+
+    /** @return array{0: 'status'|'error', 1: string} */
+    protected function unmatchLine(Request $request, BankStatementLine $line, BankReconciler $reconciler): array
+    {
         $this->authorizeLine($request, $line);
         if ($locked = $this->lockedMessage($request, $line, 'changed')) {
-            return back()->with('error', $locked);
+            return ['error', $locked];
         }
         $reconciler->unmatch($line);
 
-        return back()->with('status', 'Match removed. The line is back in the list to review.');
+        return ['status', 'Match removed. The line is back in the list to review.'];
     }
 
     public function ignore(Request $request, BankStatementLine $line): RedirectResponse
     {
+        return back()->with(...$this->ignoreLine($request, $line));
+    }
+
+    /** @return array{0: 'status'|'error', 1: string} */
+    protected function ignoreLine(Request $request, BankStatementLine $line): array
+    {
         $this->authorizeLine($request, $line);
         if ($locked = $this->lockedMessage($request, $line, 'changed')) {
-            return back()->with('error', $locked);
+            return ['error', $locked];
         }
         $line->update(['status' => 'ignored', 'matched_type' => null, 'matched_id' => null, 'matched_at' => now()]);
 
-        return back()->with('status', 'Line marked as nothing to match.');
+        return ['status', 'Line marked as nothing to match.'];
     }
 
     public function autoMatch(Request $request, BankReconciler $reconciler): RedirectResponse
     {
+        return back()->with('status', $this->matchAll($request, $reconciler));
+    }
+
+    protected function matchAll(Request $request, BankReconciler $reconciler): string
+    {
         $count = $reconciler->autoMatch($request->user()->ensureCompany());
 
-        return back()->with('status', $count ? $count . ' more ' . \Illuminate\Support\Str::plural('line', $count) . ' matched.' : 'No new matches found. Enter the missing receipts or expenses, then try again.');
+        return $count ? $count . ' more ' . \Illuminate\Support\Str::plural('line', $count) . ' matched.' : 'No new matches found. Enter the missing receipts or expenses, then try again.';
     }
 
     /** Record every line that surely pays one open bill (see BankSettlement). */
     public function settleSure(Request $request, BankReconciler $reconciler): RedirectResponse
+    {
+        return back()->with('status', $this->recordSure($request, $reconciler));
+    }
+
+    protected function recordSure(Request $request, BankReconciler $reconciler): string
     {
         $company = $request->user()->ensureCompany();
         // Lines whose receipt or payment is already in the books are matched first.
         $reconciler->autoMatch($company);
         $count = app(BankSettlement::class)->settleSure($company, $request->user());
 
-        return back()->with('status', $count
+        return $count
             ? $count . ' ' . \Illuminate\Support\Str::plural('bill', $count) . ' updated from the statement. Each payment is recorded and its bank line matched.'
-            : 'Nothing was recorded. Pick the bill on each line below.');
+            : 'Nothing was recorded. Pick the bill on each line below.';
     }
 
     public function destroy(Request $request, BankStatement $statement): RedirectResponse
@@ -259,10 +302,10 @@ class BankReconciliationController extends Controller
      * line, so the user stays on this screen. GST to claim needs the full
      * expense form; this quick entry has none.
      */
-    private function addExpense(Request $request, BankStatementLine $line, BankReconciler $reconciler): RedirectResponse
+    private function addExpense(Request $request, BankStatementLine $line, BankReconciler $reconciler): array
     {
         if ($line->status !== 'unmatched' || ! ((float) $line->debit > 0)) {
-            return back()->with('error', 'Only a money-out line that is not matched yet can be added as an expense.');
+            return ['error', 'Only a money-out line that is not matched yet can be added as an expense.'];
         }
         $data = $request->validateWithBag('expense', [
             'category' => ['required', 'string', 'in:' . implode(',', array_keys(config('expense_categories', [])))],
@@ -276,7 +319,7 @@ class BankReconciliationController extends Controller
 
         $company = $request->user()->ensureCompany();
         if ($company->isBooksLockedOn($line->txn_date)) {
-            return back()->withInput()->withErrors(['description' => "Books are locked up to {$company->books_locked_until->format('d M Y')}. An expense on this date cannot be added."], 'expense');
+            throw ValidationException::withMessages(['description' => "Books are locked up to {$company->books_locked_until->format('d M Y')}. An expense on this date cannot be added."])->errorBag('expense');
         }
 
         $expense = DB::transaction(function () use ($company, $request, $line, $data, $reconciler) {
@@ -303,7 +346,7 @@ class BankReconciliationController extends Controller
             $expense
         );
 
-        return back()->with('status', 'Expense of ₹' . inr($expense->amount) . ' added and matched.');
+        return ['status', 'Expense of ₹' . inr($expense->amount) . ' added and matched.'];
     }
 
     /**
