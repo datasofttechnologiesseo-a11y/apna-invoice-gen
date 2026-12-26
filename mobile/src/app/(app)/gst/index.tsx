@@ -10,6 +10,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { Pill } from '@/components/status-pill';
 import { useGstr1, useGstr3b } from '@/hooks/finance';
+import { useCan } from '@/hooks/role';
 import { ReturnPeriodPicker, useReturnPeriod } from '@/screens/gst/return-period';
 import { colors, fonts, shadow } from '@/theme';
 import { date, money } from '@/utils/format';
@@ -17,6 +18,7 @@ import { date, money } from '@/utils/format';
 /** GST hub for one return period: GSTR-1, GSTR-3B, GSTR-2B and HSN. Accepts ?month=YYYY-MM&frequency=. */
 export default function GstHub() {
   const p = useReturnPeriod();
+  const can = useCan();
   const g1 = useGstr1(p.range.from, p.range.to);
   const g3 = useGstr3b(p.query);
   const refreshing = g1.isRefetching || g3.isRefetching;
@@ -63,6 +65,13 @@ export default function GstHub() {
       <Overline>Purchases and HSN</Overline>
       <ReturnCard icon="cloud-download-outline" title="GSTR-2B" sub="Match supplier invoices with your purchases" onPress={() => router.push(`/gst/gstr2b?${p.qs}` as Href)} />
       <ReturnCard icon="list-outline" title="HSN summary" sub="Table 12, HSN/SAC-wise outward supplies" onPress={() => router.push(`/gst/hsn?${p.qs}` as Href)} />
+
+      {can.einvoices ? (
+        <>
+          <Overline>E-invoices</Overline>
+          <ReturnCard icon="qr-code-outline" title="E-invoices" sub="One file for the portal, and the IRNs back" onPress={() => router.push(`/gst/e-invoices?${p.qs}` as Href)} />
+        </>
+      ) : null}
 
       <AppText variant="small" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
         Figures come from your issued invoices, credit notes, purchase bills, expenses and cash memos for {p.label}. File on the GST portal.

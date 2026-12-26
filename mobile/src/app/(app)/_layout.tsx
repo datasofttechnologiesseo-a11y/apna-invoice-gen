@@ -6,9 +6,15 @@ import { colors } from '@/theme';
 /** Create/edit forms slide up as modals; everything else pushes. */
 const MODALS = [
   'invoices/new',
+  'invoices/speak',
   'invoices/[id]/payment',
   'invoices/[id]/credit-note',
   'invoices/[id]/edit',
+  'invoices/[id]/repeat',
+  'invoices/[id]/use-advance',
+  'advances/new',
+  'bank/upload',
+  'bank/expense',
   'quotations/new',
   'quotations/[id]/edit',
   'parties/new',

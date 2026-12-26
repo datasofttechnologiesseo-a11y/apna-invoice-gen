@@ -10,7 +10,8 @@ import { InvoicePill } from './status-pill';
 
 /** One invoice line — used by Home, the invoice list and search. */
 export function InvoiceRow({ inv, divider = true }: { inv: InvoiceListItem; divider?: boolean }) {
-  const due = inv.status !== 'draft' && inv.status !== 'paid' && inv.due_date ? ` · due ${date(inv.due_date, true)}` : '';
+  // One date, so it is never cut: when it is due while unpaid, else the bill's own.
+  const when = inv.status !== 'draft' && inv.status !== 'paid' && inv.due_date ? `due ${date(inv.due_date, true)}` : date(inv.invoice_date, true);
   return (
     <Row
       divider={divider}
@@ -18,7 +19,7 @@ export function InvoiceRow({ inv, divider = true }: { inv: InvoiceListItem; divi
       accessibilityLabel={`${inv.customer_name}, ${inv.display_number}, ${money(inv.grand_total)}`}
       leading={<Avatar name={inv.customer_name} />}
       title={inv.customer_name}
-      subtitle={`${inv.display_number} · ${date(inv.invoice_date, true)}${due}`}
+      subtitle={`${inv.display_number} · ${when}`}
       trailing={
         <View style={{ alignItems: 'flex-end', gap: 5 }}>
           <AppText variant="money">{money(inv.grand_total)}</AppText>

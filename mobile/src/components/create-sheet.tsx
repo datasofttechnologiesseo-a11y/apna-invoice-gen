@@ -60,6 +60,17 @@ export function CreateFab({ visible }: { visible: boolean }) {
         <RNHostView matchContents={{ vertical: true }}>
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
             <AppText variant="h2">Create new</AppText>
+            <PressableScale accessibilityRole="button" accessibilityLabel="Speak the bill" onPress={() => go('/invoices/speak' as Href)} style={styles.speak}>
+              <Icon name="mic" size={24} color={colors.onDark} />
+              <View style={{ flex: 1 }}>
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }} color={colors.onDark}>
+                  Speak the bill
+                </AppText>
+                <AppText variant="small" color={colors.onDarkMuted}>
+                  Say who bought, what and the price
+                </AppText>
+              </View>
+            </PressableScale>
             <View style={styles.grid}>
               {CREATE_ACTIONS.map((a) => (
                 <PressableScale key={a.label} accessibilityRole="button" accessibilityLabel={`New ${a.label}`} onPress={() => go(a.href)} style={styles.tile}>
@@ -86,6 +97,7 @@ const styles = StyleSheet.create({
   fabWrap: { position: 'absolute', right: 20 },
   fab: { width: 60, height: 60, borderRadius: 22, backgroundColor: colors.amber, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.surface },
   sheet: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
+  speak: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.teal, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 18 },
   tile: { width: '25%', alignItems: 'center', gap: 4, paddingHorizontal: 2 },
   tileIcon: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },

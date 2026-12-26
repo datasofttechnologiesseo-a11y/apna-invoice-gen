@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -18,6 +18,7 @@ import { TextField } from '@/components/text-field';
 import { useFreshInvoice, useLedger, useSaveInvoice } from '@/hooks/queries';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useOutbox } from '@/offline/outbox';
+import { spokenBill, SpokenDraft } from '@/screens/invoices/spoken';
 import { colors, fonts } from '@/theme';
 import { addDays, date, daysBetween, money, today } from '@/utils/format';
 
@@ -32,7 +33,7 @@ const DUE = [
 
 /** New invoice, or edit a draft (?id=). GST split and numbering come from the server. */
 export default function InvoiceForm() {
-  const { id, customer, waiting } = useLocalSearchParams<{ id?: string; customer?: string; waiting?: string }>();
+  const { id, customer, waiting, spoken } = useLocalSearchParams<{ id?: string; customer?: string; waiting?: string; spoken?: string }>();
   const editing = id ? Number(id) : undefined;
   const existing = useFreshInvoice(editing ?? 0);
   // Opened from a customer's page: that customer is filled in.
@@ -42,20 +43,20 @@ export default function InvoiceForm() {
     return <Screen nav="close" title="Edit draft"><ErrorState message={(existing.error as Error)?.message ?? 'Not found'} onRetry={() => existing.refetch()} /></Screen>;
   }
   if (forCustomer.isLoading) return <Screen nav="close" title="New invoice"><Loading /></Screen>;
-  return <InvoiceFormBody key={editing ?? 'new'} editing={editing} initial={existing.data} startWith={forCustomer.data?.customer} waiting={waiting} />;
+  return <InvoiceFormBody key={editing ?? 'new'} editing={editing} initial={existing.data} startWith={forCustomer.data?.customer} waiting={waiting} said={editing ? undefined : spokenBill(spoken)} />;
 }
 
 /** What the form held, kept with an entry made without internet. */
 type Held = { customer: Customer; items: LineItem[]; invoiceDate: string; due: string; extra: Record<'terms' | 'notes' | 'transporter_name' | 'vehicle_number' | 'eway_bill_number', string> };
 
-function InvoiceFormBody({ editing, initial, startWith, waiting }: { editing?: number; initial?: Invoice; startWith?: Customer; waiting?: string }) {
+function InvoiceFormBody({ editing, initial, startWith, waiting, said }: { editing?: number; initial?: Invoice; startWith?: Customer; waiting?: string; said?: SpokenDraft }) {
   const { entries } = useOutbox();
   const [held] = useState(() => entries.find((e) => e.id === waiting)?.form as Held | undefined);
   const { company } = useAuth();
   const save = useSaveInvoice();
-  const [customer, setCustomer] = useState<Customer | null>(held?.customer ?? initial?.customer ?? startWith ?? null);
+  const [customer, setCustomer] = useState<Customer | null>(held?.customer ?? initial?.customer ?? said?.customer ?? startWith ?? null);
   const [items, setItems] = useState<LineItem[]>(() =>
-    held?.items ?? (initial?.items ?? []).map(toFormLine),
+    held?.items ?? said?.items ?? (initial?.items ?? []).map(toFormLine),
   );
   const [invoiceDate, setInvoiceDate] = useState(held?.invoiceDate ?? initial?.invoice_date ?? today());
   // An opened draft keeps its own due date until another is picked.
@@ -77,7 +78,8 @@ function InvoiceFormBody({ editing, initial, startWith, waiting }: { editing?: n
     eway_bill_number: initial?.eway_bill_number ?? '',
   });
   const now = JSON.stringify([customer?.id, items, invoiceDate, due, extra]);
-  const [opened] = useState(now);
+  // A spoken bill is work already done: leaving it asks first.
+  const [opened] = useState(said ? '' : now);
   const leave = useDiscardGuard(now !== opened && !save.isSuccess);
   // Tax is not charged by a composition dealer, under reverse charge, or under LUT.
   const untaxed = !!company?.composition_dealer || !!initial?.reverse_charge || !!initial?.supply_type?.endsWith('_lut');
@@ -148,7 +150,20 @@ function InvoiceFormBody({ editing, initial, startWith, waiting }: { editing?: n
         </>
       }
     >
-      <PartyPicker value={customer} onChange={setCustomer} error={errors.customer_id} />
+      {said ? (
+        <Card style={{ backgroundColor: colors.tealTint }}>
+          <AppText variant="small" color={colors.textBody}>
+            Filled from what you said: “{said.heard}” Check it before you save.
+          </AppText>
+          {said.notes.map((n) => (
+            <AppText key={n} variant="small" color={colors.amberText}>{n}</AppText>
+          ))}
+        </Card>
+      ) : !editing && !held && !items.length ? (
+        <Button label="Speak the bill" icon="mic-outline" kind="soft" size="md" onPress={() => router.replace(`/invoices/speak${startWith ? `?customer=${startWith.id}` : ''}` as Href)} />
+      ) : null}
+
+      <PartyPicker value={customer} onChange={setCustomer} error={errors.customer_id} heard={said?.party} />
 
       <DateField label="Invoice date" value={invoiceDate} onChange={setInvoiceDate} error={errors.invoice_date} />
 

@@ -32,6 +32,7 @@ export function GovDisclaimer({ title = 'Official GST sources' }: { title?: stri
             leading={<IconTile icon="globe-outline" bg={colors.slateTint} fg={colors.navy} size={34} />}
             title={s.label}
             subtitle={s.sub}
+            subtitleLines={2}
             trailing={<Icon name="open-outline" size={18} color={colors.textMuted} />}
           />
         ))}

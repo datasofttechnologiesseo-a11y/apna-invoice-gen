@@ -15,7 +15,7 @@ export function MonthStepper({ value, onChange, label, step = 1 }: { value: stri
     onChange(shiftMonth(value, by));
   };
   return (
-    <View style={styles.wrap} accessibilityRole="adjustable" accessibilityLabel={`Return period ${label ?? monthLabel(value)}`}>
+    <View style={styles.wrap}>
       <Pressable accessibilityRole="button" accessibilityLabel="Previous period" onPress={() => go(-step)} style={styles.btn} hitSlop={6}>
         <Icon name="chevron-back" size={20} color={colors.tealDark} />
       </Pressable>

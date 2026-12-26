@@ -30,7 +30,7 @@ export function VendorPicker({ value, onChange, error }: { value: Vendor | null;
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: error ? 1.5 : 0, borderColor: colors.red }}>
           {value ? (
             <>
-              <Avatar name={value.name} tone="dark" />
+              <Avatar name={value.name} />
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="small" color={colors.textMuted}>Bought from</AppText>
                 <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }}>{value.name}</AppText>

@@ -12,21 +12,11 @@ import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { useInvoice, useRecordPayment } from '@/hooks/queries';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
+import { METHODS } from '@/screens/payments/methods';
 import { colors, fonts } from '@/theme';
 import { money, today } from '@/utils/format';
 import { downloadAndShare } from '@/utils/share';
 
-/** Same methods as config/payment_methods.php on the web. */
-const METHODS = [
-  { value: 'upi', label: 'UPI' },
-  { value: 'cash', label: 'Cash' },
-  { value: 'neft', label: 'NEFT' },
-  { value: 'imps', label: 'IMPS' },
-  { value: 'rtgs', label: 'RTGS' },
-  { value: 'cheque', label: 'Cheque' },
-  { value: 'card', label: 'Card' },
-  { value: 'other', label: 'Other' },
-];
 const NEEDS_REF = new Set(['upi', 'neft', 'imps', 'rtgs', 'cheque', 'card']);
 
 export default function RecordPayment() {
@@ -87,7 +77,7 @@ export default function RecordPayment() {
         <AppText variant="label" color={colors.tealDark}>
           Amount received · {money(inv.effective_balance)} due
         </AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, maxWidth: '100%' }}>
           <AppText style={{ fontFamily: fonts.displayHeavy, fontSize: 28 }} color={colors.tealDark}>
             ₹
           </AppText>
@@ -124,7 +114,7 @@ function TextAmount({ value, onChange }: { value: string; onChange: (v: string) 
       keyboardType="decimal-pad"
       selectTextOnFocus
       maxFontSizeMultiplier={1.2}
-      style={{ fontFamily: fonts.displayHeavy, fontSize: 42, color: colors.navy, textAlign: 'center', minWidth: 140, paddingVertical: 4 }}
+      style={{ fontFamily: fonts.displayHeavy, fontSize: 42, color: colors.navy, textAlign: 'center', minWidth: 140, maxWidth: '88%', flexShrink: 1, paddingVertical: 4 }}
     />
   );
 }

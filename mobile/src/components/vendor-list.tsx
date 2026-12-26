@@ -22,7 +22,7 @@ export function VendorList({ search, tabBar = true }: { search: string; tabBar?:
           <Row
             divider={false}
             onPress={() => router.push(`/vendors/${v.id}` as Href)}
-            leading={<Avatar name={v.name} tone="dark" />}
+            leading={<Avatar name={v.name} />}
             title={v.name}
             subtitle={[v.gstin, v.city || v.state_name, v.phone].filter(Boolean).join(' · ') || 'No GSTIN'}
             accessibilityLabel={`${v.name}${v.payable ? `, ${money(v.payable)} to pay` : ''}`}

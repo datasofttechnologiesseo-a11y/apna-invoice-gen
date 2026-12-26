@@ -48,8 +48,8 @@ export default function Notifications() {
                     divider={i < f.overdue.length - 1}
                     onPress={() => open(o.invoice_id)}
                     leading={<IconTile icon="alarm-outline" bg={colors.redTint} fg={colors.redText} size={36} />}
-                    title={`${o.invoice_number ?? 'Invoice'} · ${o.customer_name ?? ''}`}
-                    subtitle={o.days_overdue != null ? `${o.days_overdue} day${o.days_overdue === 1 ? '' : 's'} overdue · due ${date(o.due_date)}` : `Due ${date(o.due_date)}`}
+                    title={o.customer_name || o.invoice_number || 'Invoice'}
+                    subtitle={`${o.days_overdue != null ? `${o.days_overdue} day${o.days_overdue === 1 ? '' : 's'} overdue` : `Due ${date(o.due_date)}`} · ${o.invoice_number ?? ''}`}
                     trailing={
                       <AppText variant="money" color={colors.redText}>
                         {money(o.balance)}
@@ -94,8 +94,8 @@ export default function Notifications() {
                     divider={i < f.recent_invoices.length - 1}
                     onPress={() => open(r.invoice_id)}
                     leading={<IconTile icon="document-text-outline" size={36} />}
-                    title={`${r.invoice_number ?? 'Invoice'} · ${r.customer_name ?? ''}`}
-                    subtitle={r.finalized_at ? `Issued ${date(r.finalized_at)}` : 'Issued'}
+                    title={r.customer_name || r.invoice_number || 'Invoice'}
+                    subtitle={`${r.invoice_number ?? 'Invoice'}${r.finalized_at ? ` · ${date(r.finalized_at)}` : ''}`}
                     trailing={<AppText variant="money">{money(r.grand_total)}</AppText>}
                   />
                 ))}

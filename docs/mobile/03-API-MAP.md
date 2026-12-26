@@ -73,6 +73,11 @@ the API version is in `app/Http/Controllers/Api/`. Both must call the **same ser
 | Email share with custom message | — | ❌ (optional; share sheet may be enough) |
 | Thermal 80mm print | `GET invoices/{id}/print` (JSON `html` for expo-print) | ✅ |
 | Transport / e-way / ship-to / reverse-charge fields | accepted by API validation | ✅ (app must expose them) |
+| Speak the bill | `POST invoices/spoken` (`text`, `alternatives[]`, `amount`, `gst`) | ✅ |
+| E-way bill: transport, portal file, number | `GET/POST invoices/{id}/eway-bill`, `POST …/transport`, `GET …/json` | ✅ |
+| E-invoice: portal file, IRN | `GET/POST/DELETE invoices/{id}/e-invoice`, `GET …/json` | ✅ |
+| Advances, refunds, vouchers | `advances`, `advances/{id}[/pdf]`, `advances/{id}/refunds[/{id}[/pdf]]`, `GET invoices/{id}/advances`, `POST invoices/{id}/adjust-advance` | ✅ |
+| Recurring invoices | `GET recurring-invoices`, `POST invoices/{id}/recurring`, `POST recurring-invoices/{id}/toggle`, `DELETE recurring-invoices/{id}` | ✅ |
 
 ## Credit notes
 
@@ -107,7 +112,8 @@ the API version is in `app/Http/Controllers/Api/`. Both must call the **same ser
 | Cash memos list/create/show/delete/PDF | `cash-memos/*` | ✅ |
 | Cash memo exports | — | ❌ |
 | Reports hub | `GET reports`, `GET reports/{key}?from=&to=`, `GET reports/{key}/export/xlsx\|csv\|pdf` | ✅ |
-| Bank reconciliation | — | ❌ |
+| Bank matching | `GET/POST bank`, `POST bank/auto-match`, `POST bank/settle`, `POST bank/lines/{id}/match\|unmatch\|ignore`, `DELETE bank/statements/{id}` | ✅ |
+| E-invoices of a month | `GET finance/e-invoices?month=`, `GET finance/e-invoices/json?month=`, `POST finance/e-invoices/import` | ✅ |
 
 ## Purchases
 
