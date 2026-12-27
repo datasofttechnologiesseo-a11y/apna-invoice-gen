@@ -333,7 +333,7 @@ class NewBusinessJourneyTest extends TestCase
         $this->assertStringContainsString('Billed to Patil Stores', $publicText);
         $this->assertStringContainsString('Amount due ₹29,500', $publicText);
         $this->assertStringContainsString('Pay ₹29,500 by UPI', $publicText);
-        $public->assertSee('pa=sharmatraders%40okicici', false);
+        $public->assertSee('pa=sharmatraders@okicici', false);
         $public->assertSee('am=29500.00', false);
         $this->assertGuest();
 

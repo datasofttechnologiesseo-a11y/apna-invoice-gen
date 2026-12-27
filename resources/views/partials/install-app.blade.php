@@ -34,7 +34,7 @@
             <button type="button" @click="install()"
                     class="shrink-0 inline-flex items-center justify-center h-9 px-4 rounded-md bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold">Install</button>
             <button type="button" @click="dismiss()" aria-label="Not now"
-                    class="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100">
+                    class="shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-md text-gray-500 hover:text-gray-800 hover:bg-gray-100">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>

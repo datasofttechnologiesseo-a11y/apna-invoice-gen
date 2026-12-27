@@ -8,7 +8,7 @@
 <button type="button" x-data @click="$dispatch('open-modal', 'sms-premium')" {{ $attributes }}>
     <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8M8 14h5m-9 6 3.5-3H19a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14z"/></svg>
     SMS
-    <span class="ml-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-accent-100 text-accent-900">Soon</span>
+    <span class="ml-0.5 rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide bg-accent-100 text-accent-900">Soon</span>
 </button>
 
 <x-modal name="sms-premium" maxWidth="md" focusable>

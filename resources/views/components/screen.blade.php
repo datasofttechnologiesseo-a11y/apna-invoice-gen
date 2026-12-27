@@ -75,7 +75,7 @@
                     <span class="h-2.5 w-2.5 rounded-full bg-gray-300"></span>
                 </span>
                 @if ($url)
-                    <span class="ml-2 truncate rounded-md bg-white px-2.5 py-0.5 text-[11px] text-gray-500 ring-1 ring-gray-200">{{ $url }}</span>
+                    <span class="ml-2 truncate rounded-md bg-white px-2.5 py-0.5 text-xs text-gray-500 ring-1 ring-gray-200">{{ $url }}</span>
                 @endif
             </div>
             <img {!! $imgAttrs !!} class="block h-auto w-full bg-gray-100">

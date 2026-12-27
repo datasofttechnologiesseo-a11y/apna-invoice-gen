@@ -44,6 +44,12 @@
         your own device. The pages are removed when you log out. Do not stay signed in on a device other people use.
     </p>
 
+    <p>
+        "Speak the bill" uses the microphone only while you are speaking, after you allow it. Your browser or phone turns
+        the words into text with its own speech service, such as Google's or Apple's. We receive the text, not the
+        recording, and use it to fill in your bill.
+    </p>
+
     <h2>5. Sharing</h2>
     <p>
         We do not sell your data. We share it only with: (a) subprocessors (hosting, email delivery, analytics)

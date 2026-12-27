@@ -20,7 +20,7 @@ use Illuminate\View\View;
  */
 class CustomerAdvanceController extends Controller
 {
-    public function __construct(private CustomerAdvances $advances) {}
+    public function __construct(protected CustomerAdvances $advances) {}
 
     public function index(Request $request): View
     {
@@ -102,14 +102,24 @@ class CustomerAdvanceController extends Controller
     public function destroy(Request $request, CustomerAdvance $advance): RedirectResponse
     {
         $this->authorizeAdvance($request, $advance);
-        if ($problem = $this->advances->deleteProblem($advance)) {
+        if ($problem = $this->remove($advance)) {
             return back()->with('error', $problem);
+        }
+
+        return redirect()->route('advances.index')->with('status', 'Advance deleted.');
+    }
+
+    /** Delete an advance nothing depends on. Returns why not, or null when it is gone. */
+    protected function remove(CustomerAdvance $advance): ?string
+    {
+        if ($problem = $this->advances->deleteProblem($advance)) {
+            return $problem;
         }
         AuditLog::record('advance.deleted',
             "Advance {$advance->voucher_number} · ₹" . inr($advance->amount) . ' deleted', $advance->customer);
         $advance->delete();
 
-        return redirect()->route('advances.index')->with('status', 'Advance deleted.');
+        return null;
     }
 
     /** Pay back part or all of an advance (refund voucher, Rule 51). */
@@ -141,14 +151,23 @@ class CustomerAdvanceController extends Controller
     {
         $this->authorizeAdvance($request, $advance);
         abort_unless((int) $refund->customer_advance_id === (int) $advance->id, 404);
-        if ($problem = $this->advances->refundDeleteProblem($refund)) {
+        if ($problem = $this->removeRefund($advance, $refund)) {
             return back()->with('error', $problem);
+        }
+
+        return redirect()->route('advances.show', $advance)->with('status', 'Refund removed. The amount is back on the advance.');
+    }
+
+    protected function removeRefund(CustomerAdvance $advance, \App\Models\AdvanceRefund $refund): ?string
+    {
+        if ($problem = $this->advances->refundDeleteProblem($refund)) {
+            return $problem;
         }
         AuditLog::record('advance.refund_removed',
             "Refund {$refund->voucher_number} · ₹" . inr($refund->amount) . " on advance {$advance->voucher_number} removed", $advance->customer);
         $refund->delete();
 
-        return redirect()->route('advances.show', $advance)->with('status', 'Refund removed. The amount is back on the advance.');
+        return null;
     }
 
     /** Set part or all of an advance against this invoice. */
@@ -175,7 +194,7 @@ class CustomerAdvanceController extends Controller
             ->with('status', '₹' . inr($data['amount']) . " of advance {$advance->voucher_number} is set against this invoice.");
     }
 
-    private function authorizeAdvance(Request $request, CustomerAdvance $advance): void
+    protected function authorizeAdvance(Request $request, CustomerAdvance $advance): void
     {
         abort_unless((int) $advance->user_id === (int) $request->user()->id
             && (int) $advance->company_id === (int) $request->user()->ensureCompany()->id, 403);

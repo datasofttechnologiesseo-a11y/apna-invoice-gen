@@ -3,12 +3,13 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Support\Team;
 
 /**
  * Typeahead behind the search boxes: the web dropdown (SearchController) and
  * the mobile app's search (Api\SearchController) get the same rows.
  *
- * Matching is deliberately NOT written here. Invoices go through
+ * Matching for bills and customers is deliberately NOT written here. Invoices go through
  * Invoice::scopeSearch and customers through Customer::scopeSearch, the
  * same scopes the list pages filter with, so the dropdown can never offer
  * a row that pressing Enter then fails to find.
@@ -28,7 +29,11 @@ class SearchSuggestions
      * Groups of suggestions. Each item carries its record type and id
      * ("invoice" opens the invoice, "customer" the customer's ledger).
      *
-     * @param  'invoices'|'customers'  $scope
+     * "all" also looks in quotations, items, vendors and purchase invoices.
+     * It is asked for by name because phone apps already installed open every
+     * row that is not an invoice as a customer.
+     *
+     * @param  'invoices'|'customers'|'all'  $scope
      * @return array<int, array{label: string, items: array<int, array{type: string, id: int, title: string, subtitle: string, meta: string, badge: ?string, tone: ?string}>}>
      */
     public function groups(Company $company, string $q, string $scope = 'invoices'): array
@@ -38,7 +43,7 @@ class SearchSuggestions
         }
         $groups = [];
 
-        if ($scope === 'invoices') {
+        if ($scope !== 'customers') {
             $invoices = $company->invoices()->with('customer')->search($q)
                 ->orderByDesc('invoice_date')->orderByDesc('id')
                 ->limit(6)->get();
@@ -95,7 +100,53 @@ class SearchSuggestions
             ];
         }
 
-        return $groups;
+        return $scope === 'all' ? array_merge($groups, $this->otherRecords($company, $q)) : $groups;
+    }
+
+    /**
+     * Quotations, items, vendors and purchase invoices, each matched on the
+     * fields its own list page searches, and only those the person's role
+     * opens. One letter matches nearly everything, so this starts at two.
+     */
+    private function otherRecords(Company $company, string $q): array
+    {
+        if (mb_strlen($q) < 2) {
+            return [];
+        }
+        $row = fn (string $type, int $id, ?string $title, array $under, string $meta) => [
+            'type' => $type, 'id' => $id, 'title' => (string) $title,
+            'subtitle' => collect($under)->filter()->take(2)->join(' · '),
+            'meta' => $meta, 'badge' => null, 'tone' => null,
+        ];
+        $found = [];
+
+        if (Team::can('quotations.index')) {
+            $found['Quotations'] = $company->quotations()->with('customer:id,name')
+                ->where(fn ($w) => $w->whereLiteralLike('quote_number', $q)
+                    ->orWhereHas('customer', fn ($c) => $c->whereLiteralLike('name', $q)->orWhereLiteralLike('gstin', strtoupper($q))))
+                ->orderByDesc('quote_date')->orderByDesc('id')->limit(4)->get()
+                ->map(fn ($d) => $row('quotation', $d->id, $d->displayNumber(), [$d->customer?->name, $d->quote_date?->format('d M Y')], '₹'.rupees((float) $d->grand_total)));
+        }
+        if (Team::can('products.index')) {
+            $found['Items'] = $company->products()->where('is_active', true)
+                ->where(fn ($w) => $w->whereLiteralLike('name', $q)->orWhereLiteralLike('sku', $q)->orWhereLiteralLike('hsn_sac', $q))
+                ->orderBy('name')->limit(4)->get()
+                ->map(fn ($p) => $row('item', $p->id, $p->name, [$p->hsn_sac ? ($p->kind === 'service' ? 'SAC ' : 'HSN ').$p->hsn_sac : null, $p->sku], '₹'.rupees((float) $p->rate)));
+        }
+        if (Team::can('vendors.index')) {
+            $found['Vendors'] = $company->vendors()->search($q)->orderBy('name')->limit(4)->get()
+                ->map(fn ($v) => $row('vendor', $v->id, $v->name, [$v->phone, $v->gstin], ''));
+        }
+        if (Team::can('purchases.index')) {
+            $found['Purchase invoices'] = $company->purchaseBills()->with('vendor:id,name')
+                ->where(fn ($w) => $w->whereLiteralLike('bill_number', $q)
+                    ->orWhereHas('vendor', fn ($v) => $v->whereLiteralLike('name', $q)->orWhereLiteralLike('gstin', strtoupper($q))))
+                ->orderByDesc('bill_date')->orderByDesc('id')->limit(4)->get()
+                ->map(fn ($b) => $row('purchase', $b->id, $b->bill_number ?: 'No bill number', [$b->vendor?->name, $b->bill_date?->format('d M Y')], '₹'.rupees((float) $b->grand_total)));
+        }
+
+        return collect($found)->filter(fn ($items) => $items->isNotEmpty())
+            ->map(fn ($items, $label) => ['label' => $label, 'items' => $items->all()])->values()->all();
     }
 
     /**

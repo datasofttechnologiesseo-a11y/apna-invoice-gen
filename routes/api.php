@@ -153,4 +153,5 @@ Route::middleware(['auth:sanctum', 'team', 'once'])->group(function () {
     // Mobile parity modules (one file per area so they stay easy to find)
     require __DIR__.'/api/purchases.php';
     require __DIR__.'/api/workspace.php';
+    require __DIR__.'/api/compliance.php';
 });

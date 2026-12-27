@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class EwayBillController extends Controller
 {
-    public function __construct(private EwayBillJson $eway)
+    public function __construct(protected EwayBillJson $eway)
     {
     }
 
@@ -40,6 +40,21 @@ class EwayBillController extends Controller
 
     /** Save the transport details, then download the file if nothing stops it. */
     public function json(Request $request, Invoice $invoice): StreamedResponse|RedirectResponse
+    {
+        $check = $this->saveTransport($request, $invoice);
+        if ($check['errors']) {
+            return redirect()->route('invoices.eway-bill', $invoice)
+                ->with('status', 'Transport details saved.')
+                ->with('error', $check['transport'] && count($check['transport']) === count($check['errors'])
+                    ? 'Complete the transport details to download the e-way bill file.'
+                    : 'Fix the points listed before downloading the e-way bill file.');
+        }
+
+        return $this->file($invoice);
+    }
+
+    /** Save the transport details on the invoice. Returns what still stops the file. */
+    protected function saveTransport(Request $request, Invoice $invoice): array
     {
         $this->authorizeInvoice($request, $invoice);
         $this->guardWritable($invoice);
@@ -63,15 +78,12 @@ class EwayBillController extends Controller
         $invoice->forceFill($data)->save();
         $invoice->load(['items.product', 'company.state', 'customer.state', 'shipToState']);
 
-        $check = $this->eway->check($invoice);
-        if ($check['errors']) {
-            return redirect()->route('invoices.eway-bill', $invoice)
-                ->with('status', 'Transport details saved.')
-                ->with('error', $check['transport'] && count($check['transport']) === count($check['errors'])
-                    ? 'Complete the transport details to download the e-way bill file.'
-                    : 'Fix the points listed before downloading the e-way bill file.');
-        }
+        return $this->eway->check($invoice);
+    }
 
+    /** The file for the portal's Generate Bulk, for one invoice that is ready. */
+    protected function file(Invoice $invoice): StreamedResponse
+    {
         $json = json_encode($this->eway->file([$invoice]), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         return response()->streamDownload(function () use ($json) {
@@ -81,6 +93,13 @@ class EwayBillController extends Controller
 
     /** Record the e-way bill number the portal generated. */
     public function store(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $this->recordNumber($request, $invoice);
+
+        return redirect()->route('invoices.eway-bill', $invoice)->with('status', 'E-way bill number recorded.');
+    }
+
+    protected function recordNumber(Request $request, Invoice $invoice): void
     {
         $this->authorizeInvoice($request, $invoice);
         $this->guardWritable($invoice);
@@ -110,8 +129,6 @@ class EwayBillController extends Controller
         ])->save();
         AuditLog::record('invoice.eway_bill_recorded', "E-way bill {$data['eway_bill_number']} recorded for invoice {$invoice->invoice_number}", $invoice,
             ['eway_bill_number' => $data['eway_bill_number']]);
-
-        return redirect()->route('invoices.eway-bill', $invoice)->with('status', 'E-way bill number recorded.');
     }
 
     private function guardWritable(Invoice $invoice): void
@@ -124,7 +141,7 @@ class EwayBillController extends Controller
         }
     }
 
-    private function authorizeInvoice(Request $request, Invoice $invoice): void
+    protected function authorizeInvoice(Request $request, Invoice $invoice): void
     {
         abort_unless($invoice->user_id === $request->user()->id, 403);
     }

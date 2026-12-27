@@ -4,7 +4,9 @@ namespace App\Reports;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Support\AdminList;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -63,9 +65,9 @@ class AdminUserList extends Report
         return [
             ['key' => 'name', 'label' => 'Name', 'width' => 24],
             ['key' => 'email', 'label' => 'Email', 'width' => 30],
-            ['key' => 'email_verified', 'label' => 'Email verified on', 'type' => 'date'],
+            ['key' => 'email_verified', 'label' => 'Email verified on', 'type' => 'datetime'],
             ['key' => 'phone', 'label' => 'Mobile', 'width' => 16],
-            ['key' => 'phone_verified', 'label' => 'Mobile verified on', 'type' => 'date'],
+            ['key' => 'phone_verified', 'label' => 'Mobile verified on', 'type' => 'datetime'],
             ['key' => 'business', 'label' => 'Business name', 'width' => 28],
             ['key' => 'gstin', 'label' => 'GSTIN', 'width' => 18],
             ['key' => 'address', 'label' => 'Address', 'width' => 36],
@@ -75,7 +77,9 @@ class AdminUserList extends Report
             ['key' => 'signup', 'label' => 'Signed up with', 'width' => 14],
             ['key' => 'source', 'label' => 'Came from', 'width' => 26],
             ['key' => 'campaign', 'label' => 'Campaign', 'width' => 22],
-            ['key' => 'registered', 'label' => 'Registered on', 'type' => 'date'],
+            ['key' => 'registered', 'label' => 'Registered on', 'type' => 'datetime'],
+            ['key' => 'first_invoice', 'label' => 'First invoice made', 'type' => 'datetime'],
+            ['key' => 'last_invoice', 'label' => 'Latest invoice made', 'type' => 'datetime'],
             ['key' => 'businesses', 'label' => 'Businesses', 'type' => 'number'],
             ['key' => 'invoices', 'label' => 'Invoices issued', 'type' => 'number'],
             ['key' => 'marketing', 'label' => 'Marketing emails', 'width' => 12],
@@ -103,25 +107,18 @@ class AdminUserList extends Report
             ->whereRaw('c.id = (select max(c2.id) from user_consents c2 where c2.user_id = c.user_id and c2.consent_type = ?)', ['marketing'])
             ->pluck('c.given', 'c.user_id');
 
-        $query = User::query()
-            ->whereNull('erased_at')
+        $query = AdminList::users(User::query(), $this->request)
+            ->whereNull('users.erased_at')
             ->when(! $this->allUsers(), fn ($q) => $q->where(fn ($w) => $w->whereNotNull('email_verified_at')->orWhereNotNull('phone_verified_at')))
-            ->when($this->request->query('search'), function ($q, $s) {
-                $q->where(function ($w) use ($s) {
-                    $w->whereLiteralLike('name', $s)->orWhereLiteralLike('email', $s);
-                    if (($digits = preg_replace('/\D/', '', (string) $s)) !== '') {
-                        $w->orWhereLiteralLike('phone', $digits);
-                    }
-                });
-            })
             ->withCount(['companies', 'invoices as issued_count' => fn ($q) => $q->whereNotNull('finalized_at')])
+            ->withMin('invoices', 'created_at')
+            ->withMax('invoices', 'created_at')
             ->with(['companies' => fn ($q) => $q->with('state')->orderBy('id')])
             ->orderByDesc('created_at')
             ->orderByDesc('id'); // unique tie-break: lazy() pages by offset
 
         foreach ($query->lazy(500) as $u) {
-            // The business the user works in now, else their first one.
-            $company = $u->companies->firstWhere('id', $u->active_company_id) ?? $u->companies->first();
+            $company = $u->mainCompany();
 
             yield [
                 'name' => $u->name,
@@ -139,6 +136,8 @@ class AdminUserList extends Report
                 'source' => self::source($u->signup_attribution),
                 'campaign' => $u->signup_attribution['utm_campaign'] ?? null,
                 'registered' => $u->created_at,
+                'first_invoice' => $u->invoices_min_created_at ? Carbon::parse($u->invoices_min_created_at) : null,
+                'last_invoice' => $u->invoices_max_created_at ? Carbon::parse($u->invoices_max_created_at) : null,
                 'businesses' => (int) $u->companies_count,
                 'invoices' => (int) $u->issued_count,
                 'marketing' => isset($marketing[$u->id]) ? ($marketing[$u->id] ? 'Yes' : 'No') : 'No',

@@ -11,8 +11,15 @@
     // so users spend less toner / ink when printing the downloaded PDF. The
     // on-screen preview stays colourful; only the download view flips this on.
     $print = $print ?? false;
-    // The same bill set closer, used when that saves a page (App\Support\InvoicePdf).
-    $tight = $tight ?? false;
+    // The largest type that does not cost a page (App\Support\PdfFit). $fs gives
+    // the type size for a block, never below what is comfortable on paper; the
+    // item table grows less than the rest, because its nine columns share the width.
+    $size = $size ?? 'large';
+    $tight = $size === 'tight';
+    [$scale, $tableScale, $floor] = ['large' => [1.2, 1.1, 10.4], 'medium' => [1.1, 1.05, 9.8], 'normal' => [1.0, 1.0, 9.3], 'tight' => [0.95, 0.95, 9.4]][$size];
+    $fs = fn (float $px) => round(max($px * $scale, $floor), 1) . 'px';
+    $ts = fn (float $px) => round(max($px * $tableScale, min($floor, 9.8)), 1) . 'px';
+    $tw = fn (float $px) => round($px * $tableScale) . 'px';
     if ($print) {
         $t = array_merge($t, [
             'accent' => '#111111',
@@ -23,14 +30,18 @@
             'header_rule' => '1px solid #111111',
             'table_head_bg' => '#ffffff',
             'table_head_color' => '#111111',
-            'table_row_border' => '#d4d4d4',
-            'divider' => '#c4c4c4',
+            'table_row_border' => '#bdbdbd',
+            'divider' => '#a3a3a3',
             'totals_border' => '1px solid #111111',
             'total_rule' => '1px solid #111111',
             'total_color' => '#111111',
             'body_color' => '#111111',
-            'muted' => '#444444',
+            'muted' => '#333333',
         ]);
+    } else {
+        // Darker than on screen: small grey type fades on paper.
+        $t['muted'] = '#4b5563';
+        $t['divider'] = '#b6bcc6';
     }
     // Rules that carry the layout (under the header, around the item table).
     $strongRule = $print ? '1px solid #111111' : '1px solid ' . $t['table_head_color'];
@@ -53,6 +64,11 @@
     $qrDataUri = $showUpiQr
         ? \App\Support\UpiQr::svgDataUri($c->upi_id, $c->name, $payableAmount, $invoice->invoice_number ?: 'Invoice', 140)
         : null;
+
+    // Printed sizes that a phone camera reads easily: the UPI code about
+    // 27 mm (24 mm on a long bill), and the much denser e-invoice code larger.
+    $qrSize = $tight ? 92 : 104;
+    $irnQr = $tight ? 132 : 150;
 
     // HSN-wise summary (Rule 46 best practice - required on GSTR-1 anyway)
     $hsnSummary = collect($invoice->items ?? [])
@@ -99,14 +115,16 @@
         /* The coloured band across the top of every sheet (left out of the
            ink-saving print version). */
         .top-band { position: fixed; top: -11mm; left: -12mm; right: -12mm; height: 0; border-top: {{ $t['top_rule'] }}; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: {{ $t['body_color'] }}; line-height: 1.4; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: {{ $fs(11) }}; color: {{ $t['body_color'] }}; line-height: 1.2; }
         .page { padding: 0; }
+        /* Text starts exactly on the margin, in line with the rules. */
+        table { border-spacing: 0; }
 
         h1, h2, h3 { margin: 0; }
         .title { font-size: {{ $t['title_size'] }}; font-weight: 700; letter-spacing: {{ $t['title_letter_spacing'] }}; text-transform: uppercase; color: {{ $t['title_color'] }}; line-height: 1; }
         .co-name { font-weight: 700; font-size: 18px; line-height: 1.2; color: {{ $t['body_color'] }}; }
-        .small { font-size: 10.5px; }
-        .x-small { font-size: 9.5px; }
+        .small { font-size: {{ $fs(10.5) }}; }
+        .x-small { font-size: {{ $fs(9.5) }}; }
         .muted { color: {{ $t['muted'] }}; }
         /* Figures and codes in the document's own face. Its digits are all one
            width, so right-aligned columns still line up, and the page reads as
@@ -121,20 +139,20 @@
         .upper { text-transform: uppercase; letter-spacing: 0.8px; }
         .label {
             display: inline-block;
-            font-size: 9px;
+            font-size: {{ $fs(9) }};
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.7px;
             color: {{ $t['muted'] }};
             margin-bottom: 3px;
         }
-        .doc-no { font-size: 12.5px; font-weight: bold; color: {{ $t['body_color'] }}; }
+        .doc-no { font-size: {{ $fs(12.5) }}; font-weight: bold; color: {{ $t['body_color'] }}; }
         .copy-label {
             display: inline-block;
             padding: 2px 8px;
             border: 1px dashed {{ $t['accent'] }};
             color: {{ $t['accent'] }};
-            font-size: 8px;
+            font-size: {{ $fs(8) }};
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 1.2px;
@@ -148,24 +166,24 @@
         table.facts { width: 100%; border-collapse: collapse; margin-top: 10px; background: {{ $t['accent_soft'] }}; border: 1px solid {{ $t['divider'] }}; }
         table.facts td { padding: 6px 10px 7px; vertical-align: top; border-left: 1px solid {{ $t['divider'] }}; }
         table.facts td.first { border-left: 0; }
-        .fact-lbl { font-size: 8.5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: {{ $t['muted'] }}; }
-        .fact-val { font-size: 11.5px; font-weight: bold; color: {{ $t['body_color'] }}; margin-top: 2px; white-space: nowrap; }
+        .fact-lbl { font-size: {{ $fs(8.5) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; color: {{ $t['muted'] }}; }
+        .fact-val { font-size: {{ $fs(11.5) }}; font-weight: bold; color: {{ $t['body_color'] }}; margin-top: 2px; white-space: nowrap; }
         td.fact-due { text-align: right; }
-        td.fact-due .fact-val { font-size: 14px; color: {{ $t['total_color'] }}; }
+        td.fact-due .fact-val { font-size: {{ $fs(14) }}; color: {{ $t['total_color'] }}; }
 
         /* Parties */
         .parties { margin-top: 12px; }
-        .party-name { font-weight: bold; font-size: 13px; line-height: 1.3; }
-        .party-lines { font-size: 10.5px; line-height: 1.45; margin-top: 2px; }
+        .party-name { font-weight: bold; font-size: {{ $fs(13) }}; line-height: 1.3; }
+        .party-lines { font-size: {{ $fs(10.5) }}; line-height: 1.22; margin-top: 2px; }
 
         /* Items table */
         table.items { width: 100%; border-collapse: collapse; margin-top: 12px; }
         table.items th {
             background: {{ $t['table_head_bg'] }};
             color: {{ $t['table_head_color'] }};
-            padding: 7px 5px;
+            padding: 5px 5px 6px;
             text-align: left;
-            font-size: 9px;
+            font-size: {{ $ts(9) }};
             text-transform: uppercase;
             letter-spacing: 0.3px;
             font-weight: bold;
@@ -174,20 +192,22 @@
             border-bottom: {{ $strongRule }};
         }
         table.items td {
-            padding: 7px 5px;
+            padding: 5px 5px 6px;
             border-bottom: 1px solid {{ $t['table_row_border'] }};
             vertical-align: top;
-            font-size: 11px;
-            line-height: 1.35;
+            font-size: {{ $ts(11) }};
+            line-height: 1.12;
         }
         /* Thin rules between the columns, as on a printed bill book. */
         table.items th, table.items td { border-left: 1px solid {{ $t['divider'] }}; }
         table.items tr > *:first-child { border-left: 0; }
         table.items tr.sum td { font-weight: bold; border-top: {{ $strongRule }}; }
         table.items td.tr { white-space: nowrap; }
+        table.items thead { display: table-header-group; }
+        table.items tr { page-break-inside: avoid; }
         table.items tr:last-child td { border-bottom: {{ $strongRule }}; }
         .item-name { color: {{ $t['body_color'] }}; }
-        .item-note { font-size: 9.5px; color: {{ $t['muted'] }}; margin-top: 2px; }
+        .item-note { font-size: {{ $ts(9.5) }}; color: {{ $t['muted'] }}; margin-top: 2px; }
 
         /* Column HEADERS must adopt the same alignment as their cells. Without
            this, `table.items th { text-align: left }` out-specifies the .tr/.tc
@@ -204,7 +224,7 @@
             color: {{ $t['accent'] }};
             padding: 5px 6px;
             text-align: left;
-            font-size: 8.5px;
+            font-size: {{ $ts(8.5) }};
             text-transform: uppercase;
             letter-spacing: 0.5px;
             font-weight: bold;
@@ -214,7 +234,7 @@
         table.hsn-summary td {
             padding: 4px 6px;
             border-bottom: 1px solid {{ $t['table_row_border'] }};
-            font-size: 10px;
+            font-size: {{ $ts(10) }};
         }
         table.hsn-summary tr.sum td { font-weight: bold; }
 
@@ -225,24 +245,24 @@
             border-radius: 3px;
         }
         table.totals { width: 100%; border-collapse: collapse; }
-        table.totals td { padding: 4px 12px; font-size: 11px; }
+        table.totals td { padding: 4px 12px; font-size: {{ $fs(11) }}; }
         table.totals td.tr { white-space: nowrap; }
         table.totals tr.total td {
             border-top: {{ $t['total_rule'] }};
             background: {{ $t['accent_soft'] }};
             font-weight: 700;
-            font-size: 12px;
+            font-size: {{ $fs(12) }};
             padding-top: 8px;
             padding-bottom: 8px;
             color: {{ $t['total_color'] }};
             text-transform: uppercase;
             letter-spacing: 0.6px;
         }
-        table.totals tr.total td:last-child { font-size: 16px; text-transform: none; letter-spacing: 0; }
+        table.totals tr.total td:last-child { font-size: {{ $fs(16) }}; text-transform: none; letter-spacing: 0; }
         table.totals tr.after td { padding-top: 5px; }
         table.totals tr.last td { padding-bottom: 8px; }
 
-        .aiw-text { font-weight: bold; font-size: 11px; color: {{ $t['body_color'] }}; margin-top: 2px; line-height: 1.4; }
+        .aiw-text { font-weight: bold; font-size: {{ $fs(11) }}; color: {{ $t['body_color'] }}; margin-top: 2px; line-height: 1.2; }
 
         .pay-box {
             margin-top: 10px;
@@ -256,10 +276,10 @@
             margin-top: 6px;
             padding: 6px 9px;
             border-left: 2px solid {{ $t['divider'] }};
-            font-size: 10px;
-            line-height: 1.45;
+            font-size: {{ $fs(10) }};
+            line-height: 1.22;
         }
-        .note-card .note-lbl { font-size: 8.5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; color: {{ $t['muted'] }}; margin-bottom: 2px; }
+        .note-card .note-lbl { font-size: {{ $fs(8.5) }}; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; color: {{ $t['muted'] }}; margin-bottom: 2px; }
 
         .sig-wrap { margin-top: 12px; }
         .sig-box {
@@ -269,16 +289,16 @@
             border-top: 1px solid {{ $t['divider'] }};
             text-align: center;
             font-weight: bold;
-            font-size: 9px;
+            font-size: {{ $fs(9) }};
         }
 
         .foot {
-            margin-top: 12px;
+            margin-top: 6px;
             padding-top: 5px;
             border-top: 1px solid {{ $t['divider'] }};
             text-align: center;
             color: {{ $t['muted'] }};
-            font-size: 8px;
+            font-size: {{ $fs(8) }};
             letter-spacing: 0.3px;
         }
 
@@ -292,13 +312,13 @@
             padding: 4px 10px;
             border: 2px solid {{ $print ? '#111111' : '#b91c1c' }};
             color: {{ $print ? '#111111' : '#b91c1c' }};
-            font-size: 14px;
+            font-size: {{ $fs(14) }};
             font-weight: bold;
             letter-spacing: 2px;
             text-transform: uppercase;
             text-align: center;
         }
-        .cancel-stamp .when { display: block; font-size: 8px; letter-spacing: 0.3px; text-transform: none; font-weight: normal; margin-top: 1px; }
+        .cancel-stamp .when { display: block; font-size: {{ $fs(8) }}; letter-spacing: 0.3px; text-transform: none; font-weight: normal; margin-top: 1px; }
         .cancel-mark {
             position: fixed;
             top: 40%;
@@ -315,35 +335,27 @@
 
         @if ($tight)
         /* Closer setting: less air between and inside the blocks, the same
-           words and figures. Nothing goes below 8px except labels that
-           already were. */
-        body { font-size: 10px; line-height: 1.3; }
-        .small { font-size: 9.5px; }
-        .x-small { font-size: 8.5px; }
-        .co-name { font-size: 16px; }
-        .fact-lbl { font-size: 8px; }
-        .party-name { font-size: 12px; }
-        .label { font-size: 8px; margin-bottom: 1px; }
+           words and figures. */
+        body { line-height: 1.12; }
+        .label { margin-bottom: 1px; }
         .hero { padding-bottom: 6px; }
         table.facts { margin-top: 6px; }
         table.facts td { padding: 4px 8px; }
-        .fact-val { font-size: 10.5px; margin-top: 1px; }
-        td.fact-due .fact-val { font-size: 12px; }
+        .fact-val { margin-top: 1px; }
         .parties { margin-top: 7px; }
-        .party-lines { font-size: 9.5px; line-height: 1.35; margin-top: 1px; }
+        .party-lines { line-height: 1.15; margin-top: 1px; }
         table.items { margin-top: 7px; }
-        table.items th { padding: 4px 5px; font-size: 8.5px; }
-        table.items td { padding: 3.5px 5px; font-size: 10px; line-height: 1.25; }
-        .item-note { font-size: 8.5px; margin-top: 1px; }
+        table.items th { padding: 4px 5px; }
+        table.items td { padding: 3px 5px 3.5px; line-height: 1.08; }
+        .item-note { margin-top: 1px; }
         table.hsn-summary { margin-top: 6px; }
-        table.hsn-summary th { padding: 2.5px 6px; font-size: 8px; }
-        table.hsn-summary td { padding: 2px 6px; font-size: 9px; line-height: 1.25; }
-        table.totals td { padding: 2.5px 12px; font-size: 10px; }
+        table.hsn-summary th { padding: 2.5px 6px; }
+        table.hsn-summary td { padding: 2px 6px; line-height: 1.1; }
+        table.totals td { padding: 2.5px 12px; }
         table.totals tr.total td { padding-top: 5px; padding-bottom: 5px; }
-        .aiw-text { font-size: 10px; margin-top: 1px; line-height: 1.3; }
+        .aiw-text { margin-top: 1px; line-height: 1.15; }
         .pay-box { margin-top: 6px; padding: 5px 8px; }
-        .note-card { margin-top: 4px; padding: 3px 8px; font-size: 9px; line-height: 1.3; }
-        table.totals tr.total td:last-child { font-size: 14px; }
+        .note-card { margin-top: 4px; padding: 3px 8px; line-height: 1.15; }
         .foot { margin-top: 6px; padding-top: 3px; }
         @endif
 
@@ -358,8 +370,8 @@
 
         @if ($wideFigures)
         /* Amounts in crores: smaller figures, so the table stays inside the margins. */
-        table.items th { font-size: 8px; padding-left: 3px; padding-right: 3px; letter-spacing: 0; }
-        table.items td { font-size: 8.5px; padding-left: 3px; padding-right: 3px; }
+        table.items th { font-size: 8.8px; padding-left: 3px; padding-right: 3px; letter-spacing: 0; }
+        table.items td { font-size: 9.2px; padding-left: 3px; padding-right: 3px; }
         table.items .mono { letter-spacing: 0; }
         @endif
     </style>
@@ -409,8 +421,8 @@
                 @endif
                 <td style="vertical-align: top; padding: 0;">
                 <div class="co-name">{{ $c->name }}</div>
-                <div class="small" style="margin-top: 4px; line-height: 1.5;">
-                    {!! nl2br(e(trim($c->address_line1 . ($c->address_line2 ? ', ' . $c->address_line2 : '') . "\n" . place_line($c->city, $c->state?->name, $c->postal_code) . ($tight ? ', ' : "\n") . $c->country))) !!}
+                <div class="small" style="margin-top: 4px; line-height: 1.25;">
+                    {!! nl2br(e(trim($c->address_line1 . ($c->address_line2 ? ', ' . $c->address_line2 : '') . "\n" . place_line($c->city, $c->state?->name, $c->postal_code) . ', ' . $c->country))) !!}
                 </div>
                 <div class="x-small muted" style="margin-top: 3px;">
                     @if ($c->phone){{ $c->phone }}@endif
@@ -430,9 +442,9 @@
                     @endif
                     {{-- Rule 46 asks for the State and its code: a labelled figure, not part of the address. --}}
                     @if ($c->state?->gst_code)
-                        {{-- Beside a square logo the column is narrower: the code
+                        {{-- Beside a square logo, or in large type, there is less room: the code
                              takes its own line instead of breaking mid-label. --}}
-                        @if ($logoBeside && $c->gstin && $c->pan)<br>@elseif ($c->gstin || $c->pan)<span class="muted"> · </span>@endif
+                        @if (($logoBeside || $scale > 1) && $c->gstin && $c->pan)<br>@elseif ($c->gstin || $c->pan)<span class="muted"> · </span>@endif
                         <span class="muted upper">State code</span> <span class="mono bold">{{ $c->state->gst_code }}</span>
                     @endif
                 </div>
@@ -453,7 +465,7 @@
                     {{-- Mandatory under Section 31(3)(c) + Rule 49 - must
                          appear on every Bill of Supply issued by a composition
                          dealer, alongside the title. --}}
-                    <div style="margin-top: 4px; padding: 4px 6px; background: #fef3c7; border: 1px solid #fbbf24; border-radius: 3px; font-size: 8.5px; color: #78350f; line-height: 1.3;">
+                    <div style="margin-top: 4px; padding: 4px 6px; background: #fef3c7; border: 1px solid #fbbf24; border-radius: 3px; font-size: {{ $fs(8.5) }}; color: #78350f; line-height: 1.3;">
                         <strong>Composition taxable person, not eligible to collect tax on supplies.</strong>
                     </div>
                 @endif
@@ -543,8 +555,8 @@
                     </div>
                 </td>
                 @if ($invoice->irn_signed_qr)
-                    <td style="width: 96px; padding: 4px; text-align: right; vertical-align: middle;">
-                        <img src="{{ \App\Support\EInvoiceQr::svgDataUri($invoice->irn_signed_qr, 88) }}" alt="E-invoice QR code" width="88" height="88" style="width: 88px; height: 88px;">
+                    <td style="width: {{ $irnQr + 12 }}px; padding: 5px; text-align: right; vertical-align: middle;">
+                        <img src="{{ \App\Support\EInvoiceQr::svgDataUri($invoice->irn_signed_qr, $irnQr) }}" alt="E-invoice QR code" width="{{ $irnQr }}" height="{{ $irnQr }}" style="width: {{ $irnQr }}px; height: {{ $irnQr }}px;">
                     </td>
                 @endif
             </tr>
@@ -580,7 +592,7 @@
                 @endphp
                 <div class="party-lines">
                     @if ($custStreet !== ''){{ $custStreet }}<br>@endif
-                    @if ($custPlace !== ''){{ $custPlace }}@if ($tight && $cust->country), @else<br>@endif @endif
+                    @if ($custPlace !== ''){{ $custPlace }}@if ($cust->country), @endif @endif
                     {{ $cust->country }}
                 </div>
                 @if ($cust->gstin || $custStateCode)
@@ -649,23 +661,23 @@
     <table class="items">
         <thead>
             <tr>
-                <th style="width: 10px;">#</th>
+                <th style="width: {{ $tw(10) }};">#</th>
                 {{-- The widths below are what the figures need (padding comes on
                      top); the description takes everything that is left. --}}
                 <th>Description</th>
-                <th style="width: 48px;">HSN/SAC</th>
-                <th class="tr" style="width: 46px;">Qty</th>
-                <th class="tr" style="width: 56px;">Rate {{ $currencySymbol }}</th>
+                <th style="width: {{ $tw(48) }};">HSN/SAC</th>
+                <th class="tr" style="width: {{ $tw(46) }};">Qty</th>
+                <th class="tr" style="width: {{ $tw(56) }};">Rate {{ $currencySymbol }}</th>
                 @if ($hasDiscount)
-                    <th class="tr" style="width: 46px;">Discount</th>
+                    <th class="tr" style="width: {{ $tw(46) }};">Discount</th>
                 @endif
-                <th class="tr" style="width: 62px;">Taxable {{ $currencySymbol }}</th>
+                <th class="tr" style="width: {{ $tw(62) }};">Taxable {{ $currencySymbol }}</th>
                 {{-- Rate and tax side by side, so every line is one row: stacked
                      in one column they doubled each row's height and a long
                      invoice ran onto more pages. --}}
-                <th class="tr" style="width: 30px;">{{ $invoice->is_interstate ? 'IGST' : 'GST' }} %</th>
-                <th class="tr" style="width: 50px;">{{ $invoice->is_interstate ? 'IGST' : 'GST' }} {{ $currencySymbol }}</th>
-                <th class="tr" style="width: 66px;">Amount {{ $currencySymbol }}</th>
+                <th class="tr" style="width: {{ $tw(30) }};">{{ $invoice->is_interstate ? 'IGST' : 'GST' }} %</th>
+                <th class="tr" style="width: {{ $tw(50) }};">{{ $invoice->is_interstate ? 'IGST' : 'GST' }} {{ $currencySymbol }}</th>
+                <th class="tr" style="width: {{ $tw(66) }};">Amount {{ $currencySymbol }}</th>
             </tr>
         </thead>
         <tbody>
@@ -742,18 +754,18 @@
             <thead>
                 <tr>
                     <th>HSN/SAC</th>
-                    <th class="tr" style="width: 50px;">GST %</th>
-                    <th class="tr" style="width: 85px;">Taxable {{ $currencySymbol }}</th>
+                    <th class="tr" style="width: {{ $tw(50) }};">GST %</th>
+                    <th class="tr" style="width: {{ $tw(85) }};">Taxable {{ $currencySymbol }}</th>
                     @if ($invoice->is_interstate)
-                        <th class="tr" style="width: 85px;">IGST {{ $currencySymbol }}</th>
+                        <th class="tr" style="width: {{ $tw(85) }};">IGST {{ $currencySymbol }}</th>
                     @else
-                        <th class="tr" style="width: 85px;">CGST {{ $currencySymbol }}</th>
-                        <th class="tr" style="width: 85px;">{{ $invoice->stateTaxLabel() }} {{ $currencySymbol }}</th>
+                        <th class="tr" style="width: {{ $tw(85) }};">CGST {{ $currencySymbol }}</th>
+                        <th class="tr" style="width: {{ $tw(85) }};">{{ $invoice->stateTaxLabel() }} {{ $currencySymbol }}</th>
                     @endif
                     @if ($hsnSummary->sum('cess') > 0)
-                        <th class="tr" style="width: 75px;">Cess {{ $currencySymbol }}</th>
+                        <th class="tr" style="width: {{ $tw(75) }};">Cess {{ $currencySymbol }}</th>
                     @endif
-                    <th class="tr" style="width: 85px;">Total tax {{ $currencySymbol }}</th>
+                    <th class="tr" style="width: {{ $tw(85) }};">Total tax {{ $currencySymbol }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -811,9 +823,9 @@
                 @if ($invoice->zeroRatedEndorsement())
                     {{-- Rule 46 proviso: an export / SEZ invoice carries this endorsement. --}}
                     <div style="margin-top: 6px; padding: 6px 9px; border: {{ $print ? '1px solid #111111' : '1.5px solid #167c88' }}; background: {{ $print ? '#ffffff' : '#ecfeff' }}; border-radius: 3px;">
-                        <div style="font-size: 9.5px; font-weight: bold; color: {{ $print ? '#111111' : '#134e4a' }}; letter-spacing: 0.3px;">{{ $invoice->zeroRatedEndorsement() }}</div>
+                        <div style="font-size: {{ $fs(9.5) }}; font-weight: bold; color: {{ $print ? '#111111' : '#134e4a' }}; letter-spacing: 0.3px;">{{ $invoice->zeroRatedEndorsement() }}</div>
                         @if ($invoice->isUnderLut() && $invoice->company?->lut_number)
-                            <div style="font-size: 9px; color: {{ $print ? '#111111' : '#134e4a' }}; margin-top: 2px;">LUT / Bond No.: {{ $invoice->company->lut_number }}</div>
+                            <div style="font-size: {{ $fs(9) }}; color: {{ $print ? '#111111' : '#134e4a' }}; margin-top: 2px;">LUT / Bond No.: {{ $invoice->company->lut_number }}</div>
                         @endif
                     </div>
                 @endif
@@ -822,8 +834,8 @@
                     {{-- Section 9(3)/9(4) CGST + Rule 46(p): mandatory declaration
                          that the recipient is liable for tax on RCM supply. --}}
                     <div style="margin-top: 6px; padding: 6px 9px; border: 1.5px solid {{ $print ? '#111111' : '#b45309' }}; background: {{ $print ? '#ffffff' : '#fef3c7' }}; border-radius: 3px;">
-                        <div style="font-size: 9px; font-weight: bold; color: {{ $print ? '#111111' : '#78350f' }}; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Tax payable on reverse charge basis</div>
-                        <div style="font-size: 9px; color: {{ $print ? '#111111' : '#78350f' }};">
+                        <div style="font-size: {{ $fs(9) }}; font-weight: bold; color: {{ $print ? '#111111' : '#78350f' }}; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Tax payable on reverse charge basis</div>
+                        <div style="font-size: {{ $fs(9) }}; color: {{ $print ? '#111111' : '#78350f' }};">
                             GST on this supply is to be paid by the recipient directly to the
                             government under <strong>Section 9(3)/9(4) of the CGST Act 2017</strong>.
                             The supplier is not collecting tax on this invoice; the rate is shown
@@ -846,16 +858,16 @@
                         <table style="width: 100%;">
                             <tr>
                                 <td style="vertical-align: top;">
-                                    <table style="width: 100%; font-size: {{ $tight ? 9 : 10 }}px; line-height: 1.5;">
+                                    <table style="width: 100%; font-size: {{ $fs(10) }}; line-height: 1.25;">
                                         @if ($c->bank_account_name)
                                             <tr>
-                                                <td class="x-small muted upper" style="width: 52px; padding-right: 6px;">Payee</td>
+                                                <td class="x-small muted upper" style="width: {{ $fs(52) }}; padding-right: 6px;">Payee</td>
                                                 <td class="bold">{{ $c->bank_account_name }}</td>
                                             </tr>
                                         @endif
                                         @if ($c->bank_name)
                                             <tr>
-                                                <td class="x-small muted upper" style="width: 52px; padding-right: 6px;">Bank</td>
+                                                <td class="x-small muted upper" style="width: {{ $fs(52) }}; padding-right: 6px;">Bank</td>
                                                 <td class="bold">{{ $c->bank_name }}@if ($c->bank_branch), {{ $c->bank_branch }}@endif</td>
                                             </tr>
                                         @endif
@@ -880,9 +892,9 @@
                                     </table>
                                 </td>
                                 @if ($showUpiQr)
-                                    <td style="vertical-align: top; width: {{ $tight ? 78 : 92 }}px; text-align: center; padding-left: 8px;">
+                                    <td style="vertical-align: top; width: {{ $qrSize + 12 }}px; text-align: center; padding-left: 8px;">
                                         <div class="qr-box">
-                                            <img src="{{ $qrDataUri }}" alt="UPI payment QR" style="width: {{ $tight ? 60 : 72 }}px; height: {{ $tight ? 60 : 72 }}px; display: block; margin: 0 auto;">
+                                            <img src="{{ $qrDataUri }}" alt="UPI payment QR" style="width: {{ $qrSize }}px; height: {{ $qrSize }}px; display: block; margin: 0 auto;">
                                         </div>
                                         <div class="x-small bold accent" style="margin-top: 2px;">Scan & pay</div>
                                         <div class="x-small muted">{{ $currencySymbol }}{{ $inr($payableAmount) }}</div>
@@ -948,7 +960,7 @@
                             @endif
                             <tr class="last">
                                 <td class="bold" style="padding-top: 5px; border-top: 1px solid {{ $t['divider'] }};">{{ $balanceLabel }}</td>
-                                <td class="tr mono bold accent" style="padding-top: 5px; border-top: 1px solid {{ $t['divider'] }}; font-size: 11px;">{{ $balanceStr }}</td>
+                                <td class="tr mono bold accent" style="padding-top: 5px; border-top: 1px solid {{ $t['divider'] }}; font-size: {{ $fs(11) }};">{{ $balanceStr }}</td>
                             </tr>
                         @endif
                     </table>
@@ -973,23 +985,24 @@
                         <div style="white-space: pre-line;">{{ $invoice->notes }}</div>
                     </div>
                 @endif
-                <div class="x-small muted" style="margin-top: 6px;">
-                    <strong>E. &amp; O.E.</strong> (Errors &amp; Omissions Excepted) · Subject to <strong>{{ $jurisdictionCity }}</strong> jurisdiction
-                </div>
             </td>
             <td style="width: 43%; vertical-align: bottom; text-align: right;">
                 {{-- "For <business>", the signature (or room to sign), then the
                      signatory line: the usual order on an Indian tax invoice. --}}
-                @include('partials.pdf-signatory', ['c' => $c, 'line' => $t['divider'], 'room' => $tight ? 40 : 52])
+                @include('partials.pdf-signatory', ['c' => $c, 'line' => $t['divider'], 'room' => $tight ? 40 : 52, 'nameSize' => $fs(9.5), 'lineSize' => $fs(8.5), 'lineColor' => $t['muted']])
             </td>
         </tr>
     </table>
+
+    <div class="x-small muted" style="margin-top: {{ $tight ? 4 : 8 }}px;">
+        <strong>E. &amp; O.E.</strong> (Errors &amp; Omissions Excepted) · Subject to <strong>{{ $jurisdictionCity }}</strong> jurisdiction
+    </div>
 
     {{-- One footer line. The byline is the trade for the service (every invoice
          reaches another business owner); dompdf renders the link as a real
          clickable annotation, attributable via UTM. --}}
     <div class="foot">This is a computer-generated {{ $invoice->docWord() }}.@if (! $invoice->company->signature_path) It does not require a physical signature.@endif
-        <a href="https://apnainvoice.com/?utm_source=invoice_pdf&utm_medium=pdf&utm_campaign=byline" style="color: #9ca3af; text-decoration: none;">· Made with Apna Invoice · apnainvoice.com</a></div>
+        <a href="https://apnainvoice.com/?utm_source=invoice_pdf&utm_medium=pdf&utm_campaign=byline" style="color: #6b7280; text-decoration: none;">· Made with Apna Invoice · apnainvoice.com</a></div>
     </div>
 </div>
 @endforeach

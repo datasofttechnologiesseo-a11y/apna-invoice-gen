@@ -27,6 +27,11 @@ class CustomerResource extends JsonResource
             'country' => $this->country,
             'phone' => $this->phone,
             'email' => $this->email,
+            // Only in the list (Customer::scopeWithDues).
+            'outstanding' => $this->when($this->hasAttribute('outstanding'), fn () => round((float) $this->outstanding, 2)),
+            'overdue_days' => $this->when($this->hasAttribute('oldest_overdue_due'), fn () => $this->oldest_overdue_due
+                ? (int) \Illuminate\Support\Carbon::parse($this->oldest_overdue_due)->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse(\App\Models\Invoice::todayInIndia()))
+                : 0),
         ];
     }
 }

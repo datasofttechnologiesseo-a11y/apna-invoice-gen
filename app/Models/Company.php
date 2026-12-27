@@ -125,6 +125,12 @@ class Company extends Model
         return $this->onboarded_at !== null;
     }
 
+    /** "Pune, Maharashtra", or null until the owner has filled it in. */
+    public function place(): ?string
+    {
+        return collect([$this->city, $this->state?->name])->map(fn ($v) => trim((string) $v))->filter()->implode(', ') ?: null;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

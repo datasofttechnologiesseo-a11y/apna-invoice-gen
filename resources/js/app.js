@@ -2,6 +2,8 @@ import './bootstrap';
 import './html-to-markdown';
 import './images';
 import './offline';
+import './search';
+import './gst-calculator';
 
 import Alpine from 'alpinejs';
 

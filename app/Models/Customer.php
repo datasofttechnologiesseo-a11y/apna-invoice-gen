@@ -109,4 +109,18 @@ class Customer extends Model
             default => null,
         };
     }
+
+    /**
+     * What each customer owes (outstanding): the unpaid balance of their issued
+     * invoices, the same figure as the ledger and Receivables aging. And the
+     * oldest unpaid due date already past (oldest_overdue_due), for "overdue
+     * n days". Used by the customer list on the website and in the app.
+     */
+    public function scopeWithDues($query, string $today)
+    {
+        return $query
+            ->withSum(['invoices as outstanding' => fn ($q) => $q->whereIn('status', ['final', 'partially_paid'])], 'balance')
+            ->withMin(['invoices as oldest_overdue_due' => fn ($q) => $q->whereIn('status', ['final', 'partially_paid'])->where('balance', '>', 0)
+                ->whereRaw('DATE(' . Invoice::DUE_ON_SQL . ') < ?', [$today])], \Illuminate\Support\Facades\DB::raw(Invoice::DUE_ON_SQL));
+    }
 }

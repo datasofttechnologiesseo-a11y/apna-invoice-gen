@@ -184,7 +184,7 @@
     description="GST invoices, purchases, stock, bank matching, GSTR-1, GSTR-2B match, GSTR-3B and GSTR-9, e-invoice and e-way bill files."
     keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, GSTR-9, CMP-08, IFF, e-invoice JSON, e-way bill JSON, bank reconciliation, inventory, billing software for small business"
     :wide="true"
-    :json-ld="[$appSchema]">
+    :json-ld="[$appSchema, \App\Support\BrandSchema::featureList()]">
 
     <x-slot:hero>
         <section class="relative overflow-hidden bg-brand-950 text-white">

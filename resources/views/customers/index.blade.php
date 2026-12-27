@@ -99,6 +99,7 @@
                             @php $owes = (float) ($c->outstanding ?? 0); $late = $overdueDays($c); $remind = $remindUrl($c, $owes); @endphp
                             <li class="p-4">
                                 <div class="flex items-start justify-between gap-3">
+                                    <x-avatar :name="$c->name" />
                                     <div class="min-w-0 flex-1">
                                         <a href="{{ route('customers.ledger', $c) }}" class="font-semibold text-brand-700 hover:underline break-words">{{ $c->name }}</a>
                                         <div class="text-xs text-gray-500 mt-0.5">
@@ -176,7 +177,10 @@
                                 @php $owes = (float) ($c->outstanding ?? 0); $late = $overdueDays($c); $remind = $remindUrl($c, $owes); @endphp
                                 <tr data-href="{{ route('customers.ledger', $c) }}">
                                     <td class="px-3 xl:px-4 py-3">
-                                        <a href="{{ route('customers.ledger', $c) }}" class="font-medium text-brand-700 hover:underline" title="Open the ledger">{{ $c->name }}</a>
+                                        <div class="flex items-center gap-3">
+                                            <x-avatar :name="$c->name" size="h-8 w-8 text-xs" />
+                                            <a href="{{ route('customers.ledger', $c) }}" class="font-medium text-brand-700 hover:underline" title="Open the ledger">{{ $c->name }}</a>
+                                        </div>
                                     </td>
                                     <td class="px-3 xl:px-4 py-3 text-gray-600 font-mono">{{ $c->gstin ?? '–' }}</td>
                                     <td class="px-3 xl:px-4 py-3 text-gray-600 hidden xl:table-cell">{{ $c->state?->name ?? '–' }}</td>

@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class EInvoiceController extends Controller
 {
-    public function __construct(private EInvoiceJson $einvoice)
+    public function __construct(protected EInvoiceJson $einvoice)
     {
     }
 
@@ -53,6 +53,13 @@ class EInvoiceController extends Controller
             return redirect()->route('invoices.einvoice', $invoice)
                 ->with('error', 'Fix the points listed before downloading the e-invoice file.');
         }
+
+        return $this->file($invoice);
+    }
+
+    /** The file for the portal's bulk upload, for one invoice that is ready. */
+    protected function file(Invoice $invoice): StreamedResponse
+    {
         $json = EInvoiceJson::encode($this->einvoice->file([$invoice]));
 
         return response()->streamDownload(function () use ($json) {
@@ -62,6 +69,13 @@ class EInvoiceController extends Controller
 
     /** Record the IRN: typed in, pasted signed QR, or the portal's result file. */
     public function store(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $this->record($request, $invoice);
+
+        return redirect()->route('invoices.einvoice', $invoice)->with('status', 'IRN recorded.');
+    }
+
+    protected function record(Request $request, Invoice $invoice): void
     {
         $this->authorizeInvoice($request, $invoice);
         $this->guardWritable($invoice);
@@ -89,12 +103,17 @@ class EInvoiceController extends Controller
         }
 
         $this->save($invoice, $data);
-
-        return redirect()->route('invoices.einvoice', $invoice)->with('status', 'IRN recorded.');
     }
 
     /** Take the IRN off the invoice: entered by mistake, or cancelled on the portal. */
     public function destroy(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $this->remove($request, $invoice);
+
+        return redirect()->route('invoices.einvoice', $invoice)->with('status', 'IRN removed from the invoice.');
+    }
+
+    protected function remove(Request $request, Invoice $invoice): void
     {
         $this->authorizeInvoice($request, $invoice);
         $this->guardWritable($invoice);
@@ -103,12 +122,16 @@ class EInvoiceController extends Controller
         $irn = $invoice->irn;
         $invoice->forceFill(['irn' => null, 'irn_ack_number' => null, 'irn_ack_date' => null, 'irn_signed_qr' => null])->save();
         AuditLog::record('invoice.irn_removed', "IRN removed from invoice {$invoice->invoice_number}", $invoice, ['irn' => $irn]);
-
-        return redirect()->route('invoices.einvoice', $invoice)->with('status', 'IRN removed from the invoice.');
     }
 
     /** The month's B2B, SEZ and export invoices, with their IRN status. */
     public function index(Request $request): View
+    {
+        return view('finance.einvoices', $this->month($request));
+    }
+
+    /** Everything the month's page shows. */
+    protected function month(Request $request): array
     {
         $company = $request->user()->ensureCompany();
         $period = ReturnPeriod::fromRequest($request);
@@ -118,18 +141,25 @@ class EInvoiceController extends Controller
             'errors' => $inv->irn ? [] : $this->einvoice->check($inv)['errors'],
         ]);
 
-        return view('finance.einvoices', [
+        return [
             'company' => $company,
             'period' => $period,
             'rows' => $rows,
             'pending' => $rows->filter(fn ($r) => ! $r['invoice']->irn && ! $r['errors'])->count(),
             'blocked' => $rows->filter(fn ($r) => ! $r['invoice']->irn && $r['errors'])->count(),
             'done' => $rows->filter(fn ($r) => (bool) $r['invoice']->irn)->count(),
-        ]);
+        ];
     }
 
     /** One file with every invoice of the month that is ready and has no IRN yet. */
     public function bulkJson(Request $request): StreamedResponse|RedirectResponse
+    {
+        return $this->monthFile($request)
+            ?? redirect()->route('finance.einvoices', ReturnPeriod::fromRequest($request)->query())->with('error', 'No invoices in this period are ready for an IRN.');
+    }
+
+    /** The month's file, or null when no invoice is ready. */
+    protected function monthFile(Request $request): ?StreamedResponse
     {
         $company = $request->user()->ensureCompany();
         $period = ReturnPeriod::fromRequest($request);
@@ -137,7 +167,7 @@ class EInvoiceController extends Controller
             ->filter(fn (Invoice $inv) => ! $inv->irn && ! $this->einvoice->check($inv)['errors'])
             ->values();
         if ($ready->isEmpty()) {
-            return redirect()->route('finance.einvoices', $period->query())->with('error', 'No invoices in this period are ready for an IRN.');
+            return null;
         }
         $json = EInvoiceJson::encode($this->einvoice->file($ready));
 
@@ -149,8 +179,15 @@ class EInvoiceController extends Controller
     /** The portal's result file for many invoices: each IRN goes to its invoice by number. */
     public function bulkImport(Request $request): RedirectResponse
     {
+        [$saved, $message] = $this->importResults($request);
+
+        return redirect()->route('finance.einvoices', ReturnPeriod::fromRequest($request)->query())->with($saved ? 'status' : 'error', $message);
+    }
+
+    /** @return array{0: int, 1: string} how many IRNs were recorded, and what to say */
+    protected function importResults(Request $request): array
+    {
         $company = $request->user()->ensureCompany();
-        $period = ReturnPeriod::fromRequest($request);
         $request->validate(['result_file' => ['required', 'file', 'max:10240', 'mimes:json,txt,xlsx,csv,ods']]);
         $results = $this->readResults($request);
 
@@ -184,7 +221,7 @@ class EInvoiceController extends Controller
             $message .= ' Not matched: ' . implode(', ', array_slice($skipped, 0, 10)) . (count($skipped) > 10 ? ' and ' . (count($skipped) - 10) . ' more' : '') . '.';
         }
 
-        return redirect()->route('finance.einvoices', $period->query())->with($saved ? 'status' : 'error', $message);
+        return [$saved, $message];
     }
 
     private function save(Invoice $invoice, array $data): void
@@ -284,7 +321,7 @@ class EInvoiceController extends Controller
             ->values();
     }
 
-    private function authorizeInvoice(Request $request, Invoice $invoice): void
+    protected function authorizeInvoice(Request $request, Invoice $invoice): void
     {
         abort_unless($invoice->user_id === $request->user()->id, 403);
     }

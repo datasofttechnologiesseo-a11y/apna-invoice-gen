@@ -7,9 +7,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 /**
  * The PDF of a quotation, proforma invoice or delivery challan, fitted to its
- * pages the way InvoicePdf fits a bill: the normal layout when it holds, a
- * tighter setting of the same content when that saves a page, and page
- * numbers when there is more than one. Download, share link and email all
+ * pages the way InvoicePdf fits a bill: in the largest type that does not cost
+ * it a page (App\Support\PdfFit), with page numbers when there is more than one. Download, share link and email all
  * render it here.
  */
 class QuotationPdf
@@ -31,32 +30,23 @@ class QuotationPdf
             'copyLabels' => $labels,
         ];
 
-        $pdf = self::render($data, false);
-        $pages = self::pages($pdf) / count($labels);
-        if ($pages > 1) {
-            $tight = self::render($data, true);
-            $tightPages = self::pages($tight) / count($labels);
-            if ($tightPages < $pages) {
-                [$pdf, $pages] = [$tight, $tightPages];
-            }
+        $one = ['copyLabels' => [$labels[0]]] + $data;
+        [$pdf, $size, $pages] = PdfFit::best(fn (string $size) => self::render($one, $size));
+        if (count($labels) > 1) {
+            $pdf = self::render($data, $size);
         }
-        PdfPages::number($pdf, (string) ($quotation->quote_number ?: 'Draft'), (int) $pages);
+        PdfPages::number($pdf, (string) ($quotation->quote_number ?: 'Draft'), $pages);
 
         return $pdf;
     }
 
-    private static function render(array $data, bool $tight)
+    private static function render(array $data, string $size)
     {
-        $pdf = Pdf::loadView('quotations.pdf', $data + ['tight' => $tight])
+        $pdf = Pdf::loadView('quotations.pdf', $data + ['size' => $size])
             ->setPaper('A4')
             ->setOption(['isRemoteEnabled' => true]);
         $pdf->render();
 
         return $pdf;
-    }
-
-    private static function pages($pdf): int
-    {
-        return max(1, (int) $pdf->getDomPDF()->getCanvas()->get_page_count());
     }
 }

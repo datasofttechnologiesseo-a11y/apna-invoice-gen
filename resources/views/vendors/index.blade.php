@@ -85,7 +85,7 @@
                             <tbody class="divide-y divide-gray-100">
                                 @foreach ($vendors as $v)
                                     <tr class="hover:bg-gray-50">
-                                        <td class="px-4 py-3 font-medium"><a href="{{ route('purchases.index', ['vendor' => $v->id]) }}" class="text-gray-900 hover:text-brand-700 hover:underline" title="Purchase invoices from {{ $v->name }}">{{ $v->name }}</a></td>
+                                        <td class="px-4 py-3 font-medium"><span class="flex items-center gap-3"><x-avatar :name="$v->name" size="h-8 w-8 text-xs" /><a href="{{ route('purchases.index', ['vendor' => $v->id]) }}" class="text-gray-900 hover:text-brand-700 hover:underline" title="Purchase invoices from {{ $v->name }}">{{ $v->name }}</a></span></td>
                                         <td class="px-4 py-3 font-mono text-xs">{{ $v->gstin ?? '–' }}</td>
                                         <td class="px-4 py-3 hidden xl:table-cell">{{ $v->state?->name ?? '–' }}</td>
                                         <td class="px-4 py-3 text-xs text-gray-600 hidden xl:table-cell">{{ collect([$v->phone, $v->email])->filter()->implode(' · ') ?: '–' }}</td>

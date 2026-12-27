@@ -1,4 +1,4 @@
-<x-layouts.admin title="{{ $user->name }}" subtitle="{{ $user->email }} · Joined {{ $user->created_at->format('d M Y') }}">
+<x-layouts.admin title="{{ $user->name }}" subtitle="{{ $user->email }} · Registered {{ $user->created_at->format('d M Y, h:i A') }}">
     <x-slot:action>
         @if (! $user->isSuperAdmin() && $user->id !== auth()->id())
             <form method="POST" action="{{ route('admin.users.impersonate', $user) }}"
@@ -39,6 +39,47 @@
                     <div class="mt-2 font-display text-xl sm:text-2xl font-extrabold text-gray-900 tabular-nums break-all">{{ $t['value'] }}</div>
                 </div>
             @endforeach
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+            <section class="bg-white rounded-xl border border-gray-200">
+                <h2 class="px-4 sm:px-5 py-4 border-b border-gray-200 font-display font-bold text-gray-900">Activity</h2>
+                <ol class="px-4 sm:px-5 py-4">
+                    @foreach ($timeline as [$label, $at, $note])
+                        <li class="relative flex gap-3 pb-5 last:pb-0">
+                            @unless ($loop->last)<span class="absolute left-[5px] top-4 -bottom-1 w-px bg-gray-200" aria-hidden="true"></span>@endunless
+                            <span class="relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full {{ $at ? 'bg-money-600' : 'bg-white ring-2 ring-inset ring-gray-300' }}" aria-hidden="true"></span>
+                            <div class="min-w-0 flex-1 text-sm sm:flex sm:justify-between sm:gap-4">
+                                <div class="min-w-0"><p class="font-semibold text-gray-900">{{ $label }}</p>@if ($note)<p class="text-xs text-gray-500 break-words">{{ $note }}</p>@endif</div>
+                                <x-admin.when :at="$at" inline class="text-gray-700 tabular-nums" />
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+
+            <section class="bg-white rounded-xl border border-gray-200">
+                <h2 class="px-4 sm:px-5 py-4 border-b border-gray-200 font-display font-bold text-gray-900">Location</h2>
+                <ul class="divide-y divide-gray-100 text-sm">
+                    @foreach ($user->companies as $co)
+                        <li class="px-4 sm:px-5 py-3">
+                            <p class="text-xs text-gray-500">{{ $co->name }}</p>
+                            <p class="mt-0.5 font-semibold text-gray-900">{{ $co->place() ?? 'Not filled yet' }}</p>
+                            @if ($line = collect([$co->address_line1, $co->address_line2, $co->postal_code ? 'PIN ' . $co->postal_code : null])->filter()->implode(', '))
+                                <p class="text-gray-600 break-words">{{ $line }}</p>
+                            @endif
+                        </li>
+                    @endforeach
+                    @if ($signup)
+                        <li class="px-4 sm:px-5 py-3">
+                            <p class="text-xs text-gray-500">Registered from</p>
+                            <p class="mt-0.5 text-gray-900">{{ \App\Support\AdminList::device($signup->context, $signup->user_agent) }}</p>
+                            @if ($signup->ip_address)<p class="text-gray-600">IP address <span class="font-mono break-all">{{ $signup->ip_address }}</span></p>@endif
+                        </li>
+                    @endif
+                </ul>
+                <p class="border-t border-gray-100 px-4 sm:px-5 py-3 text-xs text-gray-500">The place comes from the business address the user filled in.</p>
+            </section>
         </div>
 
         @php
@@ -114,7 +155,7 @@
                             <div class="min-w-0">
                                 <div class="font-medium text-gray-900 flex flex-wrap items-center gap-2">
                                     <span class="break-words">{{ $co->name }}</span>
-                                    @if ($co->id === $user->active_company_id)<span class="text-[10px] px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 font-semibold">Active</span>@endif
+                                    @if ($co->id === $user->active_company_id)<span class="text-xs px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 font-semibold">Active</span>@endif
                                 </div>
                                 <div class="text-xs text-gray-500 mt-0.5">
                                     @if ($co->gstin)<span class="font-mono">GSTIN {{ $co->gstin }}</span> · @endif
@@ -135,7 +176,7 @@
         <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
                 <h2 class="font-display font-bold text-gray-900">Recent invoices</h2>
-                <a href="{{ route('admin.invoices') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all →</a>
+                <a href="{{ route('admin.invoices', ['search' => $user->email]) }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all →</a>
             </div>
             @if ($recentInvoices->isEmpty())
                 <div class="px-5 py-10 text-center text-gray-500">No invoices yet.</div>
@@ -147,7 +188,7 @@
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <div class="font-mono text-sm font-semibold text-gray-900 break-all">{{ $inv->displayNumber() }}</div>
-                                    <div class="text-xs text-gray-500">{{ $inv->invoice_date?->format('d M Y') }}</div>
+                                    <div class="text-xs text-gray-500">Made <x-admin.when :at="$inv->created_at" inline /></div>
                                 </div>
                                 <span class="shrink-0 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-700">{{ $inv->statusLabel() }}</span>
                             </div>
@@ -179,7 +220,8 @@
                             <th class="px-5 py-2 text-left font-semibold">Company</th>
                             <th class="px-5 py-2 text-left font-semibold">Status</th>
                             <th class="px-5 py-2 text-right font-semibold">Total</th>
-                            <th class="px-5 py-2 text-left font-semibold">Date</th>
+                            <th class="px-5 py-2 text-left font-semibold">Made on</th>
+                            <th class="px-5 py-2 text-left font-semibold">Issued on</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -190,7 +232,8 @@
                                 <td class="px-5 py-2 text-xs text-gray-600">{{ $inv->company?->name ?? '-' }}</td>
                                 <td class="px-5 py-2"><span class="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-700">{{ $inv->statusLabel() }}</span></td>
                                 <td class="px-5 py-2 text-right font-mono tabular-nums">₹{{ rupees($inv->grand_total) }}</td>
-                                <td class="px-5 py-2 text-xs text-gray-500">{{ $inv->invoice_date?->format('d M Y') }}</td>
+                                <td class="px-5 py-2"><x-admin.when :at="$inv->created_at" /></td>
+                                <td class="px-5 py-2"><x-admin.when :at="$inv->finalized_at" /></td>
                             </tr>
                         @endforeach
                     </tbody>

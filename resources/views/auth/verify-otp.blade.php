@@ -23,7 +23,7 @@
                     'text-gray-500' => $stepItem['state'] !== 'current',
                 ])>
                     <span @class([
-                        'inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] tabular-nums',
+                        'inline-flex items-center justify-center w-5 h-5 rounded-full text-xs tabular-nums',
                         'bg-brand-700 text-white' => $stepItem['state'] === 'current',
                         'ring-1 ring-gray-300 text-gray-500' => $stepItem['state'] !== 'current',
                     ])>{{ $i + 1 }}</span>

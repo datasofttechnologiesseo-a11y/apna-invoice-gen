@@ -444,7 +444,7 @@
                                    class="{{ $field }}">
                             <label for="payment_terms" class="sr-only">Payment terms</label>
                             <select id="payment_terms" x-model="termDays" @change="onTermsPicked()"
-                                    class="mt-1.5 h-8 w-full py-0 pl-2 pr-7 border-gray-300 rounded-md text-xs text-gray-700 focus:border-brand-600 focus:ring-brand-600">
+                                    class="mt-1.5 h-10 sm:h-8 w-full py-0 pl-2 pr-7 border-gray-300 rounded-md text-xs text-gray-700 focus:border-brand-600 focus:ring-brand-600">
                                 @foreach ($termChoices as $d)
                                     <option value="{{ $d }}">Terms: {{ \App\Models\Company::paymentTermLabel($d) }}</option>
                                 @endforeach

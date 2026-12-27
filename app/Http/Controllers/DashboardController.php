@@ -61,7 +61,7 @@ class DashboardController extends Controller
         $festival = $festivals2026[$today] ?? null;
 
         $stats = $summary->stats();
-        $recent = $company->invoices()->with('customer')->latest('id')->take(8)->get();
+        $recent = $company->invoices()->with('customer')->latest('id')->take(6)->get();
 
         $setup = $summary->setup();
         $setupComplete = ! in_array(false, $setup, true);

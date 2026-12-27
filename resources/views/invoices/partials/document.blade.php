@@ -402,7 +402,8 @@
     @php
         $payableAmount = (float) ($invoice->balance ?? $invoice->grand_total);
         // No QR and no "pay" wording on a cancelled invoice: it is not owed.
-        $showUpiQr = $c->upi_id && $payableAmount > 0 && ! $invoice->isCancelled();
+        // UPI is for payers in India, so none on an export invoice either.
+        $showUpiQr = $c->upi_id && $payableAmount > 0 && ! $invoice->isCancelled() && ! $invoice->isExport();
         $qrDataUri = $showUpiQr
             ? \App\Support\UpiQr::svgDataUri($c->upi_id, $c->name, $payableAmount, $invoice->invoice_number ?: 'Invoice', 180)
             : null;
@@ -434,7 +435,7 @@
                 </div>
                 @if ($showUpiQr)
                     <div class="sm:pl-4 sm:border-l print:pl-4 print:border-l border-gray-200 text-center">
-                        <img src="{{ $qrDataUri }}" alt="UPI QR" style="width: 84px; height: 84px; display: block;">
+                        <img src="{{ $qrDataUri }}" alt="UPI QR" style="width: 112px; height: 112px; display: block; margin: 0 auto;">
                         <div class="mt-1 text-xs text-gray-600">Scan to pay {{ $currencySymbol }}{{ inr($payableAmount) }}</div>
                         <div class="text-xs text-gray-500">Any UPI app</div>
                     </div>

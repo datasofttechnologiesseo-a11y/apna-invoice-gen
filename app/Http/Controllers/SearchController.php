@@ -24,7 +24,7 @@ class SearchController extends Controller
     public function suggest(Request $request, SearchSuggestions $search): JsonResponse
     {
         $q = SearchSuggestions::normalise($request->query('q'));
-        $scope = $request->query('scope') === 'customers' ? 'customers' : 'invoices';
+        $scope = in_array($request->query('scope'), ['customers', 'all'], true) ? $request->query('scope') : 'invoices';
 
         if ($q === '') {
             return response()->json(['q' => '', 'groups' => []]);
@@ -37,7 +37,15 @@ class SearchController extends Controller
                 'title' => $item['title'],
                 'subtitle' => $item['subtitle'],
                 'meta' => $item['meta'],
-                'url' => $item['type'] === 'invoice' ? route('invoices.show', $item['id']) : route('customers.ledger', $item['id']),
+                'type' => $item['type'],
+                'url' => match ($item['type']) {
+                    'invoice' => route('invoices.show', $item['id']),
+                    'quotation' => route('quotations.show', $item['id']),
+                    'item' => route('products.edit', $item['id']),
+                    'vendor' => route('vendors.ledger', $item['id']),
+                    'purchase' => route('purchases.show', $item['id']),
+                    default => route('customers.ledger', $item['id']),
+                },
                 'badge' => $item['badge'],
                 'tone' => $item['tone'],
             ], $group['items']),
