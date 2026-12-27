@@ -14,6 +14,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -200,9 +201,7 @@ class InvoiceController extends Controller
 
         $style = $tpl['style'] ?? 'classic';
 
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+        $pdf = \App\Support\InvoicePdf::make(compact('invoice', 'amountInWords', 'style'));
 
         return $pdf->stream('preview-' . $template . '.pdf');
     }
@@ -391,7 +390,27 @@ class InvoiceController extends Controller
         $calc = $this->calculator->recalculate(new Invoice(), $data['items'], $isInterstate, $noTax);
         $this->guardPaidAmount($data, $calc);
 
-        $invoice = DB::transaction(function () use ($user, $company, $customer, $data, $calc, $isInterstate, $supplyType) {
+        // The same form sent again (no reply came on a slow connection, or Back
+        // and Save) must not make a second draft. The key is for this form and
+        // exactly what it holds: change anything and it is a new invoice.
+        $formKey = is_string($request->input('form_key')) && $request->input('form_key') !== ''
+            ? 'invoices:form:' . $company->id . ':' . $user->id . ':' . hash('sha256', json_encode($request->except(['_token', '_offline_id', 'post_save_action'])))
+            : null;
+        $alreadySaved = false;
+
+        $invoice = DB::transaction(function () use ($user, $company, $customer, $data, $calc, $isInterstate, $supplyType, $formKey, &$alreadySaved) {
+            if ($formKey) {
+                // One at a time per business: a retry can arrive while the
+                // first is still being saved.
+                $company->newQuery()->whereKey($company->id)->lockForUpdate()->first();
+                $first = ($id = Cache::get($formKey)) ? $company->invoices()->find($id) : null;
+                if ($first) {
+                    $alreadySaved = true;
+
+                    return $first;
+                }
+            }
+
             $invoice = $user->invoices()->create([
                 'company_id' => $company->id,
                 'customer_id' => $customer->id,
@@ -450,8 +469,16 @@ class InvoiceController extends Controller
                 $invoice->forceFill(['document_type' => 'debit_note', 'original_invoice_id' => $original->id])->save();
             }
 
+            if ($formKey) {
+                Cache::put($formKey, $invoice->id, now()->addDays(3));
+            }
+
             return $invoice;
         });
+
+        if ($alreadySaved) {
+            return $this->afterSave($request, $invoice, 'This was already saved the first time. No second copy was made.');
+        }
 
         return $this->afterSave($request, $invoice, $invoice->isDebitNote() ? 'Draft debit note created.' : 'Draft invoice created.');
     }
@@ -583,7 +610,11 @@ class InvoiceController extends Controller
         $calc = $this->calculator->recalculate($invoice, $data['items'], $isInterstate, $noTax);
         $this->guardPaidAmount($data, $calc);
 
-        DB::transaction(function () use ($invoice, $customer, $data, $calc, $isInterstate, $supplyType) {
+        $saved = DB::transaction(function () use ($invoice, $customer, $data, $calc, $isInterstate, $supplyType) {
+            // Issued in another tab or on the app since this request began.
+            if (! $invoice->lockIfDraft()) {
+                return false;
+            }
             $paid = (float) ($data['paid_amount'] ?? 0);
             $invoice->update([
                 'customer_id' => $customer->id,
@@ -622,7 +653,13 @@ class InvoiceController extends Controller
 
             $invoice->items()->delete();
             $invoice->items()->createMany($calc['items']);
+
+            return true;
         });
+        if (! $saved) {
+            return redirect()->route('invoices.show', $invoice)
+                ->with('error', 'This invoice was issued or cancelled while you were editing it, so your changes were not saved.');
+        }
 
         return $this->afterSave($request, $invoice, 'Invoice updated.');
     }
@@ -641,6 +678,8 @@ class InvoiceController extends Controller
     {
         $action = $request->input('post_save_action');
         $invoice->refresh();
+        // Tells the next page to drop the copy of this form kept on the device.
+        $request->session()->flash('kept_invoice_done', $request->routeIs('invoices.store') ? 'new' : (string) $invoice->id);
 
         if ($action === 'issue' && $invoice->isDraft()) {
             return redirect()->route('invoices.show', ['invoice' => $invoice, 'issue' => 1])
@@ -683,21 +722,30 @@ class InvoiceController extends Controller
             );
         }
 
-        $logMessage = "Draft #{$invoice->id} deleted";
+        $reopened = DB::transaction(function () use ($invoice) {
+            // Issued in another tab or on the app since this request began.
+            if ($invoice->isDraft() && ! $invoice->lockIfDraft()) {
+                return null;
+            }
 
-        \App\Models\AuditLog::record('invoice.deleted',
-            $logMessage,
-            $invoice,
-            $invoice->only(['invoice_number', 'invoice_date', 'grand_total', 'status', 'cancelled_at', 'cancellation_reason'])
-        );
+            \App\Models\AuditLog::record('invoice.deleted',
+                "Draft #{$invoice->id} deleted",
+                $invoice,
+                $invoice->only(['invoice_number', 'invoice_date', 'grand_total', 'status', 'cancelled_at', 'cancellation_reason'])
+            );
 
-        // A draft made from a quotation: deleting it must reopen the quote, or
-        // the quote stays "converted" pointing at nothing and can never be
-        // converted again.
-        $reopened = \App\Models\Quotation::where('converted_to_invoice_id', $invoice->id)
-            ->update(['status' => 'accepted', 'converted_to_invoice_id' => null, 'converted_at' => null]);
+            // A draft made from a quotation: deleting it must reopen the
+            // quote, or the quote stays "converted" pointing at nothing and
+            // can never be converted again.
+            $reopened = \App\Models\Quotation::where('converted_to_invoice_id', $invoice->id)
+                ->update(['status' => 'accepted', 'converted_to_invoice_id' => null, 'converted_at' => null]);
+            $invoice->delete();
 
-        $invoice->delete();
+            return $reopened;
+        });
+        if ($reopened === null) {
+            return redirect()->route('invoices.show', $invoice)->with('error', 'This invoice was issued in the meantime, so it was not deleted.');
+        }
 
         $successMessage = 'Draft deleted.' . ($reopened ? ' Its quotation is open again and can be converted.' : '');
 
@@ -707,7 +755,23 @@ class InvoiceController extends Controller
     public function finalize(Request $request, Invoice $invoice): RedirectResponse
     {
         $this->authorizeInvoice($request, $invoice);
+        if ($request->hasHeader('X-Offline-Id') && ! $invoice->isDraft()) {
+            // Its first try, before the connection went, had issued it already.
+            return redirect()->route('invoices.show', $invoice)->with('status', "Invoice {$invoice->invoice_number} was already issued.");
+        }
         abort_unless($invoice->isDraft(), 403);
+
+        $plans = app(\App\Services\PlanService::class);
+        $toPlan = function () use ($plans, $request, $invoice) {
+            $message = $plans->neededMessage($request->user());
+
+            return \App\Support\Team::can('plan.index')
+                ? redirect()->route('plan.index', ['invoice' => $invoice->id])->with('warning', $message)
+                : back()->withErrors(['finalize' => $message . ' Ask the owner of the business.']);
+        };
+        if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
+            return $toPlan();
+        }
 
         if ($invoice->items()->count() === 0) {
             return back()->withErrors(['finalize' => 'Cannot issue an invoice with no line items.']);
@@ -759,7 +823,7 @@ class InvoiceController extends Controller
             $splitUpdated = true;
         }
 
-        $issued = DB::transaction(function () use ($invoice) {
+        $issued = $plans->oneAtATime($request->user(), fn () => DB::transaction(function () use ($invoice, $plans, $request) {
             $company = $invoice->company()->lockForUpdate()->first();
 
             // A double-click or a second tab sends "issue" twice. The second
@@ -768,6 +832,10 @@ class InvoiceController extends Controller
             $invoice->refresh();
             if (! $invoice->isDraft()) {
                 return false;
+            }
+            // Counted again, one at a time: another invoice may have been issued meanwhile.
+            if (! $invoice->isDebitNote() && ! $plans->canIssue($request->user())) {
+                return null;
             }
 
             if ($invoice->isDebitNote()) {
@@ -824,8 +892,11 @@ class InvoiceController extends Controller
             }
 
             return true;
-        });
+        }));
 
+        if ($issued === null) {
+            return $toPlan();
+        }
         if (! $issued) {
             return redirect()->route('invoices.show', $invoice)
                 ->with('status', 'This invoice was already issued as ' . $invoice->invoice_number . '.');
@@ -931,7 +1002,7 @@ class InvoiceController extends Controller
             // Without a reference, the same amount, method and date a moment ago
             // is the same payment sent twice, unless the user says otherwise.
             if (empty($data['confirm_duplicate'])
-                && ($repeat = $invoice->recentDuplicatePayment((float) $data['amount'], $data['method'], $data['received_at']))) {
+                && ($repeat = $invoice->recentDuplicatePayment((float) $data['amount'], $data['method'], $data['received_at'], \App\Support\Offline::enteredAt($request)))) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['confirm_duplicate' => $repeat]);
             }
 
@@ -1391,9 +1462,7 @@ class InvoiceController extends Controller
                     : $invoice->defaultCopyCount()
             );
 
-        $pdf = Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+        $pdf = \App\Support\InvoicePdf::make(compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'));
 
         $filename = 'invoice-' . $invoice->filenameSafeNumber() . '.pdf';
 
@@ -1503,6 +1572,10 @@ class InvoiceController extends Controller
         }
 
         DB::transaction(function () use ($invoice, $posState, $calc, $isInterstate, $paid) {
+            // Issued by another request meanwhile: finalize() finds that next.
+            if (! $invoice->lockIfDraft()) {
+                return;
+            }
             $invoice->update([
                 'is_interstate' => $isInterstate,
                 'place_of_supply_state_id' => $posState,
@@ -1519,6 +1592,7 @@ class InvoiceController extends Controller
 
     private function guardPaidAmount(array $data, array $calc): void
     {
+        \App\Support\AmountLimits::guardTotals($calc['totals']);
         $paid = round((float) ($data['paid_amount'] ?? 0), 2);
         $grand = (float) $calc['totals']['grand_total'];
         if ($paid > $grand + 0.001) {
@@ -1671,9 +1745,9 @@ class InvoiceController extends Controller
             'items.*.description' => ['nullable', 'string', 'max:150'],
             // HSN required only when either party is GST-registered.
             'items.*.hsn_sac' => [$hsnRequired ? 'required' : 'nullable', 'string', 'max:10'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0.001', 'max:' . \App\Support\AmountLimits::QUANTITY, 'decimal:0,3'],
             'items.*.unit' => ['nullable', 'string', 'max:20'],
-            'items.*.rate' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'items.*.rate' => ['required', 'numeric', 'min:0', 'max:' . \App\Support\AmountLimits::MONEY, 'decimal:0,2'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
             'items.*.gst_rate' => ['required', 'numeric', 'in:' . implode(',', config('gst.allowed_values'))],
             // Tax category (nil / exempt / non-GST) and compensation cess.
@@ -1811,9 +1885,7 @@ class InvoiceController extends Controller
         $print = true;
         $copyLabels = $invoice->copyLabels($invoice->defaultCopyCount());
 
-        return Pdf::loadView('invoices.pdf', compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true])
+        return \App\Support\InvoicePdf::make(compact('invoice', 'amountInWords', 'style', 'print', 'copyLabels'))
             ->output();
     }
 
@@ -1840,6 +1912,8 @@ class InvoiceController extends Controller
             $messages["items.$i.rate.required"] = "Row {$n}: enter a rate.";
             $messages["items.$i.rate.numeric"] = "Row {$n}: rate must be a number.";
             $messages["items.$i.rate.min"] = "Row {$n}: rate cannot be negative.";
+            $messages["items.$i.quantity.max"] = "Row {$n}: the quantity is too large.";
+            $messages["items.$i.rate.max"] = "Row {$n}: the rate is too large.";
             $messages["items.$i.discount.numeric"] = "Row {$n}: discount must be a number.";
             $messages["items.$i.discount.min"] = "Row {$n}: discount cannot be negative.";
             $messages["items.$i.gst_rate.required"] = "Row {$n}: select a GST rate.";

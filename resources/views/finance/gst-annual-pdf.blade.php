@@ -20,8 +20,8 @@
         .label { font-size: 8.5px; color: #777; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; }
         .value-strong { font-weight: bold; font-size: 12px; }
         .section { margin-bottom: 12px; page-break-inside: avoid; }
-        .section-head { background: #111; color: #fff; padding: 5px 8px; }
-        .section-head .num { font-size: 8px; color: #ccc; text-transform: uppercase; letter-spacing: 1px; }
+        .section-head { background: #f0f0f0; color: #111; border: 1px solid #555; padding: 5px 8px; }
+        .section-head .num { font-size: 8px; color: #555; text-transform: uppercase; letter-spacing: 1px; }
         .section-head .title { font-size: 11px; font-weight: bold; }
         table.g { width: 100%; border-collapse: collapse; }
         table.g thead th { background: #f0f0f0; padding: 4px 5px; text-align: left; font-size: 8.5px; text-transform: uppercase; border-bottom: 1px solid #999; }
@@ -61,11 +61,11 @@
     </table>
 
     @if ($type === 'gstr9')
-        @php $t4 = $gstr9['t4']; $t5 = $gstr9['t5']; $itc = $gstr9['itc']; $t7 = $gstr9['t7']; $t9 = $gstr9['t9']; @endphp
+        @php $t4 = $gstr9['t4']; $t5 = $gstr9['t5']; $itc = $gstr9['itc']; $t7 = $gstr9['t7']; $t9 = $gstr9['t9']; $hasCess = $t4['H']['cess'] + $t4['I']['cess'] + $t4['J']['cess'] > 0; $givenBack = array_sum($t9['given_back'] ?? []) > 0; @endphp
         <div class="section">
             <div class="section-head"><span class="num">Table 4</span><br><span class="title">Supplies on which tax is payable</span></div>
             <table class="g">
-                <thead><tr><th>Nature of supplies</th><th class="r">Taxable value</th><th class="r">IGST</th><th class="r">CGST</th><th class="r">SGST</th></tr></thead>
+                <thead><tr><th>Nature of supplies</th><th class="r">Taxable value</th><th class="r">IGST</th><th class="r">CGST</th><th class="r">SGST</th>@if ($hasCess)<th class="r">Cess</th>@endif</tr></thead>
                 <tbody>
                     @foreach ([
                         'A' => 'Supplies to unregistered persons (B2C)',
@@ -82,7 +82,7 @@
                     ] as $k => $label)
                         <tr class="{{ in_array($k, ['H', 'N'], true) ? 'total' : '' }}">
                             <td><strong>{{ $k }}</strong> {{ $label }}</td>
-                            @foreach (['taxable', 'igst', 'cgst', 'sgst'] as $h)
+                            @foreach (array_merge(['taxable', 'igst', 'cgst', 'sgst'], $hasCess ? ['cess'] : []) as $h)
                                 <td class="r">{{ $money($t4[$k][$h]) }}</td>
                             @endforeach
                         </tr>
@@ -127,6 +127,9 @@
                         ['6A', 'Total ITC availed through GSTR-3B (Table 4A)', $itc['A'], true],
                         ['6B', 'Inward supplies other than imports and reverse charge', $itc['B'], false],
                         ['6C/6D', 'Inward supplies liable to reverse charge', $itc['CD'], false],
+                        ...(array_sum($itc['E']) != 0 ? [['6E', 'Import of goods', $itc['E'], false]] : []),
+                        ...(array_sum($itc['F']) != 0 ? [['6F', 'Import of services', $itc['F'], false]] : []),
+                        ...(array_sum($itc['G']) != 0 ? [['6G', 'Credit received from ISD', $itc['G'], false]] : []),
                         ['7A', 'Reversed under Rule 37 (supplier not paid in 180 days)', $t7['A'], false],
                         ...(array_sum($t7['C'] ?? []) != 0 ? [['7C', 'Reversed under Rule 42 (common credit, exempt supplies)', $t7['C'], false]] : []),
                         ...(array_sum($t7['D'] ?? []) != 0 ? [['7D', 'Reversed under Rule 43 (capital goods, exempt supplies)', $t7['D'], false]] : []),
@@ -147,19 +150,20 @@
         <div class="section">
             <div class="section-head"><span class="num">Table 9</span><br><span class="title">Tax paid during the year</span></div>
             <table class="g">
-                <thead><tr><th>Tax</th><th class="r">Tax payable</th><th class="r">Paid in cash</th><th class="r">Paid through ITC</th></tr></thead>
+                <thead><tr><th>Tax</th><th class="r">Tax payable</th>@if ($givenBack)<th class="r">Credit given back</th>@endif<th class="r">Paid in cash</th><th class="r">Paid through ITC</th></tr></thead>
                 <tbody>
                     @foreach (['igst' => 'Integrated tax', 'cgst' => 'Central tax', 'sgst' => 'State / UT tax'] as $h => $label)
                         <tr>
                             <td>{{ $label }}</td>
                             <td class="r">{{ $money($t9['payable'][$h]) }}</td>
+                            @if ($givenBack)<td class="r">{{ $money($t9['given_back'][$h]) }}</td>@endif
                             <td class="r">{{ $money($t9['cash'][$h]) }}</td>
                             <td class="r">{{ $money($t9['itc'][$h]) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
-            <div class="note">The sum of the year's {{ $quarterly ? 'quarterly' : 'monthly' }} GSTR-3B returns as worked out from the books.</div>
+            <div class="note">The sum of the year's {{ $quarterly ? 'quarterly' : 'monthly' }} GSTR-3B returns as worked out from the books.@if ($givenBack) Credit given back is input credit reversed because suppliers' credit notes were larger than that month's credit (7H). It was paid with the return.@endif @if ($hasCess) Cess is not in this table.@endif</div>
         </div>
 
         <div class="section">
@@ -186,7 +190,7 @@
             </table>
         </div>
 
-        <div class="note">Left at nil here: deemed exports (4E), advances (4F), debit notes (4J), amendments (4K, 4L, 5I, 5J), imports (6E, 6F), ISD credit (6G), Tables 10 to 14 and Tables 15, 16 and 18. Enter them on the portal if they apply to you.</div>
+        <div class="note">Left at nil here: deemed exports (4E), amendments (4K, 4L, 5J, 5K), Tables 10 to 14 and Tables 15, 16 and 18. Enter them on the portal if they apply to you.</div>
     @else
         @php $g4 = $gstr4; @endphp
         <div class="section">
@@ -194,7 +198,7 @@
             <table class="g">
                 <thead><tr><th>Supplier</th><th class="r">Bills</th><th class="r">Taxable value</th><th class="r">IGST</th><th class="r">CGST</th><th class="r">SGST</th></tr></thead>
                 <tbody>
-                    @foreach (['4A' => 'Registered suppliers, other than reverse charge', '4B' => 'Registered suppliers, reverse charge', '4C' => 'Unregistered suppliers'] as $k => $label)
+                    @foreach (['4A' => 'Registered suppliers, other than reverse charge', '4B' => 'Registered suppliers, reverse charge', '4C' => 'Unregistered suppliers', '4D' => 'Import of services'] as $k => $label)
                         <tr>
                             <td><strong>{{ $k }}</strong> {{ $label }}</td>
                             <td class="r">{{ $g4['inward'][$k]['count'] }}</td>

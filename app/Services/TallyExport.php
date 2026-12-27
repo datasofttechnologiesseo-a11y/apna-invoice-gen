@@ -168,12 +168,13 @@ class TallyExport
         $bank = $cash ? $this->ledger('Cash', 'Cash-in-Hand') : $this->ledger('Bank Account', 'Bank Accounts');
         $received = round((float) $p->amount, 2);
         $tds = round((float) ($p->tds_amount ?? 0), 2);
-        $rows = [[$bank, $received]];
+        // The amount settles the invoice in full; the bank gets it less TDS.
+        $rows = [[$bank, round($received - $tds, 2)]];
         if ($tds >= 0.005) {
             $rows[] = [$this->ledger('TDS Receivable', 'Duties & Taxes'), $tds];
         }
         // A receipt: the party is credited, cash or bank (and TDS) debited.
-        $entries = $this->entry($party, round($received + $tds, 2), false, (string) $p->invoice->invoice_number, 'Agst Ref');
+        $entries = $this->entry($party, $received, false, (string) $p->invoice->invoice_number, 'Agst Ref');
         foreach ($rows as [$ledger, $amt]) {
             $entries .= $this->entry($ledger, $amt, true);
         }

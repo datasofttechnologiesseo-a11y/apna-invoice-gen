@@ -76,6 +76,9 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     Print<span class="sr-only"> (opens in a new tab)</span>
                 </a>
+                @if ($quotation->docType() === 'challan')
+                    <a href="{{ route('quotations.pdf', ['quotation' => $quotation, 'copies' => 3]) }}" class="{{ $btnSecondary }}" title="Consignee, transporter and consigner copies (Rule 55)">PDF, 3 copies</a>
+                @endif
                 <form method="POST" action="{{ route('quotations.duplicate', $quotation) }}" class="contents">
                     @csrf
                     <button type="submit" class="{{ $btnSecondary }}" title="Start a new draft with the same customer and items">
@@ -292,7 +295,7 @@
                                     <td class="px-3 py-2 text-right">{{ rtrim(rtrim(number_format((float) $item->quantity, 3), '0'), '.') }} {{ $item->unit }}</td>
                                     <td class="px-3 py-2 text-right font-mono">{{ inr($item->rate) }}</td>
                                     <td class="px-3 py-2 text-right font-mono">{{ inr($item->discount) }}</td>
-                                    <td class="px-3 py-2 text-right">{{ rtrim(rtrim(inr($item->gst_rate), '0'), '.') }}%</td>
+                                    <td class="px-3 py-2 text-right">{{ (0 + (float) $item->gst_rate) }}%</td>
                                     <td class="px-3 py-2 text-right font-mono">{{ inr($item->amount) }}</td>
                                 </tr>
                             @endforeach

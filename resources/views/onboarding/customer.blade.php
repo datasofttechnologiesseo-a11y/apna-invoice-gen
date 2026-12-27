@@ -1,9 +1,8 @@
 <x-onboarding-layout step="customer">
     <div class="bg-white rounded-2xl shadow-card ring-1 ring-gray-100 overflow-hidden">
-        <div class="p-6 md:p-8 bg-gradient-to-br from-accent-700 to-accent-800 text-white">
-            <div class="text-xs font-bold uppercase tracking-widest text-accent-100">Step 2 of 3</div>
-            <h1 class="mt-2 font-display text-2xl md:text-3xl font-extrabold">Add your first customer</h1>
-            <p class="mt-2 text-accent-100">Saved customer details fill in automatically on new invoices.</p>
+        <div class="p-6 md:p-8 bg-gradient-to-br from-brand-900 to-brand-800 text-white">
+            <h1 class="font-display text-2xl md:text-3xl font-extrabold">Add your first customer</h1>
+            <p class="mt-2 text-brand-100">Saved customer details fill in automatically on new invoices.</p>
         </div>
 
         <form method="POST" action="{{ route('onboarding.customer.save') }}" class="p-6 md:p-8 space-y-6" x-data="{ country: @js(old('country', 'India')) }">

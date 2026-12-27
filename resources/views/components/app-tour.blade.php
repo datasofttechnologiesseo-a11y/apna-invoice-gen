@@ -81,7 +81,7 @@
                     get step() { return this.list[this.i] || {}; },
                     start() {
                         this.list = steps.filter(s => !s.target || onScreen(s.target));
-                        if (!this.list.length) return;
+                        if (!this.list.length) { window.dispatchEvent(new Event('tour-done')); return; }
                         this.i = 0;
                         this.open = true;
                         this.$nextTick(() => { this.place(); this.$refs.nextBtn?.focus(); });
@@ -122,6 +122,7 @@
                     },
                     finish() {
                         this.open = false;
+                        window.dispatchEvent(new Event('tour-done'));
                         fetch(completeUrl, {method: 'POST', headers: {'X-CSRF-TOKEN': csrf, 'Accept': 'application/json'}, credentials: 'same-origin'}).catch(() => {});
                         if (new URLSearchParams(location.search).has('tour')) {
                             history.replaceState(null, '', location.pathname);

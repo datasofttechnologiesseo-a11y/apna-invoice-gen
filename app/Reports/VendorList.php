@@ -37,6 +37,7 @@ class VendorList extends Report
             ['key' => 'city', 'label' => 'City'],
             ['key' => 'bills', 'label' => 'Invoices', 'type' => 'number'],
             ['key' => 'payable', 'label' => 'Payable', 'type' => 'money', 'total' => true],
+            ['key' => 'refund_due', 'label' => 'Refund due', 'type' => 'money', 'total' => true],
         ];
     }
 
@@ -46,6 +47,7 @@ class VendorList extends Report
             ->with('state')
             ->withCount('purchaseBills')
             ->withSum(['purchaseBills as payable' => fn ($q) => $q->where('balance', '>', 0)], 'balance')
+            ->withSum(['purchaseBills as refund_due' => fn ($q) => $q->where('balance', '<', 0)], 'balance')
             ->when($this->request->query('search'), fn ($q, $s) => $q->search($s))
             ->orderBy('name')
             ->orderBy('id'); // unique tie-break: lazy() pages by offset
@@ -62,6 +64,7 @@ class VendorList extends Report
                 'city' => $v->city,
                 'bills' => (int) $v->purchase_bills_count,
                 'payable' => (float) ($v->payable ?? 0),
+                'refund_due' => (float) ($v->refund_due ?? 0),
             ];
         }
     }

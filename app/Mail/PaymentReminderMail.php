@@ -4,7 +4,6 @@ namespace App\Mail;
 
 use App\Http\Controllers\InvoiceShareController;
 use App\Models\Invoice;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -64,14 +63,12 @@ class PaymentReminderMail extends Mailable
 
         $amountInWords = \App\Support\NumberToWords::indianRupees((float) $invoice->grand_total, $invoice->currency);
 
-        $pdf = Pdf::loadView('invoices.pdf', [
+        $pdf = \App\Support\InvoicePdf::make([
                 'invoice' => $invoice,
                 'amountInWords' => $amountInWords,
                 'style' => $invoice->style ?: 'classic',
                 'print' => true,
-            ])
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+            ]);
 
         return [
             Attachment::fromData(

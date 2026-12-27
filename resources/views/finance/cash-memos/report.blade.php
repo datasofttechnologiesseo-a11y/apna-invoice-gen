@@ -22,15 +22,15 @@
         .summary-grid td.v { font-size: 14px; font-weight: bold; color: #111; padding-top: 0; }
         .summary-grid td.v small { font-size: 9px; color: #555; font-weight: normal; }
 
-        .totals-banner { background: #111; color: #fff; padding: 10px 12px; margin-bottom: 14px; }
+        .totals-banner { background: #f5f5f5; color: #111; border: 1px solid #555; padding: 10px 12px; margin-bottom: 14px; }
         .totals-banner table { width: 100%; }
-        .totals-banner td { color: #fff; padding: 0; font-size: 10px; vertical-align: middle; }
-        .totals-banner .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: #ccc; }
+        .totals-banner td { color: #111; padding: 0; font-size: 10px; vertical-align: middle; }
+        .totals-banner .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: #444; }
         .totals-banner .amt { font-size: 18px; font-weight: bold; text-align: right; }
 
         table.memos { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
         table.memos thead th {
-            background: #111; color: #fff; padding: 6px 5px; text-align: left;
+            background: #f0f0f0; color: #111; border-top: 1px solid #555; border-bottom: 1px solid #555; padding: 6px 5px; text-align: left;
             font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px;
         }
         table.memos thead th.r { text-align: right; }
@@ -60,13 +60,13 @@
 <body>
 
     <div class="doc-title">CASH MEMO STATEMENT</div>
-    <div class="doc-sub">Period: {{ $label }} ({{ $from->format('d M Y') }} – {{ $to->format('d M Y') }})</div>
+    <div class="doc-sub">Period: {{ $from->format('d M Y') }} to {{ $to->format('d M Y') }}</div>
 
     {{-- Company / context --}}
     <table class="meta-table">
         <tr>
             <td style="width: 60%;">
-                <div class="label">Issued by</div>
+                <div class="label">Business</div>
                 <div class="value-strong">{{ $company->name }}</div>
                 @if ($company->address_line1)
                     <div>{{ $company->address_line1 }}@if ($company->address_line2), {{ $company->address_line2 }}@endif</div>
@@ -97,7 +97,7 @@
             <table>
                 <tr>
                     <td><div class="lbl">Total purchases (this period)</div></td>
-                    <td class="amt">₹{{ inr($summary['grand_total']) }}</td>
+                    <td class="amt">₹{{ inr_col($summary['grand_total']) }}</td>
                 </tr>
             </table>
         </div>
@@ -112,9 +112,9 @@
             </tr>
             <tr>
                 <td class="v">{{ $summary['count'] }}</td>
-                <td class="v">₹{{ inr($summary['taxable']) }}<br><small>net of GST</small></td>
-                <td class="v">₹{{ inr($summary['total_tax']) }}<br><small>CGST {{ number_format($summary['cgst'], 0) }} · SGST {{ number_format($summary['sgst'], 0) }} · IGST {{ number_format($summary['igst'], 0) }}</small></td>
-                <td class="v">₹{{ inr($summary['grand_total']) }}<br><small>incl. GST</small></td>
+                <td class="v">₹{{ inr_col($summary['taxable']) }}<br><small>net of GST</small></td>
+                <td class="v">₹{{ inr_col($summary['total_tax']) }}<br><small>CGST {{ number_format($summary['cgst'], 0) }} · SGST {{ number_format($summary['sgst'], 0) }} · IGST {{ number_format($summary['igst'], 0) }}</small></td>
+                <td class="v">₹{{ inr_col($summary['grand_total']) }}<br><small>incl. GST</small></td>
             </tr>
         </table>
 
@@ -132,7 +132,7 @@
                     <tr>
                         <td class="lbl">{{ strtoupper($mode) }}</td>
                         <td class="cnt">{{ $b['count'] }} memo{{ $b['count'] === 1 ? '' : 's' }}</td>
-                        <td class="amt">₹{{ inr($b['total']) }}</td>
+                        <td class="amt">₹{{ inr_col($b['total']) }}</td>
                     </tr>
                 @endforeach
             </table>
@@ -165,18 +165,18 @@
                             @endif
                         </td>
                         <td style="text-transform: uppercase; font-size: 9px;">{{ $m->payment_mode }}</td>
-                        <td class="r">{{ inr($m->taxable_value) }}</td>
-                        <td class="r">{{ inr($m->total_cgst + (float) $m->total_sgst + (float) $m->total_igst) }}</td>
-                        <td class="r" style="font-weight: bold;">{{ inr($m->grand_total) }}</td>
+                        <td class="r">{{ inr_col($m->taxable_value) }}</td>
+                        <td class="r">{{ inr_col($m->total_cgst + (float) $m->total_sgst + (float) $m->total_igst) }}</td>
+                        <td class="r" style="font-weight: bold;">{{ inr_col($m->grand_total) }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
                 <tr>
                     <td colspan="5" class="r">TOTAL</td>
-                    <td class="r">{{ inr($summary['taxable']) }}</td>
-                    <td class="r">{{ inr($summary['total_tax']) }}</td>
-                    <td class="r">{{ inr($summary['grand_total']) }}</td>
+                    <td class="r">{{ inr_col($summary['taxable']) }}</td>
+                    <td class="r">{{ inr_col($summary['total_tax']) }}</td>
+                    <td class="r">{{ inr_col($summary['grand_total']) }}</td>
                 </tr>
             </tfoot>
         </table>

@@ -28,6 +28,9 @@ class AuthController extends Controller
             $request->merge(['phone' => preg_replace('/[\s\-()]/', '', (string) $request->phone)]);
         }
 
+        if (is_string($request->input('referral_code'))) {
+            $request->merge(['referral_code' => strtoupper(trim($request->input('referral_code'))) ?: null]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             // Mandatory 10-digit Indian mobile — same policy as web signup, so
@@ -38,7 +41,7 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
             'device_name' => ['nullable', 'string', 'max:255'],
             // A friend's referral code, as on the website (?ref=CODE).
-            'referral_code' => ['nullable', 'string', 'max:32'],
+            'referral_code' => \App\Services\Registration\AccountCreator::codeRules(),
             // Consent taken on the app's own sign-up screen. Optional so app
             // versions already in use keep working; recorded when sent.
             'terms_accepted' => ['sometimes', 'accepted'],
@@ -46,6 +49,7 @@ class AuthController extends Controller
         ], [
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
+            'referral_code.exists' => \App\Services\Registration\AccountCreator::UNKNOWN_CODE,
         ]);
 
         $user = User::create([
@@ -115,14 +119,7 @@ class AuthController extends Controller
                 'is_super_admin' => $user->isSuperAdmin(),
                 'active_company_id' => $user->active_company_id,
             ],
-            'active_company' => $company ? [
-                'id' => $company->id,
-                'name' => $company->name,
-                'gstin' => $company->gstin,
-                'is_onboarded' => $company->isOnboarded(),
-                'composition_dealer' => (bool) $company->composition_dealer,
-                'default_currency' => $company->default_currency,
-            ] : null,
+            'active_company' => $this->companyFields($company),
             // The member's role in the active business ('owner' for their own),
             // and which areas it opens — so the app hides what the server would refuse.
             'role' => \App\Support\Team::membership()?->role ?? 'owner',
@@ -156,9 +153,25 @@ class AuthController extends Controller
         return response()->json(['message' => 'Logged out.']);
     }
 
+    /** What the app needs to know of the open business from the first screen on: the same after login, sign-up and /me. */
+    private function companyFields(?\App\Models\Company $company): ?array
+    {
+        return $company ? [
+            'id' => $company->id,
+            'name' => $company->name,
+            'gstin' => $company->gstin,
+            'state_id' => $company->state_id,
+            'is_onboarded' => $company->isOnboarded(),
+            'composition_dealer' => (bool) $company->composition_dealer,
+            'default_currency' => $company->default_currency,
+        ] : null;
+    }
+
     private function tokenResponse(User $user, string $deviceName, int $status = 200): JsonResponse
     {
-        $token = $user->createToken($deviceName)->plainTextToken;
+        $new = $user->createToken($deviceName);
+        \App\Support\OnePlace::phoneApp($user, $new->accessToken->getKey());
+        $token = $new->plainTextToken;
         $company = $user->ensureCompany();
 
         return response()->json([
@@ -172,11 +185,7 @@ class AuthController extends Controller
                 'is_super_admin' => $user->isSuperAdmin(),
                 'active_company_id' => $user->active_company_id,
             ],
-            'active_company' => $company ? [
-                'id' => $company->id,
-                'name' => $company->name,
-                'is_onboarded' => $company->isOnboarded(),
-            ] : null,
+            'active_company' => $this->companyFields($company),
         ], $status);
     }
 }

@@ -51,6 +51,13 @@
     $fullTitle = $title
         ? $title . ' · ' . $siteName
         : ($siteName . $suffix);
+    // Search results cut a title at about 60 characters. The brand is left
+    // off the <title> when the title already names it, or is so long that the
+    // brand would only be cut off. Social cards below always carry it.
+    $tabTitle = $title && (mb_stripos($title, $siteName) !== false || mb_strlen($fullTitle) > 70) ? $title : $fullTitle;
+    if ($title && mb_stripos($title, $siteName) !== false) {
+        $fullTitle = $title;
+    }
 
     $descr = $description ?: config('seo.description');
     // The site-wide keyword fallback is for indexable pages only. A noindex
@@ -80,6 +87,12 @@
         $slug = str_starts_with($routeName, 'pages.')
             ? substr($routeName, strlen('pages.'))
             : ($routeName === 'blog.index' ? 'blog' : null);
+        // /features/{slug} pages: brand/og/feature-e-invoice.png and so on.
+        if ($routeName === 'pages.feature') {
+            $slug = 'feature-' . request()->route('slug');
+        } elseif ($routeName === 'pages.guide') {
+            $slug = request()->route('guide');
+        }
         if ($slug && preg_match('/^[a-z0-9-]+$/', $slug)
             && is_file(public_path("brand/og/{$slug}.png"))) {
             $autoCard = "/brand/og/{$slug}.png";
@@ -128,7 +141,7 @@
     // Social-card title/description default to the page title/description but
     // can be overridden for a richer unfurl (e.g. "Invoice INV-042 - ₹12,500").
     // The brand goes with the title on social cards too: WhatsApp shows the
-    // title but not og:site_name, so a shared link read "Free GST Invoice
+    // title but not og:site_name, so a shared link read "GST Invoice
     // Generator India" with no sign of whose page it was.
     $socialTitle = $ogTitle ?: $fullTitle;
     $socialDescr = $ogDescription ?: $descr;
@@ -138,7 +151,7 @@
     $jsonLd = \App\Support\BrandSchema::normalise(array_values((array) $jsonLd), ! $noindex);
 @endphp
 
-<title>{{ $fullTitle }}</title>
+<title>{{ $tabTitle }}</title>
 <meta name="description" content="{{ $descr }}">
 @if ($kw)
     <meta name="keywords" content="{{ $kw }}">

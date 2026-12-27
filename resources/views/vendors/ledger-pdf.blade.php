@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Vendor ledger {{ $vendor->name }}</title>
     @php
-        $crDr = fn ($v) => inr(abs($v)) . ($v > 0.004 ? ' Cr' : ($v < -0.004 ? ' Dr' : ''));
+        $crDr = fn ($v) => inr_col(abs($v)) . ($v > 0.004 ? ' Cr' : ($v < -0.004 ? ' Dr' : ''));
         $abroad = in_array((string) $vendor->state?->gst_code, ['96', '97'], true);
         $place = trim(collect([$vendor->city, $abroad ? ($vendor->country ?: null) : $vendor->state?->name])->filter()->implode(', ') . ($vendor->postal_code ? ' ' . $vendor->postal_code : ''));
     @endphp
@@ -21,6 +21,7 @@
         .label { font-size: 8px; color: #777; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; margin-bottom: 2px; }
         .entries { margin-top: 10px; }
         .entries th { background: #f0f0f0; padding: 5px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid #999; text-align: left; }
+        .entries th.r { text-align: right; }
         .entries td { padding: 4px 5px; border-bottom: 1px solid #e5e5e5; font-size: 9.5px; }
         .r { text-align: right; }
         .mono { font-family: DejaVu Sans Mono, monospace; }
@@ -59,7 +60,7 @@
             </td>
             <td>
                 <div class="label">Balance</div>
-                <div style="font-weight: bold; font-size: 14px;" class="mono">Rs. {{ $crDr($totals['closing']) }}</div>
+                <div style="font-weight: bold; font-size: 14px;" class="mono">₹{{ $crDr($totals['closing']) }}</div>
                 <div style="color: #555; margin-top: 2px;">
                     {{ $totals['closing'] > 0.004 ? 'Payable to the vendor' : ($totals['closing'] < -0.004 ? 'Due from the vendor (advance or refund)' : 'Nothing due') }}
                     as on {{ ($to ?? now('Asia/Kolkata'))->format('d M Y') }}
@@ -95,8 +96,8 @@
                     <td>{{ \Illuminate\Support\Carbon::parse($e['date'])->format('d M Y') }}</td>
                     <td class="mono">{{ $e['ref'] }}</td>
                     <td>{{ $e['particulars'] }}</td>
-                    <td class="r mono">{{ $e['debit'] > 0 ? inr($e['debit']) : '' }}</td>
-                    <td class="r mono">{{ $e['credit'] > 0 ? inr($e['credit']) : '' }}</td>
+                    <td class="r mono">{{ $e['debit'] > 0 ? inr_col($e['debit']) : '' }}</td>
+                    <td class="r mono">{{ $e['credit'] > 0 ? inr_col($e['credit']) : '' }}</td>
                     <td class="r mono">{{ $crDr($e['balance']) }}</td>
                 </tr>
             @empty
@@ -106,8 +107,8 @@
         <tfoot>
             <tr>
                 <td colspan="3">Closing balance</td>
-                <td class="r mono">{{ inr($totals['debits']) }}</td>
-                <td class="r mono">{{ inr($totals['credits']) }}</td>
+                <td class="r mono">{{ inr_col($totals['debits']) }}</td>
+                <td class="r mono">{{ inr_col($totals['credits']) }}</td>
                 <td class="r mono">{{ $crDr($totals['closing']) }}</td>
             </tr>
         </tfoot>
@@ -115,10 +116,10 @@
 
     <table class="summary">
         @if ($from)<tr><td>Opening balance</td><td class="r mono">{{ $crDr($totals['opening']) }}</td></tr>@endif
-        <tr><td>Purchase invoices</td><td class="r mono">{{ inr($totals['billed']) }}</td></tr>
-        @if ($totals['debit_notes'] > 0)<tr><td>Debit notes</td><td class="r mono">{{ inr($totals['debit_notes']) }}</td></tr>@endif
-        <tr><td>Paid</td><td class="r mono">{{ inr($totals['paid']) }}</td></tr>
-        <tr><td>Credit notes</td><td class="r mono">{{ inr($totals['credit_notes']) }}</td></tr>
+        <tr><td>Purchase invoices</td><td class="r mono">{{ inr_col($totals['billed']) }}</td></tr>
+        @if ($totals['debit_notes'] > 0)<tr><td>Debit notes</td><td class="r mono">{{ inr_col($totals['debit_notes']) }}</td></tr>@endif
+        <tr><td>Paid</td><td class="r mono">{{ inr_col($totals['paid']) }}</td></tr>
+        <tr><td>Credit notes</td><td class="r mono">{{ inr_col($totals['credit_notes']) }}</td></tr>
         <tr class="close"><td>Closing balance</td><td class="r mono">{{ $crDr($totals['closing']) }}</td></tr>
     </table>
 

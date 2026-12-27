@@ -629,7 +629,7 @@
                                     @if (auth()->user()->hasLifetimeFreeAccess())
                                         Your account has no subscription fee, for life. Thank you for spreading the word.
                                     @else
-                                        Never pay a subscription fee when a friend you refer issues their first invoice.
+                                        Refer {{ config('billing.referral_friends') }} friends and get 1 month of the plan at no charge.
                                     @endif
                                 </span>
                             </span>
@@ -652,7 +652,8 @@
     </div>
 
     {{-- Asked after the first issued invoice, then weekly until the review is given. --}}
-    <x-review-invite :show="$showReviewInvite" />
+    {{-- A new person sees the welcome tour first, one thing at a time. --}}
+    <x-review-invite :show="$showReviewInvite" :wait-for="auth()->user()->guide_completed_at === null || request()->boolean('tour') ? 'tour-done' : null" />
 
     <x-quick-action-fab />
 

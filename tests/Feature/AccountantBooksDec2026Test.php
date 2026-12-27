@@ -205,6 +205,30 @@ class AccountantBooksDec2026Test extends TestCase
         $this->assertMoney(0, $adv->igst);
     }
 
+    public function test_the_day_book_lists_every_voucher_once_and_only_money_that_moved(): void
+    {
+        $rows = collect($this->register('day-book'));
+        $t = $rows->pop();
+        // In: 11,790 + 5,000 + 4,200 + advance 2,360. Out: 10,000 + 18,900 + 15,000 + 2,300 + 450.
+        $this->assertSame(['23350.00', '46650.00'], [$t['Money In'], $t['Money Out']]);
+        $this->assertEquals([
+            'Invoice' => 4, 'Invoice (cancelled)' => 1, 'Credit note' => 1, 'Purchase invoice' => 3, 'Supplier credit note' => 1,
+            'Payment received' => 3, 'Advance received' => 1, 'Payment made' => 2, 'Expense' => 2, 'Cash memo' => 1,
+        ], $rows->countBy('Entry')->all());
+
+        // One day: a bill and the cash for it, on two lines.
+        $day = collect($this->register('day-book', ['from' => '2026-10-08', 'to' => '2026-10-08']));
+        $this->assertSame(['Invoice', 'Payment received', ''], $day->pluck('Entry')->all());
+        $this->assertSame('4200.00', $day->last()['Money In']);
+
+        // No dates: today (5 November), and nothing was entered for it.
+        $this->actingAs($this->owner)->get(route('reports.show', 'day-book'))->assertOk()->assertSee('value="2026-11-05"', false)->assertSee('Yesterday');
+        $this->actingAs($this->owner)->get(route('reports.index'))->assertOk()->assertSee('Day book');
+        foreach (['xlsx', 'pdf', 'print'] as $format) {
+            $this->actingAs($this->owner)->get(route('reports.export', ['report' => 'day-book', 'format' => $format, 'from' => '2026-10-01', 'to' => '2026-10-31']))->assertOk();
+        }
+    }
+
     public function test_the_registers_add_up_to_the_vouchers(): void
     {
         $sales = $this->register('sales-register');
@@ -222,8 +246,8 @@ class AccountantBooksDec2026Test extends TestCase
             [$t['Taxable'], $t['CGST'], $t['SGST/UTGST'], $t['IGST'], $t['ITC Claimable'], $t['Payable'], $t['Supplier notes'], $t['Paid'], $t['Balance']]);
 
         $t = collect($this->register('receipts'))->last();
-        // 11,800 + 5,000 + 4,200 received; TDS 10 never reached the bank.
-        $this->assertSame(['21000.00', '10.00', '20990.00'], [$t['Amount Received'], $t['TDS Deducted'], $t['Net Received']]);
+        // 11,800 + 5,000 + 4,200 on invoices and the 2,360 advance; TDS 10 never reached the bank.
+        $this->assertSame(['23360.00', '10.00', '23350.00'], [$t['Amount Received'], $t['TDS Deducted'], $t['Net Received']]);
         $this->assertSame('28900.00', collect($this->register('vendor-payments'))->last()['Amount']);
 
         $t = collect($this->register('credit-notes'))->last();
@@ -237,7 +261,7 @@ class AccountantBooksDec2026Test extends TestCase
         $this->assertSame(['52150.00', '3852.00', '56002.00'], [$t['Amount'], $t['GST'], $t['Total']]);
         // A purchase invoice nothing has been paid on was bought on credit, not paid from the bank.
         $this->assertSame('On credit', collect($expenses)->first(fn ($r) => str_contains($r['Description'], 'PP/118'))['Payment Mode']);
-        $this->assertSame('Bank', collect($expenses)->first(fn ($r) => str_contains($r['Description'], 'PP/101 from'))['Payment Mode']);
+        $this->assertSame('NEFT', collect($expenses)->first(fn ($r) => str_contains($r['Description'], 'PP/101 from'))['Payment Mode']);
         $this->assertSame('450.00', collect($this->register('cash-memos'))->last()['Total']);
     }
 
@@ -348,11 +372,11 @@ class AccountantBooksDec2026Test extends TestCase
         // Pipes: 100 + 50 bought + 2 returned by the customer + 10 back from the cancelled bill
         //        - 20 - 10 - 10 sold - 5 sent back to the supplier - 2 damaged = 115.
         $this->assertSame(['100', '62', '47', '115'], [$stock['PVC pipe 4 inch']['Opening'], $stock['PVC pipe 4 inch']['In'], $stock['PVC pipe 4 inch']['Out'], $stock['PVC pipe 4 inch']['Closing']]);
-        // Average cost (100 x 300 + 50 x 320) / 150 = 306.67; 115 x 306.6667 = 35,266.67.
-        $this->assertSame(['306.67', '35266.67'], [$stock['PVC pipe 4 inch']['Valued at'], $stock['PVC pipe 4 inch']['Stock Value']]);
+        // Average cost (100 x 300 + 50 x 320 - 1,600 sent back) / 145 = 306.21; 115 x 306.2069 = 35,213.79.
+        $this->assertSame(['306.21', '35213.79'], [$stock['PVC pipe 4 inch']['Valued at'], $stock['PVC pipe 4 inch']['Stock Value']]);
         // Sprayers: 20 bought - 4 - 3 sold = 13 at 900.
         $this->assertSame(['0', '20', '7', '13', '900.00', '11700.00'], array_values(array_intersect_key($stock['Knapsack sprayer'], array_flip(['Opening', 'In', 'Out', 'Closing', 'Valued at', 'Stock Value']))));
-        $this->assertSame('46966.67', $stock['Total']['Stock Value']);
+        $this->assertSame('46913.79', $stock['Total']['Stock Value']);
 
         // The goods of a cancelled bill are back on the shelf from the bill's own date,
         // as the bill is out of that month's sales.
@@ -361,17 +385,17 @@ class AccountantBooksDec2026Test extends TestCase
         $this->assertMoney(10, $back->quantity);
         $this->assertMoney(115, $this->doc['a']->fresh()->stockOnHand());
         // The item's own page values the shelf the same way as the summary.
-        $this->assertStringContainsString('In stock now 115 NOS Stock value ₹35,267 At average purchase cost ₹306.67', $this->page('products.stock', $this->doc['a']));
+        $this->assertStringContainsString('In stock now 115 NOS Stock value ₹35,214 At average purchase cost ₹306.21', $this->page('products.stock', $this->doc['a']));
 
         // Profit: sales 1,22,999.99 less (15,000 rent + 32,400 goods + 2,810 office + 2,300 power = 52,510),
-        // plus stock up from 30,000 to 46,966.67.
+        // plus stock up from 30,000 to 46,913.79.
         $pnl = app(\App\Services\ProfitAndLoss::class)->summary($this->biz, Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31')->endOfDay());
         $this->assertMoney(122999.99, $pnl['revenue']['taxable']);
         $this->assertMoney(52510, $pnl['expense']['taxable']);
         $this->assertMoney(30000, $pnl['stock']['opening']);
-        $this->assertMoney(46966.67, $pnl['stock']['closing']);
-        $this->assertMoney(87456.66, $pnl['netProfit']);
-        $this->assertStringContainsString('Net profit ₹87,457', $this->page('finance.index', self::OCT));
+        $this->assertMoney(46913.79, $pnl['stock']['closing']);
+        $this->assertMoney(87403.78, $pnl['netProfit']);
+        $this->assertStringContainsString('Net profit ₹87,404', $this->page('finance.index', self::OCT));
     }
 
     public function test_cash_is_what_reached_and_left_the_bank(): void
@@ -386,8 +410,8 @@ class AccountantBooksDec2026Test extends TestCase
         $this->assertStringContainsString('Cash received ₹23,350', $t);
         $this->assertStringContainsString('Cash spent ₹46,650', $t);
         $this->assertStringContainsString('Net cash flow -₹23,300', $t);
-        // The register still shows receipts gross of TDS.
-        $this->assertMoney(21000, $pnl['revenue']['received']);
+        // The register shows the same receipts gross of TDS.
+        $this->assertMoney(23360, $pnl['revenue']['received']);
     }
 
     public function test_november_sets_the_advance_against_its_bill(): void

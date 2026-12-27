@@ -328,7 +328,8 @@ class CustomerAdvances
             // The tax share in proportion; the last adjustment takes what is
             // left, so the parts add back to the voucher exactly.
             $last = abs($left - $amount) < 0.005;
-            $done = $advance->adjustments()->get();
+            // Parts already refunded took their share of the tax too.
+            $done = $advance->adjustments()->get()->concat(self::refundsAvailable() ? $advance->refunds()->get() : []);
             $share = function (string $head) use ($advance, $amount, $last, $done) {
                 $total = (float) $advance->{$head};
                 if ($last) {
@@ -341,12 +342,16 @@ class CustomerAdvances
             $cgst = $share('cgst');
             $sgst = $share('sgst');
 
-            $n = $done->count() + 1;
+            // One after the highest number in use: with an earlier adjustment
+            // reversed, a count of those left gave a number already taken.
+            $prefix = $advance->voucher_number . '-A';
+            $n = 1 + (int) Payment::where('company_id', $company->id)->where('receipt_number', 'like', $prefix . '%')
+                ->pluck('receipt_number')->map(fn ($r) => (int) substr((string) $r, strlen($prefix)))->max();
             $payment = Payment::create([
                 'user_id' => $invoice->user_id,
                 'company_id' => $invoice->company_id,
                 'invoice_id' => $invoice->id,
-                'receipt_number' => $advance->voucher_number . '-A' . $n,
+                'receipt_number' => $prefix . $n,
                 'received_at' => $today,
                 'amount' => $amount,
                 'tds_amount' => 0,
@@ -489,6 +494,36 @@ class CustomerAdvances
         return ['at' => $at, 'atadj' => $atadj, 'summary' => [
             'adv_taxable' => $net('taxable'), 'adv_igst' => $net('igst'), 'adv_cgst' => $net('cgst'), 'adv_sgst' => $net('sgst'),
         ]];
+    }
+
+    /**
+     * Tax on services advances up to the day before $before, one entry per
+     * movement: received adds it, adjusted or refunded takes it back. Summed
+     * over a period this is the 11A less 11B of gstr1Tables().
+     *
+     * @return list<array{0: Carbon, 1: \Illuminate\Database\Eloquent\Model, 2: int}>
+     */
+    public function taxMovements(Company $company, Carbon $before): array
+    {
+        if (! self::available()) {
+            return [];
+        }
+        $out = [];
+        CustomerAdvance::where('company_id', $company->id)->where('supply_kind', 'services')
+            ->whereDate('received_on', '<', $before->toDateString())
+            ->with(array_merge(['adjustments'], self::refundsAvailable() ? ['refunds'] : []))
+            ->get()
+            ->each(function ($adv) use (&$out, $before) {
+                $out[] = [$adv->received_on, $adv, 1];
+                foreach ($adv->adjustments as $j) {
+                    $out[] = [$j->adjusted_on, $j, -1];
+                }
+                foreach (self::refundsAvailable() ? $adv->refunds : [] as $r) {
+                    $out[] = [$r->refunded_on, $r, -1];
+                }
+            });
+
+        return array_values(array_filter($out, fn ($m) => $m[0]->lt($before)));
     }
 
     /**

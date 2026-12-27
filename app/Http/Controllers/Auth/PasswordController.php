@@ -20,9 +20,12 @@ class PasswordController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $request->user()->update([
+        // A new remember token too, or a browser that ticked "Remember me"
+        // would sign itself back in.
+        $request->user()->forceFill([
             'password' => Hash::make($validated['password']),
-        ]);
+            'remember_token' => \Illuminate\Support\Str::random(60),
+        ])->save();
 
         // Sign the mobile app out everywhere: its tokens never expire, so a
         // device signed in with the old password would otherwise keep access.

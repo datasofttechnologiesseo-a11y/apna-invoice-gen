@@ -202,7 +202,7 @@ rollback_code() {
     if [ -f "package.json" ]; then
         npm ci --prefer-offline --quiet && npm run build || return 1
     fi
-    "$PHP_BIN" artisan optimize:clear >/dev/null || return 1
+    "$PHP_BIN" artisan optimize:clear --except=cache >/dev/null || return 1
     "$PHP_BIN" artisan optimize >/dev/null || return 1
     sudo systemctl restart "$PHP_FPM_SERVICE" || return 1
 }
@@ -332,6 +332,14 @@ log "Setting directory permissions..."
 sudo chown -R "$WEB_USER:$WEB_USER" storage bootstrap/cache
 sudo chmod -R 775 storage bootstrap/cache
 success "Permissions set"
+
+# ---- Scheduler ---------------------------------------------------------------
+# The nightly database backup, reminders and recurring invoices all need it.
+CRON_LINES="$( { sudo crontab -u "$WEB_USER" -l; crontab -l; sudo crontab -l; cat /etc/crontab /etc/cron.d/*; systemctl list-timers --all; } 2>/dev/null | grep -v '^[[:space:]]*#' || true)"
+if ! grep -qE 'schedule:(run|work)|laravel-schedule' <<< "$CRON_LINES"; then
+    warn "No scheduler found, so nightly backups and reminders will NOT run. Open:  sudo crontab -u $WEB_USER -e"
+    warn "and add:  * * * * * cd $DEPLOY_DIR && $PHP_BIN artisan schedule:run >> /dev/null 2>&1"
+fi
 
 # ---- Restart services -------------------------------------------------------
 log "Restarting $PHP_FPM_SERVICE..."

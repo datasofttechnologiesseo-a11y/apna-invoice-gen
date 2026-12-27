@@ -50,6 +50,16 @@ return [
             'credit note format', 'credit note',
         ],
 
+        'pages.guide:delivery-challan-format' => ['delivery challan format', 'delivery challan'],
+
+        'pages.guide:proforma-invoice-format' => ['proforma invoice format', 'proforma invoice'],
+
+        'pages.guide:bill-of-supply-format' => ['bill of supply format', 'bill of supply'],
+
+        'pages.guide:quotation-format' => ['quotation format'],
+
+        'pages.guide:gst-changes' => ['latest GST changes', 'GST changes', 'new GST rules'],
+
         'pages.billing-software' => [
             'billing software', 'invoicing software',
             'invoice software', 'accounting software',

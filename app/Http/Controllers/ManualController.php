@@ -20,7 +20,7 @@ class ManualController extends Controller
         return [
             'appName' => config('seo.name', config('app.name')),
             'siteUrl' => preg_replace('#^https?://#', '', rtrim(config('app.url'), '/')),
-            'supportEmail' => config('contacts.support'),
+            'supportEmail' => config('contacts.email'),
             'version' => config('handbook.version'),
             'updated' => \Illuminate\Support\Carbon::parse(config('handbook.updated'))->format('d M Y'),
         ];

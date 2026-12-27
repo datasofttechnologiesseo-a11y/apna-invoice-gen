@@ -8,6 +8,7 @@ use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use App\Support\BlogImage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -119,6 +120,7 @@ class BlogAdminController extends Controller
         // Clean up uploaded images alongside the row.
         foreach ([$post->featured_image_path, $post->og_image_path] as $path) {
             if ($path) {
+                BlogImage::deleteCopies($path);
                 Storage::disk('public')->delete($path);
             }
         }
@@ -225,9 +227,15 @@ class BlogAdminController extends Controller
         }
         // Replace the old image cleanly.
         if ($existing) {
+            BlogImage::deleteCopies($existing);
             Storage::disk('public')->delete($existing);
         }
-        return $this->optimizeImage($request->file($field), 'posts');
+        $path = $this->optimizeImage($request->file($field), 'posts');
+        if ($field === 'featured_image') {
+            BlogImage::makeCopies($path);
+        }
+
+        return $path;
     }
 
     /**

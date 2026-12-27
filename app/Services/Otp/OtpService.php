@@ -104,8 +104,9 @@ class OtpService
     public function normalizeIndianMobile(string $raw): string
     {
         $digits = preg_replace('/\D/', '', $raw);
-        // Drop a leading 91 or 0 if the user typed the full thing.
-        $digits = preg_replace('/^(91|0)/', '', $digits);
+        // Drop a leading 91 or 0 if the user typed the full thing, never the
+        // first digits of a number that itself starts with 91.
+        $digits = preg_replace('/^(0?91|0)(?=\d{10}$)/', '', $digits);
 
         return '+91' . $digits;
     }

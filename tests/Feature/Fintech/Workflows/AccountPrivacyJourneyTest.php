@@ -507,7 +507,8 @@ class AccountPrivacyJourneyTest extends TestCase
         $owner = $this->ownerOf($biz);
         $creds = ['email' => 'rohan@sharmatraders.example', 'password' => 'password'];
         $phone = $this->postJson('/api/auth/login', $creds + ['device_name' => 'phone'])->assertOk()->json('token');
-        $tablet = $this->postJson('/api/auth/login', $creds + ['device_name' => 'tablet'])->assertOk()->json('token');
+        // Signing in on another phone would end this one (OnePlaceTest), so the second token is made directly.
+        $tablet = $owner->createToken('tablet')->plainTextToken;
         $this->assertSame(2, $owner->tokens()->count());
 
         $this->app['auth']->forgetGuards();

@@ -4,8 +4,8 @@
 @if ($wa)
     {{-- Real-time WhatsApp support, always within reach - bottom-RIGHT. On the
          left it sat on top of the sidebar's collapse control. It lifts itself
-         clear of anything else down there (the phone "+" button, the invoice
-         form's save bar): see .wa-float in resources/css/app.css. --}}
+         clear of anything else down there (the phone "+" button):
+         see .wa-float in resources/css/app.css. --}}
     <a href="{{ $wa }}" target="_blank" rel="noopener"
        aria-label="Chat with us on WhatsApp"
        class="wa-float group fixed z-30 inline-flex items-center gap-2.5 rounded-full bg-[#0f7540] hover:bg-[#0c5f34] text-white pl-3 pr-3 sm:pr-4 py-3 shadow-lg ring-4 ring-white/50 transition active:scale-95">

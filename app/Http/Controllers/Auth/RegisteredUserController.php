@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\TurnstileValid;
+use App\Services\Registration\AccountCreator;
 use App\Services\Otp\OtpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,7 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request, OtpService $otp): RedirectResponse
     {
+        $referralCode = $this->referralCode($request, session('referral_code'));
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             // 10-digit Indian mobile (the +91 is fixed in the UI). Required so
@@ -65,15 +67,16 @@ class RegisteredUserController extends Controller
             'password' => ['required', Rules\Password::defaults()],
             'terms_accepted' => ['accepted'],
             'marketing_opt_in' => ['nullable', 'boolean'],
+            'referral_code' => AccountCreator::codeRules(),
             'cf-turnstile-response' => ['nullable', 'string', new TurnstileValid($request->ip())],
         ], [
             'terms_accepted.accepted' => 'Accept the Terms of Service, Privacy Policy and Refund Policy to continue.',
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
+            'referral_code.exists' => AccountCreator::UNKNOWN_CODE,
         ]);
 
         $code = $otp->generateCode();
-        $referralCode = strtoupper(trim((string) ($request->input('referral_code') ?? session('referral_code', ''))));
 
         $phone = $otp->normalizeIndianMobile($request->phone);
         // Deliver the code to email (works today); the mobile is stored for the
@@ -102,6 +105,16 @@ class RegisteredUserController extends Controller
             ->with('otp_dev_code', $result['dev_code']);
     }
 
+    /** The code typed or carried by the form, else the one from the link they came by. */
+    private function referralCode(Request $request, ?string $fromLink): string
+    {
+        $given = $request->has('referral_code') ? $request->input('referral_code') : $fromLink;
+        $code = is_string($given) ? strtoupper(trim($given)) : '';
+        $request->merge(['referral_code' => $code === '' ? null : $code]);
+
+        return $code;
+    }
+
     /** Channel-aware "we sent your code" message. */
     private function codeSentMessage(string $channel): string
     {
@@ -126,7 +139,7 @@ class RegisteredUserController extends Controller
             return $this->toCodeStep($reg);
         }
 
-        return view('auth.register-mobile', ['name' => $reg['name'] ?? null]);
+        return view('auth.register-mobile', ['name' => $reg['name'] ?? null, 'askCode' => ($reg['referral_code'] ?? '') === '']);
     }
 
     public function storeMobile(Request $request, OtpService $otp): RedirectResponse
@@ -144,7 +157,9 @@ class RegisteredUserController extends Controller
             return $this->toCodeStep($reg);
         }
 
+        $reg['referral_code'] = $this->referralCode($request, $reg['referral_code'] ?? null);
         $request->validate([
+            'referral_code' => AccountCreator::codeRules(),
             'phone' => ['required', 'string', 'regex:/^[6-9]\d{9}$/'],
             // The same explicit consent as the email sign-up form: "By
             // continuing with Google" alone is not a clear affirmative act.
@@ -154,6 +169,7 @@ class RegisteredUserController extends Controller
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
             'terms_accepted.accepted' => 'Accept the Terms of Service, Privacy Policy and Refund Policy to continue.',
+            'referral_code.exists' => AccountCreator::UNKNOWN_CODE,
         ]);
 
         $reg['phone'] = $otp->normalizeIndianMobile($request->phone);
@@ -162,7 +178,7 @@ class RegisteredUserController extends Controller
         // This path is only reached after Google OAuth, where the email is
         // already verified — so no OTP is needed. Create the account now with
         // the collected (unverified) mobile and drop the user into onboarding.
-        app(\App\Services\Registration\AccountCreator::class)
+        app(AccountCreator::class)
             ->create($reg, $request, ['email' => true]);
 
         return redirect()->route('onboarding.index');
@@ -260,7 +276,7 @@ class RegisteredUserController extends Controller
             ? ['email' => true]
             : ['phone' => true];
 
-        $user = app(\App\Services\Registration\AccountCreator::class)
+        $user = app(AccountCreator::class)
             ->create($reg, $request, $verified);
 
         // Straight into guided setup: business details → first customer →

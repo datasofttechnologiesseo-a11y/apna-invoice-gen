@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Company;
 use App\Models\GstItcReversal;
+use App\Models\SupplierNote;
 use App\Support\TaxCategory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\DB;
  * For a tax period:
  *   T     input tax credit of the period (GSTR-3B 4(A), before any reversal;
  *         blocked credit under s.17(5) and time-barred credit are already out)
+ *         less the credit on suppliers' credit notes, plus debit notes
  *   T2    credit on purchase lines marked "used only for exempt supplies":
  *         reversed in full (Rule 42(1)(b))
  *   T4    credit on lines marked "used only for taxable supplies": kept
@@ -210,8 +212,8 @@ class Rule42Reversal
             ->reject(fn ($bill) => $bill->isItcTimeBarred($to));
         foreach ($bills as $bill) {
             foreach ($bill->items as $line) {
-                $use = TaxCategory::itcUse($line->itc_use ?? null);
-                if ($use === TaxCategory::ITC_CAPITAL) {
+                $bucket = $this->bucket($line);
+                if ($bucket === null) {
                     // Rule 43: spread over the useful life, not reversed here.
                     foreach (self::HEADS as $h) {
                         $out['total'][$h] += (float) $line->{$h . '_amount'};
@@ -219,15 +221,39 @@ class Rule42Reversal
 
                     continue;
                 }
-                $bucket = match ($use) {
-                    TaxCategory::ITC_EXEMPT_ONLY => 'exempt_only',
-                    TaxCategory::ITC_TAXABLE_ONLY => 'taxable_only',
-                    default => 'common',
-                };
                 foreach (self::HEADS as $h) {
                     $v = (float) $line->{$h . '_amount'};
                     $out[$bucket][$h] += $v;
                     $out['total'][$h] += $v;
+                }
+            }
+        }
+
+        // Suppliers' credit and debit notes booked in the period move 4(A) too.
+        // A note has no lines of its own, so it is shared over its invoice's
+        // lines, by the tax on them.
+        if (SupplierNote::available()) {
+            $notes = SupplierNote::where('company_id', $company->id)
+                ->whereBetween(DB::raw('COALESCE(booked_on, note_date)'), [$start, $end])
+                ->with('purchaseBill.items')
+                ->get()
+                ->filter(fn ($note) => $note->movesItc($to));
+            foreach ($notes as $note) {
+                foreach (self::HEADS as $h) {
+                    $v = $note->sign() * (float) $note->{'total_' . $h};
+                    $out['total'][$h] += $v;
+                    $billTax = (float) $note->purchaseBill->items->sum($h . '_amount');
+                    if ($billTax <= 0) {
+                        $out['common'][$h] += $v;
+
+                        continue;
+                    }
+                    foreach ($note->purchaseBill->items as $line) {
+                        $bucket = $this->bucket($line);
+                        if ($bucket !== null) {
+                            $out[$bucket][$h] += $v * (float) $line->{$h . '_amount'} / $billTax;
+                        }
+                    }
                 }
             }
         }
@@ -253,7 +279,21 @@ class Rule42Reversal
             $out['total'][$h] += $v;
         }
 
-        return array_map(fn ($a) => array_map(fn ($v) => round($v, 2), $a), $out);
+        // Credit notes on earlier months' invoices can exceed the period's
+        // credit. There is then nothing to reverse; what was reversed on them
+        // before comes back in the year's working (Rule 42(2)).
+        return array_map(fn ($a) => array_map(fn ($v) => max(0.0, round($v, 2)), $a), $out);
+    }
+
+    /** Which credit a purchase line is; null for capital goods (Rule 43). */
+    private function bucket($line): ?string
+    {
+        return match (TaxCategory::itcUse($line->itc_use ?? null)) {
+            TaxCategory::ITC_CAPITAL => null,
+            TaxCategory::ITC_EXEMPT_ONLY => 'exempt_only',
+            TaxCategory::ITC_TAXABLE_ONLY => 'taxable_only',
+            default => 'common',
+        };
     }
 
     private function sum(array $heads): float

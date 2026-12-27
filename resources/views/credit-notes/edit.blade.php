@@ -36,6 +36,8 @@
                   x-data="creditNoteForm(@js($lines), {{ (float) $creditable }}, @js(plain_amount(old('amount', $creditable))), @js((object) $oldLines))"
                   class="p-4 sm:p-6 bg-white rounded-xl ring-1 ring-gray-200 space-y-6">
                 @csrf
+                {{-- The same form sent twice is saved once. See App\Support\SavedOnce. --}}
+                <input type="hidden" name="form_key" value="{{ old('form_key', (string) \Illuminate\Support\Str::uuid()) }}">
 
                 {{-- Summary of the parent invoice --}}
                 <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">

@@ -96,6 +96,7 @@
             ['HSN summary', route('reports.show', ['report' => 'hsn-summary', 'from' => $monthFrom, 'to' => $monthTo]), $i['hash'], $report('hsn-summary')],
         ]],
         ['Reports', [
+            ['Day book', route('reports.show', ['report' => 'day-book', 'from' => now()->toDateString(), 'to' => now()->toDateString()]), $i['calendar'], $report('day-book')],
             ['Profit & loss', route('finance.index'), $i['chart'], $is('finance.index')],
             ['Receivables aging', route('finance.aging'), $i['clock'], $is('finance.aging*') || $report('receivables-aging')],
             ['Payables aging', route('reports.show', ['report' => 'payables-aging']), $i['calendar'], $report('payables-aging')],

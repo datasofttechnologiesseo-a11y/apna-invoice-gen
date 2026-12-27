@@ -57,6 +57,29 @@ class Expense extends Model
             && (float) $this->purchaseBill->paid_amount <= 0;
     }
 
+    /** How it was paid, as a person writes it: "On credit" for an unpaid bill, else the mode the bill was paid by. */
+    public function paymentLabel(): string
+    {
+        if ($this->isOnCredit()) {
+            return 'On credit';
+        }
+        $method = (string) $this->payment_method;
+        if ($this->purchase_bill_id !== null && $this->purchaseBill) {
+            $modes = $this->purchaseBill->payments->pluck('method')->filter()->unique();
+            if ($modes->count() > 1) {
+                return 'Mixed';
+            }
+            $method = (string) ($modes->first() ?? $method);
+        }
+
+        return match ($method) {
+            '' => '',
+            'neft', 'rtgs', 'imps', 'upi' => strtoupper($method),
+            'bank', 'bank_transfer' => 'Bank',
+            default => config("payment_methods.methods.$method.label") ?? ucfirst(str_replace('_', ' ', $method)),
+        };
+    }
+
     public function categoryLabel(): string
     {
         return config('expense_categories.' . $this->category . '.label', ucfirst($this->category));

@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use App\Models\Quotation;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -58,20 +57,9 @@ class QuotationMail extends Mailable
         $quotation = $this->quotation;
         $quotation->loadMissing(['items', 'customer.state', 'company.state']);
 
-        $amountInWords = \App\Support\NumberToWords::indianRupees(
-            (float) $quotation->grand_total,
-            $quotation->currency
-        );
-
         // Ink-saver attachment so the customer's first instinct (print + sign)
         // doesn't burn through their toner.
-        $pdf = Pdf::loadView('quotations.pdf', [
-                'quotation' => $quotation,
-                'amountInWords' => $amountInWords,
-                'print' => true,
-            ])
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+        $pdf = \App\Support\QuotationPdf::make($quotation);
 
         $filename = $quotation->pdfFilename();
 

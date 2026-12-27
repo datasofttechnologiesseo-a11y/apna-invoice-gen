@@ -81,7 +81,7 @@
                            @if ($on) aria-current="page" @endif
                            class="shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-sm font-semibold ring-1 transition {{ $on ? 'bg-brand-700 text-white ring-brand-700' : ($key === 'overdue' && ($chipCounts['overdue'] ?? 0) > 0 ? 'bg-white text-danger-700 ring-danger-200 hover:bg-danger-50' : 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50') }}">
                             {{ $chipLabel }}
-                            <span class="tabular-nums text-xs font-medium {{ $on ? 'text-brand-100' : 'text-gray-500' }}">{{ $chipCounts[$key] ?? 0 }}</span>
+                            <span class="tabular-nums text-xs font-medium {{ $on ? 'text-white' : 'text-gray-500' }}">{{ $chipCounts[$key] ?? 0 }}</span>
                         </a>
                     @endforeach
                 </nav>

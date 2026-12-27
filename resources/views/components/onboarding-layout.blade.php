@@ -37,13 +37,14 @@
     $currentIndex = collect($steps)->pluck('key')->search($step);
 @endphp
 
+<main id="main-content" tabindex="-1" class="focus:outline-none">
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
     <div class="flex items-center justify-between mb-2 text-sm text-gray-500">
         <div>Step <strong class="text-gray-900">{{ $currentIndex + 1 }}</strong> of {{ count($steps) }}</div>
         <div>{{ round((($currentIndex + 1) / count($steps)) * 100) }}% complete</div>
     </div>
     <div class="h-2 bg-gray-200 rounded-full overflow-hidden" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="{{ count($steps) }}" aria-valuenow="{{ $currentIndex + 1 }}" aria-valuetext="Step {{ $currentIndex + 1 }} of {{ count($steps) }}">
-        <div class="h-full bg-gradient-to-r from-brand-500 to-accent-500 transition-all duration-500" style="width: {{ (($currentIndex + 1) / count($steps)) * 100 }}%"></div>
+        <div class="h-full bg-brand-700 transition-all duration-500" style="width: {{ (($currentIndex + 1) / count($steps)) * 100 }}%"></div>
     </div>
 
     <div class="mt-6 hidden md:flex items-center justify-between">
@@ -80,12 +81,12 @@
     </div>
 </div>
 
-<main id="main-content" tabindex="-1" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     {{ $slot }}
 
     {{-- Universal skip-out: setup is optional. Users can always jump to the dashboard
          and fill missing details from there (or from inside the invoice form). --}}
-    @if ($step !== 'done')
+    @if ($step === 'business')
         <div class="mt-6 text-center text-sm text-gray-500">
             <a href="{{ route('dashboard') }}" class="text-brand-700 hover:text-brand-800 hover:underline font-medium">
                 Skip setup and go to the dashboard
@@ -93,6 +94,7 @@
             <span class="block mt-0.5 text-xs">Missing details can be added later from the dashboard or the invoice form.</span>
         </div>
     @endif
+</div>
 </main>
 
 <footer class="text-center py-6 text-xs text-gray-500">

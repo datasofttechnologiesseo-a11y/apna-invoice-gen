@@ -36,6 +36,23 @@ class StockMovement extends Model
         return $this->belongsTo(Product::class);
     }
 
+    /**
+     * Movements in the books by a day. A purchase or supplier's note that was
+     * booked later than its own date (its month was locked) comes in on the
+     * day it was booked, as its cost does in the P&L.
+     */
+    public function scopeInBooksBy(\Illuminate\Database\Eloquent\Builder $query, string $day): void
+    {
+        $query->whereDate('moved_on', '<=', $day);
+        $late = [new PurchaseBill, ...(SupplierNote::available() ? [new SupplierNote] : [])];
+        foreach ($late as $source) {
+            $query->whereNotExists(fn ($q) => $q->selectRaw('1')->from($source->getTable() . ' as src')
+                ->whereColumn('src.id', 'stock_movements.source_id')
+                ->where('stock_movements.source_type', $source->getMorphClass())
+                ->whereDate('src.booked_on', '>', $day));
+        }
+    }
+
     public function source(): MorphTo
     {
         return $this->morphTo();

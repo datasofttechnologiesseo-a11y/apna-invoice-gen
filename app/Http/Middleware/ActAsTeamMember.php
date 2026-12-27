@@ -34,7 +34,7 @@ class ActAsTeamMember
         'InvoiceController' => 'invoices', 'QuotationController' => 'quotations', 'CustomerController' => 'customers',
         'ProductController' => 'products', 'ExpenseController' => 'finance.expenses', 'CashMemoController' => 'finance.cash-memos',
         'CreditNoteController' => 'credit-notes', 'FinanceController' => 'finance', 'DashboardController' => 'dashboard',
-        'CompanyController' => 'companies', 'BackupController' => 'backup', 'ReferralController' => 'referrals',
+        'CompanyController' => 'companies', 'BackupController' => 'backup', 'PlanController' => 'plan', 'ReferralController' => 'referrals',
         'AuthController' => 'profile', 'ProfileController' => 'profile',
     ];
 

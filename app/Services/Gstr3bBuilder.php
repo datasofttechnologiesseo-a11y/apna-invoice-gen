@@ -387,6 +387,12 @@ class Gstr3bBuilder
             \App\Models\CreditNote::where('company_id', $company->id),
             \App\Models\PurchasePayment::where('company_id', $company->id),
             ...(\App\Models\SupplierNote::available() ? [\App\Models\SupplierNote::where('company_id', $company->id)] : []),
+            // Advances, amendments and what is marked filed (which moves late
+            // documents to a later return) change 3.1 too.
+            ...(CustomerAdvances::available() ? [\App\Models\CustomerAdvance::where('company_id', $company->id), \App\Models\AdvanceAdjustment::where('company_id', $company->id)] : []),
+            ...(CustomerAdvances::refundsAvailable() ? [\App\Models\AdvanceRefund::where('company_id', $company->id)] : []),
+            ...(Gstr1Amendments::available() ? [\App\Models\Gstr1Amendment::where('company_id', $company->id)] : []),
+            \App\Models\GstReturnFiling::where('company_id', $company->id),
             ...(\App\Models\GstItcReversal::available() ? [\App\Models\GstItcReversal::where('company_id', $company->id)] : []),
         ] as $query) {
             $row = $query->toBase()->selectRaw('COUNT(*) as c, MAX(updated_at) as u, MAX(id) as i')->first();
@@ -398,9 +404,11 @@ class Gstr3bBuilder
 
     /**
      * Negative output liability carried into the period from earlier ones,
-     * per head (zero or negative). Each period's net output tax is its issued
-     * (non reverse-charge) invoices' tax less the tax on credit notes dated in
-     * it - the same figures 3.1(a)/(b) use. Whatever a period leaves negative
+     * per head (zero or negative). Each period's net output tax is the same
+     * figure 3.1(a)/(b) use: its issued (non reverse-charge) invoices' tax,
+     * less the tax on credit notes, plus tax on advances received less that on
+     * advances adjusted or refunded, plus the change made by amendments; late
+     * documents count in the return that reports them. What a period leaves negative
      * is set against the following periods until used up. Periods follow the
      * return being prepared: months, or quarters for a QRMP return (a quarter
      * nets its own months before anything carries).
@@ -414,30 +422,59 @@ class Gstr3bBuilder
             ? $date->format('Y') . '-Q' . (int) ceil($date->month / 3)
             : $date->format('Y-m');
         $byMonth = [];
+        $add = function (string $period, $doc, int $sign, string $prefix = '') use (&$byMonth) {
+            $byMonth[$period] ??= ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
+            foreach (['igst', 'cgst', 'sgst'] as $head) {
+                $byMonth[$period][$head] += $sign * (float) data_get($doc, $prefix . $head);
+            }
+        };
+        // The return that reports a document: its own month's, or a later one
+        // when that was already filed (Gstr1LateDocuments).
+        $lateDocs = app(Gstr1LateDocuments::class);
+        $filings = $lateDocs->filings($company, $to);
+        $reported = fn (Carbon $date, ?Carbon $issuedAt) => $filings->isEmpty() ? $date
+            : Carbon::createFromFormat('!Y-m', $lateDocs->reportMonth($date, $issuedAt, $filings));
+        // A cancelled invoice later amended to nil was in the return filed for
+        // its month; the amendment takes it off in its own.
+        $amended = Gstr1Amendments::available()
+            ? \App\Models\Gstr1Amendment::where('company_id', $company->id)->get() : collect();
+        $nilled = $amended->filter(fn ($a) => $a->isNil() && ! $a->credit_note_id)->pluck('invoice_id')->all();
         $company->invoices()
-            ->whereIn('status', ['final', 'partially_paid', 'paid'])
+            ->where(fn ($q) => $q->whereIn('status', ['final', 'partially_paid', 'paid'])
+                ->when($nilled, fn ($w) => $w->orWhereIn('id', $nilled)))
             ->where('reverse_charge', false)
             ->whereDate('invoice_date', '<', $from->toDateString())
-            ->get(['invoice_date', 'total_igst', 'total_cgst', 'total_sgst'])
-            ->each(function ($inv) use (&$byMonth, $key) {
-                $m = $key($inv->invoice_date);
-                $byMonth[$m] ??= ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
-                $byMonth[$m]['igst'] += (float) $inv->total_igst;
-                $byMonth[$m]['cgst'] += (float) $inv->total_cgst;
-                $byMonth[$m]['sgst'] += (float) $inv->total_sgst;
+            ->get(['invoice_date', 'finalized_at', 'total_igst', 'total_cgst', 'total_sgst'])
+            ->each(function ($inv) use ($add, $key, $reported, $from) {
+                $on = $reported($inv->invoice_date, $inv->finalized_at);
+                if ($on->lt($from)) {
+                    $add($key($on), $inv, 1, 'total_');
+                }
             });
         \App\Models\CreditNote::query()
             ->where('credit_notes.company_id', $company->id)
             ->whereDate('credit_note_date', '<', $from->toDateString())
             ->whereHas('invoice', fn ($q) => $q->where('reverse_charge', false))
-            ->get(['credit_note_date', 'total_igst', 'total_cgst', 'total_sgst'])
-            ->each(function ($cn) use (&$byMonth, $key) {
-                $m = $key(\Illuminate\Support\Carbon::parse($cn->credit_note_date));
-                $byMonth[$m] ??= ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
-                $byMonth[$m]['igst'] -= (float) $cn->total_igst;
-                $byMonth[$m]['cgst'] -= (float) $cn->total_cgst;
-                $byMonth[$m]['sgst'] -= (float) $cn->total_sgst;
+            ->get(['credit_note_date', 'created_at', 'total_igst', 'total_cgst', 'total_sgst'])
+            ->each(function ($cn) use ($add, $key, $reported, $from) {
+                $on = $reported($cn->credit_note_date, $cn->created_at);
+                if ($on->lt($from)) {
+                    $add($key($on), $cn, -1, 'total_');
+                }
             });
+        foreach (app(CustomerAdvances::class)->taxMovements($company, $from) as [$date, $doc, $sign]) {
+            $add($key($date), $doc, $sign);
+        }
+        foreach ($amended->filter(fn ($a) => $a->amended_on->lt($from)) as $a) {
+            $sign = ($a->original['doc'] ?? '') === 'credit_note' ? -1 : 1;
+            foreach ([[$a->original, -$sign], [$a->revised, $sign]] as [$doc, $s]) {
+                if (! ($doc['reverse_charge'] ?? false)) {
+                    foreach ($doc['rows'] ?? [] as $row) {
+                        $add($key($a->amended_on), $row, $s);
+                    }
+                }
+            }
+        }
         ksort($byMonth);
 
         $carry = ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
@@ -742,6 +779,9 @@ class Gstr3bBuilder
      * s.16(4) time limit does not apply to that. Reverse-charge bills,
      * blocked credit and time-barred bills carry no credit to reverse.
      *
+     * The supplier's credit notes come off both the bill and its credit, so
+     * only the credit still held is ever reversed.
+     *
      * Re-claims are worked on the running total paid after the 180 days, so
      * once the bill is fully paid they add up to the reversal to the paisa.
      *
@@ -758,6 +798,8 @@ class Gstr3bBuilder
         $count = 0;
         $quarterly = $to->gt($from->copy()->endOfMonth());
 
+        $withNotes = \App\Models\SupplierNote::available();
+
         // Bills whose reversal period (the month or quarter after their 180th
         // day) or later booking falls in this period, or paid in the period.
         // A bill dated within 181 days of the period's end cannot have reached
@@ -768,27 +810,30 @@ class Gstr3bBuilder
             ->where(fn ($q) => $q
                 ->whereDate('bill_date', '>=', $start->copy()->subDays(181 + 92)->toDateString())
                 ->orWhere(fn ($b) => $b->whereDate('booked_on', '>=', $start->toDateString())->whereDate('booked_on', '<=', $end->toDateString()))
-                ->orWhereHas('payments', fn ($p) => $p->whereDate('paid_on', '>=', $start->toDateString())->whereDate('paid_on', '<=', $end->toDateString())))
-            ->with('payments')
+                ->orWhereHas('payments', fn ($p) => $p->whereDate('paid_on', '>=', $start->toDateString())->whereDate('paid_on', '<=', $end->toDateString()))
+                ->when($withNotes, fn ($w) => $w->orWhereHas('supplierNotes', fn ($n) => $n->where('kind', \App\Models\SupplierNote::KIND_CREDIT)
+                    ->whereBetween(\Illuminate\Support\Facades\DB::raw('COALESCE(booked_on, note_date)'), [$start, $end]))))
+            ->with($withNotes ? ['payments', 'supplierNotes'] : ['payments'])
             ->get();
 
         foreach ($bills as $bill) {
             if (! $bill->rule37Applies()) {
                 continue;
             }
-            $total = (float) $bill->grand_total;
+            // Net of the supplier's notes booked by then (rule37Position()).
+            $position = $bill->rule37Position($quarterly);
+            $total = $position['total'];
             $payBy = $bill->rule37PayBy()->toDateString();
             $reverseOn = $bill->rule37ReversalOn($quarterly);
-            $paidInTime = (float) $bill->payments->filter(fn ($p) => $p->paid_on->toDateString() <= $payBy)->sum('amount');
-            $unpaid = round($total - $paidInTime, 2);
+            $unpaid = $position['unpaid'];
             if ($unpaid <= 0) {
                 continue;
             }
             // Credit on a part of the bill, per head.
             $share = fn (float $amount) => [
-                'igst' => round((float) $bill->total_igst * $amount / $total, 2),
-                'cgst' => round((float) $bill->total_cgst * $amount / $total, 2),
-                'sgst' => round((float) $bill->total_sgst * $amount / $total, 2),
+                'igst' => round($position['igst'] * $amount / $total, 2),
+                'cgst' => round($position['cgst'] * $amount / $total, 2),
+                'sgst' => round($position['sgst'] * $amount / $total, 2),
             ];
 
             if ($reverseOn->between($start, $end)) {
@@ -799,15 +844,20 @@ class Gstr3bBuilder
             }
 
             // Paid after the 180 days: taken again when paid, never before the
-            // reversal itself.
+            // reversal itself. A credit note booked after the reversal clears
+            // its part of the bill the same way: the note takes its own credit
+            // off in 4(A)(5), so that part must not stay reversed as well.
+            $settled = $bill->payments->filter(fn ($p) => $p->paid_on->toDateString() > $payBy)
+                ->map(fn ($p) => [$p->paid_on, (float) $p->amount]);
+            if ($withNotes) {
+                $settled = $settled->concat($bill->supplierNotes->filter(fn ($n) => $n->isCredit() && $n->bookedDate()->gt($reverseOn))
+                    ->map(fn ($n) => [$n->bookedDate(), (float) $n->amount]))->sortBy(fn ($s) => $s[0]->toDateString())->values();
+            }
             $paidLate = 0.0;
-            foreach ($bill->payments as $payment) {
-                if ($payment->paid_on->toDateString() <= $payBy) {
-                    continue;
-                }
+            foreach ($settled as [$settledOn, $amount]) {
                 $before = $share($paidLate);
-                $paidLate = round(min($unpaid, $paidLate + (float) $payment->amount), 2);
-                $on = $payment->paid_on->gt($reverseOn) ? $payment->paid_on : $reverseOn;
+                $paidLate = round(min($unpaid, $paidLate + $amount), 2);
+                $on = $settledOn->gt($reverseOn) ? $settledOn : $reverseOn;
                 if ($on->between($start, $end)) {
                     foreach ($share($paidLate) as $head => $v) {
                         $reclaimed[$head] = round($reclaimed[$head] + $v - $before[$head], 2);

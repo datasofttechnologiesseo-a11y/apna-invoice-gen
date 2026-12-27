@@ -33,5 +33,7 @@
              factory-created admins (random emails) work in tests. Cases that
              assert the allowlist itself override this config at runtime. -->
         <env name="SUPER_ADMIN_EMAILS" value=""/>
+        <!-- The plan is off unless a test turns it on. -->
+        <env name="BILLING_UPI_ID" value=""/>
     </php>
 </phpunit>

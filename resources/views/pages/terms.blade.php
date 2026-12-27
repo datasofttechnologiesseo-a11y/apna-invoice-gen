@@ -1,4 +1,4 @@
-@php $effective = '18 April 2026'; @endphp
+@php $effective = '25 December 2026'; @endphp
 <x-layouts.marketing
     title="Terms of service"
     eyebrow="Legal"
@@ -21,6 +21,10 @@
     <p>
         You must be at least 18 years of age and authorised to bind the business you represent. You are responsible
         for safeguarding your credentials and for all activity under your account.
+    </p>
+    <p>
+        Each login is for one person and works on one computer and one phone at a time. Signing in on another computer or
+        phone signs out the earlier one. Add other people to your team so that each has a login of their own.
     </p>
 
     <h2>3. Acceptable use</h2>
@@ -46,8 +50,31 @@
 
     <h2>6. Fees</h2>
     <p>
-        No fees are charged for the Service during public beta. We will provide at least 30 days' notice before
-        introducing paid features. Continued use after fees take effect constitutes acceptance of the new pricing.
+        Each account can issue its first {{ config('billing.included_invoices') }} invoices and make its first {{ config('billing.included_quotations') }} quotations without a fee, across
+        all its businesses. Proforma invoices and delivery challans are not counted. For more invoices or quotations, the
+        monthly plan is required. It costs ₹{{ config('billing.price') }} per month including GST, paid in advance by UPI to {{ config('billing.payee') }}. The plan does not renew by
+        itself. If it ends, you keep access to your data; only new invoices and quotations are paused until you pay again.
+    </p>
+    <p>
+        You may issue invoices and make quotations once you have entered the UPI reference number of your payment. If we cannot find the
+        payment, both are paused until it is settled.
+    </p>
+    <p>
+        Accounts registered up to 11:59 pm on 31 December 2026 (Indian time) may use the Service without the plan until
+        31 March 2027. From 1 April 2027 they follow the same rule as other accounts, and what they issued and made
+        before then is counted. We will
+        give at least 30 days' notice before raising the price. Refunds follow our
+        <a href="{{ route('pages.refund') }}">refund policy</a>.
+    </p>
+
+    <p>
+        Refer a friend: once {{ config('billing.referral_friends') }} people have registered with your referral
+        code and each has issued their first invoice, you get one month of the plan at no charge, and one more for every
+        further {{ config('billing.referral_friends') }}. You choose when it starts, under Plan and billing. It cannot be
+        exchanged for cash or moved to another account. Your own second account, or one with the same mobile number or GSTIN
+        as yours, does not count, and we may withdraw a month earned with accounts that are not genuine. Accounts
+        that earned lifetime access under the earlier referral offer keep it, and friends who had already registered under
+        that offer still count towards it.
     </p>
 
     <h2>7. Termination</h2>
@@ -85,5 +112,5 @@
     </p>
 
     <h2>Contact</h2>
-    <p>Questions about these Terms? Email <a href="mailto:legal@datasofttechnologies.com">legal@datasofttechnologies.com</a>.</p>
+    <p>Questions about these Terms? Email <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a>.</p>
 </x-layouts.marketing>

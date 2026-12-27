@@ -84,7 +84,7 @@ class ReminderService
         // Refresh from DB before doing anything else. Eligibility was already
         // checked by callers, but a payment may have landed between that check
         // and this send. Re-verify so we never send "Balance Due" after paid.
-        // This is the explicit Vyapar-trust-killer guard.
+        // A reminder for a paid bill costs the customer's trust.
         $invoice->refresh();
         if (! $this->isEligible($invoice)) {
             return $this->log($invoice, $channel, '', 'skipped', 0, $trigger, 'No reminder sent. This invoice has been paid or cancelled.');

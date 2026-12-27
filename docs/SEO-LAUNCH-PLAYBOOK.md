@@ -19,13 +19,13 @@ Do the items below in order. The first section is the highest leverage.
   - [ ] Add the property (prefer the Domain property via DNS TXT).
   - [ ] Or use the URL-prefix property and paste the token into `GOOGLE_SITE_VERIFICATION` env, then redeploy. The tag is already wired in `<head>`.
   - [ ] Submit the sitemap: enter `sitemap.xml` under Sitemaps.
-  - [ ] Use "URL Inspection" on the homepage, `/gst-calculator`, `/free-gst-invoice-format`, and `/blog` and click "Request indexing" for each.
+  - [ ] Use "URL Inspection" on the homepage, `/gst-calculator`, `/gst-invoice-format`, and `/blog` and click "Request indexing" for each.
 - [ ] **Bing Webmaster Tools** (bing.com/webmasters)
   - [ ] Add the site, then "Import from Google Search Console" (one click).
   - [ ] Or paste the token into `BING_SITE_VERIFICATION` env. Submit `sitemap.xml`. (Bing also feeds DuckDuckGo and ChatGPT search.)
 - [ ] Confirm Google Analytics 4 is recording (the GA tag `G-8RLQRM0KMV` is live in production). Link GA4 to Search Console inside GA Admin so you see organic queries next to behaviour.
 
-## 2. Google Business Profile (big for India, free)
+## 2. Google Business Profile (big for India)
 
 A Business Profile gets you into Maps and the local pack, and is a strong trust
 and citation signal.
@@ -72,7 +72,7 @@ ones into genuinely useful blog posts (the blog is already indexable and in the
 sitemap). Aim for one solid post every 1 to 2 weeks. Suggested first set, each
 mapped to real search intent:
 
-- [ ] "GST invoice format in India, with a free template" (links to `/free-gst-invoice-format`)
+- [ ] "GST invoice format in India, with a template" (links to `/gst-invoice-format`)
 - [ ] "How to calculate GST: inclusive vs exclusive, with examples" (links to `/gst-calculator`)
 - [ ] "CGST, SGST and IGST explained simply, with when to use each"
 - [ ] "HSN and SAC codes: how many digits your invoice needs by turnover"
@@ -85,7 +85,7 @@ mapped to real search intent:
 
 Writing rules that keep quality high:
 - Answer the question fully and plainly. Match the human, no-fluff tone of the site.
-- Link each post to the relevant tool page and to "create an invoice free".
+- Link each post to the relevant tool page and to "create your account".
 - Add a short FAQ block to each post (the blog template can carry FAQ schema).
 - Do **not** spin out thin, near-identical "city pages" (Mumbai, Delhi, Pune ...). Google treats these as doorway pages and can penalise them. One genuinely useful page beats fifty thin ones.
 
@@ -119,5 +119,5 @@ Writing rules that keep quality high:
 - Structured data: Organization, WebSite + SearchAction, SoftwareApplication, FAQ, HowTo, Article, Breadcrumb.
 - 1200x630 social share card (`public/brand/og-card.png`, regenerate with `php scripts/make-og-card.php`).
 - Performance: crossorigin preconnect, non-blocking fonts, LCP image preload, async analytics.
-- Indexable tool/guide pages: `/gst-calculator`, `/free-gst-invoice-format`, linked from the footer.
+- Indexable tool/guide pages: `/gst-calculator`, `/gst-invoice-format`, linked from the footer.
 - Verification tag slots ready: set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` env vars.

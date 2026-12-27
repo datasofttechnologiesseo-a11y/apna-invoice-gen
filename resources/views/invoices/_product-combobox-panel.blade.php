@@ -29,8 +29,14 @@
         Searching…
     </div>
 
+    {{-- The list did not come: not the same as "no such item". --}}
+    <div x-show="combo.failed && !combo.loading && !quickAdd.open" x-cloak role="status" class="px-3 py-2 text-xs text-accent-900 bg-accent-50 flex items-center justify-between gap-2">
+        <span>Your items could not be loaded. Check the internet.</span>
+        <button type="button" @mousedown.prevent @click="fetchResults(combo.search.trim())" class="shrink-0 min-h-[40px] px-2 font-semibold underline">Try again</button>
+    </div>
+
     {{-- Empty hint --}}
-    <template x-if="!combo.loading && combo.results.length === 0 && !combo.search.trim()">
+    <template x-if="!combo.loading && !combo.failed && combo.results.length === 0 && !combo.search.trim()">
         <div class="px-3 py-2 text-xs text-gray-600">Type to search items</div>
     </template>
 
@@ -75,6 +81,8 @@
          sensible values. The full product record can be edited later. --}}
     <div x-show="quickAdd.open" x-cloak class="border-t border-gray-200 p-3 bg-gray-50 space-y-2">
         <div class="text-sm font-semibold text-gray-900">Save new item</div>
+        <p x-show="quickAdd.sku" x-cloak class="text-xs text-gray-600">Barcode <span class="font-mono" x-text="quickAdd.sku"></span></p>
+        <p x-show="quickAdd.errors.sku" x-cloak class="text-xs text-danger-700" x-text="quickAdd.errors.sku"></p>
 
         <div x-show="quickAdd.error" x-cloak class="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded px-2 py-1" x-text="quickAdd.error"></div>
 

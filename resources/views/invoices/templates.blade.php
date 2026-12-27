@@ -94,9 +94,9 @@
                                     Subtotal ₹{{ rupees($totals['subtotal']) }}
                                     · GST ₹{{ rupees($totals['total_tax']) }}
                                     @if ($gstRates->count() === 1)
-                                        ({{ rtrim(rtrim(number_format($gstRates->first()), '0'), '.') }}%)
+                                        ({{ (0 + (float) $gstRates->first()) }}%)
                                     @elseif ($gstRates->count() > 1)
-                                        (mixed: {{ $gstRates->map(fn ($r) => rtrim(rtrim(inr($r), '0'), '.') . '%')->implode(', ') }})
+                                        (mixed: {{ $gstRates->map(fn ($r) => (0 + (float) $r) . '%')->implode(', ') }})
                                     @endif
                                 </div>
                             @endif
@@ -106,7 +106,7 @@
                                 {{-- mini "TAX INVOICE" header (styled per template style) --}}
                                 <div class="px-3 py-2 {{ $styleTheme['bg'] }} {{ $styleTheme['border'] }} flex items-center justify-between">
                                     <div class="min-w-0">
-                                        <div class="text-[10px] font-bold uppercase tracking-widest {{ $styleTheme['accent'] }}">Tax Invoice · {{ $styleMeta['label'] }} style</div>
+                                        <div class="text-xs font-bold uppercase tracking-widest {{ $styleTheme['accent'] }}">Tax Invoice · {{ $styleMeta['label'] }} style</div>
                                         <div class="text-xs font-semibold {{ $styleTheme['text'] }} truncate">{{ $company->name }}</div>
                                     </div>
                                     <div class="text-[9px] {{ $styleTheme['accent'] }} whitespace-nowrap">INV-XXXX</div>
@@ -114,7 +114,7 @@
 
                                 @if ($hasItems)
                                     {{-- line items table --}}
-                                    <table class="w-full text-[11px]">
+                                    <table class="w-full text-xs">
                                         <thead>
                                             <tr class="text-gray-500">
                                                 <th class="px-3 py-1.5 text-left font-medium">Item</th>
@@ -127,13 +127,13 @@
                                             @foreach ($items as $item)
                                                 <tr class="border-t border-gray-100">
                                                     <td class="px-3 py-1.5 text-gray-800 truncate max-w-[140px]" title="{{ $item['description'] }}">{{ $item['description'] }}</td>
-                                                    <td class="px-3 py-1.5 text-right font-mono text-gray-600 tabular-nums">{{ rtrim(rtrim(inr($item['quantity']), '0'), '.') }}</td>
-                                                    <td class="px-3 py-1.5 text-right text-gray-600">{{ rtrim(rtrim(inr($item['gst_rate']), '0'), '.') }}%</td>
+                                                    <td class="px-3 py-1.5 text-right font-mono text-gray-600 tabular-nums">{{ (0 + (float) $item['quantity']) }}</td>
+                                                    <td class="px-3 py-1.5 text-right text-gray-600">{{ (0 + (float) $item['gst_rate']) }}%</td>
                                                     <td class="px-3 py-1.5 text-right font-mono font-medium tabular-nums">₹{{ rupees($item['amount']) }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
-                                        <tfoot class="bg-gray-50/80 border-t border-gray-200 text-[11px]">
+                                        <tfoot class="bg-gray-50/80 border-t border-gray-200 text-xs">
                                             <tr>
                                                 <td colspan="3" class="px-3 py-1 text-right text-gray-500">Subtotal</td>
                                                 <td class="px-3 py-1 text-right font-mono tabular-nums">₹{{ rupees($totals['subtotal']) }}</td>
@@ -153,7 +153,7 @@
                                         <div class="font-medium text-gray-700">{{ $styleMeta['label'] }} style preview</div>
                                         <div class="mt-1 italic text-gray-500">Your line items, totals and terms appear here.</div>
                                         @if (! empty($tpl['items'][0]['gst_rate']))
-                                            <div class="mt-2 text-xs text-gray-600 font-medium">Default GST: {{ rtrim(rtrim(inr($tpl['items'][0]['gst_rate']), '0'), '.') }}%</div>
+                                            <div class="mt-2 text-xs text-gray-600 font-medium">Default GST: {{ (0 + (float) $tpl['items'][0]['gst_rate']) }}%</div>
                                         @endif
                                     </div>
                                 @endif

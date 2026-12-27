@@ -82,7 +82,7 @@ class XssEscapingTest extends TestCase
             ->filter(fn (RouteDef $r) => in_array('GET', $r->methods(), true))
             ->filter(fn (RouteDef $r) => collect($r->gatherMiddleware())->contains(fn ($m) => $m === 'auth' || str_starts_with((string) $m, 'auth:')))
             ->reject(fn (RouteDef $r) => in_array($r->uri(), ['logout', 'backup/download', 'api/backup/download'], true)
-                || str_starts_with($r->uri(), 'admin') || array_intersect($r->parameterNames(), ['token', 'hash', 'path', 'slug', 'provider']) !== []);
+                || str_starts_with($r->uri(), 'admin') || array_intersect($r->parameterNames(), ['token', 'hash', 'path', 'slug', 'guide', 'provider']) !== []);
         $count = 0;
         $pdfs = 0;
 

@@ -21,6 +21,10 @@
         </div>
         <x-input-error :messages="$errors->get('phone')" for="phone" class="mt-2" />
 
+        @if ($askCode || $errors->has('referral_code'))
+            <x-referral-code-field class="mt-4" />
+        @endif
+
         <x-signup-consent />
 
         <x-primary-button class="w-full mt-6 min-h-[48px] !rounded-lg !text-base">

@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Mail\QuotationMail;
 use App\Models\AuditLog;
 use App\Models\Quotation;
-use App\Support\NumberToWords;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -115,14 +113,11 @@ class QuotationShareController extends Controller
         abort_if($quotation->isDeclined(), 410, 'This quotation has been declined and is no longer available.');
 
         $quotation->load(['items.product:id,name', 'customer.state', 'company.state']);
-        $amountInWords = NumberToWords::indianRupees((float) $quotation->grand_total, $quotation->currency);
         // Default ink-saver for the public link too — recipients almost always
         // print rather than re-share digitally.
         $print = ! $request->boolean('color');
 
-        $pdf = Pdf::loadView('quotations.pdf', compact('quotation', 'amountInWords', 'print'))
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+        $pdf = \App\Support\QuotationPdf::make($quotation, $print);
 
         $filename = $quotation->pdfFilename();
 

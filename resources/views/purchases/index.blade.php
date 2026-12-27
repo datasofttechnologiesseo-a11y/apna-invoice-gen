@@ -11,7 +11,7 @@
                 return null;
             }
             if ((float) $bill->balance <= 0) {
-                return ['Due ' . $bill->due_date->format('d M Y'), 'text-gray-400', true];
+                return ['Due ' . $bill->due_date->format('d M Y'), 'text-gray-500', true];
             }
             $late = $bill->isOverdue() ? (int) $bill->due_date->copy()->startOfDay()->diffInDays(now()->startOfDay()) : 0;
             if ($late > 0) {
@@ -206,7 +206,7 @@
                                         </td>
                                         <td class="px-2 xl:px-2.5 py-3 whitespace-nowrap hidden 2xl:table-cell">
                                             @if (! $dueLine)
-                                                <span class="text-gray-400">–</span>
+                                                <span class="text-gray-500">–</span>
                                             @else
                                                 <span class="{{ $dueLine[1] }}" title="Due {{ $bill->due_date->format('d M Y') }}">{{ $dueLine[2] ? $bill->due_date->format('d M Y') : $dueLine[0] }}</span>
                                             @endif

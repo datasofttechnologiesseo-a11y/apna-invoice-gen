@@ -2,7 +2,7 @@
 
 @php
     $whatsapp = config('seo.contact.whatsapp_url');
-    $email = config('contacts.support');
+    $email = config('contacts.email');
 @endphp
 
 {{-- Sign-up is where a new user is most likely to get stuck with no way out:

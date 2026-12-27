@@ -154,7 +154,9 @@ class InternalLinker
             if (! RouteFacade::has($routeName)) {
                 continue;   // a renamed route should not fatal the blog
             }
-            $url = route($routeName, [], false);
+            // "pages.guide:gst-changes" is a route with its one parameter.
+            [$name, $slug] = array_pad(explode(':', $routeName, 2), 2, null);
+            $url = route($name, $slug === null ? [] : [$slug], false);
             foreach ((array) $phrases as $phrase) {
                 $phrase = trim((string) $phrase);
                 if ($phrase !== '') {

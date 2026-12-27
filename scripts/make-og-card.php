@@ -88,7 +88,7 @@ function renderCard(array $card, string $out, string $fontBold, string $fontReg,
         $sw = imagesx($shot);
         $sh = imagesy($shot);
         // Leave out the dark sidebar so the screen reads at thumbnail size.
-        $cropX = (int) round($sw * 0.155);
+        $cropX = (int) round($sw * ($card['crop'] ?? 0.155));
         $cropW = $sw - $cropX;
         $cropH = (int) min($sh, round($cropW * 0.78));
         $tw = 560;
@@ -213,7 +213,7 @@ $cards = [
     'og/cash-memo-format' => [
         'eyebrow' => 'CASH MEMO  ·  FORMAT AND MAKER',
         'headline' => ['Cash memo format,', 'ready to print.'],
-        'tagline' => ['For cash purchases where the seller gives no bill.', 'Make one online.'],
+        'tagline' => ['What a cash memo must show, GST on cash sales,', 'and how to print one.'],
     ],
     'og/credit-note-format' => [
         'eyebrow' => 'SECTION 34  ·  FORMAT AND RULES',
@@ -221,9 +221,9 @@ $cards = [
         'tagline' => ['Returns, rate corrections and discounts after sale.', 'With the 30 November time limit.'],
     ],
     'og/pricing' => [
-        'eyebrow' => 'PRICING  ·  NO CARD',
-        'headline' => ['No card required', 'to sign up.'],
-        'tagline' => ['No limit on invoices, customers or users.', 'For shops, traders, service firms and CAs.'],
+        'eyebrow' => 'PRICING',
+        'headline' => ['5 invoices included,', 'then ₹199 a month.'],
+        'tagline' => ['Every feature, all your businesses and your team.', 'Paid by UPI. No card required.'],
     ],
     'og/how-to-use' => [
         'eyebrow' => 'STEP BY STEP GUIDE',
@@ -252,6 +252,32 @@ $cards = [
         'tagline' => ['Invoices, HSN codes, GSTR-1, GSTR-3B', 'and getting paid on time.'],
     ],
 ];
+
+// One card per feature page (config/feature_pages.php): brand/og/feature-<slug>.png.
+$features = require __DIR__ . '/../config/feature_pages.php';
+$twoLines = function (string $text, int $width): array {
+    $lines = explode("\n", wordwrap($text, $width, "\n"));
+
+    return [$lines[0], implode(' ', array_slice($lines, 1))];
+};
+foreach ($features['pages'] as $slug => $f) {
+    $cards['og/feature-' . $slug] = [
+        'eyebrow' => mb_strtoupper($features['groups'][$f['group']]),
+        'headline' => $twoLines($f['title'], (int) ceil(mb_strlen($f['title']) / 2) + 3),
+        'tagline' => $twoLines($f['hint'] . '.', 32),
+        'screen' => $f['screen'][0],
+        'crop' => 0.176,
+    ];
+}
+
+// One card per guide (config/guide_pages.php): brand/og/<slug>.png.
+foreach ((require __DIR__ . '/../config/guide_pages.php')['pages'] as $slug => $g) {
+    $cards['og/' . $slug] = [
+        'eyebrow' => 'GUIDE',
+        'headline' => [$g['card'][0], $g['card'][1]],
+        'tagline' => [$g['card'][2], $g['card'][3]],
+    ];
+}
 
 $only = $argv[1] ?? null;
 $written = 0;

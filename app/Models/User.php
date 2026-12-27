@@ -140,6 +140,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'computer_key',
+        'phone_key',
     ];
 
     /**
@@ -161,14 +163,19 @@ class User extends Authenticatable
             'review_given_at' => 'datetime',
             'notifications_seen_at' => 'datetime',
             'lifetime_free_at' => 'datetime',
+            'referred_friends' => 'integer',
+            'referral_months_used' => 'integer',
+            'plan_ends_on' => 'date',
+            'plan_notice_sent_at' => 'datetime',
             'signup_attribution' => 'array',
             'guide_completed_at' => 'datetime',
         ];
     }
 
     /**
-     * Earned through the referral offer (a referred friend issued an invoice).
-     * Billing, when paid plans arrive, must never charge this account.
+     * Earned through the first referral offer. It is no longer given for new
+     * sign-ups (see ReferralRewards), and stays with everyone who earned it.
+     * The monthly plan is never asked of this account (see PlanService).
      */
     public function hasLifetimeFreeAccess(): bool
     {

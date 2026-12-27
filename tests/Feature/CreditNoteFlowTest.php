@@ -169,6 +169,9 @@ class CreditNoteFlowTest extends TestCase
                 'credit_note_date' => now()->toDateString(),
                 'amount' => 100,
                 'reason' => 'other',
+                // Each opened form has its own key; without one, the same
+                // details at once are taken for a double submit.
+                'form_key' => "form-{$i}",
             ]);
         }
 

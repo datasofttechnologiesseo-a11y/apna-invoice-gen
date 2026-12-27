@@ -64,7 +64,7 @@
         <div class="flex flex-wrap gap-3 pt-3">
             <button type="button" @click="save()" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Save preferences</button>
             <button type="button" @click="acceptAll()" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-white ring-1 ring-gray-300 hover:ring-gray-400 text-gray-800 font-semibold transition">Accept all</button>
-            <button type="button" @click="rejectAll()" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-white ring-1 ring-gray-300 hover:ring-gray-400 text-gray-800 font-semibold transition">Reject non-essential</button>
+            <button type="button" @click="rejectAll()" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-white ring-1 ring-gray-300 hover:ring-gray-400 text-gray-800 font-semibold transition">Only essential</button>
             <span x-show="saved" x-transition class="self-center text-sm text-money-700 font-medium">✓ Saved</span>
         </div>
     </div>
@@ -73,6 +73,7 @@
     <ul>
         <li><strong>Session cookies</strong> (essential): keep you logged in.</li>
         <li><strong>XSRF-TOKEN</strong> (essential): protects against cross-site request forgery.</li>
+        <li><strong>Pages and entries kept on your device</strong> (essential): so you can bill without internet. The pages are removed when you log out. Entries not sent yet stay until they are sent or you delete them.</li>
         <li><strong>Product analytics</strong> (optional): anonymous feature-usage metrics.</li>
         <li><strong>Marketing</strong> (optional): ad measurement pixels for campaigns.</li>
     </ul>

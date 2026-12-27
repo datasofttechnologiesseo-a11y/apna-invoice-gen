@@ -26,6 +26,8 @@ final class Team
         'profile.edit', 'profile.update', 'profile.destroy', 'profile.privacy', 'profile.privacy.*',
         'profile.me', 'profile.logout', 'profile.updatePassword',
         'logout', 'verification.*', 'password.*', 'companies.switch', 'companies.index', 'team.join', 'team.accept', 'team.leave', 'guide.complete',
+        // Support looking at a member's account must always be able to go back.
+        'admin.impersonation.stop',
     ];
 
     /** Where a role starts: the dashboard, or for billing staff (no dashboard) the invoice list. */

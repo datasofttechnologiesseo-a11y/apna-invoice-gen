@@ -199,31 +199,31 @@
                                 <td class="px-4 py-2.5"><strong>3.1(b)</strong> Zero rated <span class="text-xs text-gray-500">(6A exports + 6B SEZ, net of 9B)</span></td>
                                 <td class="{{ $num }}">{{ rupees($summary['zero_taxable']) }}</td>
                                 <td class="{{ $num }}">{{ rupees($summary['zero_igst']) }}</td>
-                                <td class="{{ $num }} text-gray-400">–</td>
-                                <td class="{{ $num }} text-gray-400">–</td>
+                                <td class="{{ $num }} text-gray-500">–</td>
+                                <td class="{{ $num }} text-gray-500">–</td>
                             </tr>
                             <tr>
                                 <td class="px-4 py-2.5"><strong>3.1(c)</strong> Nil rated{{ (float) ($summary['exempt'] ?? 0) != 0 ? ' and exempt' : '' }} <span class="text-xs text-gray-500">(Table 8)</span></td>
                                 <td class="{{ $num }}">{{ rupees($summary['nil']) }}</td>
-                                <td class="{{ $num }} text-gray-400">–</td>
-                                <td class="{{ $num }} text-gray-400">–</td>
-                                <td class="{{ $num }} text-gray-400">–</td>
+                                <td class="{{ $num }} text-gray-500">–</td>
+                                <td class="{{ $num }} text-gray-500">–</td>
+                                <td class="{{ $num }} text-gray-500">–</td>
                             </tr>
                             @if ((float) ($summary['non_gst'] ?? 0) != 0)
                                 <tr>
                                     <td class="px-4 py-2.5"><strong>3.1(e)</strong> Non-GST <span class="text-xs text-gray-500">(Table 8)</span></td>
                                     <td class="{{ $num }}">{{ rupees($summary['non_gst']) }}</td>
-                                    <td class="{{ $num }} text-gray-400">–</td>
-                                    <td class="{{ $num }} text-gray-400">–</td>
-                                    <td class="{{ $num }} text-gray-400">–</td>
+                                    <td class="{{ $num }} text-gray-500">–</td>
+                                    <td class="{{ $num }} text-gray-500">–</td>
+                                    <td class="{{ $num }} text-gray-500">–</td>
                                 </tr>
                             @endif
                             <tr class="text-gray-600">
                                 <td class="px-4 py-2.5">Reverse-charge sales <span class="text-xs text-gray-500">(tax paid by your customer, not in 3B)</span></td>
                                 <td class="{{ $num }}">{{ rupees($summary['rcm_taxable']) }}</td>
-                                <td class="{{ $num }} text-gray-400">–</td>
-                                <td class="{{ $num }} text-gray-400">–</td>
-                                <td class="{{ $num }} text-gray-400">–</td>
+                                <td class="{{ $num }} text-gray-500">–</td>
+                                <td class="{{ $num }} text-gray-500">–</td>
+                                <td class="{{ $num }} text-gray-500">–</td>
                             </tr>
                         </tbody>
                     </table>
@@ -248,7 +248,7 @@
                 <details class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden group" @if (count($rows) && $loop->first) open @endif>
                     <summary class="px-5 py-3 cursor-pointer select-none flex items-center justify-between gap-3 hover:bg-gray-50">
                         <span class="font-semibold text-gray-900">{{ $title }}</span>
-                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full {{ count($rows) ? 'bg-brand-50 text-brand-800' : 'bg-gray-100 text-gray-500' }}">{{ count($rows) }} {{ \Illuminate\Support\Str::plural('row', count($rows)) }}</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full {{ count($rows) ? 'bg-brand-50 text-brand-800' : 'bg-gray-100 text-gray-600' }}">{{ count($rows) }} {{ \Illuminate\Support\Str::plural('row', count($rows)) }}</span>
                     </summary>
                     @if (count($rows))
                         <div class="overflow-x-auto border-t border-gray-100">

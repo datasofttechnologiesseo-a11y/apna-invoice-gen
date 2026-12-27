@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * The referral offer, end to end through the real sign-up: a friend who
  * signs up with your link and then ISSUES their first invoice earns you
- * lifetime free access. A sign-up or a draft earns nothing, the reward is
+ * one of the ten friends that give a month of the plan. A sign-up or a draft earns nothing, the reward is
  * given once, and nobody can earn it from their own invoices.
  *
  * (tests/Feature/ReferralRewardTest.php builds the referral rows by hand;
@@ -86,7 +86,7 @@ class ReferralJourneyTest extends TestCase
         return Customer::where('user_id', $user->id)->latest('id')->firstOrFail();
     }
 
-    public function test_a_friend_who_signs_up_with_the_link_and_issues_a_first_invoice_earns_the_referrer_lifetime_free_access(): void
+    public function test_a_friend_who_signs_up_with_the_link_and_issues_a_first_invoice_counts_for_the_referrer(): void
     {
         $aBiz = $this->makeBusiness([], ['name' => 'Arbaz Khan', 'email' => 'arbaz@khantraders.example']);
         $a = $this->ownerOf($aBiz);
@@ -132,11 +132,11 @@ class ReferralJourneyTest extends TestCase
         $this->assertSame('2026-10-12 11:00:00', $referral->signed_up_at->format('Y-m-d H:i:s'));
         $this->assertNull($referral->rewarded_at);
         $this->assertNull(session('referral_code'), 'the remembered code is used once');
-        $this->assertNull($a->fresh()->lifetime_free_at, 'a sign-up alone earns nothing');
+        $this->assertSame(0, $a->fresh()->referred_friends, 'a sign-up alone earns nothing');
 
         // A sees the friend, waiting.
         $text = $this->flatten($this->actingAs($a)->get(route('referrals.index'))->assertOk()->getContent());
-        $this->assertStringContainsString('Sign-ups 1 Waiting for first invoice 1 Rewarded 0', $text);
+        $this->assertStringContainsString('Sign-ups 1 Waiting for first invoice 1 Counted 0', $text);
         $this->assertStringContainsString('Rahul Mehta Joined 12 Oct 2026 Waiting for first invoice', $text);
         $this->assertStringNotContainsString('Your account has no subscription fee', $text);
 
@@ -146,7 +146,7 @@ class ReferralJourneyTest extends TestCase
         $this->assertSame('draft', $draft->status);
         // 1 x 1,000 @ 18% intra-state = 1,180.
         $this->assertMoney(1180, $draft->grand_total);
-        $this->assertNull($a->fresh()->lifetime_free_at, 'a draft is not an issued invoice');
+        $this->assertSame(0, $a->fresh()->referred_friends, 'a draft is not an issued invoice');
         $this->assertSame('pending', $referral->fresh()->reward_status);
 
         // ── B issues the first invoice: A earns lifetime free access ──────
@@ -155,9 +155,8 @@ class ReferralJourneyTest extends TestCase
         $this->assertSame((int) $b->id, (int) $issued->user_id);
 
         $a->refresh();
-        $this->assertNotNull($a->lifetime_free_at);
-        $this->assertSame('2026-10-12 11:00:00', $a->lifetime_free_at->format('Y-m-d H:i:s'));
-        $this->assertTrue($a->hasLifetimeFreeAccess());
+        $this->assertSame(1, $a->referred_friends);
+        $this->assertNull($a->lifetime_free_at, 'the old offer is not given to new sign-ups');
         $referral->refresh();
         $this->assertSame('rewarded', $referral->reward_status);
         $this->assertSame('2026-10-12 11:00:00', $referral->rewarded_at->format('Y-m-d H:i:s'));
@@ -167,20 +166,20 @@ class ReferralJourneyTest extends TestCase
         $this->travel(3)->days();
         $second = $this->webIssued($b, $customer);
         $this->assertSame('INV/2026-27/0002', $second->invoice_number);
-        $this->assertSame('2026-10-12 11:00:00', $a->fresh()->lifetime_free_at->format('Y-m-d H:i:s'));
+        $this->assertSame(1, $a->fresh()->referred_friends);
         $this->assertSame('2026-10-12 11:00:00', $referral->fresh()->rewarded_at->format('Y-m-d H:i:s'));
         $this->assertSame(1, Referral::count());
-        $this->assertSame(1, User::whereNotNull('lifetime_free_at')->count());
+        $this->assertSame(1, User::where('referred_friends', '>', 0)->count());
 
         // ── A's page and the app show the reward ──────────────────────────
         $text = $this->flatten($this->actingAs($a)->get(route('referrals.index'))->assertOk()->getContent());
-        $this->assertStringContainsString('Your account has no subscription fee, for life.', $text);
-        $this->assertStringContainsString('Earned on 12 Oct 2026, when Rahul Mehta issued their first invoice.', $text);
-        $this->assertStringContainsString('Sign-ups 1 Waiting for first invoice 0 Rewarded 1', $text);
+        $this->assertStringContainsString('1 of 10 friends for your next month', $text);
+        $this->assertStringContainsString('9 more friends and you get 1 month of the plan at no charge.', $text);
+        $this->assertStringContainsString('Sign-ups 1 Waiting for first invoice 0 Counted 1', $text);
 
         $this->apiAs($a)->getJson('/api/referrals')->assertOk()
-            ->assertJsonPath('lifetime_free', true)
-            ->assertJsonPath('lifetime_free_since', '2026-10-12')
+            ->assertJsonPath('lifetime_free', false)
+            ->assertJsonPath('friends_counted', 1)
             ->assertJsonPath('stats.total', 1)
             ->assertJsonPath('stats.pending', 0)
             ->assertJsonPath('stats.rewarded', 1)
@@ -188,7 +187,7 @@ class ReferralJourneyTest extends TestCase
             ->assertJsonPath('referrals.0.reward_status', 'rewarded');
     }
 
-    public function test_an_unknown_referral_code_is_ignored(): void
+    public function test_an_unknown_referral_code_is_pointed_out_and_a_typed_one_counts(): void
     {
         $aBiz = $this->makeBusiness();
         $a = $this->ownerOf($aBiz);
@@ -198,16 +197,25 @@ class ReferralJourneyTest extends TestCase
         $this->get('/register?ref=AI-K7Q3')->assertOk()->assertDontSee('Referral code applied');
         $this->assertNull(session('referral_code'));
 
-        // Nor does a code typed into the hidden field by hand do anything.
-        $b = $this->signUp('Sunita Rao', 'sunita@raoprints.example', '9988776655', ['referral_code' => 'ai-k7q3']);
+        // A wrong code typed at sign-up is said at once, not dropped in silence.
+        $this->get('/register')->assertSee('Have a referral code?');
+        $this->from('/register')->post('/register', ['name' => 'Sunita Rao', 'email' => 'sunita@raoprints.example', 'phone' => '9988776655',
+            'password' => 'Friend#2026-pass', 'terms_accepted' => '1', 'referral_code' => 'ai-k7q3'])->assertSessionHasErrors('referral_code');
+        $this->get('/register')->assertSee('We do not know this referral code')->assertSee('value="AI-K7Q3"', false);
+        $b = $this->signUp('Sunita Rao', 'sunita@raoprints.example', '9988776655', ['referral_code' => '']);
         $this->assertNull($b->referred_by_user_id);
         $this->assertSame(0, Referral::count());
 
         // Her first invoice rewards nobody.
         $customer = $this->onboard($b, 'Rao Prints', 'Desai Book Depot');
         $this->webIssued($b, $customer);
-        $this->assertSame(0, User::whereNotNull('lifetime_free_at')->count());
-        $this->assertNull($a->fresh()->lifetime_free_at);
+        $this->assertSame(0, User::where('referred_friends', '>', 0)->count());
+        $this->assertSame(0, $a->fresh()->referred_friends);
+    
+        // The right code, typed in lower case without the link, counts.
+        $this->post(route('logout'));
+        $c = $this->signUp('Imran Shaikh', 'imran@shaikh.example', '9988776644', ['referral_code' => ' ai-k7q2 ']);
+        $this->assertSame((int) $a->id, (int) $c->referred_by_user_id);
     }
 
     public function test_a_referrer_cannot_use_their_own_link_or_earn_from_their_own_invoices(): void
@@ -233,7 +241,7 @@ class ReferralJourneyTest extends TestCase
         $inSecond = $this->webIssued($a->fresh(), $this->customerOf($second));
         $this->assertSame((int) $second->id, (int) $inSecond->company_id);
 
-        $this->assertNull($a->fresh()->lifetime_free_at);
+        $this->assertSame(0, $a->fresh()->referred_friends);
         $this->assertSame(0, Referral::count());
 
         // A malformed referral row naming A as their own referee (legacy data,
@@ -243,7 +251,7 @@ class ReferralJourneyTest extends TestCase
             'reward_status' => 'pending', 'signed_up_at' => now(),
         ]);
         $this->webIssued($a->fresh(), $this->customerOf($second, '27', ['name' => 'Bhosale Mart']));
-        $this->assertNull($a->fresh()->lifetime_free_at);
+        $this->assertSame(0, $a->fresh()->referred_friends);
         $this->assertSame('pending', Referral::firstOrFail()->reward_status);
     }
 
@@ -277,7 +285,7 @@ class ReferralJourneyTest extends TestCase
         $this->assertSame((int) $aBiz->id, (int) $inA->company_id);
         $this->assertSame((int) $a->id, (int) $inA->user_id, "a member's invoice is the owner's");
         $this->assertSame('INV-0001', $inA->invoice_number, "A's own series");
-        $this->assertNull($a->fresh()->lifetime_free_at, "billing in the referrer's own business is not the friend's first invoice");
+        $this->assertSame(0, $a->fresh()->referred_friends, "billing in the referrer's own business is not the friend's first invoice");
         $this->assertSame('pending', Referral::where('referee_user_id', $b->id)->value('reward_status'));
 
         // Back in B's own business, B's first invoice earns A the reward.
@@ -286,7 +294,7 @@ class ReferralJourneyTest extends TestCase
         $own = $this->webIssued($b->fresh(), $bCustomer);
         $this->assertSame((int) $b->id, (int) $own->user_id);
         $this->assertSame('INV/2026-27/0001', $own->invoice_number);
-        $this->assertNotNull($a->fresh()->lifetime_free_at);
+        $this->assertSame(1, $a->fresh()->referred_friends);
         $this->assertSame('rewarded', Referral::where('referee_user_id', $b->id)->value('reward_status'));
     }
 

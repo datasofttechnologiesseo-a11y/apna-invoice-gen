@@ -79,6 +79,7 @@ class CustomerController extends Controller
 
         $data = $this->ledgerData($request, $company, $customer);
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('customers.ledger-pdf', $data)->setPaper('a4');
+        \App\Support\PdfPages::numbered($pdf, 'Statement of account · ' . $customer->name);
         $name = 'statement-' . (\Illuminate\Support\Str::slug($customer->name) ?: $customer->id)
             . ($data['from'] ? '-' . $data['from']->format('Ymd') . '-' . $data['to']->format('Ymd') : '') . '.pdf';
 
@@ -88,9 +89,10 @@ class CustomerController extends Controller
     /**
      * Ledger entries for a customer, optionally for a period (?from, ?to):
      * everything before the period is carried in as the opening balance, so
-     * the closing balance is the same whatever period is picked.
+     * the closing balance is the same whatever period is picked. Also what
+     * the app's ledger (Api\CustomerController) is built from.
      */
-    private function ledgerData(Request $request, \App\Models\Company $company, Customer $customer): array
+    public function ledgerData(Request $request, \App\Models\Company $company, Customer $customer): array
     {
         $customer->load('state');
         $parse = function ($v) {
@@ -144,7 +146,7 @@ class CustomerController extends Controller
                 'date' => $inv->invoice_date,
                 'type' => 'invoice',
                 'ref' => $inv->invoice_number,
-                'particulars' => 'Invoice raised',
+                'particulars' => $inv->isDebitNote() ? 'Debit note raised' : 'Invoice raised',
                 'debit' => (float) $inv->grand_total,
                 'credit' => 0.0,
                 'invoice' => $inv,

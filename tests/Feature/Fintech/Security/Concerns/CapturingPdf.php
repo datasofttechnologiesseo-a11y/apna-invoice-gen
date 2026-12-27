@@ -45,6 +45,12 @@ class CapturingPdf
         return '%PDF-1.4 captured';
     }
 
+    /** Asked for through getDomPDF()->getCanvas(), which __call answers. */
+    public function get_page_count(): int
+    {
+        return 1;
+    }
+
     public function __call($method, $args)
     {
         return $this;

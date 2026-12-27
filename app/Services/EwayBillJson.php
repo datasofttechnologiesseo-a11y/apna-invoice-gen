@@ -195,7 +195,7 @@ class EwayBillJson
         $billToState = $export ? 99 : $code($customer?->state);
 
         $items = [];
-        $taxable = $cgst = $sgst = $igst = 0.0;
+        $taxable = $cgst = $sgst = $igst = $cessAdvol = $cessNonAdvol = 0.0;
         $mainHsn = '';
         $mainValue = -1.0;
         foreach ($invoice->items->values() as $item) {
@@ -211,6 +211,12 @@ class EwayBillJson
             if ((float) $item->cgst_amount + (float) $item->sgst_amount + (float) $item->igst_amount <= 0) {
                 $rate = 0.0;
             }
+            // Compensation cess charged on the line: per unit ("non ad
+            // valorem") and the rest at its rate, split as on the e-invoice.
+            $cess = NicText::money($item->cess_amount ?? 0);
+            $cessRate = $cess > 0 ? (float) ($item->cess_rate ?? 0) : 0.0;
+            $cessUnit = $cess > 0 ? (float) ($item->cess_per_unit ?? 0) : 0.0;
+            $lineNonAdvol = min($cess, round((float) $item->quantity * $cessUnit, 2));
             $unit = Gstr1Builder::uqc($item->unit, $hsn);
             $items[] = [
                 'itemNo' => count($items) + 1,
@@ -223,18 +229,20 @@ class EwayBillJson
                 'sgstRate' => $interstate ? 0 : NicText::rate($rate / 2),
                 'cgstRate' => $interstate ? 0 : NicText::rate($rate / 2),
                 'igstRate' => $interstate ? NicText::rate($rate) : 0,
-                'cessRate' => 0,
-                'cessNonAdvol' => 0,
+                'cessRate' => $cessRate > 0 ? NicText::rate($cessRate) : 0,
+                'cessNonAdvol' => $cessUnit > 0 ? 0 + round($cessUnit, 2) : 0,
             ];
             $taxable += $value;
             $cgst += (float) $item->cgst_amount;
             $sgst += (float) $item->sgst_amount;
             $igst += (float) $item->igst_amount;
+            $cessNonAdvol += $lineNonAdvol;
+            $cessAdvol += $cess - $lineNonAdvol;
             if ($value > $mainValue) {
                 [$mainHsn, $mainValue] = [$hsn, $value];
             }
         }
-        [$taxable, $cgst, $sgst, $igst] = array_map(fn ($v) => round($v, 2), [$taxable, $cgst, $sgst, $igst]);
+        [$taxable, $cgst, $sgst, $igst, $cessAdvol, $cessNonAdvol] = array_map(fn ($v) => round($v, 2), [$taxable, $cgst, $sgst, $igst, $cessAdvol, $cessNonAdvol]);
         $total = NicText::money($invoice->grand_total);
 
         $mode = $invoice->transport_mode ?: 'Road';
@@ -271,9 +279,9 @@ class EwayBillJson
             'cgstValue' => $cgst,
             'sgstValue' => $sgst,
             'igstValue' => $igst,
-            'cessValue' => 0,
-            'TotNonAdvolVal' => 0,
-            'OthValue' => round($total - ($taxable + $cgst + $sgst + $igst), 2),
+            'cessValue' => $cessAdvol > 0 ? $cessAdvol : 0,
+            'TotNonAdvolVal' => $cessNonAdvol > 0 ? $cessNonAdvol : 0,
+            'OthValue' => round($total - ($taxable + $cgst + $sgst + $igst + $cessAdvol + $cessNonAdvol), 2),
             'totInvValue' => $total,
             'transMode' => self::MODES[$mode] ?? 1,
             'transDistance' => (int) $invoice->transport_distance_km,

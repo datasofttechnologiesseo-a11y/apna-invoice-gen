@@ -4,7 +4,7 @@
 --}}
 @php
     $included = [
-        ['Unlimited invoices', 'Also quotations, credit notes, customers and items.'],
+        ['Invoices and quotations', 'Also credit notes, proforma invoices and delivery challans.'],
         ['GST returns', 'GSTR-1 JSON, GSTR-3B, IFF, CMP-08 and GSTR-9, with a filing record.'],
         ['GSTR-2B match', 'Each supplier bill checked against your 2B.'],
         ['E-invoice and e-way bill', 'Upload files for the government portals.'],
@@ -21,11 +21,13 @@
             <div class="relative overflow-hidden rounded-2xl bg-brand-800 p-7 text-white shadow-brand">
                 <div class="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10" aria-hidden="true"></div>
                 <div class="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-accent-400/15" aria-hidden="true"></div>
-                <p class="relative text-sm font-semibold text-brand-200">Sign up</p>
+                <p class="relative text-sm font-semibold text-brand-200">Monthly plan</p>
                 <p class="relative mt-2 flex items-baseline gap-2">
-                    <span class="font-display text-3xl font-extrabold tracking-tight">No card required</span>
+                    <span class="font-display text-5xl font-extrabold tracking-tight tabular-nums">₹{{ config('billing.price') }}</span>
+                    <span class="text-brand-100">per month, GST included</span>
                 </p>
-                <p class="relative mt-3 text-sm leading-relaxed text-brand-100">No card to sign up, and no limit on invoices, customers or users.</p>
+                <p class="relative mt-3 text-sm leading-relaxed text-brand-100">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account. No card required.</p>
+                <x-early-offer class="relative mt-4" />
                 @guest
                     <a href="#signup" data-lp-signup class="relative mt-6 flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 font-semibold text-brand-800 shadow-sm transition hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
                 @endguest
@@ -34,7 +36,7 @@
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-accent-950" aria-hidden="true">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
                 </span>
-                <p class="text-sm leading-relaxed text-gray-800"><strong class="font-semibold text-gray-900">Refer a friend.</strong> Share your code from the app. When a friend signs up with it and issues their first invoice, you never pay a subscription fee.</p>
+                <p class="text-sm leading-relaxed text-gray-800"><strong class="font-semibold text-gray-900">Refer a friend.</strong> {{ \App\Services\ReferralRewards::offer() }}</p>
             </div>
         </div>
 

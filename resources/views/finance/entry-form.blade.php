@@ -4,12 +4,12 @@
             <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">
                 {{ $expense->exists ? 'Edit expense' : 'Add expense' }}
             </h1>
-            <a href="{{ route('finance.expenses') }}" class="text-sm text-gray-500 hover:text-gray-700">← All expenses</a>
+            <a href="{{ route('finance.expenses') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-sm text-gray-600 hover:text-gray-900">← All expenses</a>
         </div>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             @include('finance.partials.tabs')
 
             @if (session('error'))
@@ -70,7 +70,7 @@
                                     </svg>
                                 </div>
                                 <div class="flex-1">
-                                    <h3 class="font-bold text-gray-900 group-hover:text-accent-700">Cash memo <span class="text-[10px] font-semibold text-accent-700 bg-accent-50 px-2 py-0.5 rounded uppercase tracking-wider align-middle ml-1">Generates voucher</span></h3>
+                                    <h3 class="font-bold text-gray-900 group-hover:text-accent-700">Cash memo <span class="text-xs font-semibold text-accent-700 bg-accent-50 px-2 py-0.5 rounded uppercase tracking-wider align-middle ml-1">Generates voucher</span></h3>
                                     <p class="text-xs text-gray-500 mt-0.5">Cash purchase without a proper bill</p>
                                 </div>
                             </div>
@@ -95,6 +95,10 @@
                 <form method="POST" action="{{ $expense->exists ? route('finance.expenses.update', $expense) : route('finance.expenses.store') }}" class="space-y-6">
                     @csrf
                     @if ($expense->exists) @method('PATCH') @endif
+                    {{-- The same form sent twice is saved once. See App\Support\SavedOnce. --}}
+                    @unless ($expense->exists)
+                        <input type="hidden" name="form_key" value="{{ old('form_key', (string) \Illuminate\Support\Str::uuid()) }}">
+                    @endunless
 
                     @if ($errors->any())
                         <div class="p-4 rounded-lg bg-danger-50 border border-danger-200 text-danger-800 text-sm">
@@ -184,9 +188,10 @@
                             {{-- ITC eligibility (CGST Act §17(5)). Default TICKED - most
                                  business purchases are claimable. Untick for blocked
                                  credits so the GSTR-3B helper excludes them. --}}
+                            @php $isComposition = (bool) auth()->user()->ensureCompany()->composition_dealer; @endphp
                             <label class="mt-3 flex items-start gap-2 text-sm text-gray-700">
                                 <input type="checkbox" name="itc_eligible" value="1"
-                                       @checked(old('itc_eligible', $expense->itc_eligible ?? true))
+                                       @checked(old('itc_eligible', $expense->itc_eligible ?? ! $isComposition)) @disabled($isComposition)
                                        class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
                                 <span>
                                     <span class="font-medium">Eligible for input tax credit</span>
@@ -211,7 +216,7 @@
                     </div>
 
                     <div class="flex items-center justify-between pt-4 border-t border-gray-100">
-                        <a href="{{ route('finance.expenses') }}" class="text-sm text-gray-500 hover:underline">← Cancel</a>
+                        <a href="{{ route('finance.expenses') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-sm text-gray-600 hover:underline">Cancel</a>
                         <div class="flex items-center gap-3">
                             @if ($expense->exists)
                                 <x-confirm-form

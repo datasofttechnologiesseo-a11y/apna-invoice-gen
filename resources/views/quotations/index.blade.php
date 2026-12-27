@@ -173,7 +173,7 @@
                                     <th class="px-2.5 xl:px-4 py-3">Customer</th>
                                     <th class="px-2.5 xl:px-4 py-3 text-right">Total</th>
                                     <th class="px-2.5 xl:px-4 py-3">Status</th>
-                                    <th class="px-2.5 xl:px-4 py-3"></th>
+                                    <th class="px-2.5 xl:px-4 py-3"><span class="sr-only">Actions</span></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">

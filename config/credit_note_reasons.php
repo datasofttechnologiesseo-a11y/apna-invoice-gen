@@ -17,7 +17,7 @@ return [
     ],
     'post_sale_discount' => [
         'label' => 'Post-sale discount',
-        'hint' => 'Discount agreed after invoice issue (e.g. volume rebate).',
+        'hint' => 'Discount given after the sale, such as a volume rebate. A registered buyer must reverse the credit on it.',
     ],
     'deficient_service' => [
         'label' => 'Deficient service',

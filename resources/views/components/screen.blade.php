@@ -53,14 +53,14 @@
                 <div class="flex aspect-[390/24] w-full items-center justify-center bg-white" aria-hidden="true">
                     <span class="aspect-square h-[46%] rounded-full bg-gray-900"></span>
                 </div>
-                <img {!! $imgAttrs !!} class="block h-auto w-full">
+                <img {!! $imgAttrs !!} class="block h-auto w-full bg-gray-100">
             </div>
         </div>
     @elseif ($frame === 'laptop')
         <div class="px-[6%]">
             <div class="relative rounded-t-xl bg-gray-900 p-[2%] pb-[2.4%] shadow-2xl ring-1 ring-black/30 sm:rounded-t-2xl">
                 <span class="absolute left-1/2 top-[1.1%] h-1 w-1 -translate-x-1/2 rounded-full bg-gray-600" aria-hidden="true"></span>
-                <img {!! $imgAttrs !!} class="block aspect-[16/10] w-full rounded-[3px] bg-white object-cover object-top sm:rounded-md">
+                <img {!! $imgAttrs !!} class="block aspect-[16/10] w-full rounded-[3px] bg-gray-100 object-cover object-top sm:rounded-md">
             </div>
             <div class="relative -mx-[6.5%] h-2.5 rounded-b-xl bg-gradient-to-b from-gray-200 to-gray-400 shadow-[0_18px_28px_-14px_rgba(15,23,42,0.5)] sm:h-4 sm:rounded-b-2xl" aria-hidden="true">
                 <span class="absolute left-1/2 top-0 h-1 w-[13%] -translate-x-1/2 rounded-b-md bg-gray-400/90 sm:h-1.5"></span>
@@ -78,7 +78,7 @@
                     <span class="ml-2 truncate rounded-md bg-white px-2.5 py-0.5 text-[11px] text-gray-500 ring-1 ring-gray-200">{{ $url }}</span>
                 @endif
             </div>
-            <img {!! $imgAttrs !!} class="block h-auto w-full">
+            <img {!! $imgAttrs !!} class="block h-auto w-full bg-gray-100">
         </div>
     @endif
     @if ($caption)

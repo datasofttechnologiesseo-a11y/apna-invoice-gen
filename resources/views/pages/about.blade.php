@@ -26,7 +26,7 @@
                 '@type' => 'ContactPoint',
                 'contactType' => 'customer support',
                 'telephone' => config('seo.contact.phone_e164'),
-                'email' => 'support@datasofttechnologies.com',
+                'email' => config('contacts.email'),
                 'areaServed' => 'IN',
                 'availableLanguage' => ['English', 'Hindi'],
             ],
@@ -89,7 +89,7 @@
     <p>
         For questions, call or WhatsApp us on
         <a href="tel:{{ config('seo.contact.phone_e164') }}">{{ config('seo.contact.phone_display') }}</a>,
-        email <a href="mailto:hello@datasofttechnologies.com">hello@datasofttechnologies.com</a>,
+        email <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a>,
         or visit <a href="https://www.datasofttechnologies.com/" target="_blank" rel="noopener">datasofttechnologies.com</a>.
     </p>
     <p>

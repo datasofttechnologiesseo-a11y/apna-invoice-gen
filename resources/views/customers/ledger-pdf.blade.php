@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Statement of account {{ $customer->name }}</title>
     @php
-        $drCr = fn ($v) => inr(abs($v)) . ($v > 0.004 ? ' Dr' : ($v < -0.004 ? ' Cr' : ''));
+        $drCr = fn ($v) => inr_col(abs($v)) . ($v > 0.004 ? ' Dr' : ($v < -0.004 ? ' Cr' : ''));
         $abroad = in_array((string) $customer->state?->gst_code, ['96', '97'], true);
         $place = trim(collect([$customer->city, $abroad ? ($customer->country ?: null) : $customer->state?->name])->filter()->implode(', ') . ($customer->postal_code ? ' ' . $customer->postal_code : ''));
     @endphp
@@ -21,6 +21,7 @@
         .label { font-size: 8px; color: #777; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; margin-bottom: 2px; }
         .entries { margin-top: 10px; }
         .entries th { background: #f0f0f0; padding: 5px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid #999; text-align: left; }
+        .entries th.r { text-align: right; }
         .entries td { padding: 4px 5px; border-bottom: 1px solid #e5e5e5; font-size: 9.5px; }
         .r { text-align: right; }
         .mono { font-family: DejaVu Sans Mono, monospace; }
@@ -59,7 +60,7 @@
             </td>
             <td>
                 <div class="label">Balance</div>
-                <div style="font-weight: bold; font-size: 14px;" class="mono">Rs. {{ $drCr($totals['outstanding']) }}</div>
+                <div style="font-weight: bold; font-size: 14px;" class="mono">₹{{ $drCr($totals['outstanding']) }}</div>
                 <div style="color: #555; margin-top: 2px;">
                     {{ $totals['outstanding'] > 0.004 ? 'Payable by you' : ($totals['outstanding'] < -0.004 ? 'Payable to you (advance or refund)' : 'Nothing due') }}
                     as on {{ ($to ?? now('Asia/Kolkata'))->format('d M Y') }}
@@ -95,8 +96,8 @@
                     <td>{{ \Illuminate\Support\Carbon::parse($e['date'])->format('d M Y') }}</td>
                     <td class="mono">{{ $e['ref'] }}</td>
                     <td>{{ $e['particulars'] }}</td>
-                    <td class="r mono">{{ $e['debit'] > 0 ? inr($e['debit']) : '' }}</td>
-                    <td class="r mono">{{ $e['credit'] > 0 ? inr($e['credit']) : '' }}</td>
+                    <td class="r mono">{{ $e['debit'] > 0 ? inr_col($e['debit']) : '' }}</td>
+                    <td class="r mono">{{ $e['credit'] > 0 ? inr_col($e['credit']) : '' }}</td>
                     <td class="r mono">{{ $drCr($e['balance']) }}</td>
                 </tr>
             @empty
@@ -106,8 +107,8 @@
         <tfoot>
             <tr>
                 <td colspan="3">Closing balance</td>
-                <td class="r mono">{{ inr($totals['invoiced']) }}</td>
-                <td class="r mono">{{ inr($totals['received'] + $totals['credited']) }}</td>
+                <td class="r mono">{{ inr_col($totals['invoiced']) }}</td>
+                <td class="r mono">{{ inr_col($totals['received'] + $totals['credited']) }}</td>
                 <td class="r mono">{{ $drCr($totals['outstanding']) }}</td>
             </tr>
         </tfoot>
@@ -115,9 +116,9 @@
 
     <table class="summary">
         @if ($from)<tr><td>Opening balance</td><td class="r mono">{{ $drCr($totals['opening']) }}</td></tr>@endif
-        <tr><td>Invoiced</td><td class="r mono">{{ inr($totals['invoiced']) }}</td></tr>
-        <tr><td>Received</td><td class="r mono">{{ inr($totals['received']) }}</td></tr>
-        <tr><td>Credit notes</td><td class="r mono">{{ inr($totals['credited']) }}</td></tr>
+        <tr><td>Invoiced</td><td class="r mono">{{ inr_col($totals['invoiced']) }}</td></tr>
+        <tr><td>Received</td><td class="r mono">{{ inr_col($totals['received']) }}</td></tr>
+        <tr><td>Credit notes</td><td class="r mono">{{ inr_col($totals['credited']) }}</td></tr>
         <tr class="close"><td>Closing balance</td><td class="r mono">{{ $drCr($totals['outstanding']) }}</td></tr>
     </table>
 

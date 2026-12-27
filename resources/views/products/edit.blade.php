@@ -50,7 +50,7 @@
                             <x-input-error :messages="$errors->get('kind')" for="kind" class="mt-1" />
                         </div>
                         <div>
-                            <x-input-label for="sku" value="Item code (optional)" />
+                            <x-input-label for="sku" value="Item code or barcode (optional)" />
                             <x-text-input id="sku" name="sku" type="text" class="mt-1 block w-full font-mono" :value="old('sku', $product->sku)" maxlength="60" placeholder="e.g. CEMENT-50KG" />
                             <x-input-error :messages="$errors->get('sku')" for="sku" class="mt-1" />
                         </div>
@@ -145,7 +145,7 @@
                             <div>
                                 <x-input-label for="cess_rate" value="Compensation cess %" />
                                 <x-text-input inputmode="decimal" id="cess_rate" name="cess_rate" type="number" step="any" min="0" max="400" class="mt-1 block w-full" :value="old('cess_rate', (float) ($product->cess_rate ?? 0) ?: '')" placeholder="0" />
-                                <p class="mt-1 text-xs text-gray-500">Only for items that still carry cess, such as tobacco.</p>
+                                <p class="mt-1 text-xs text-gray-500">Only for supplies made before 1 February 2026, when the cess ended.</p>
                                 <x-input-error :messages="$errors->get('cess_rate')" for="cess_rate" class="mt-1" />
                             </div>
                             @if (\App\Support\TaxCategory::perUnitCessReady())

@@ -8,7 +8,7 @@
 
     Layout: on desktop the headline and points sit left and the form card
     right. On phones the order is headline, form, points, so the first field
-    is on the first screen. The card is #signup: every other "Create free
+    is on the first screen. The card is #signup: every other "Create
     account" link on the page scrolls here and focuses the name field (script
     at the end), and the phone sticky bar appears once the card has scrolled
     away.
@@ -91,7 +91,7 @@
                     <svg class="h-4 w-4 shrink-0 text-money-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>No card
                 </li>
                 <li class="inline-flex items-center gap-1.5 rounded-full bg-money-50 px-3 py-1.5 ring-1 ring-money-200">
-                    <svg class="h-4 w-4 shrink-0 text-money-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>No limit on invoices
+                    <svg class="h-4 w-4 shrink-0 text-money-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>First {{ config('billing.included_invoices') }} invoices included
                 </li>
                 <li class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 ring-1 ring-gray-200">
                     <span class="flex h-3 w-4 shrink-0 flex-col overflow-hidden rounded-[2px] ring-1 ring-gray-300" aria-hidden="true">
@@ -112,7 +112,7 @@
             <x-screen src="invoice-view.webp" frame="laptop" :eager="true" sizes="(min-width: 1024px) 800px, 90vw"
                       alt="An issued GST tax invoice on a laptop with CGST and SGST, the amount received and share buttons" />
             <x-screen src="m-invoice-form.webp" :mobile="true" sizes="(min-width: 640px) 220px, 27vw"
-                      alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
+                      alt="New invoice on a phone with three items, the total and Save and issue at the bottom"
                       class="absolute bottom-0 right-0 !w-[27%] sm:!w-[28%] !max-w-[220px]" />
 
             {{-- What happened to this sample bill. Decorative: the alt text above carries it. --}}

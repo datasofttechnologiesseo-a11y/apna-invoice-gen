@@ -102,6 +102,10 @@ class Customer extends Model
         return match (true) {
             $this->invoices()->exists() => 'This customer has invoices and cannot be deleted.',
             \App\Models\Quotation::where('customer_id', $this->id)->exists() => 'This customer has quotations and cannot be deleted. Delete the quotations first.',
+            // Deleting the customer took the advance with it, though its receipt
+            // voucher was given and its tax may be in a filed return.
+            \App\Services\CustomerAdvances::available() && \App\Models\CustomerAdvance::where('customer_id', $this->id)->exists()
+                => 'This customer has advances recorded and cannot be deleted.',
             default => null,
         };
     }

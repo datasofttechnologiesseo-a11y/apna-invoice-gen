@@ -19,6 +19,14 @@ use Illuminate\Support\Facades\Hash;
  */
 class AccountCreator
 {
+    public const UNKNOWN_CODE = 'We do not know this referral code. Check it with your friend, or leave it empty.';
+
+    /** A wrong code is said at once: ignored, the friend who gave it would never be counted. */
+    public static function codeRules(): array
+    {
+        return ['nullable', 'string', 'max:32', \Illuminate\Validation\Rule::exists('users', 'referral_code')];
+    }
+
     /**
      * @param array $reg  The pending_registration session payload.
      * @param array $verified  Which contact points were verified at sign-up,

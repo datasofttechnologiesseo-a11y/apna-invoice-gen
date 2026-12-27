@@ -13,6 +13,7 @@
     // Feature areas, each shown with a real screen from a sample business.
     $sections = [
         [
+            'more' => ['e-invoice', 'e-way-bill', 'quotations', 'voice-billing'],
             'id' => 'billing', 'title' => 'GST invoices', 'screen' => 'invoice-form.webp', 'url' => 'apnainvoice.com/invoices/create',
             'alt' => 'Invoice form with four items, HSN codes, GST rates and the IGST total',
             'intro' => 'Pick the customer, add items, and the tax works itself out from the place of supply.',
@@ -33,6 +34,7 @@
             ],
         ],
         [
+            'more' => ['whatsapp-invoice'],
             'id' => 'payments', 'title' => 'Share and get paid', 'screen' => 'm-invoice-view.webp', 'mobile' => true,
             'alt' => 'An issued invoice on a phone, with share and payment buttons',
             'intro' => 'Send the bill the way your customer prefers, and keep track of what has come in.',
@@ -49,6 +51,7 @@
             ],
         ],
         [
+            'more' => ['gstr-2b-reconciliation'],
             'id' => 'purchases', 'title' => 'Purchases and expenses', 'screen' => 'purchases.webp', 'url' => 'apnainvoice.com/purchases',
             'alt' => 'List of purchase invoices with amounts due to each supplier',
             'intro' => 'Enter supplier bills once. Input tax credit and profit and loss follow from them.',
@@ -64,17 +67,20 @@
             ],
         ],
         [
+            'more' => ['inventory'],
             'id' => 'stock', 'title' => 'Items and stock', 'screen' => 'stock.webp', 'url' => 'apnainvoice.com/reports/stock-summary',
             'alt' => 'Stock summary with opening, in, out and closing quantity for each item',
             'intro' => 'Turn on stock for the items you keep, and leave it off for services.',
             'features' => [
                 ['Stock in and out', 'Issued invoices take stock out, purchases bring it in, cancellations and returns put it back.'],
+                ['Barcode billing', 'Save the barcode as the item code. Scan it on a new invoice to add the item, and scan again to add one more.'],
                 ['Low stock', 'Set a reorder level. Items at or below it show on the dashboard.'],
                 ['Adjustments', 'Record damage, breakage or a physical count, with the history of every movement.'],
                 ['Stock summary', 'Opening, in, out and closing for any period, in Excel or PDF.'],
             ],
         ],
         [
+            'more' => ['bank-reconciliation'],
             'id' => 'banking', 'title' => 'Bank reconciliation', 'screen' => 'bank.webp', 'url' => 'apnainvoice.com/bank',
             'alt' => 'Bank statement lines matched to receipts and payments, with one line left to review',
             'intro' => 'Upload the statement you download from net banking. Most lines match on their own.',
@@ -85,6 +91,7 @@
             ],
         ],
         [
+            'more' => ['gstr-1', 'gstr-2b-reconciliation', 'gstr-3b'],
             'id' => 'gst', 'title' => 'GST returns', 'screen' => 'gstr1.webp', 'url' => 'apnainvoice.com/finance/gstr1',
             'alt' => 'GSTR-1 summary for November with B2B, B2C and HSN tables',
             'intro' => 'Prepared from your own invoices and bills. You or your CA file them on the GST portal with your own login.',
@@ -102,18 +109,21 @@
             ],
         ],
         [
+            'more' => ['accounting-export'],
             'id' => 'reports', 'title' => 'Reports for your CA', 'screen' => 'reports.webp', 'url' => 'apnainvoice.com/reports',
             'alt' => 'Reports page listing registers, aging and summary reports',
             'intro' => 'The month-end reports an accountant asks for, in the format they want.',
             'features' => [
+                ['Day book', 'Every bill, receipt, payment and expense of the day in one list, with total money in and out.'],
                 ['Profit and loss', 'Accrual, cash and GST views, net of credit notes and blocked credit.'],
                 ['Aging', 'Who owes you and whom you owe, by 0 to 30, 31 to 60, 61 to 90 and over 90 days.'],
                 ['Registers and ledgers', 'Sales, purchases, receipts, credit notes and a running ledger for each customer.'],
                 ['Excel, CSV, PDF, print', 'Every report and list, for any month, quarter or year.'],
-                ['Tally XML', 'Sales, credit and debit notes and receipts of any period, with their ledgers, ready to import into Tally.'],
+                ['Accounting XML', 'Sales, credit and debit notes and receipts of any period, with their ledgers, for your CA to import.'],
             ],
         ],
         [
+            'more' => [],
             'id' => 'business', 'title' => 'Your business and team', 'screen' => 'dashboard.webp', 'url' => 'apnainvoice.com/dashboard',
             'alt' => 'Dashboard with sales, receivables, payables, overdue invoices and GST due dates',
             'intro' => 'One login for every GSTIN you run, and the right access for each person who helps.',
@@ -123,6 +133,7 @@
                 ['Activity log and books lock', 'Every change is recorded. Lock a closed year so nothing in it can be changed.'],
                 ['Import and backup', 'Bring customers, items and vendors in from Excel. Download all your data any time, or get it by email every week.'],
                 ['On your phone', 'Works in the phone\'s browser and installs on the home screen like an app.'],
+                ['Works without internet', 'Make bills, quotations, customers, items, expenses and purchases with no connection. They are sent when it returns, and each invoice gets its number then.'],
             ],
         ],
     ];
@@ -140,7 +151,7 @@
         'Amounts in lakh and crore, with the amount in words',
     ];
 
-    $notYet = ['Filing returns or getting an IRN without visiting the government portal', 'Hindi screens', 'Purchases in the Tally export', 'Issuing recurring invoices automatically (each one is a draft you check)'];
+    $notYet = ['Filing returns or getting an IRN without visiting the government portal', 'Hindi screens', 'Purchases in the accounting export', 'Issuing recurring invoices automatically (each one is a draft you check)'];
 
     $origin = rtrim(config('app.url'), '/');
     $appSchema = [
@@ -175,16 +186,47 @@
     :wide="true"
     :json-ld="[$appSchema]">
 
-    {{-- Real screens first: what the product looks like, before what it says. --}}
-    <div class="relative pb-10 sm:pb-14">
-        <x-screen src="invoice-view.webp" :eager="true" url="apnainvoice.com/invoices/SE-26-27-0001"
-                  alt="An issued GST tax invoice with CGST and SGST, receipt and share options"
-                  class="lg:w-[86%]" />
-        <x-screen src="m-invoice-form.webp" :mobile="true"
-                  alt="New invoice on a phone with the customer chosen and Save and issue at the bottom"
-                  class="hidden sm:block absolute right-0 bottom-0 !w-[190px] lg:!w-[230px] !max-w-none" />
-    </div>
-    <p class="text-sm text-gray-500">Screens from a sample business, Sharma Electricals in Pune.</p>
+    <x-slot:hero>
+        <section class="relative overflow-hidden bg-brand-950 text-white">
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
+            <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8">
+                <div class="lg:col-span-5">
+                    <h1 class="font-display text-4xl font-extrabold leading-[1.1] tracking-tight md:text-5xl">Features: GST billing, stock and returns</h1>
+                    <div class="mt-5 h-1.5 w-20 rounded-full bg-gradient-to-r from-accent-400 via-brand-400 to-money-400" aria-hidden="true"></div>
+                    <p class="mt-5 text-lg leading-relaxed text-brand-50">Invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account.</p>
+                    <div class="mt-7">
+                        @auth
+                            <a href="{{ route('dashboard') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Go to dashboard</a>
+                        @else
+                            <a href="{{ route('register') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Create account</a>
+                            <p class="mt-3 text-sm text-brand-200">No card required to sign up.</p>
+                        @endauth
+                    </div>
+                </div>
+                <div class="relative pb-8 pr-[9%] lg:col-span-7">
+                    <x-screen src="invoice-view.webp" :eager="true" sizes="(min-width: 1024px) 640px, 92vw" class="text-gray-900"
+                              alt="An issued GST tax invoice with CGST and SGST, receipt and share options" />
+                    <x-screen src="m-invoice-form.webp" :mobile="true" :eager="true" sizes="(min-width: 640px) 170px, 26vw"
+                              alt="New invoice on a phone with three items, the total and Save and issue at the bottom"
+                              class="absolute bottom-0 right-0 !w-[26%] !max-w-[170px]" />
+                </div>
+            </div>
+        </section>
+    </x-slot:hero>
+
+    {{-- Every feature page, grouped the way the menu is. --}}
+    <section aria-labelledby="directory-title">
+        <h2 id="directory-title" class="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-gray-900">Find what you need</h2>
+        @foreach (config('feature_pages.groups') as $group => $groupTitle)
+            <h3 class="mt-8 font-semibold text-gray-600">{{ $groupTitle }}</h3>
+            <ul class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (array_keys(array_filter(config('feature_pages.pages'), fn ($f) => $f['group'] === $group)) as $slug)
+                    <li><x-feature-card :slug="$slug" /></li>
+                @endforeach
+            </ul>
+        @endforeach
+        <p class="mt-6 text-sm text-gray-500">Screens on this page are from a sample business, Sharma Electricals in Pune.</p>
+    </section>
 
     {{-- Who it is for --}}
     <section aria-labelledby="who-title" class="mt-12 md:mt-16">
@@ -201,10 +243,10 @@
 
     {{-- Jump to an area. Pinned while the sections scroll past. --}}
     <nav aria-label="Feature areas" class="sticky top-0 z-20 mt-12 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 py-3 bg-white/95 backdrop-blur-sm border-b border-gray-200">
-        <ul class="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+        <ul class="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] max-lg:[mask-image:linear-gradient(to_right,#000_88%,transparent)] lg:flex-wrap lg:gap-1">
             @foreach ($sections as $s)
                 <li class="shrink-0">
-                    <a href="#{{ $s['id'] }}" class="inline-flex items-center min-h-[40px] px-3.5 rounded-lg text-sm font-semibold text-gray-700 hover:text-brand-800 hover:bg-brand-50 transition-colors">{{ $s['title'] }}</a>
+                    <a href="#{{ $s['id'] }}" class="inline-flex items-center min-h-[40px] px-3.5 lg:px-3 rounded-lg text-sm font-semibold text-gray-700 hover:text-brand-800 hover:bg-brand-50 transition-colors">{{ $s['title'] }}</a>
                 </li>
             @endforeach
         </ul>
@@ -214,7 +256,7 @@
     @foreach ($sections as $i => $s)
         <section id="{{ $s['id'] }}" class="scroll-mt-20 pt-14 md:pt-20" aria-labelledby="{{ $s['id'] }}-title">
             <div class="grid items-center gap-8 lg:gap-12 {{ ! empty($s['mobile']) ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : 'lg:grid-cols-2' }}">
-                <div class="{{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-2' : '' }}">
+                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-2' : '' }}">
                     <h2 id="{{ $s['id'] }}-title" class="font-display text-2xl md:text-[1.75rem] font-bold leading-tight text-gray-900">{{ $s['title'] }}</h2>
                     <p class="mt-2 text-gray-600 text-[1.0625rem] leading-relaxed">{{ $s['intro'] }}</p>
                     <dl class="mt-6 space-y-4">
@@ -225,8 +267,15 @@
                             </div>
                         @endforeach
                     </dl>
+                    @if ($s['more'])
+                        <ul class="mt-6 flex flex-wrap gap-2" aria-label="More about {{ $s['title'] }}">
+                            @foreach ($s['more'] as $slug)
+                                <li><a href="{{ route('pages.feature', $slug) }}" class="inline-flex min-h-[40px] items-center rounded-full bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 transition hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">{{ config("feature_pages.pages.$slug.nav") }}</a></li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </div>
-                <div class="{{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }}">
+                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }}">
                     <x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url'] ?? null" :mobile="! empty($s['mobile'])" />
                 </div>
             </div>
@@ -259,7 +308,7 @@
     <nav aria-label="Read more" class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
             [route('pages.pricing'), 'Pricing', 'What your account includes.'],
-            [route('pages.faq'), 'FAQ', 'GSTIN, IGST, e-way bills, Tally, phone use.'],
+            [route('pages.faq'), 'FAQ', 'GSTIN, IGST, price, e-way bills, phone use.'],
             [route('pages.gst-invoice-format'), 'GST invoice format', 'What Rule 46 asks a tax invoice to show.'],
             [route('pages.gst-calculator'), 'GST calculator', 'Add or remove GST, without sign-up.'],
         ] as [$href, $label, $hint])
@@ -270,19 +319,5 @@
         @endforeach
     </nav>
 
-    {{-- Start --}}
-    <section aria-labelledby="start-title" class="mt-8 rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-6 sm:p-8 md:flex md:items-center md:justify-between md:gap-10">
-        <div class="max-w-2xl">
-            <h2 id="start-title" class="font-display text-2xl font-bold leading-tight text-gray-900">Start billing today</h2>
-            <p class="mt-2 text-gray-600 leading-relaxed">No card required to sign up, and no limit on invoices.</p>
-        </div>
-        <div class="mt-6 md:mt-0 flex flex-wrap gap-3 md:shrink-0">
-            @auth
-                <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Go to dashboard</a>
-            @else
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-sm transition-colors">Create account</a>
-            @endauth
-            <a href="{{ route('pages.how-to-use') }}" class="inline-flex items-center min-h-[44px] px-5 rounded-lg bg-white ring-1 ring-gray-300 hover:ring-gray-400 text-gray-800 font-semibold transition">How to use</a>
-        </div>
-    </section>
+    <x-signup-band class="mt-12" />
 </x-layouts.marketing>

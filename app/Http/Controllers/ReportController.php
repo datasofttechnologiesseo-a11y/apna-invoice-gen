@@ -44,7 +44,7 @@ class ReportController extends Controller
             'totals' => $totals,
             'truncated' => $truncated,
             'limit' => self::SCREEN_LIMIT,
-            'presets' => self::presets(),
+            'presets' => $report === 'day-book' ? $this->dayPresets() + self::presets() : self::presets(),
             // Amounts in rupees and paise, as on the PDF, print and Excel
             // versions: rows rounded to whole rupees one by one did not add
             // up to the total shown under them (101 + 101, Total 201).
@@ -60,6 +60,7 @@ class ReportController extends Controller
     public static function screenTitle(string $key, ?Report $report = null): string
     {
         return [
+            'day-book' => 'Day book',
             'sales-register' => 'Sales register',
             'purchase-register' => 'Purchase register',
             'quotations' => 'Quotations',
@@ -77,6 +78,15 @@ class ReportController extends Controller
             'cash-memos' => 'Cash memos',
             'bank-lines' => 'Bank reconciliation',
         ][$key] ?? ($report?->title() ?? $key);
+    }
+
+    /** A day book is read a day at a time. */
+    private function dayPresets(): array
+    {
+        return [
+            'today' => ['label' => 'Today', 'from' => now(), 'to' => now()],
+            'yesterday' => ['label' => 'Yesterday', 'from' => now()->subDay(), 'to' => now()->subDay()],
+        ];
     }
 
     /** Indian business periods: month, quarter and April-March financial year. */
@@ -105,6 +115,11 @@ class ReportController extends Controller
     {
         $class = config('reports.registry.' . $report);
         abort_unless($class && is_subclass_of($class, Report::class), 404);
+
+        // A day book with no dates chosen is today's.
+        if ($report === 'day-book' && ! $request->filled('from') && ! $request->filled('to')) {
+            $request->query->add(['from' => now()->toDateString(), 'to' => now()->toDateString()]);
+        }
 
         return new $class($request->user()->ensureCompany(), $request);
     }

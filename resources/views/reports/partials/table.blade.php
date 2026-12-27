@@ -22,7 +22,7 @@
         @forelse ($rows as $row)
             <tr>
                 @foreach ($columns as $col)
-                    <td class="{{ in_array($col['type'] ?? 'text', ['money', 'qty', 'number', 'percent'], true) ? 'r num' : '' }}">{{ $fmt($col, $row[$col['key']] ?? null) }}</td>
+                    <td class="{{ in_array($col['type'] ?? 'text', ['money', 'qty', 'number', 'percent'], true) ? 'r num' : (($col['type'] ?? 'text') === 'date' ? 'nw' : '') }}">{{ $fmt($col, $row[$col['key']] ?? null) }}</td>
                 @endforeach
             </tr>
         @empty

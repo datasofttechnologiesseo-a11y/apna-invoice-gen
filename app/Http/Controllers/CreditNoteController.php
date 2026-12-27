@@ -110,9 +110,19 @@ class CreditNoteController extends Controller
                 ->with('error', "Books are locked up to {$company->books_locked_until->format('d M Y')}. Credit note date must be after that.");
         }
 
-        $creditNote = DB::transaction(function () use ($invoice, $data, $hasLines) {
+        $once = \App\Support\SavedOnce::for($request, 'credit-note:' . $invoice->id, $company->id);
+        $alreadySaved = false;
+        $creditNote = DB::transaction(function () use ($invoice, $data, $hasLines, $once, &$alreadySaved) {
             // Lock company row + allocate next CRN number atomically.
             $company = $invoice->company()->lockForUpdate()->first();
+
+            // The same part credit note sent twice passes the amount check
+            // below, so it is recognised here.
+            if (($id = $once->id()) && ($first = $invoice->creditNotes()->find($id))) {
+                $alreadySaved = true;
+
+                return $first;
+            }
 
             // The cap was read before the lock: a double-submitted note must be
             // checked again, or two notes credit more than the invoice is worth.
@@ -178,9 +188,14 @@ class CreditNoteController extends Controller
                 'balance' => $balance,
                 'status' => $status,
             ]);
+            $once->remember($cn->id);
 
             return $cn;
         });
+        if ($alreadySaved) {
+            return redirect()->route('invoices.show', $invoice)
+                ->with('status', "Credit note {$creditNote->credit_note_number} was already issued the first time. No second one was made.");
+        }
 
         \App\Models\AuditLog::record('credit_note.created',
             "Credit note {$creditNote->credit_note_number} issued · ₹" . inr((float) $creditNote->amount) . " · " . $creditNote->reasonLabel() . " · against Invoice {$invoice->invoice_number}",

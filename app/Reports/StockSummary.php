@@ -76,23 +76,18 @@ class StockSummary extends Report
 
         $base = fn () => StockMovement::where('company_id', $this->company->id)->whereIn('product_id', $products->pluck('id'));
         $before = $from
-            ? $base()->whereDate('moved_on', '<', $from->toDateString())->groupBy('product_id')->pluck(DB::raw('SUM(quantity)'), 'product_id')
+            ? $this->inAndOut($base(), $from->copy()->subDay()->toDateString())
             : collect();
-        $period = $base()
-            ->when($from, fn ($q) => $q->whereDate('moved_on', '>=', $from->toDateString()))
-            ->when($to, fn ($q) => $q->whereDate('moved_on', '<=', $to->toDateString()))
-            ->groupBy('product_id')
-            ->select('product_id',
-                DB::raw('SUM(CASE WHEN quantity > 0 THEN quantity ELSE 0 END) as qty_in'),
-                DB::raw('SUM(CASE WHEN quantity < 0 THEN -quantity ELSE 0 END) as qty_out'))
-            ->get()->keyBy('product_id');
+        // In and out of the period: up to its end, less up to its start. By
+        // the day a movement counts in the books, as the P&L values stock.
+        $upTo = $this->inAndOut($base(), $to?->toDateString());
 
         $costs = app(\App\Services\StockValuation::class)->asOn($this->company, $to ?? now('Asia/Kolkata'), $products->pluck('id')->all());
         $lowOnly = $this->request->query('status') === 'low';
         foreach ($products as $p) {
-            $opening = round((float) $p->opening_stock + (float) ($before[$p->id] ?? 0), 3);
-            $in = round((float) ($period[$p->id]->qty_in ?? 0), 3);
-            $out = round((float) ($period[$p->id]->qty_out ?? 0), 3);
+            $opening = round((float) $p->opening_stock + (float) ($before[$p->id]->qty_in ?? 0) - (float) ($before[$p->id]->qty_out ?? 0), 3);
+            $in = round((float) ($upTo[$p->id]->qty_in ?? 0) - (float) ($before[$p->id]->qty_in ?? 0), 3);
+            $out = round((float) ($upTo[$p->id]->qty_out ?? 0) - (float) ($before[$p->id]->qty_out ?? 0), 3);
             $closing = round($opening + $in - $out, 3);
             $low = $p->low_stock_level !== null && $closing <= (float) $p->low_stock_level;
             if ($lowOnly && ! $low) {
@@ -114,5 +109,16 @@ class StockSummary extends Report
                 'value' => round(max(0, $closing) * $price, 2),
             ];
         }
+    }
+
+    /** Quantity in and out per product up to a day (all of it when null). */
+    private function inAndOut($movements, ?string $day): \Illuminate\Support\Collection
+    {
+        return $movements->when($day, fn ($q) => $q->inBooksBy($day))
+            ->groupBy('product_id')
+            ->select('product_id',
+                DB::raw('SUM(CASE WHEN quantity > 0 THEN quantity ELSE 0 END) as qty_in'),
+                DB::raw('SUM(CASE WHEN quantity < 0 THEN -quantity ELSE 0 END) as qty_out'))
+            ->get()->keyBy('product_id');
     }
 }

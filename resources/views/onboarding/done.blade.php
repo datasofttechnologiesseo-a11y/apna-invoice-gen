@@ -1,52 +1,31 @@
 <x-onboarding-layout step="done">
     <div class="bg-white rounded-2xl shadow-brand ring-1 ring-gray-100 overflow-hidden text-center">
-        <div class="relative p-8 md:p-12 bg-gradient-to-br from-money-600 via-money-500 to-brand-600 text-white overflow-hidden">
-            <div class="absolute inset-0 bg-grid-soft bg-grid-soft opacity-20"></div>
-            <div class="relative">
-                <div class="mx-auto w-20 h-20 rounded-full bg-white/20 backdrop-blur ring-4 ring-white/30 flex items-center justify-center">
-                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                </div>
-                <h1 class="mt-6 font-display text-3xl md:text-4xl font-extrabold">{{ $hasCustomer ? 'Setup complete' : 'Business details saved' }}</h1>
-                <p class="mt-3 text-money-50 max-w-xl mx-auto text-lg">
-                    {{ $hasCustomer ? 'Your business is ready to issue GST invoices.' : 'Add your customer on the invoice form, then issue the invoice.' }}
-                </p>
+        <div class="p-8 md:p-10 bg-gradient-to-br from-brand-900 to-brand-800 text-white">
+            <div class="mx-auto w-14 h-14 rounded-full bg-money-700 flex items-center justify-center">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
             </div>
+            <h1 class="mt-5 font-display text-2xl md:text-3xl font-extrabold">{{ $hasCustomer ? 'Setup complete' : 'Business details saved' }}</h1>
+            <p class="mt-2 text-brand-100 max-w-xl mx-auto">
+                {{ $hasCustomer ? 'Your business is ready to issue GST invoices.' : 'Add your customer on the invoice form, then issue the invoice.' }}
+            </p>
         </div>
 
         <div class="p-6 md:p-10">
-            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
-                <div class="p-4 rounded-xl bg-brand-50 ring-1 ring-brand-100">
-                    <div class="w-10 h-10 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16"/></svg>
-                    </div>
-                    <h2 class="mt-3 font-semibold text-gray-900">Business details</h2>
-                    <p class="text-sm text-gray-600 mt-0.5">{{ $company->name }}</p>
-                    <a href="{{ route('company.edit') }}" class="mt-2 inline-block text-xs text-brand-700 hover:underline font-semibold">Edit →</a>
-                </div>
-                <div class="p-4 rounded-xl bg-accent-50 ring-1 ring-accent-100">
-                    <div class="w-10 h-10 rounded-lg bg-accent-100 text-accent-700 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                    </div>
-                    <h2 class="mt-3 font-semibold text-gray-900">Customers</h2>
-                    <p class="text-sm text-gray-600 mt-0.5">{{ $hasCustomer ? '1 customer added' : 'None added yet' }}</p>
-                    <a href="{{ route('customers.index') }}" class="mt-2 inline-block text-xs text-accent-700 hover:underline font-semibold">Manage →</a>
-                </div>
-                <div class="p-4 rounded-xl bg-money-50 ring-1 ring-money-100">
-                    <div class="w-10 h-10 rounded-lg bg-money-100 text-money-700 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    </div>
-                    <h2 class="mt-3 font-semibold text-gray-900">Invoices</h2>
-                    <p class="text-sm text-gray-600 mt-0.5">Create, send and track GST invoices</p>
-                </div>
-                <div class="p-4 rounded-xl bg-accent-50 ring-1 ring-accent-100">
-                    <div class="w-10 h-10 rounded-lg bg-accent-100 text-accent-700 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 16l4-4 3 3 5-7"/></svg>
-                    </div>
-                    <h2 class="mt-3 font-semibold text-gray-900">Profit and loss</h2>
-                    <p class="text-sm text-gray-600 mt-0.5">Record expenses and cash purchases to see profit</p>
-                    <a href="{{ route('finance.index') }}" class="mt-2 inline-block text-xs text-accent-700 hover:underline font-semibold">Open report →</a>
-                </div>
-            </div>
+            <ul class="text-left divide-y divide-gray-100 border-y border-gray-100">
+                @foreach ([
+                    ['Business', $company->name, route('company.edit'), 'Edit'],
+                    ['Customers', $hasCustomer ? '1 customer added' : 'None added yet', route('customers.index'), 'Manage'],
+                    ['Address, logo, bank and UPI', 'Printed on every invoice. Add them any time.', route('company.edit'), 'Add'],
+                ] as [$label, $value, $href, $link])
+                    <li class="flex items-center justify-between gap-4 py-3">
+                        <div class="min-w-0">
+                            <p class="text-sm text-gray-600">{{ $label }}</p>
+                            <p class="font-semibold text-gray-900 break-words">{{ $value }}</p>
+                        </div>
+                        <a href="{{ $href }}" aria-label="{{ $link }}: {{ $label }}" class="shrink-0 inline-flex items-center min-h-[44px] text-sm font-semibold text-brand-700 hover:underline">{{ $link }}</a>
+                    </li>
+                @endforeach
+            </ul>
 
             {{-- One main step. The customer added in setup comes pre-selected; without
                  one, the invoice form adds a customer without leaving the page. --}}

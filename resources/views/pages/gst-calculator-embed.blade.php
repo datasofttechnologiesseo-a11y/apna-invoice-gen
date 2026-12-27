@@ -20,7 +20,7 @@
 </head>
 <body class="font-sans antialiased text-gray-900">
 
-<div class="max-w-md mx-auto p-4" x-data="gstEmbed()" x-init="recompute()">
+<main class="max-w-md mx-auto p-4" x-data="gstEmbed()" x-init="recompute()">
     {{-- Visually hidden: the widget has no visible title by design, but a
          document still needs one h1 to be navigable. --}}
     <h1 class="sr-only">GST calculator</h1>
@@ -35,7 +35,7 @@
                 <div>
                     <label for="embed-rate" class="block text-xs font-semibold text-gray-600 mb-1">GST rate</label>
                     {{-- GST 2.0 slabs first; 12% and 28% stay for supplies made
-                         before 22 September 2025 and for tobacco. --}}
+                         before 22 September 2025 (tobacco: before 1 February 2026). --}}
                     <select id="embed-rate" x-model="rate" @change="recompute()" class="w-full rounded-lg border-gray-300 focus:border-brand-600 focus:ring-brand-600">
                         <optgroup label="Current slabs">
                             @foreach ([0, 5, 18, 40] as $r)
@@ -87,7 +87,7 @@
            target="_blank" rel="noopener"
            class="text-xs text-gray-500 hover:text-brand-700">Powered by <strong>Apna Invoice</strong> · GST calculator and billing software</a>
     </div>
-</div>
+</main>
 
 <script>
     function gstEmbed() {

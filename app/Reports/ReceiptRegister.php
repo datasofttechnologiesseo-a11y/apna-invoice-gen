@@ -2,7 +2,12 @@
 
 namespace App\Reports;
 
+use App\Models\AdvanceRefund;
+use App\Models\CustomerAdvance;
+use App\Models\OpeningBalancePayment;
 use App\Models\Payment;
+use App\Services\CustomerAdvances;
+use App\Services\OpeningBalances;
 
 /** Money received from customers, receipt by receipt, with TDS deducted. */
 class ReceiptRegister extends Report
@@ -36,7 +41,9 @@ class ReceiptRegister extends Report
         $s = $this->request->query('search');
         $methods = config('payment_methods.methods', []);
 
-        $query = Payment::where('company_id', $this->company->id)
+        // An advance set against an invoice is listed on the day the money came
+        // in, not again on the day it was set off.
+        $query = Payment::movedMoney()->where('company_id', $this->company->id)
             ->with('invoice.customer')
             ->when($this->request->query('method'), fn ($q, $m) => $q->where('method', $m))
             ->when($s, fn ($q) => $q->where(function ($w) use ($s) {
@@ -50,8 +57,9 @@ class ReceiptRegister extends Report
             ->orderBy('received_at')
             ->orderBy('id');
 
+        $rows = [];
         foreach ($query->lazy() as $p) {
-            yield [
+            $rows[] = [
                 '_url' => route('payments.receipt', $p),
                 'number' => $p->receipt_number,
                 'date' => $p->received_at,
@@ -66,5 +74,53 @@ class ReceiptRegister extends Report
                 'net' => round((float) $p->amount - (float) ($p->tds_amount ?? 0), 2),
             ];
         }
+        $rows = array_merge($rows, $this->otherReceipts($from, $to, (string) $s));
+        usort($rows, fn ($a, $b) => $a['date']->toDateString() <=> $b['date']->toDateString());
+
+        yield from $rows;
+    }
+
+    /** Advances taken, advances paid back and old dues collected: money in (and out) without an invoice. */
+    private function otherReceipts($from, $to, string $search): array
+    {
+        $method = $this->request->query('method');
+        $pick = fn ($q, string $date) => $q->where('company_id', $this->company->id)
+            ->when($method, fn ($w) => $w->where('method', $method))
+            ->when($from, fn ($w) => $w->whereDate($date, '>=', $from))
+            ->when($to, fn ($w) => $w->whereDate($date, '<=', $to))
+            ->orderBy($date)->orderBy('id')->get();
+        $row = fn (string $url, $number, $date, $customer, string $kind, $doc, float $amount) => [
+            '_url' => $url,
+            'number' => $number,
+            'date' => $date,
+            'customer' => $customer,
+            'invoice' => $kind,
+            'method' => ($amount < 0 ? 'Refund · ' : '') . $doc->methodLabel(),
+            'reference' => $doc->reference_number,
+            'amount' => $amount,
+            'tds' => 0.0,
+            'tds_section' => null,
+            'net' => $amount,
+        ];
+
+        $rows = [];
+        if (CustomerAdvances::available()) {
+            foreach ($pick(CustomerAdvance::with('customer'), 'received_on') as $a) {
+                $rows[] = $row(route('advances.show', $a), $a->voucher_number, $a->received_on, $a->customer?->name, 'Advance', $a, (float) $a->amount);
+            }
+        }
+        if (CustomerAdvances::refundsAvailable()) {
+            foreach ($pick(AdvanceRefund::with('advance.customer'), 'refunded_on') as $r) {
+                $rows[] = $row(route('advances.show', $r->customer_advance_id), $r->voucher_number, $r->refunded_on, $r->advance?->customer?->name, 'Advance', $r, -(float) $r->amount);
+            }
+        }
+        if (OpeningBalances::available()) {
+            $names = $this->company->customers()->pluck('name', 'id');
+            foreach ($pick(OpeningBalancePayment::where('party_type', 'customer'), 'paid_on') as $o) {
+                $rows[] = $row(route('customers.ledger', $o->party_id), '', $o->paid_on, $names[$o->party_id] ?? '', 'Opening balance', $o, (float) $o->amount);
+            }
+        }
+
+        return $search === '' ? $rows : array_values(array_filter($rows, fn ($r) => mb_stripos($r['number'] . ' ' . $r['customer'] . ' ' . $r['reference'], $search) !== false));
     }
 }

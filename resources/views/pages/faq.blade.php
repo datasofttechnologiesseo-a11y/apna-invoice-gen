@@ -15,14 +15,14 @@
     ];
 
     $contact = config('seo.contact');
-    $supportEmail = $contact['email'] ?? 'support@datasofttechnologies.com';
+    $supportEmail = config('contacts.email');
 @endphp
 
 <x-layouts.marketing
     title="GST invoicing FAQ for India"
     eyebrow="Help"
     lead="Straight answers on price, GST invoices, returns, stock and your data. If your question is not here, call or WhatsApp us."
-    description="Apna Invoice FAQ: price, GSTIN, IGST and CGST, e-way bills, GSTR-1 and GSTR-3B, Tally, using it on your phone and keeping a backup of your data."
+    description="Apna Invoice FAQ: price, GSTIN, IGST and CGST, e-way bills, GSTR-1 and GSTR-3B, using it on your phone and keeping a backup of your data."
     keywords="Apna Invoice FAQ, GST billing software questions, GST invoice software India, GSTR-1 JSON, e-way bill, composition bill of supply, GST billing help"
     type="website"
     :json-ld="[$faqSchema]">
@@ -43,7 +43,7 @@
             <div class="relative mt-2">
                 <svg class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
                 <input id="faq-search" type="search" x-model="q" autocomplete="off"
-                       placeholder="For example: GSTR-1, e-way bill, Tally, UPI"
+                       placeholder="For example: GSTR-1, e-way bill, stock, UPI"
                        class="block w-full min-h-[44px] rounded-lg border-0 bg-white py-2.5 pl-10 pr-3 text-[15px] text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-brand-600">
             </div>
             <p class="mt-2 min-h-[1.25rem] text-sm text-gray-600" aria-live="polite">

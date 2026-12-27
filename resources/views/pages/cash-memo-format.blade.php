@@ -14,7 +14,7 @@
         // Fixed, real dates (first published / last real content change),
         // never now(). Bump dateModified only when the guide itself changes.
         'datePublished' => '2026-07-07',
-        'dateModified' => '2026-10-11',
+        'dateModified' => '2026-12-25',
         // Author and publisher are the Organization node from the home page.
         'author' => ['@type' => 'Organization', '@id' => $origin . '#organization', 'name' => config('seo.organization.name'), 'url' => config('seo.organization.url')],
         'publisher' => [
@@ -36,7 +36,7 @@
         ['q' => 'Is a cash memo valid for GST?',
          'a' => 'For B2C sales below ₹200 a registered seller need not issue a full tax invoice for each sale (a consolidated invoice at day-end is allowed). Above that, or when the buyer asks, a tax invoice with GSTIN and HSN/SAC is the safe course. If the seller charges GST on a cash memo, the CGST/SGST or IGST split must be shown.'],
         ['q' => 'Can I make a cash memo online?',
-         'a' => 'Yes. For a counter sale, bill the walk-in customer in ' . $appName . ': itemised lines with HSN/SAC, automatic GST split, discount, payment mode and amount in words, printed on A4 or an 80 mm thermal printer. For a cash purchase where the seller gives no bill, record a cash memo; it goes straight into your expenses with the GST input tracked.'],
+         'a' => 'Yes. For a counter sale, bill the walk-in customer in ' . $appName . ': itemised lines with HSN/SAC, automatic GST split, discount, payment mode and amount in words, printed on A4 or an 80 mm thermal printer. For a cash purchase where the seller gives no bill, record a cash memo; it goes straight into your expenses. Input tax credit still needs the seller\'s own tax invoice.'],
     ];
 
     $faqSchema = [
@@ -147,7 +147,7 @@
         customer with itemised lines, HSN/SAC, automatic CGST/SGST or IGST split, discount, payment mode and amount in
         words, then print it on A4 or an 80 mm thermal printer, or share it on WhatsApp. For a <strong>cash
         purchase</strong> where the seller gives no bill, record a cash memo in your own books: it goes straight into
-        your expenses, with the GST input tracked for GSTR-3B. <a href="{{ route('register') }}">Create an account</a>
+        your expenses. To claim input tax credit you still need the seller's own tax invoice. <a href="{{ route('register') }}">Create an account</a>
         and make your first bill.
     </p>
 

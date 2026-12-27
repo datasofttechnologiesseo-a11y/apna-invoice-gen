@@ -290,7 +290,9 @@ trait BuildsBusinesses
             if (in_array($name, $skip, true) || str_starts_with($name, 'sqlite_')) {
                 continue;
             }
-            $rows = DB::table($name)->get()->map(fn ($r) => json_encode((array) $r))->sort()->values()->all();
+            $rows = DB::table($name)->get()->map(fn ($r) => json_encode($name === 'users'
+                // Where the person is signed in (App\Support\OnePlace), like the sessions table.
+                ? array_diff_key((array) $r, ['computer_key' => 1, 'phone_key' => 1]) : (array) $r))->sort()->values()->all();
             $out[$name] = md5(implode("\n", $rows));
         }
 

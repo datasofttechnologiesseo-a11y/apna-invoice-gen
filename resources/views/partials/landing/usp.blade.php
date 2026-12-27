@@ -12,18 +12,21 @@
 @php
     $usps = [
         [
+            'more' => ['whatsapp-invoice', 'voice-billing', 'quotations'],
             'id' => 'lp-billing', 'eyebrow' => 'Billing',
             'title' => 'Bill on your phone and send it on WhatsApp',
             'lead' => 'A hardware shop in Pune can bill a contractor at the counter and send the invoice to his WhatsApp before the goods are loaded.',
             'points' => [
+                'No internet at the counter? Keep billing. Entries are sent when the connection returns.',
                 'Save and issue gives the bill the next number in your series, like SE/26-27/0001.',
                 'WhatsApp opens with the message and the invoice link ready. Email goes with the PDF attached.',
                 'Add your UPI ID once. The QR on the bill lets the customer scan and pay the balance.',
             ],
             'screen' => ['m-invoice-view.webp', true, null, 'An issued invoice on a phone with WhatsApp, email and UPI payment options'],
-            'phone' => ['m-invoice-form.webp', 'New invoice on a phone with the customer chosen and Save and issue at the bottom'],
+            'phone' => ['m-invoice-form.webp', 'New invoice on a phone with three items, the total and Save and issue at the bottom'],
         ],
         [
+            'more' => ['gstr-1', 'gstr-2b-reconciliation', 'gstr-3b', 'e-invoice'],
             'id' => 'lp-gst', 'eyebrow' => 'GST returns',
             'title' => 'GST returns prepared from your own books',
             'lead' => 'Every invoice and purchase invoice you enter feeds the return. Nothing is typed in twice.',
@@ -38,6 +41,7 @@
             'phone' => ['m-gst.webp', 'GST filing centre on a phone with the GSTR-1 due date, value of supplies and tax'],
         ],
         [
+            'more' => ['bank-reconciliation', 'accounting-export'],
             'id' => 'lp-money', 'eyebrow' => 'Money in and out',
             'title' => 'Know who has paid and who still owes you',
             'lead' => 'Upload the statement you download from net banking. Most lines match on their own.',
@@ -50,6 +54,7 @@
             'phone' => ['m-parties.webp', 'Customers on a phone with the amount each one owes and the days overdue'],
         ],
         [
+            'more' => ['inventory', 'e-way-bill'],
             'id' => 'lp-stock', 'eyebrow' => 'Stock and reports',
             'title' => 'Stock that moves with every bill',
             'lead' => 'Turn on stock for the items you keep and leave it off for services.',
@@ -69,7 +74,7 @@
         <section id="{{ $u['id'] }}" aria-labelledby="{{ $u['id'] }}-title"
                  @class(['scroll-mt-20', 'border-y border-gray-200 bg-gray-50' => $flip, 'bg-white' => ! $flip])>
             <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-14 lg:px-8">
-                <div @class(['lg:col-span-5', 'lg:order-2' => $flip])>
+                <div @class(['min-w-0 lg:col-span-5', 'lg:order-2' => $flip])>
                     <p class="text-sm font-semibold text-brand-700">{{ $u['eyebrow'] }}</p>
                     <h2 id="{{ $u['id'] }}-title" class="mt-2 font-display text-2xl font-extrabold leading-tight tracking-tight text-gray-900 md:text-3xl">{{ $u['title'] }}</h2>
                     <p class="mt-3 leading-relaxed text-gray-600">{{ $u['lead'] }}</p>
@@ -84,6 +89,14 @@
                     @if (! empty($u['note']))
                         <p class="mt-4 border-l-2 border-accent-500 pl-3 text-sm text-gray-700">{{ $u['note'] }}</p>
                     @endif
+                    {{-- Not on the ads page, where nothing leads away. --}}
+                    @unless (request()->routeIs('pages.start'))
+                        <ul class="mt-5 flex flex-wrap gap-2" aria-label="More about {{ $u['eyebrow'] }}">
+                            @foreach ($u['more'] as $slug)
+                                <li><a href="{{ route('pages.feature', $slug) }}" class="inline-flex min-h-[40px] items-center rounded-full bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 transition hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">{{ config("feature_pages.pages.$slug.nav") }}</a></li>
+                            @endforeach
+                        </ul>
+                    @endunless
                     @guest
                         <a href="#signup" data-lp-signup class="mt-6 inline-flex min-h-[44px] items-center gap-1.5 rounded font-semibold text-brand-700 hover:text-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                             Start now
@@ -91,7 +104,7 @@
                         </a>
                     @endguest
                 </div>
-                <div @class(['lg:col-span-7', 'lg:order-1' => $flip])>
+                <div @class(['min-w-0 lg:col-span-7', 'lg:order-1' => $flip])>
                     @if ($mobile)
                         {{-- Two phone screens: making the bill, then the issued bill. --}}
                         <div class="mx-auto flex max-w-[520px] items-start justify-center gap-[5%]">

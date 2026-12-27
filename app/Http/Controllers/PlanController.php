@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Mail\PlanMail;
+use App\Models\AuditLog;
+use App\Models\PlanPayment;
+use App\Services\PlanService;
+use App\Services\ReferralRewards;
+use App\Support\UpiQr;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class PlanController extends Controller
+{
+    public function index(Request $request, PlanService $plans): View
+    {
+        $user = $request->user();
+        $price = (int) config('billing.price');
+        $upi = (string) config('billing.upi_id');
+        $name = (string) config('billing.payee');
+
+        $options = $upi === '' ? [] : array_map(fn (int $m) => [
+            'months' => $m,
+            'label' => $m === 1 ? '1 month' : "{$m} months",
+            'amount' => $m * $price,
+            'link' => UpiQr::buildLink($upi, $name, $m * $price, 'Apna Invoice plan'),
+            'qr' => UpiQr::svgDataUri($upi, $name, $m * $price, 'Apna Invoice plan', 240),
+        ], config('billing.months'));
+
+        // The draft that was about to be issued, to go back to after paying. Only
+        // of the open business: a team member may not see the owner's others.
+        $draft = $request->integer('invoice')
+            ? $user->ensureCompany()->invoices()->whereKey($request->integer('invoice'))->where('status', 'draft')->first()
+            : null;
+
+        return view('plan.index', [
+            'status' => $plans->status($user),
+            'options' => $options,
+            'referralMonths' => $plans->enabled() && ! $user->hasLifetimeFreeAccess() ? ReferralRewards::monthsLeft($user) : 0,
+            'referralPeriod' => PlanService::nextPeriod($user, 1),
+            'draft' => $draft,
+            'payments' => $plans->enabled() ? PlanPayment::where('user_id', $user->id)->latest('id')->limit(24)->get() : collect(),
+        ]);
+    }
+
+    /** Start a month earned by referring friends. */
+    public function useReferralMonth(Request $request, PlanService $plans): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $plans->useReferralMonth($user)) {
+            return redirect()->route('plan.index')->with('error', 'You have no referral month to start.');
+        }
+        AuditLog::record('plan.referral_month', 'Referral month of the plan started');
+
+        return redirect()->route('plan.index')->with('status', 'Your referral month is added. The plan runs to ' . $user->fresh()->plan_ends_on->format('d M Y') . '.');
+    }
+
+    public function store(Request $request, PlanService $plans): RedirectResponse
+    {
+        abort_unless($plans->enabled(), 404);
+
+        // "4321 0987 6543", as some apps show it.
+        if (is_string($request->input('upi_reference'))) {
+            $request->merge(['upi_reference' => preg_replace('/\s+/', '', $request->input('upi_reference'))]);
+        }
+        $data = $request->validate([
+            'months' => ['required', 'integer', Rule::in(config('billing.months'))],
+            'upi_reference' => ['required', 'digits:12'],
+            'invoice' => ['nullable', 'integer'],
+        ], [
+            'upi_reference.required' => 'Enter the 12 digit UPI reference number from your payment.',
+            'upi_reference.digits' => 'The UPI reference number has 12 digits. Your UPI app shows it in the payment details, sometimes as UTR.',
+        ]);
+
+        $user = $request->user();
+        $payment = $plans->report($user, (int) $data['months'], $data['upi_reference']);
+        AuditLog::record('plan.payment_reported', "Plan payment of ₹{$payment->amount} reported, UPI reference {$payment->upi_reference}");
+
+        $admins = config('admin.super_admin_emails', []);
+        if ($admins !== []) {
+            rescue(fn () => Mail::to($admins)->send(PlanMail::toCheck($payment)));
+        }
+
+        $canIssue = $plans->canIssue($user);
+        $message = $canIssue && $plans->canQuote($user)
+            ? 'Payment details received. You can issue invoices and make quotations while we check the payment.'
+            : 'Payment details received. We will check the payment and email you when your plan starts.';
+        if ($canIssue && ! empty($data['invoice']) && $user->ensureCompany()->invoices()->whereKey($data['invoice'])->where('status', 'draft')->exists()) {
+            return redirect()->route('invoices.show', $data['invoice'])->with('status', $message);
+        }
+
+        return redirect()->route('plan.index')->with('status', $message);
+    }
+}

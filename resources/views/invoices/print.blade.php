@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="en-IN">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
     <title>{{ $invoice->documentTitle() }} {{ $invoice->invoice_number }}</title>
     @vite(['resources/css/app.css'])
     <style>

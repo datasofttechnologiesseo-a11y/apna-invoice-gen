@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use App\Models\Invoice;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -68,14 +67,12 @@ class InvoiceMail extends Mailable
         $style = $invoice->style ?: 'classic';
         $print = true; // ink-saver version for email
 
-        $pdf = Pdf::loadView('invoices.pdf', [
+        $pdf = \App\Support\InvoicePdf::make([
                 'invoice' => $invoice,
                 'amountInWords' => $amountInWords,
                 'style' => $style,
                 'print' => $print,
-            ])
-            ->setPaper('A4')
-            ->setOption(['isRemoteEnabled' => true]);
+            ]);
 
         $filename = 'invoice-' . $invoice->filenameSafeNumber() . '.pdf';
 

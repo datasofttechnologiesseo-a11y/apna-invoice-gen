@@ -84,8 +84,13 @@ class Gstr1Amendments
         if (! $inv || $inv->isDraft()) {
             return 'Only an issued document can be amended.';
         }
-        if (! $this->filedIn($doc)) {
+        if (! $filing = $this->filedIn($doc)) {
             return 'This is not in a GSTR-1 marked as filed. Until it is filed, correct it in the return itself.';
+        }
+        // Cancelled before the return was filed: it was never reported, and
+        // an amendment would take off tax that was not declared.
+        if ($inv->isCancelled() && $inv->cancelled_at && $inv->cancelled_at->lt($filing->filed_on->copy()->startOfDay())) {
+            return 'This invoice was cancelled before the GSTR-1 for its month was filed, so that return does not have it. There is nothing to amend.';
         }
         if ($inv->isExport()) {
             return 'Export invoices are amended in Table 9A (EXPA) on the GST portal.';

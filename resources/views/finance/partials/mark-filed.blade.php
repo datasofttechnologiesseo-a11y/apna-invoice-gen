@@ -20,7 +20,7 @@
 @else
     <div x-data="{ open: {{ old('return_type') === $type && old('month') === $month ? 'true' : 'false' }} }">
         <button type="button" x-show="!open" @click="open = true; $nextTick(() => $refs.date.focus())"
-                class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
+                class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-0 text-sm font-semibold text-brand-700 hover:underline">
             <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Mark as filed
         </button>
@@ -37,7 +37,7 @@
                        class="mt-0.5 h-9 w-40 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
             </div>
             <div>
-                <label for="{{ $uid }}-arn" class="block text-xs font-medium text-gray-600">ARN <span class="font-normal text-gray-400">(optional)</span></label>
+                <label for="{{ $uid }}-arn" class="block text-xs font-medium text-gray-600">ARN <span class="font-normal text-gray-500">(optional)</span></label>
                 <input id="{{ $uid }}-arn" type="text" name="arn" maxlength="20" autocomplete="off" spellcheck="false"
                        value="{{ old('return_type') === $type ? old('arn') : '' }}" placeholder="AA2711260012345"
                        class="mt-0.5 h-9 w-48 border-gray-300 rounded-md shadow-sm text-sm font-mono uppercase focus:border-brand-600 focus:ring-brand-600">

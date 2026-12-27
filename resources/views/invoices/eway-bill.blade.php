@@ -166,7 +166,7 @@
                     <li>Sign in at <a href="https://ewaybillgst.gov.in" target="_blank" rel="noopener" class="font-semibold text-brand-700 underline underline-offset-2">ewaybillgst.gov.in</a> with your e-way bill login.</li>
                     <li>Open <strong>E-Waybill</strong> &rsaquo; <strong>Generate Bulk</strong>.</li>
                     <li>Choose the downloaded file and click <strong>Upload &amp; Generate</strong>.</li>
-                    <li>Note the 12-digit e-way bill number the portal shows, and record it below.</li>
+                    <li>Note the e-way bill number the portal shows, and record it below.</li>
                 </ol>
                 <p class="mt-3 text-xs text-gray-500">You upload it on the government portal yourself. No login details are shared with Apna Invoice.</p>
             </div>
@@ -182,8 +182,8 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label for="eway_bill_number" class="{{ $label }}">E-way bill number</label>
-                            <input id="eway_bill_number" name="eway_bill_number" type="text" inputmode="numeric" maxlength="16" required
-                                   value="{{ old('eway_bill_number', $invoice->eway_bill_number) }}" class="{{ $input }} font-mono" placeholder="12 digits">
+                            <input id="eway_bill_number" name="eway_bill_number" type="text" inputmode="numeric" maxlength="20" required
+                                   value="{{ old('eway_bill_number', $invoice->eway_bill_number) }}" class="{{ $input }} font-mono" placeholder="12 or 14 digits">
                             <x-input-error :messages="$errors->get('eway_bill_number')" class="mt-1" />
                         </div>
                         <div>

@@ -46,15 +46,15 @@
 
     $faqs = [
         ['q' => 'How is GST calculated on an amount?',
-         'a' => 'To add GST, multiply the base amount by the GST rate and add it back. For example, 18% GST on Rs 1,000 is Rs 180, so the total is Rs 1,180. To remove GST from an inclusive amount, divide by 1 plus the rate. Rs 1,180 inclusive of 18% gives a base of Rs 1,000 and GST of Rs 180.'],
+         'a' => 'To add GST, multiply the base amount by the GST rate and add it back. For example, 18% GST on ₹1,000 is ₹180, so the total is ₹1,180. To remove GST from an inclusive amount, divide by 1 plus the rate. ₹1,180 inclusive of 18% gives a base of ₹1,000 and GST of ₹180.'],
         ['q' => 'What is the difference between CGST, SGST and IGST?',
          'a' => 'When the seller and buyer are in the same state, GST splits equally into CGST (central) and SGST (state). When they are in different states, the whole tax is charged as IGST (integrated). This calculator does that split for you.'],
         ['q' => 'What are the GST rates in India?',
-         'a' => 'Since 22 September 2025 (GST 2.0) the main slabs are 5% and 18%, with 40% for luxury and sin goods. A few items use 0%, 0.25% or 3%, and tobacco products stay at 28% plus cess for now. Most services fall under 18%. Always confirm the rate for your specific HSN or SAC code.'],
+         'a' => 'Since 22 September 2025 (GST 2.0) the main slabs are 5% and 18%, with 40% for luxury and sin goods. A few items use 0%, 0.25% or 3%. Tobacco products and pan masala moved from 28% to 40% on 1 February 2026, and bidis to 18%. Most services fall under 18%. Always confirm the rate for your specific HSN or SAC code.'],
         ['q' => 'How do I calculate GST inclusive and exclusive amounts?',
          'a' => 'Exclusive means GST is added on top of the amount you enter. Inclusive means the amount you enter already contains GST, and the tool works backwards to find the base value and the tax inside it. Switch the toggle to do either.'],
         ['q' => 'How do I do a reverse GST calculation?',
-         'a' => 'A reverse GST calculation removes GST from a price that already includes it. Divide the inclusive amount by 1 plus the rate. For example, Rs 1,180 inclusive of 18% GST gives a base of Rs 1,000 (1,180 divided by 1.18) and GST of Rs 180. Switch this calculator to "GST inclusive" to do it automatically.'],
+         'a' => 'A reverse GST calculation removes GST from a price that already includes it. Divide the inclusive amount by 1 plus the rate. For example, ₹1,180 inclusive of 18% GST gives a base of ₹1,000 (1,180 divided by 1.18) and GST of ₹180. Switch this calculator to "GST inclusive" to do it automatically.'],
         ['q' => 'Do I need to sign up to use this GST calculator?',
          'a' => 'No. It works in your browser with no sign-up. When you are ready to turn a calculation into a proper GST invoice, you can create one with ' . $appName . '.'],
     ];
@@ -125,10 +125,10 @@
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" @click="supply='intra'; recompute()"
                                 :class="supply==='intra' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Same state<br><span class="text-[11px] font-normal opacity-80">CGST + SGST</span></button>
+                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Same state<br><span class="text-[11px] font-normal opacity-95">CGST + SGST</span></button>
                         <button type="button" @click="supply='inter'; recompute()"
                                 :class="supply==='inter' ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-[#878fa0]'"
-                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Different state<br><span class="text-[11px] font-normal opacity-80">IGST</span></button>
+                                class="px-3 py-2.5 rounded-lg text-sm font-semibold ring-1 transition">Different state<br><span class="text-[11px] font-normal opacity-95">IGST</span></button>
                     </div>
                 </div>
             </div>
@@ -185,7 +185,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
                     <span x-text="copied ? 'Link copied' : 'Share…'">Share…</span>
                 </button>
-                <p class="mt-2 text-center text-[11px] text-brand-100">No card required. Unlimited invoices.</p>
+                <p class="mt-2 text-center text-[11px] text-brand-100">No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.</p>
             </div>
         </div>
     </div>
@@ -218,8 +218,8 @@
     <p>
         GST is one tax collected in parts. When you sell to a customer in your <strong>own state</strong>, the tax is
         shared between the centre and the state, so it shows as <strong>CGST</strong> and <strong>SGST</strong>, each half
-        of the rate. When you sell to a customer in a <strong>different state</strong>, the whole tax goes to the centre
-        as <strong>IGST</strong>. The total you collect is the same either way. Only the labels and the split change,
+        of the rate. When you sell to a customer in a <strong>different state</strong>, the whole tax is charged
+        as <strong>IGST</strong>, which the centre collects and later settles with that state. The total you collect is the same either way. Only the labels and the split change,
         based on the place of supply.
     </p>
 
@@ -247,12 +247,12 @@
             <tbody class="divide-y divide-gray-200 align-top text-gray-700">
                 <tr><th scope="row" class="px-4 py-3 font-semibold text-gray-900 tabular-nums">5%</th><td class="px-4 py-3">Essential goods, many food items and some transport services.</td></tr>
                 <tr><th scope="row" class="px-4 py-3 font-semibold text-gray-900 tabular-nums">18%</th><td class="px-4 py-3">The standard rate, where most goods and services fall.</td></tr>
-                <tr><th scope="row" class="px-4 py-3 font-semibold text-gray-900 tabular-nums">40%</th><td class="px-4 py-3">Luxury and sin goods.</td></tr>
+                <tr><th scope="row" class="px-4 py-3 font-semibold text-gray-900 tabular-nums">40%</th><td class="px-4 py-3">Luxury and sin goods, and from 1 February 2026 tobacco products and pan masala.</td></tr>
                 <tr><th scope="row" class="px-4 py-3 font-semibold text-gray-900 tabular-nums">0%, 0.25% and 3%</th><td class="px-4 py-3">Exempt items, rough diamonds, and gold and silver.</td></tr>
             </tbody>
         </table>
     </div>
-    <p>The old 12% and 28% slabs still apply to supplies made before 22 September 2025, and tobacco products stay at 28% plus cess for now.</p>
+    <p>The old 12% and 28% slabs still apply to supplies made before 22 September 2025. Bricks other than sand lime bricks stay at 12% with input tax credit or 6% without it. Tobacco products and pan masala stayed at 28% plus cess until 31 January 2026.</p>
 
     <h2>From calculation to invoice</h2>
     <p>

@@ -54,7 +54,7 @@
                                 <div class="flex items-center justify-between">
                                     <x-input-label for="memo_number" value="Memo number" />
                                     <button type="button" @click="locked = !locked; if (!locked) $nextTick(() => $refs.memoInput.focus())"
-                                            class="text-xs font-semibold text-brand-700 hover:underline">
+                                            class="inline-flex items-center min-h-[40px] -my-2.5 text-xs font-semibold text-brand-700 hover:underline">
                                         <span x-show="locked">Edit manually</span>
                                         <span x-show="!locked">Use auto-generated</span>
                                     </button>
@@ -119,7 +119,7 @@
                     <section>
                         <div class="flex items-center justify-between mb-3">
                             <h2 class="font-semibold text-gray-900">Particulars *</h2>
-                            <button type="button" @click="addRow()" class="text-sm text-brand-700 font-semibold hover:underline">+ Add row</button>
+                            <button type="button" @click="addRow()" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-sm text-brand-700 font-semibold hover:underline">+ Add row</button>
                         </div>
 
                         {{-- Mobile: card layout --}}
@@ -180,7 +180,7 @@
                                         <th class="px-3 py-2 text-left">Unit</th>
                                         <th class="px-3 py-2 text-right">Rate (₹)</th>
                                         <th class="px-3 py-2 text-right">Amount (₹)</th>
-                                        <th class="px-3 py-2 w-10"></th>
+                                        <th class="px-3 py-2 w-10"><span class="sr-only">Remove</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -259,11 +259,11 @@
                                      blocked credits so the GSTR-3B helper excludes this GST. --}}
                                 <div x-show="gstRate > 0" class="flex items-start gap-2">
                                     <input id="itc_eligible" type="checkbox" name="itc_eligible" value="1"
-                                           @checked(old('itc_eligible', isset($memo) ? $memo->itc_eligible : true))
+                                           @checked(old('itc_eligible', isset($memo) ? $memo->itc_eligible : false)) @disabled($company->composition_dealer)
                                            class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
                                     <label for="itc_eligible" class="text-sm text-gray-700">
                                         Eligible for input tax credit
-                                        <span class="block text-xs text-gray-500">Untick for blocked credit under Section 17(5) (motor vehicles, staff food and catering, personal use). This GST is then left out of GSTR-3B.</span>
+                                        <span class="block text-xs text-gray-500">Tick only if you hold the supplier's tax invoice with your GSTIN on it. A cash memo you write yourself does not give credit.</span>
                                     </label>
                                 </div>
                             </div>
