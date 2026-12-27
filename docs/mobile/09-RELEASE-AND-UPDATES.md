@@ -67,8 +67,11 @@ Built into the app now:
 - [x] **No tracking, no ads, no third-party analytics**; iOS privacy manifest declares name,
   email, phone and financial info collected *for app functionality only*, not linked to tracking.
 - [x] `ITSAppUsesNonExemptEncryption = false` (only HTTPS) — no export-compliance prompt.
-- [x] No unnecessary permissions (camera, location, contacts, microphone not requested; old
-  Android storage / overlay / audio permissions blocked).
+- [x] No unnecessary permissions (camera, location, contacts not requested; old Android storage
+  and overlay permissions blocked). The microphone is asked for only when "Speak the bill" is
+  tapped; the phone's own speech service makes the text and only the text reaches our server.
+- [ ] From 1.1.0 the app has a native speech module (`expo-speech-recognition`): it needs a new
+  store build, not an over-the-air update. Deploy the website first (it has the new API).
 - [x] iPhone only (`supportsTablet: false`) — no iPad screenshots needed.
 - [x] Token stored in Keychain / Keystore (`expo-secure-store`), HTTPS in release.
 - [x] Features not yet in the app open the website instead of dead buttons; nothing is

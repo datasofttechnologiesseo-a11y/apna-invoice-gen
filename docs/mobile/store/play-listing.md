@@ -92,7 +92,8 @@ Need help? Visit https://apnainvoice.com/contact
 - **Target audience:** 18 and over (business users). Not designed for children.
 - **News app:** No. **Government app:** No. **Health app:** No.
 - **Financial features:** none of the listed regulated features (no loans, payments processing, crypto, trading, insurance). The app records invoices and payments the user received elsewhere.
-- **Data safety:** Collected — Name, Email, Phone (account management, app functionality), financial info: business invoices/payment records (app functionality). Not shared with third parties, not sold. Encrypted in transit. Users can request deletion (in-app account deletion). No location, contacts, photos, audio or device IDs.
+- **Data safety:** Collected — Name, Email, Phone (account management, app functionality), financial info: business invoices/payment records (app functionality). Not shared with third parties, not sold. Encrypted in transit. Users can request deletion (in-app account deletion). No location, contacts, photos or device IDs.
+- **Microphone (from 1.1.0):** "Speak the bill" asks for RECORD_AUDIO when it is tapped. The phone's speech service (Google's on most phones) turns the voice into text; the app never stores or sends the recording. Review the "Voice or sound recordings" question in Data safety before sending this build; the privacy policy, section 4, says the same.
 
 ## Play Console status (2026-11-13)
 

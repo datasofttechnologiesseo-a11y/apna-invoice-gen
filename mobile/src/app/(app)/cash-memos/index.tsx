@@ -52,7 +52,7 @@ export default function CashMemos() {
               trailing={
                 <View style={{ alignItems: 'flex-end', gap: 5 }}>
                   <AppText variant="money">{money(m.grand_total)}</AppText>
-                  <Pill label={MEMO_MODES.find((x) => x.value === m.payment_mode)?.label ?? m.payment_mode} tone="draft" />
+                  <Pill end label={MEMO_MODES.find((x) => x.value === m.payment_mode)?.label ?? m.payment_mode} tone="draft" />
                 </View>
               }
             />

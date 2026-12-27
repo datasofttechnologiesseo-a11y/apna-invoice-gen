@@ -188,7 +188,7 @@ function Templates() {
             subtitle={t.tagline ?? t.audience ?? undefined}
             trailing={
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                {t.tag ? <Pill label={t.tag} tone="info" /> : null}
+                {t.tag ? <Pill end label={t.tag} tone="info" /> : null}
                 <AppText variant="small" color={colors.tealDark} style={{ fontFamily: fonts.semibold }}>
                   {busy === t.key ? 'Opening…' : 'Preview'}
                 </AppText>

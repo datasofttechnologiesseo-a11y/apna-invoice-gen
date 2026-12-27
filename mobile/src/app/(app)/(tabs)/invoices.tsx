@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { SearchBar } from '@/components/search-bar';
 import { useInvoices } from '@/hooks/queries';
 import { colors } from '@/theme';
+import { monthName } from '@/utils/format';
 
 const FILTERS: { value: InvoiceFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -38,6 +39,7 @@ export default function Invoices() {
     >
       <PagedList
         query={q}
+        groupOf={(inv) => monthName(inv.invoice_date)}
         renderItem={(inv) => (
           <View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 14 }}>
             <InvoiceRow inv={inv} divider={false} />

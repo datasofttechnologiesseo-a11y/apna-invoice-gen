@@ -19,8 +19,8 @@ export function purchaseTone(b: Pick<PurchaseListItem, 'status' | 'is_overdue' |
   return 'due';
 }
 
-export function PurchasePill({ bill }: { bill: Pick<PurchaseListItem, 'status' | 'status_label' | 'is_overdue' | 'balance'> }) {
-  return <Pill label={bill.is_overdue && bill.balance > 0 ? 'Overdue' : bill.status_label} tone={purchaseTone(bill)} />;
+export function PurchasePill({ bill, end }: { end?: boolean; bill: Pick<PurchaseListItem, 'status' | 'status_label' | 'is_overdue' | 'balance'> }) {
+  return <Pill end={end} label={bill.is_overdue && bill.balance > 0 ? 'Overdue' : bill.status_label} tone={purchaseTone(bill)} />;
 }
 
 /** On/off line with a title and an explanation (ITC, reverse charge, inter-state). */

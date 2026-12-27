@@ -60,7 +60,7 @@ export default function PayPurchase() {
         <AppText variant="label" color={colors.tealDark}>
           Amount paid · {money(b.balance)} to pay
         </AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, maxWidth: '100%' }}>
           <AppText style={{ fontFamily: fonts.displayHeavy, fontSize: 28 }} color={colors.tealDark}>
             ₹
           </AppText>
@@ -71,7 +71,7 @@ export default function PayPurchase() {
             keyboardType="decimal-pad"
             selectTextOnFocus
             maxFontSizeMultiplier={1.2}
-            style={{ fontFamily: fonts.displayHeavy, fontSize: 42, color: colors.navy, textAlign: 'center', minWidth: 140, paddingVertical: 4 }}
+            style={{ fontFamily: fonts.displayHeavy, fontSize: 42, color: colors.navy, textAlign: 'center', minWidth: 140, maxWidth: '88%', flexShrink: 1, paddingVertical: 4 }}
           />
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>

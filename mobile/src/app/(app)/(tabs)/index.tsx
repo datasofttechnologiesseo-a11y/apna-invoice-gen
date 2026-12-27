@@ -13,7 +13,9 @@ import { BarChart, Progress, RowBars, StackedBar } from '@/components/charts';
 import { Icon, IconName } from '@/components/icon';
 import { InvoiceRow } from '@/components/invoice-row';
 import { PressableScale } from '@/components/pressable-scale';
+import { QuickActions } from '@/components/quick-actions';
 import { BarAction, Screen } from '@/components/screen';
+import { SearchEntry } from '@/components/search-entry';
 import { useDashboard } from '@/hooks/queries';
 import { hrefFor } from '@/navigation/targets';
 import { colors, fonts, gradient, shadow } from '@/theme';
@@ -54,11 +56,9 @@ export default function Home() {
       title={d?.company.name ?? 'Apna Invoice'}
       subtitle={`${greeting()}, ${firstName} ji`}
       right={
-        <>
-          <BarAction icon="search" label="Search" onPress={() => router.push('/search' as Href)} />
-          <BarAction icon="notifications-outline" label="Notifications" badge={!!d?.action_items?.length} onPress={() => router.push('/notifications' as Href)} />
-        </>
+        <BarAction icon="notifications-outline" label="Notifications" badge={!!d?.action_items?.length} onPress={() => router.push('/notifications' as Href)} />
       }
+      headerExtra={<SearchEntry />}
     >
       {q.isLoading ? (
         <Loading />
@@ -117,6 +117,10 @@ function Body({ d }: { d: Dashboard }) {
       </Block>
 
       <Block i={1}>
+        <QuickActions />
+      </Block>
+
+      <Block i={2}>
         <View style={styles.tiles}>
           <Tile icon="trending-up" tint={colors.tealTint} fg={colors.teal} label="Sales this month" value={k.revenue_this_month} />
           <Tile icon="wallet" tint={colors.greenTint} fg={colors.greenText} label="Collected this month" value={k.collected_this_month ?? 0} />

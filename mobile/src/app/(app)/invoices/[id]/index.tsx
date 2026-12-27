@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { invoicesApi } from '@/api/endpoints';
 import { documentsApi } from '@/api/workspace';
 import { ActionSheet, SheetAction } from '@/components/action-sheet';
 import { AppText } from '@/components/app-text';
+import { BillProgress } from '@/components/bill-progress';
 import { Card, ErrorState, IconTile, KeyValue, Loading, Row, SectionTitle } from '@/components/blocks';
 import { Button } from '@/components/button';
 import { Icon, IconName } from '@/components/icon';
@@ -15,6 +16,7 @@ import { invoiceStatus, Pill } from '@/components/status-pill';
 import { TextField } from '@/components/text-field';
 import { useInvoice, useInvoiceAction } from '@/hooks/queries';
 import { useDuplicateInvoice } from '@/hooks/workspace';
+import { useCan } from '@/hooks/role';
 import { colors, fonts, shadow } from '@/theme';
 import { date, money } from '@/utils/format';
 import { thermalSlip } from '@/utils/print';
@@ -39,6 +41,7 @@ export default function InvoiceDetail() {
   const [busy, setBusy] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const dup = useDuplicateInvoice();
+  const can = useCan();
   const inv = q.data;
 
   if (q.isLoading) return <Screen hero nav="back" title="Invoice"><Loading /></Screen>;
@@ -94,8 +97,17 @@ export default function InvoiceDetail() {
     ...(!isDraft && !isCancelled
       ? [{ key: 'credit', label: 'Credit note', hint: 'Return, discount or correction', icon: 'return-down-back-outline' as const, onPress: () => router.push(`/invoices/${inv.id}/credit-note`) }]
       : []),
+    ...(canPay && can.advances
+      ? [{ key: 'advance', label: 'Use an advance', hint: 'Money this customer paid before', icon: 'cash-outline' as const, onPress: () => router.push(`/invoices/${inv.id}/use-advance` as Href) }]
+      : []),
     { key: 'print', label: 'Thermal print', hint: '80 mm receipt printer', icon: 'print-outline', onPress: () => slip('print') },
     { key: 'slip', label: 'Share thermal slip as PDF', icon: 'receipt-outline', onPress: () => slip('pdf') },
+  ];
+
+  const paperwork = [
+    ...(inv.can.eway_bill ? [{ key: 'eway-bill', title: 'E-way bill', sub: inv.eway_bill_number ? `No. ${inv.eway_bill_number}` : 'Transport and portal file', icon: 'bus-outline' as const, done: !!inv.eway_bill_number }] : []),
+    ...(inv.can.einvoice ? [{ key: 'e-invoice', title: 'E-invoice', sub: inv.irn ? 'IRN saved' : 'The portal file and the IRN', icon: 'qr-code-outline' as const, done: !!inv.irn }] : []),
+    ...(inv.can.repeat ? [{ key: 'repeat', title: 'Repeat this invoice', sub: 'A draft copy on a schedule', icon: 'repeat-outline' as const, done: false }] : []),
   ];
 
   return (
@@ -116,7 +128,7 @@ export default function InvoiceDetail() {
             <Pill label={st.label} tone={st.tone} />
           </View>
           <AppText variant="hero" color={colors.onDark}>
-            {isDraft || isCancelled ? money(inv.grand_total) : money(inv.effective_balance)}
+            {money(isDraft || isCancelled ? inv.grand_total : inv.effective_balance > 0 ? inv.effective_balance : inv.paid_amount)}
             <AppText style={{ fontFamily: fonts.semibold, fontSize: 15 }} color={colors.onDarkMuted}>
               {isDraft ? '  draft' : isCancelled ? '  cancelled' : inv.effective_balance > 0 ? '  due' : '  paid'}
             </AppText>
@@ -165,6 +177,8 @@ export default function InvoiceDetail() {
           </>
         )}
       </View>
+
+      {isCancelled ? null : <BillProgress inv={inv} />}
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -224,6 +238,22 @@ export default function InvoiceDetail() {
             ))}
           </Card>
         </>
+      ) : null}
+
+      {paperwork.length ? (
+        <Card style={{ paddingVertical: 2, gap: 0 }}>
+          {paperwork.map((w, i) => (
+            <Row
+              key={w.key}
+              divider={i < paperwork.length - 1}
+              leading={<IconTile icon={w.icon} size={34} />}
+              title={w.title}
+              subtitle={w.sub}
+              onPress={() => router.push(`/invoices/${inv.id}/${w.key}` as Href)}
+              trailing={<Icon name={w.done ? 'checkmark-circle' : 'chevron-forward'} size={20} color={w.done ? colors.greenText : colors.textMuted} />}
+            />
+          ))}
+        </Card>
       ) : null}
 
       {inv.notes || inv.terms ? (

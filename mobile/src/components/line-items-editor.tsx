@@ -103,7 +103,7 @@ export function LineItemsEditor({ items, onChange, error, discounts = true }: { 
             </Pressable>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={styles.stepper} accessibilityRole="adjustable" accessibilityLabel={`Quantity ${l.quantity}`}>
+            <View style={styles.stepper}>
               <Pressable accessibilityLabel="Decrease quantity" onPress={() => update(i, { quantity: l.quantity > 1 ? round3(l.quantity - 1) : l.quantity })} style={styles.stepBtn} hitSlop={6}>
                 <Icon name="remove" size={18} color={colors.tealDark} />
               </Pressable>
@@ -243,11 +243,11 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.text, padding: 0 },
   stepper: { flexDirection: 'row', alignItems: 'center', height: 42, borderRadius: 12, backgroundColor: colors.ground },
   stepBtn: { width: 38, height: 42, alignItems: 'center', justifyContent: 'center' },
-  qty: { minWidth: 34, textAlign: 'center', fontFamily: fonts.bold, fontSize: 15, color: colors.text, padding: 0 },
-  rateBox: { flex: 1, flexDirection: 'row', alignItems: 'center', height: 42, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderStrong, paddingHorizontal: 10, gap: 4 },
-  rate: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: colors.text, padding: 0 },
+  qty: { minWidth: 34, maxWidth: 90, textAlign: 'center', fontFamily: fonts.bold, fontSize: 15, color: colors.text, padding: 0 },
+  rateBox: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', height: 42, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderStrong, paddingHorizontal: 10, gap: 4 },
+  rate: { flex: 1, minWidth: 0, fontFamily: fonts.semibold, fontSize: 15, color: colors.text, padding: 0 },
   small: { minHeight: 48, borderRadius: 12, backgroundColor: colors.ground, paddingHorizontal: 10, paddingVertical: 5, gap: 1 },
-  smallInput: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text, padding: 0 },
+  smallInput: { width: '100%', fontFamily: fonts.semibold, fontSize: 14, color: colors.text, padding: 0 },
   gst: { height: 38, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: colors.ground, justifyContent: 'center' },
   gstOn: { backgroundColor: colors.amberTint },
   emptyAdd: { height: 64, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.tealLight, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },

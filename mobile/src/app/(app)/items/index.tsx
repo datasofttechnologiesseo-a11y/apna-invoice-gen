@@ -53,11 +53,11 @@ export default function Items() {
                 accessibilityLabel={`${p.name}, ${money(p.rate)}, GST ${p.gst_rate} percent`}
                 leading={<IconTile icon={p.kind === 'service' ? 'construct-outline' : 'cube-outline'} bg={p.kind === 'service' ? colors.slateTint : colors.greenTint} fg={p.kind === 'service' ? colors.slateText : colors.greenText} />}
                 title={p.name}
-                subtitle={[p.hsn_sac ? `HSN ${p.hsn_sac}` : null, `GST ${p.gst_rate}%`, p.stock !== null ? `${p.stock} ${p.unit} in stock` : p.unit].filter(Boolean).join(' · ')}
+                subtitle={[p.stock !== null ? `${p.stock} ${p.unit} in stock` : p.unit, `GST ${p.gst_rate}%`, p.hsn_sac ? `HSN ${p.hsn_sac}` : null].filter(Boolean).join(' · ')}
                 trailing={
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     <AppText variant="money">{money(p.rate)}</AppText>
-                    {!p.is_active ? <Pill label="Archived" tone="draft" /> : low ? <Pill label="Low stock" tone="due" /> : null}
+                    {!p.is_active ? <Pill end label="Archived" tone="draft" /> : low ? <Pill end label="Low stock" tone="due" /> : null}
                   </View>
                 }
               />

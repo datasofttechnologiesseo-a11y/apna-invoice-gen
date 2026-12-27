@@ -43,10 +43,11 @@ export type NotificationFeed = {
 
 /* ── Search ───────────────────────────────────────────────────────────── */
 
-export type SearchScope = 'invoices' | 'customers';
+/** 'all' also finds quotations, items, vendors and purchases; an older server answers it as 'invoices'. */
+export type SearchScope = 'invoices' | 'customers' | 'all';
 
 export type SearchItem = {
-  type: 'invoice' | 'customer';
+  type: 'invoice' | 'customer' | 'quotation' | 'item' | 'vendor' | 'purchase';
   id: number;
   title: string;
   subtitle: string | null;

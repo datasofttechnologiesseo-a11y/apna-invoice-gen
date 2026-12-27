@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Paginated } from '@/api/types';
 import { colors, TAB_BAR_HEIGHT } from '@/theme';
 
+import { AppText } from './app-text';
 import { ErrorState, Loading } from './blocks';
 import { useScreenScroll } from './screen';
 
@@ -18,11 +19,14 @@ import { useScreenScroll } from './screen';
 export function PagedList<T extends { id: number }>({
   query,
   renderItem,
+  groupOf,
   empty,
   tabBar = true,
 }: {
   query: UseInfiniteQueryResult<InfiniteData<Paginated<T>>>;
   renderItem: (item: T) => ReactElement;
+  /** A heading shown above the first row of each group, such as the month. */
+  groupOf?: (item: T) => string;
   empty: ReactElement;
   tabBar?: boolean;
 }) {
@@ -35,7 +39,21 @@ export function PagedList<T extends { id: number }>({
     <FlashList
       data={items}
       keyExtractor={(i) => String(i.id)}
-      renderItem={({ item }) => <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>{renderItem(item)}</View>}
+      extraData={items}
+      renderItem={({ item, index }) => {
+        const group = groupOf?.(item);
+        const first = group && (index === 0 || groupOf?.(items[index - 1]!) !== group);
+        return (
+          <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+            {first ? (
+              <AppText variant="label" color={colors.textMuted} accessibilityRole="header" style={{ paddingHorizontal: 4, paddingTop: index ? 10 : 2, paddingBottom: 8 }}>
+                {group}
+              </AppText>
+            ) : null}
+            {renderItem(item)}
+          </View>
+        );
+      }}
       contentContainerStyle={{ paddingTop: topInset + 6, paddingBottom: (tabBar ? TAB_BAR_HEIGHT : 0) + insets.bottom + 24 }}
       onEndReached={() => query.hasNextPage && !query.isFetchingNextPage && query.fetchNextPage()}
       onEndReachedThreshold={0.4}

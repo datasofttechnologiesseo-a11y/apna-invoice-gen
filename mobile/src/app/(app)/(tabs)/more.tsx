@@ -12,6 +12,7 @@ import { GovDisclaimer } from '@/components/gov-disclaimer';
 import { Icon, IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
+import { SearchEntry } from '@/components/search-entry';
 import { LINKS } from '@/config';
 import { useCan } from '@/hooks/role';
 import { useOutbox } from '@/offline/outbox';
@@ -47,6 +48,24 @@ const HUB: { title: string; items: HubItem[] }[] = [
         href: '/quotations',
         bg: colors.amberTint,
         fg: colors.amberText,
+      },
+      {
+        icon: 'repeat',
+        label: 'Recurring',
+        sub: 'Repeat an invoice',
+        href: '/recurring' as Href,
+        bg: colors.tealTint,
+        fg: colors.teal,
+        area: 'recurring',
+      },
+      {
+        icon: 'cash',
+        label: 'Advances',
+        sub: 'Before the bill',
+        href: '/advances' as Href,
+        bg: colors.slateTint,
+        fg: colors.navy,
+        area: 'advances',
       },
     ],
   },
@@ -97,11 +116,20 @@ const HUB: { title: string; items: HubItem[] }[] = [
       {
         icon: 'document-attach',
         label: 'GST returns',
-        sub: 'GSTR-1, 2B, 3B, HSN',
+        sub: 'GSTR-1, 2B, 3B',
         href: '/gst' as Href,
         bg: colors.tealTint,
         fg: colors.tealDark,
         area: 'gst',
+      },
+      {
+        icon: 'swap-horizontal',
+        label: 'Bank matching',
+        sub: 'Match statement',
+        href: '/bank' as Href,
+        bg: colors.slateTint,
+        fg: colors.navy,
+        area: 'bank',
       },
       {
         icon: 'bar-chart',
@@ -237,7 +265,7 @@ export default function More() {
   };
 
   return (
-    <Screen tabBar title="More">
+    <Screen tabBar title="More" headerExtra={<SearchEntry />}>
       <PressableScale onPress={() => router.push('/account')} style={[styles.profile, shadow.soft]} accessibilityRole="button" accessibilityLabel="Profile and account">
         <Avatar name={user?.name ?? 'A'} tone="amber" size={48} />
         <View style={{ flex: 1 }}>

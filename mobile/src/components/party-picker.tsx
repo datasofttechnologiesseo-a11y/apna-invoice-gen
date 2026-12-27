@@ -15,8 +15,11 @@ import { Icon } from './icon';
 import { PickerRow, PickerSheet } from './picker-sheet';
 import { TextField } from './text-field';
 
+/** A name that was spoken and is not a saved customer, with the saved ones it may be. */
+export type HeardParty = { name: string; suggested: Customer[] };
+
 /** Select a customer, or add one inline (same fields as the web "New customer"). */
-export function PartyPicker({ value, onChange, error }: { value: Customer | null; onChange: (c: Customer) => void; error?: string }) {
+export function PartyPicker({ value, onChange, error, heard }: { value: Customer | null; onChange: (c: Customer) => void; error?: string; heard?: HeardParty | null }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
@@ -29,7 +32,7 @@ export function PartyPicker({ value, onChange, error }: { value: Customer | null
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: error ? 1.5 : 0, borderColor: colors.red }}>
           {value ? (
             <>
-              <Avatar name={value.name} tone="dark" />
+              <Avatar name={value.name} />
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="small" color={colors.textMuted}>Bill to</AppText>
                 <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }}>{value.name}</AppText>
@@ -51,6 +54,27 @@ export function PartyPicker({ value, onChange, error }: { value: Customer | null
         </Card>
       </Pressable>
       {error ? <AppText variant="small" color={colors.redText}>{error}</AppText> : null}
+      {heard && !value ? (
+        <Card>
+          <AppText variant="small" color={colors.textBody}>
+            You said “{heard.name}”. {heard.suggested.length ? 'Is it one of these?' : 'There is no saved customer with this name.'}
+          </AppText>
+          {heard.suggested.map((c) => (
+            <Button key={c.id} label={c.name} kind="outline" size="md" onPress={() => onChange(c)} />
+          ))}
+          <Button
+            label={`Add ${heard.name}`}
+            icon="person-add-outline"
+            kind="soft"
+            size="md"
+            onPress={() => {
+              setQ(heard.name);
+              setAdding(true);
+              setOpen(true);
+            }}
+          />
+        </Card>
+      ) : null}
 
       <PickerSheet
         visible={open && !adding}

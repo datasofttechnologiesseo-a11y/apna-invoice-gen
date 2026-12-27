@@ -85,5 +85,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 10,
   },
-  input: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.text, paddingVertical: 12 },
+  input: { flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 16, color: colors.text, paddingVertical: 12 },
 });

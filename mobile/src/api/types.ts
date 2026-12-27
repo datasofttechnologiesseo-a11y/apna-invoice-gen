@@ -28,7 +28,7 @@ export type ActiveCompany = {
 };
 
 /** App areas the user's team role opens (from /me; owner = all true). */
-export type Can = Partial<Record<'invoices_delete' | 'invoices_cancel' | 'quotations_delete' | 'customers_delete' | 'products_delete' | 'purchases' | 'vendors' | 'expenses' | 'cash_memos' | 'gst' | 'reports' | 'dashboard' | 'company_settings' | 'team', boolean>>;
+export type Can = Partial<Record<'invoices_delete' | 'invoices_cancel' | 'quotations_delete' | 'customers_delete' | 'products_delete' | 'purchases' | 'vendors' | 'expenses' | 'cash_memos' | 'gst' | 'einvoices' | 'advances' | 'recurring' | 'bank' | 'reports' | 'dashboard' | 'company_settings' | 'team', boolean>>;
 export type Me = { user: User; active_company: ActiveCompany | null; role?: string | null; can?: Can };
 export type AuthResponse = { token: string; user: User; active_company: ActiveCompany | null };
 
@@ -46,6 +46,9 @@ export type Customer = {
   country: string | null;
   phone: string | null;
   email: string | null;
+  /** Unpaid balance of issued invoices; in the customer list only. */
+  outstanding?: number;
+  overdue_days?: number;
 };
 
 export type Product = {
@@ -128,6 +131,8 @@ export type Invoice = InvoiceListItem & {
   transporter_name?: string | null;
   vehicle_number?: string | null;
   eway_bill_number?: string | null;
+  eway_bill_valid_until?: string | null;
+  irn?: string | null;
   subtotal: number;
   total_cgst: number;
   total_sgst: number;
@@ -139,7 +144,7 @@ export type Invoice = InvoiceListItem & {
   notes: string | null;
   terms: string | null;
   style: string;
-  can: { edit: boolean; soft_edit: boolean; finalize: boolean; cancel: boolean; delete: boolean };
+  can: { edit: boolean; soft_edit: boolean; finalize: boolean; cancel: boolean; delete: boolean; eway_bill?: boolean; einvoice?: boolean; repeat?: boolean };
   cancelled_at: string | null;
   cancellation_reason: string | null;
   items: LineItem[];

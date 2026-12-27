@@ -39,9 +39,21 @@ export function Overline({ children }: { children: string }) {
   );
 }
 
+/** Soft pairs for initials. The same name always gets the same one, so a customer is spotted by colour in a long list. */
+const AVATAR = [
+  { bg: colors.tealSoft, fg: colors.tealDeep },
+  { bg: colors.amberTint, fg: colors.amberText },
+  { bg: colors.greenTint, fg: colors.greenText },
+  { bg: '#E0E7FF', fg: '#3730A3' },
+  { bg: '#FCE7F3', fg: '#9D174D' },
+  { bg: colors.slateTint, fg: colors.slateText },
+];
+const avatarOf = (name: string) => AVATAR[[...name.trim().toLowerCase()].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 997, 7) % AVATAR.length];
+
 export function Avatar({ name, size = 44, tone = 'tint' }: { name: string; size?: number; tone?: 'tint' | 'dark' | 'amber' }) {
-  const bg = tone === 'dark' ? colors.navy : tone === 'amber' ? colors.amber : colors.tealTint;
-  const fg = tone === 'dark' ? colors.onDark : tone === 'amber' ? colors.navy : colors.teal;
+  const soft = avatarOf(name);
+  const bg = tone === 'dark' ? colors.navy : tone === 'amber' ? colors.amber : soft.bg;
+  const fg = tone === 'dark' ? colors.onDark : tone === 'amber' ? colors.navy : soft.fg;
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <AppText style={{ fontFamily: fonts.bold, fontSize: size * 0.32 }} color={fg}>
@@ -55,6 +67,7 @@ export function Avatar({ name, size = 44, tone = 'tint' }: { name: string; size?
 export function Row({
   title,
   subtitle,
+  subtitleLines = 1,
   leading,
   trailing,
   onPress,
@@ -63,6 +76,7 @@ export function Row({
 }: {
   title: string;
   subtitle?: string;
+  subtitleLines?: number;
   leading?: ReactNode;
   trailing?: ReactNode;
   onPress?: () => void;
@@ -84,7 +98,7 @@ export function Row({
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
+          <AppText variant="small" color={colors.textMuted} numberOfLines={subtitleLines}>
             {subtitle}
           </AppText>
         ) : null}
