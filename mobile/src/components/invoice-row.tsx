@@ -23,7 +23,7 @@ export function InvoiceRow({ inv, divider = true }: { inv: InvoiceListItem; divi
       trailing={
         <View style={{ alignItems: 'flex-end', gap: 5 }}>
           <AppText variant="money">{money(inv.grand_total)}</AppText>
-          <InvoicePill status={inv.status} dueDate={inv.due_date} balance={inv.effective_balance} />
+          <InvoicePill end status={inv.status} dueDate={inv.due_date} balance={inv.effective_balance} />
         </View>
       }
     />

@@ -13,6 +13,7 @@ import { BarChart, Progress, RowBars, StackedBar } from '@/components/charts';
 import { Icon, IconName } from '@/components/icon';
 import { InvoiceRow } from '@/components/invoice-row';
 import { PressableScale } from '@/components/pressable-scale';
+import { QuickActions } from '@/components/quick-actions';
 import { BarAction, Screen } from '@/components/screen';
 import { SearchEntry } from '@/components/search-entry';
 import { useDashboard } from '@/hooks/queries';
@@ -116,6 +117,10 @@ function Body({ d }: { d: Dashboard }) {
       </Block>
 
       <Block i={1}>
+        <QuickActions />
+      </Block>
+
+      <Block i={2}>
         <View style={styles.tiles}>
           <Tile icon="trending-up" tint={colors.tealTint} fg={colors.teal} label="Sales this month" value={k.revenue_this_month} />
           <Tile icon="wallet" tint={colors.greenTint} fg={colors.greenText} label="Collected this month" value={k.collected_this_month ?? 0} />

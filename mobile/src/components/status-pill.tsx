@@ -17,10 +17,11 @@ const tones: Record<Tone, { bg: string; fg: string }> = {
   info: { bg: colors.tealSoft, fg: colors.tealDark },
 };
 
-export function Pill({ label, tone }: { label: string; tone: Tone }) {
+/** `end` puts it on the right, under an amount. */
+export function Pill({ label, tone, end }: { label: string; tone: Tone; end?: boolean }) {
   const t = tones[tone];
   return (
-    <View style={{ backgroundColor: t.bg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, alignSelf: 'flex-start' }}>
+    <View style={{ backgroundColor: t.bg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, alignSelf: end ? 'flex-end' : 'flex-start' }}>
       <AppText style={{ fontFamily: fonts.bold, fontSize: 11 }} color={t.fg}>
         {label}
       </AppText>
@@ -39,9 +40,9 @@ export function invoiceStatus(status: string, dueDate: string | null, balance: n
   return { label: 'Unpaid', tone: 'due' };
 }
 
-export function InvoicePill(p: { status: string; dueDate: string | null; balance: number }) {
+export function InvoicePill(p: { status: string; dueDate: string | null; balance: number; end?: boolean }) {
   const s = invoiceStatus(p.status, p.dueDate, p.balance);
-  return <Pill label={s.label} tone={s.tone} />;
+  return <Pill end={p.end} label={s.label} tone={s.tone} />;
 }
 
 const quoteTones: Record<string, { label: string; tone: Tone }> = {
@@ -53,7 +54,7 @@ const quoteTones: Record<string, { label: string; tone: Tone }> = {
   expired: { label: 'Expired', tone: 'off' },
 };
 
-export function QuotePill({ status }: { status: string }) {
+export function QuotePill({ status, end }: { status: string; end?: boolean }) {
   const s = quoteTones[status] ?? { label: status, tone: 'draft' as Tone };
-  return <Pill label={s.label} tone={s.tone} />;
+  return <Pill end={end} label={s.label} tone={s.tone} />;
 }

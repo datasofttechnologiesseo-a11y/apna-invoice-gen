@@ -35,6 +35,15 @@ export function date(iso: string | null | undefined, short = false): string {
   return short ? `${d} ${MONTHS[m - 1]}` : `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/** "2026-11-13" → "November 2026", the heading of a month in a list. */
+export function monthName(iso: string | null | undefined): string {
+  const [y, m] = (iso ?? '').split('-').map(Number);
+  return y && m ? `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]} ${y}` : 'No date';
+}
+
+/** 1 → "1 invoice", 3 → "3 invoices". */
+export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
 /** Today as "YYYY-MM-DD" in the device's time zone. */
 export function today(): string {
   const t = new Date();

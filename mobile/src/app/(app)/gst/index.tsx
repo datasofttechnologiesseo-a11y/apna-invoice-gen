@@ -13,7 +13,7 @@ import { useGstr1, useGstr3b } from '@/hooks/finance';
 import { useCan } from '@/hooks/role';
 import { ReturnPeriodPicker, useReturnPeriod } from '@/screens/gst/return-period';
 import { colors, fonts, shadow } from '@/theme';
-import { date, money } from '@/utils/format';
+import { count, date, money } from '@/utils/format';
 
 /** GST hub for one return period: GSTR-1, GSTR-3B, GSTR-2B and HSN. Accepts ?month=YYYY-MM&frequency=. */
 export default function GstHub() {
@@ -46,7 +46,7 @@ export default function GstHub() {
         error={g1.error as Error | null}
         figure={g1.data ? money(g1.data.gstr3b_outward.taxable) : undefined}
         figureLabel="taxable value"
-        detail={g1.data ? `${g1.data.gstr3b_outward.invoices} invoices · ${g1.data.gstr3b_outward.credit_notes} credit notes · tax ${money(outwardTax)}` : undefined}
+        detail={g1.data ? `${count(g1.data.gstr3b_outward.invoices, 'invoice')} · ${count(g1.data.gstr3b_outward.credit_notes, 'credit note')} · tax ${money(outwardTax)}` : undefined}
         onPress={() => router.push(`/gst/gstr1?${p.qs}` as Href)}
       />
       <ReturnCard

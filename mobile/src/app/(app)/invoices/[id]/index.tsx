@@ -7,6 +7,7 @@ import { invoicesApi } from '@/api/endpoints';
 import { documentsApi } from '@/api/workspace';
 import { ActionSheet, SheetAction } from '@/components/action-sheet';
 import { AppText } from '@/components/app-text';
+import { BillProgress } from '@/components/bill-progress';
 import { Card, ErrorState, IconTile, KeyValue, Loading, Row, SectionTitle } from '@/components/blocks';
 import { Button } from '@/components/button';
 import { Icon, IconName } from '@/components/icon';
@@ -176,6 +177,8 @@ export default function InvoiceDetail() {
           </>
         )}
       </View>
+
+      {isCancelled ? null : <BillProgress inv={inv} />}
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

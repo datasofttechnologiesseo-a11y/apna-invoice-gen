@@ -82,7 +82,7 @@ export default function EInvoiceMonthScreen() {
                 trailing={
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     <AppText variant="money">{money(r.total)}</AppText>
-                    <Pill label={r.irn ? 'IRN saved' : r.errors.length ? 'To fix' : 'Ready'} tone={r.irn ? 'paid' : r.errors.length ? 'late' : 'info'} />
+                    <Pill end label={r.irn ? 'IRN saved' : r.errors.length ? 'To fix' : 'Ready'} tone={r.irn ? 'paid' : r.errors.length ? 'late' : 'info'} />
                   </View>
                 }
               />

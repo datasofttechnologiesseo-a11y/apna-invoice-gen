@@ -81,8 +81,8 @@ function OwnerTeam() {
             subtitle={m.status === 'pending' ? `Invited ${date(m.invited_at)} · not joined yet` : `${m.email} · joined ${date(m.accepted_at)}`}
             trailing={
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                <Pill label={m.role_label} tone="info" />
-                {m.status === 'pending' ? <Pill label="Pending" tone="due" /> : null}
+                <Pill end label={m.role_label} tone="info" />
+                {m.status === 'pending' ? <Pill end label="Pending" tone="due" /> : null}
               </View>
             }
           />

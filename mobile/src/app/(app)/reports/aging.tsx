@@ -77,7 +77,7 @@ export default function AgingReport() {
                   trailing={
                     <View style={{ alignItems: 'flex-end', gap: 5 }}>
                       <AppText variant="money">{money(c.total)}</AppText>
-                      <Pill label={c.oldest_days ? `${c.oldest_days} days` : 'Not yet due'} tone={tone} />
+                      <Pill end label={c.oldest_days ? `${c.oldest_days} days` : 'Not yet due'} tone={tone} />
                     </View>
                   }
                 />

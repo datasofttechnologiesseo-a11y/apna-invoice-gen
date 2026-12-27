@@ -10,7 +10,7 @@ import { ReturnPeriodPicker, useReturnPeriod } from '@/screens/gst/return-period
 import { StatStrip } from '@/screens/finance/stat-strip';
 import { useGstr1 } from '@/hooks/finance';
 import { colors, fonts } from '@/theme';
-import { money } from '@/utils/format';
+import { count, money } from '@/utils/format';
 import { downloadAndShare } from '@/utils/share';
 
 /** GSTR-1 for a month/quarter: B2B vs B2C, table-wise summary (incl. credit notes), HSN (Table 12), portal JSON / Excel / CSV export. */
@@ -57,7 +57,7 @@ export default function Gstr1Screen() {
             ]}
           />
           <AppText variant="small" color={colors.textMuted} style={{ paddingHorizontal: 4 }}>
-            {d.gstr3b_outward.invoices} invoices and {d.gstr3b_outward.credit_notes} credit notes, net of credit notes. These are the figures GSTR-3B 3.1 takes.
+            {count(d.gstr3b_outward.invoices, 'invoice')} and {count(d.gstr3b_outward.credit_notes, 'credit note')}, net of credit notes. These are the figures GSTR-3B 3.1 takes.
           </AppText>
 
           <SectionTitle title="B2B and B2C" />

@@ -40,7 +40,7 @@ export default function RecurringInvoices() {
               </View>
               <View style={{ alignItems: 'flex-end', gap: 5 }}>
                 <AppText variant="money">{money(r.total)}</AppText>
-                <Pill label={r.finished ? 'Finished' : r.active ? 'On' : 'Paused'} tone={r.finished ? 'draft' : r.active ? 'paid' : 'due'} />
+                <Pill end label={r.finished ? 'Finished' : r.active ? 'On' : 'Paused'} tone={r.finished ? 'draft' : r.active ? 'paid' : 'due'} />
               </View>
             </View>
             <AppText variant="small" color={colors.textBody}>

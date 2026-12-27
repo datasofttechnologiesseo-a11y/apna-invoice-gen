@@ -10,7 +10,7 @@ import { SearchBar } from '@/components/search-bar';
 import { QuotePill } from '@/components/status-pill';
 import { useQuotations } from '@/hooks/queries';
 import { colors } from '@/theme';
-import { date, money } from '@/utils/format';
+import { date, money, monthName } from '@/utils/format';
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -35,6 +35,7 @@ export default function Quotations() {
     >
       <PagedList
         query={q}
+        groupOf={(qt) => monthName(qt.quote_date)}
         renderItem={(qt) => (
           <View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 14 }}>
             <Row
@@ -46,7 +47,7 @@ export default function Quotations() {
               trailing={
                 <View style={{ alignItems: 'flex-end', gap: 5 }}>
                   <AppText variant="money">{money(qt.grand_total)}</AppText>
-                  <QuotePill status={qt.effective_status} />
+                  <QuotePill end status={qt.effective_status} />
                 </View>
               }
             />

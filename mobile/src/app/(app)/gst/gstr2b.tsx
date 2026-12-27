@@ -170,8 +170,8 @@ function MatchRow({ row, bucket, divider }: { row: Gstr2bRow; bucket: Gstr2bBuck
       trailing={
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
           <AppText variant="money">{money(tax, { paise: true })}</AppText>
-          {bucket === 'mismatch' && diff ? <Pill label={`2B ${diff > 0 ? '+' : ''}${money(diff, { paise: true })}`} tone={TONE[bucket]} /> : null}
-          {bucket === 'missing' && !b ? <Pill label="Add bill" tone="due" /> : null}
+          {bucket === 'mismatch' && diff ? <Pill end label={`2B ${diff > 0 ? '+' : ''}${money(diff, { paise: true })}`} tone={TONE[bucket]} /> : null}
+          {bucket === 'missing' && !b ? <Pill end label="Add bill" tone="due" /> : null}
         </View>
       }
     />

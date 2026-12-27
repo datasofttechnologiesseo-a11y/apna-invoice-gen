@@ -38,7 +38,7 @@ export default function Advances() {
               trailing={
                 <View style={{ alignItems: 'flex-end', gap: 5 }}>
                   <AppText variant="money">{money(a.amount)}</AppText>
-                  <Pill label={a.remaining > 0 ? `${money(a.remaining)} left` : 'Used'} tone={a.remaining > 0 ? 'due' : 'paid'} />
+                  <Pill end label={a.remaining > 0 ? `${money(a.remaining)} left` : 'Used'} tone={a.remaining > 0 ? 'due' : 'paid'} />
                 </View>
               }
             />

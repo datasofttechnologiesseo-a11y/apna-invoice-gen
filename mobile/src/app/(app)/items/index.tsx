@@ -57,7 +57,7 @@ export default function Items() {
                 trailing={
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     <AppText variant="money">{money(p.rate)}</AppText>
-                    {!p.is_active ? <Pill label="Archived" tone="draft" /> : low ? <Pill label="Low stock" tone="due" /> : null}
+                    {!p.is_active ? <Pill end label="Archived" tone="draft" /> : low ? <Pill end label="Low stock" tone="due" /> : null}
                   </View>
                 }
               />

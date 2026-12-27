@@ -9,7 +9,7 @@ import { useGstr3b } from '@/hooks/finance';
 import { HeadsTable } from '@/screens/gst/heads-table';
 import { ReturnPeriodPicker, useReturnPeriod } from '@/screens/gst/return-period';
 import { colors, fonts } from '@/theme';
-import { date, money } from '@/utils/format';
+import { count, date, money } from '@/utils/format';
 import { downloadAndShare } from '@/utils/share';
 
 /** GSTR-3B summary (tables 3.1, 4 and 6.1) with the tax to pay in cash. CSV/PDF export. Accepts ?month=&frequency=. */
@@ -70,7 +70,7 @@ export default function Gstr3bScreen() {
               ]}
             />
             <AppText variant="small" color={colors.textMuted}>
-              From {d.invoice_count} invoices and {d.credit_note_count} credit notes.
+              From {count(d.invoice_count, 'invoice')} and {count(d.credit_note_count, 'credit note')}.
             </AppText>
           </Card>
 

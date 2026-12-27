@@ -81,7 +81,7 @@ export default function Expenses() {
               trailing={
                 <View style={{ alignItems: 'flex-end', gap: 5 }}>
                   <AppText variant="money">{money(e.total)}</AppText>
-                  {e.cash_memo_id ? <Pill label="Cash memo" tone="due" /> : e.gst_amount > 0 ? <Pill label={`GST ${money(e.gst_amount)}`} tone="info" /> : null}
+                  {e.cash_memo_id ? <Pill end label="Cash memo" tone="due" /> : e.gst_amount > 0 ? <Pill end label={`GST ${money(e.gst_amount)}`} tone="info" /> : null}
                 </View>
               }
             />
