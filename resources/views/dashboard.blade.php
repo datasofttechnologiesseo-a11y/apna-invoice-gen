@@ -192,7 +192,12 @@
                     $monthRange = ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
                     $tile = 'group block lg:col-span-2 rounded-xl bg-white ring-1 ring-gray-200 hover:ring-brand-300 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 p-4 sm:p-5 transition';
                     $tileLabel = 'text-sm font-medium text-gray-600';
-                    $tileValue = 'mt-1 font-display text-xl sm:text-2xl lg:text-xl xl:text-2xl font-extrabold text-gray-900 tabular-nums whitespace-nowrap';
+                    // Larger amounts take a smaller size, so crores still fit in the tile.
+                    $tileValue = fn (float $amount) => 'mt-1 font-display font-extrabold text-gray-900 tabular-nums whitespace-nowrap ' . match (true) {
+                        mb_strlen(rupees($amount)) <= 8 => 'text-xl sm:text-2xl',
+                        mb_strlen(rupees($amount)) <= 12 => 'text-lg sm:text-xl',
+                        default => 'text-sm sm:text-base',
+                    };
                     // "12% up on 1–9 Nov": this month so far against the same
                     // days of last month. Nothing is shown when last month had
                     // no figure to compare with.
@@ -216,14 +221,14 @@
 
                 {{-- Key figures. One row, one amount style (full rupees), and each
                      figure is the total of the report its tile opens. --}}
-                <section aria-label="Key figures" class="grid grid-cols-2 lg:grid-cols-11 gap-3 sm:gap-4">
+                <section aria-label="Key figures" class="grid grid-cols-2 lg:grid-cols-6 xl:grid-cols-11 gap-3 sm:gap-4">
                     {{-- What customers still owe leads the page: it is the figure
                          a shop owner opens the software for. --}}
                     @php
                         $billedSoFar = (float) $receivables['collected'] + (float) $receivables['due'] + (float) $receivables['overdue'];
                         $collectedShare = $billedSoFar > 0 ? min((float) $receivables['due'] + (float) $receivables['overdue'] > 0 ? 99 : 100, (int) round((float) $receivables['collected'] / $billedSoFar * 100)) : null;
                     @endphp
-                    <div class="col-span-2 lg:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 via-brand-800 to-[#0e2843] p-5 sm:p-6 text-white shadow-lg shadow-brand-900/20">
+                    <div class="col-span-2 lg:col-span-6 xl:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 via-brand-800 to-[#0e2843] p-5 sm:p-6 text-white shadow-lg shadow-brand-900/20">
                         <span class="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full bg-white/[0.07]" aria-hidden="true"></span>
                         <span class="pointer-events-none absolute -bottom-24 right-24 h-44 w-44 rounded-full bg-white/[0.05]" aria-hidden="true"></span>
                         <div class="relative flex h-full flex-col">
@@ -254,7 +259,7 @@
                     <a href="{{ route('invoices.index', $monthRange) }}" class="{{ $tile }}" title="View {{ $month }}'s invoices">
                         <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></span>
                         <div class="{{ $tileLabel }}">Sales this month</div>
-                        <div class="{{ $tileValue }}" title="₹{{ rupees($netSales) }}">₹{{ rupees($netSales) }}</div>
+                        <div class="{{ $tileValue((float) $netSales) }}" title="₹{{ rupees($netSales) }}">₹{{ rupees($netSales) }}</div>
                         <div class="mt-1 text-xs text-gray-500">
                             @if ($netSales > 0)
                                 {{-- A share, not a second rupee figure: the next tile is the
@@ -276,7 +281,7 @@
                     <a href="{{ route('reports.show', ['report' => 'receipts'] + $monthRange) }}" class="{{ $tile }}" title="Payments received in {{ $month }}">
                         <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-money-50 text-money-700" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
                         <div class="{{ $tileLabel }}">Received this month</div>
-                        <div class="{{ $tileValue }}">₹{{ rupees($stats['received_this_month']) }}</div>
+                        <div class="{{ $tileValue((float) $stats['received_this_month']) }}">₹{{ rupees($stats['received_this_month']) }}</div>
                         <div class="mt-1 text-xs text-gray-500">
                             @if ($receivedTrend)
                                 <span class="flex items-start gap-1 font-medium {{ $receivedTrend['tone'] }}" title="Received from the 1st to today against {{ $stats['prev_span_label'] }}: ₹{{ rupees($stats['received_prev_span']) }}">
@@ -290,7 +295,7 @@
                     <a href="{{ route('reports.show', ['report' => 'payables-aging']) }}" class="{{ $tile }} col-span-2" title="Payables aging">
                         <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-accent-50 text-accent-700" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
                         <div class="{{ $tileLabel }}">Payables</div>
-                        <div class="{{ $tileValue }}">₹{{ rupees($stats['payables']) }}</div>
+                        <div class="{{ $tileValue((float) $stats['payables']) }}">₹{{ rupees($stats['payables']) }}</div>
                         <div class="mt-1 text-xs {{ $stats['payables_overdue'] > 0 ? 'text-danger-700 font-medium' : 'text-gray-500' }}">
                             @if ($stats['payables_overdue'] > 0)
                                 ₹{{ rupees($stats['payables_overdue']) }} overdue

@@ -19,7 +19,7 @@
             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
         @endif
     @endforeach
-    <div>
+    <div class="min-w-0 max-w-full">
         <label for="rp-month" class="text-sm font-medium text-gray-700 block mb-1">Return month</label>
         <div class="flex items-center gap-1.5">
             <a href="{{ $stepUrl($prev) }}" class="{{ $arrow }} hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
@@ -27,7 +27,7 @@
                 <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             </a>
             <input id="rp-month" type="month" name="month" value="{{ $period->month() }}" max="{{ now()->format('Y-m') }}"
-                   class="h-10 w-40 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
+                   class="h-10 w-48 min-w-0 shrink sm:w-40 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
             @if ($hasNext)
                 <a href="{{ $stepUrl($next) }}" class="{{ $arrow }} hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                    aria-label="Next {{ $unit }}: {{ $next->label() }}" title="{{ $next->label() }}">

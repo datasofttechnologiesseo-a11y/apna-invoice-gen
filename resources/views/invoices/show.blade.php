@@ -253,14 +253,14 @@
                 @include('invoices.partials.progress')
             @endunless
 
-            <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:items-start">
+            <div class="xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6 xl:items-start">
                 {{-- The document comes first, on every screen size. --}}
                 <div class="min-w-0 {{ $card }} overflow-hidden">
                     @include('invoices.partials.document', ['invoice' => $invoice, 'amountInWords' => $amountInWords])
                 </div>
 
                 {{-- Right rail: what to do with the invoice. Below the document on a phone. --}}
-                <aside class="mt-6 lg:mt-0 space-y-4" aria-label="Invoice actions">
+                <aside class="mt-6 xl:mt-0 space-y-4" aria-label="Invoice actions">
                     @if ($isDraft)
                         <div class="{{ $card }} p-4 text-sm">
                             <h2 class="font-semibold text-gray-900">Not issued yet</h2>

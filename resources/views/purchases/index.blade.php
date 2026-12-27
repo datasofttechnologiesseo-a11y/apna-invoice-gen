@@ -228,8 +228,8 @@
                                                 <span class="max-xl:hidden text-gray-300" aria-hidden="true">·</span>
                                                 <a href="{{ $payUrl($bill) }}" class="font-semibold text-money-700 hover:underline" aria-label="Record a payment for {{ $bill->bill_number }}">Pay</a>
                                             @endif
-                                            <span class="text-gray-300" aria-hidden="true">·</span>
-                                            <a href="{{ route('purchases.edit', $bill) }}" class="text-gray-700 hover:underline">Edit</a>
+                                            <span class="max-xl:hidden text-gray-300" aria-hidden="true">·</span>
+                                            <a href="{{ route('purchases.edit', $bill) }}" class="max-xl:sr-only text-gray-700 hover:underline">Edit</a>
                                         </td>
                                     </tr>
                                 @endforeach

@@ -15,8 +15,8 @@
     foreach (array_keys($buckets) as $b) {
         $summary[$b] = round((float) $parties->sum($b), 2);
     }
-    // Money owed back to a customer (a credit note larger than what was left
-    // to pay). Shown, with the net, whenever there is any, as the export has it.
+    // Money owed back after a credit note larger than what was left to pay:
+    // to a customer, or by a vendor. Shown, with the net, whenever there is any, as the export has it.
     $summary['refund_due'] = round((float) $parties->sum(fn ($p) => (float) ($p['refund_due'] ?? 0)), 2);
     $summary['net'] = round($summary['total'] + $summary['refund_due'], 2);
     $hasRefund = abs($summary['refund_due']) >= 0.005;
@@ -50,9 +50,9 @@
     </div>
     @if ($hasRefund)
         <div class="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 bg-white rounded-xl ring-1 ring-gray-200 text-sm text-gray-700">
-            <span>Refund due to customers <strong class="tabular-nums">{{ $money($summary['refund_due']) }}</strong></span>
+            <span>{{ $partyLabel === 'Vendor' ? 'Refund due from vendors' : 'Refund due to customers' }} <strong class="tabular-nums">{{ $money($summary['refund_due']) }}</strong></span>
             <span>Net (ledger) <strong class="tabular-nums">₹{{ rupees($summary['net']) }}</strong></span>
-            <span class="text-xs text-gray-500">A credit note larger than what was left to pay leaves money owed back to the customer.</span>
+            <span class="text-xs text-gray-500">{{ $partyLabel === 'Vendor' ? 'A supplier credit note larger than what you still had to pay means the vendor owes you.' : 'A credit note larger than what was left to pay leaves money owed back to the customer.' }}</span>
         </div>
     @endif
 
@@ -70,7 +70,7 @@
                         @endforeach
                         <th class="{{ $th }} text-right">Total</th>
                         @if ($hasRefund)
-                            <th class="{{ $th }} text-right whitespace-nowrap">Refund due</th>
+                            <th class="{{ $th }} text-right whitespace-nowrap max-xl:hidden print:!table-cell">Refund due</th>
                             <th class="{{ $th }} text-right whitespace-nowrap">Net (ledger)</th>
                         @endif
                         @if ($parties->contains(fn ($p) => ! empty($p['url'])))
@@ -94,7 +94,7 @@
                             @endforeach
                             <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">₹{{ rupees($p['total']) }}</td>
                             @if ($hasRefund)
-                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap {{ (float) ($p['refund_due'] ?? 0) == 0.0 ? 'text-gray-500' : 'text-gray-900' }}">{{ $money($p['refund_due'] ?? 0) }}</td>
+                                <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap max-xl:hidden print:!table-cell {{ (float) ($p['refund_due'] ?? 0) == 0.0 ? 'text-gray-500' : 'text-gray-900' }}">{{ $money($p['refund_due'] ?? 0) }}</td>
                                 <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{{ $money($p['net'] ?? $p['total']) }}</td>
                             @endif
                             @if ($parties->contains(fn ($p) => ! empty($p['url'])))
@@ -121,7 +121,7 @@
                         @endforeach
                         <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">₹{{ rupees($summary['total']) }}</td>
                         @if ($hasRefund)
-                            <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $money($summary['refund_due']) }}</td>
+                            <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap max-xl:hidden print:!table-cell">{{ $money($summary['refund_due']) }}</td>
                             <td class="px-2.5 xl:px-4 py-3 text-right tabular-nums whitespace-nowrap">₹{{ rupees($summary['net']) }}</td>
                         @endif
                         @if ($parties->contains(fn ($p) => ! empty($p['url'])))
@@ -149,9 +149,11 @@
                         @if ((float) ($p['refund_due'] ?? 0) != 0.0)
                             <div class="text-xs text-gray-700 tabular-nums">Refund due {{ $money($p['refund_due']) }}</div>
                         @endif
-                        <div class="text-xs text-gray-500">{{ $p['count'] }} {{ \Illuminate\Support\Str::plural($docLabel, $p['count']) }} · oldest {{ $p['oldest'] }} {{ \Illuminate\Support\Str::plural('day', $p['oldest']) }}</div>
                     </div>
                 </div>
+                @if ($p['count'] > 0)
+                    <div class="mt-1 text-xs text-gray-500">{{ $p['count'] }} {{ \Illuminate\Support\Str::plural($docLabel, $p['count']) }} · oldest {{ $p['oldest'] }} {{ \Illuminate\Support\Str::plural('day', $p['oldest']) }}</div>
+                @endif
                 <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs max-[359px]:grid-cols-1">
                     @foreach ($buckets as $key => $label)
                         <div class="flex items-baseline justify-between gap-2">
