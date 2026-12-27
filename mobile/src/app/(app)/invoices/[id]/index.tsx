@@ -128,7 +128,7 @@ export default function InvoiceDetail() {
             <Pill label={st.label} tone={st.tone} />
           </View>
           <AppText variant="hero" color={colors.onDark}>
-            {isDraft || isCancelled ? money(inv.grand_total) : money(inv.effective_balance)}
+            {money(isDraft || isCancelled ? inv.grand_total : inv.effective_balance > 0 ? inv.effective_balance : inv.paid_amount)}
             <AppText style={{ fontFamily: fonts.semibold, fontSize: 15 }} color={colors.onDarkMuted}>
               {isDraft ? '  draft' : isCancelled ? '  cancelled' : inv.effective_balance > 0 ? '  due' : '  paid'}
             </AppText>
