@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\AdminList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -97,7 +98,8 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        $recentUsers = User::latest('created_at')->take(10)->get();
+        $recentUsers = User::with('companies.state')->latest('created_at')->take(8)->get();
+        $recentInvoices = Invoice::with(['user', 'company.state'])->latest('created_at')->latest('id')->take(8)->get();
 
         $gstRateUsage = DB::table('invoice_items')
             ->selectRaw('gst_rate, COUNT(*) as line_count')
@@ -106,32 +108,32 @@ class DashboardController extends Controller
             ->limit(12)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'trend', 'topUsers', 'recentUsers', 'gstRateUsage', 'recentPosts'));
+        return view('admin.dashboard', compact('stats', 'trend', 'topUsers', 'recentUsers', 'recentInvoices', 'gstRateUsage', 'recentPosts'));
     }
 
     public function users(Request $request): View
     {
-        $users = User::query()
+        $users = AdminList::users(User::query(), $request)
+            ->with('companies.state')
             ->withCount(['companies', 'customers', 'invoices'])
+            ->withMin('invoices', 'created_at')
+            ->withMax('invoices', 'created_at')
+            ->withCasts(['invoices_min_created_at' => 'datetime', 'invoices_max_created_at' => 'datetime'])
             ->selectSub(function ($q) {
                 $q->from('invoices')
                     ->whereColumn('invoices.user_id', 'users.id')
                     ->whereIn('status', ['final', 'partially_paid', 'paid'])
                     ->selectRaw('COALESCE(SUM(grand_total), 0)');
             }, 'revenue')
-            ->when($request->search, fn ($q, $s) => $q->where(function ($w) use ($s) {
-                $w->whereLiteralLike('users.name', $s)->orWhereLiteralLike('users.email', $s);
-                // Phone matching: strip non-digits from the query so "98765 43210",
-                // "+91 98765-43210" and "9876543210" all find the same user.
-                if (($digits = preg_replace('/\D/', '', $s)) !== '') {
-                    $w->orWhereLiteralLike('users.phone', $digits);
-                }
-            }))
+            ->when($request->query('sort') === 'recent-invoice', fn ($q) => $q->orderByDesc('invoices_max_created_at'))
+            ->when($request->query('sort') === 'most-invoices', fn ($q) => $q->orderByDesc('invoices_count'))
             ->orderByDesc('users.created_at')
+            ->orderByDesc('users.id')
             ->paginate(30)
             ->withQueryString();
+        $states = AdminList::states();
 
-        return view('admin.users', compact('users'));
+        return view('admin.users', compact('users', 'states'));
     }
 
     /**
@@ -153,8 +155,21 @@ class DashboardController extends Controller
     public function userDetail(User $user): View
     {
         $user->load([
-            'companies' => fn ($q) => $q->withCount(['customers', 'invoices']),
+            'companies' => fn ($q) => $q->with('state')->withCount(['customers', 'invoices']),
         ]);
+        $signup = $user->isErased() ? null : $user->consents()->whereIn('context', ['signup', 'signup_app'])->oldest('id')->first();
+        $firstMade = Invoice::where('user_id', $user->id)->oldest('created_at')->oldest('id')->first();
+        $firstIssued = Invoice::where('user_id', $user->id)->whereNotNull('finalized_at')->oldest('finalized_at')->first();
+        $lastMade = Invoice::where('user_id', $user->id)->latest('created_at')->latest('id')->first();
+        $timeline = array_filter([
+            ['Registered', $user->created_at, $signup ? AdminList::device($signup->context, $signup->user_agent) : ($user->google_id ? 'With Google' : null)],
+            ['Email verified', $user->email_verified_at, null],
+            ['Mobile verified', $user->phone_verified_at, null],
+            ['Business details filled', $user->companies->whereNotNull('onboarded_at')->min('onboarded_at'), null],
+            ['First invoice made', $firstMade?->created_at, $firstMade ? $firstMade->displayNumber() . ', ' . $user->created_at->diffForHumans($firstMade->created_at, ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2]) . ' after registering' : null],
+            ['First invoice issued', $firstIssued?->finalized_at, $firstIssued?->displayNumber()],
+            ['Latest invoice made', $lastMade?->created_at, $lastMade?->displayNumber()],
+        ], fn ($row) => $row[1] || in_array($row[0], ['Email verified', 'Business details filled', 'First invoice made', 'First invoice issued'], true));
 
         $recentInvoices = Invoice::where('user_id', $user->id)
             ->with(['customer', 'company'])
@@ -171,37 +186,45 @@ class DashboardController extends Controller
                 ->sum('grand_total'),
         ];
 
-        return view('admin.user-detail', compact('user', 'recentInvoices', 'totals'));
+        return view('admin.user-detail', compact('user', 'recentInvoices', 'totals', 'timeline', 'signup'));
     }
 
     public function invoices(Request $request): View
     {
-        $invoices = Invoice::query()
-            ->with(['user', 'company', 'customer'])
+        $invoices = AdminList::period(Invoice::query(), 'invoices.created_at', $request)
+            ->with(['user', 'company.state', 'customer'])
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
-            ->when($request->search, fn ($q, $s) => $q->where(function ($w) use ($s) {
-                $w->whereLiteralLike('invoice_number', $s);
-            }))
+            ->when((int) $request->query('state'), fn ($q, $id) => $q->whereHas('company', fn ($c) => $c->where('state_id', $id)))
+            ->when($request->search, fn ($q, $s) => $q->where(fn ($w) => $w->whereLiteralLike('invoice_number', $s)
+                ->orWhereHas('company', fn ($c) => $c->whereLiteralLike('name', $s))
+                ->orWhereHas('user', fn ($u) => $u->where(fn ($x) => $x->whereLiteralLike('name', $s)->orWhereLiteralLike('email', $s)))))
             ->orderByDesc('id')
             ->paginate(30)
             ->withQueryString();
 
-        return view('admin.invoices', compact('invoices'));
+        $states = AdminList::states();
+
+        return view('admin.invoices', compact('invoices', 'states'));
     }
 
     public function companies(Request $request): View
     {
-        $companies = Company::query()
+        $companies = AdminList::period(Company::query(), 'companies.created_at', $request)
             ->with(['user', 'state'])
             ->withCount(['customers', 'invoices'])
+            ->withMax('invoices', 'created_at')
+            ->withCasts(['invoices_max_created_at' => 'datetime'])
+            ->when((int) $request->query('state'), fn ($q, $id) => $q->where('state_id', $id))
             ->when($request->search, fn ($q, $s) => $q->where(function ($w) use ($s) {
-                $w->whereLiteralLike('name', $s)->orWhereLiteralLike('gstin', $s);
+                $w->whereLiteralLike('name', $s)->orWhereLiteralLike('gstin', $s)->orWhereLiteralLike('city', $s);
             }))
             ->orderByDesc('created_at')
             ->paginate(30)
             ->withQueryString();
 
-        return view('admin.companies', compact('companies'));
+        $states = AdminList::states();
+
+        return view('admin.companies', compact('companies', 'states'));
     }
 
     public function customers(Request $request): View

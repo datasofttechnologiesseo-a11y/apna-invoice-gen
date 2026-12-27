@@ -96,6 +96,7 @@ class InvoiceController extends Controller
         $billed = $status === 'draft' ? "status = 'draft'" : "status NOT IN ('draft', 'cancelled')";
         $listTotals = $filtered($status)->toBase()
             ->selectRaw("COUNT(*) as n, COALESCE(SUM(CASE WHEN {$billed} THEN grand_total ELSE 0 END), 0) as total, COALESCE(SUM(CASE WHEN status IN ('final', 'partially_paid') AND balance > 0 THEN balance ELSE 0 END), 0) as balance")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('final', 'partially_paid') AND balance > 0 AND DATE(" . Invoice::DUE_ON_SQL . ') < ? THEN balance ELSE 0 END), 0) as overdue', [$today])
             ->first();
 
         // Section-tab stats — total + a "needs attention" sub-stat per doc

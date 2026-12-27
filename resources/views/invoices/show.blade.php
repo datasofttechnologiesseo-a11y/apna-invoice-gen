@@ -249,6 +249,10 @@
                 </div>
             @endif
 
+            @unless ($isCancelled)
+                @include('invoices.partials.progress')
+            @endunless
+
             <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 lg:items-start">
                 {{-- The document comes first, on every screen size. --}}
                 <div class="min-w-0 {{ $card }} overflow-hidden">

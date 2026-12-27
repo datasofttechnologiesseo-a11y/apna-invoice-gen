@@ -258,6 +258,7 @@ class ReportExporter
                 'percent' => $style->setFormat('General"%"'),
                 // A real date: sorts by date and filters by month in Excel.
                 'date' => $style->setFormat('dd-mm-yyyy'),
+                'datetime' => $style->setFormat('dd-mm-yyyy hh:mm AM/PM'),
                 default => $style,
             };
         }, $columns);
@@ -269,6 +270,7 @@ class ReportExporter
             'money' => 15,
             'qty', 'number', 'percent' => 10,
             'date' => 12,
+            'datetime' => 21,
             default => (float) ($col['width'] ?? max(12, min(40, mb_strlen($col['label']) + 6))),
         };
     }
@@ -284,6 +286,7 @@ class ReportExporter
             'money', 'qty', 'percent' => (float) $value,
             'number' => (int) $value,
             'date' => $value instanceof \DateTimeInterface ? new \DateTimeImmutable($value->format('Y-m-d')) : (string) $value,
+            'datetime' => $value instanceof \DateTimeInterface ? new \DateTimeImmutable($value->format('Y-m-d H:i:s')) : (string) $value,
             default => (string) $value,
         };
     }
@@ -300,6 +303,7 @@ class ReportExporter
             'number' => (string) (int) $value,
             'percent' => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.'),
             'date' => $value instanceof \DateTimeInterface ? $value->format('d-m-Y') : (string) $value,
+            'datetime' => $value instanceof \DateTimeInterface ? $value->format('d-m-Y h:i A') : (string) $value,
             default => (string) $value,
         };
     }
@@ -317,6 +321,7 @@ class ReportExporter
             'number' => number_format((int) $value),
             'percent' => rtrim(rtrim(number_format((float) $value, 2), '0'), '.') . '%',
             'date' => $value instanceof \DateTimeInterface ? $value->format('d M Y') : (string) $value,
+            'datetime' => $value instanceof \DateTimeInterface ? $value->format('d M Y, h:i A') : (string) $value,
             default => (string) $value,
         };
     }

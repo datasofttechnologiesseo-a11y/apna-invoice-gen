@@ -177,6 +177,12 @@ class User extends Authenticatable
      * sign-ups (see ReferralRewards), and stays with everyone who earned it.
      * The monthly plan is never asked of this account (see PlanService).
      */
+    /** The business the user works in now, else their first one. Expects companies to be loaded. */
+    public function mainCompany(): ?Company
+    {
+        return $this->companies->firstWhere('id', $this->active_company_id) ?? $this->companies->sortBy('id')->first();
+    }
+
     public function hasLifetimeFreeAccess(): bool
     {
         return $this->lifetime_free_at !== null;

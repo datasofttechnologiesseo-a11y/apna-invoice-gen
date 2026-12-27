@@ -1,12 +1,8 @@
 <x-layouts.admin title="Companies" subtitle="{{ $companies->total() }} total · every business on the platform">
-    <x-slot:action>
-        <form method="GET" class="flex w-full md:w-auto gap-2">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search name or GSTIN" class="min-h-[40px] min-w-0 flex-1 md:flex-none md:w-56 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600" aria-label="Search name or GSTIN">
-            @if (request('search'))
-                <a href="{{ route('admin.companies') }}" class="inline-flex items-center min-h-[40px] px-3 text-sm text-gray-600 hover:text-gray-900">Clear</a>
-            @endif
-        </form>
-    </x-slot:action>
+    <x-admin.filters route="admin.companies" placeholder="Business name, GSTIN or city" :selects="[
+        'period' => ['Added any time', \App\Support\AdminList::PERIODS],
+        'state' => ['All states', $states],
+    ]" />
 
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       {{-- Phones, tablets and small laptops: cards (two a row from 768px). --}}
@@ -21,7 +17,7 @@
                           @endif
                       </div>
                       @if ($co->onboarded_at)
-                          <span class="shrink-0 text-xs px-2 py-0.5 rounded bg-money-100 text-money-700 font-semibold">✓ Onboarded</span>
+                          <span class="shrink-0 text-xs px-2 py-0.5 rounded bg-money-100 text-money-700 font-semibold whitespace-nowrap">✓ Onboarded</span>
                       @else
                           <span class="shrink-0 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">Pending</span>
                       @endif
@@ -36,7 +32,7 @@
                       </div>
                       <div class="col-span-2">
                           <dt class="text-xs text-gray-500">Location</dt>
-                          <dd class="text-gray-700">{{ $co->city ? $co->city . ', ' : '' }}{{ $co->state?->name ?? $co->country }}</dd>
+                          <dd class="text-gray-700">{{ $co->place() ?? 'Not filled yet' }}{{ $co->postal_code ? ' ' . $co->postal_code : '' }}</dd>
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Customers</dt>
@@ -48,7 +44,11 @@
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Created</dt>
-                          <dd class="text-gray-700">{{ $co->created_at->format('d M Y') }}</dd>
+                          <dd><x-admin.when :at="$co->created_at" /></dd>
+                      </div>
+                      <div>
+                          <dt class="text-xs text-gray-500">Latest invoice</dt>
+                          <dd><x-admin.when :at="$co->invoices_max_created_at" /></dd>
                       </div>
                   </dl>
               </li>
@@ -59,7 +59,7 @@
 
       {{-- Wide screens: the full table. --}}
       <div class="hidden xl:block overflow-x-auto">
-        <table class="w-full text-sm min-w-[800px]">
+        <table class="w-full text-sm min-w-[960px]">
             <thead class="bg-gray-50 text-xs text-gray-500">
                 <tr>
                     <th class="px-5 py-3 text-left font-semibold">Company</th>
@@ -69,6 +69,7 @@
                     <th class="px-5 py-3 text-right font-semibold">Invoices</th>
                     <th class="px-5 py-3 text-left font-semibold">Onboarded</th>
                     <th class="px-5 py-3 text-left font-semibold">Created</th>
+                    <th class="px-5 py-3 text-left font-semibold">Latest invoice</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
@@ -85,21 +86,22 @@
                             <div class="text-xs text-gray-500 truncate">{{ $co->user?->email }}</div>
                         </td>
                         <td class="px-5 py-3 text-sm text-gray-700">
-                            {{ $co->city ? $co->city . ', ' : '' }}{{ $co->state?->name ?? $co->country }}
+                            {{ $co->place() ?? 'Not filled yet' }}{{ $co->postal_code ? ' ' . $co->postal_code : '' }}
                         </td>
                         <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $co->customers_count }}</td>
                         <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $co->invoices_count }}</td>
                         <td class="px-5 py-3">
                             @if ($co->onboarded_at)
-                                <span class="text-xs px-2 py-0.5 rounded bg-money-100 text-money-700 font-semibold">✓ Onboarded</span>
+                                <span class="text-xs px-2 py-0.5 rounded bg-money-100 text-money-700 font-semibold whitespace-nowrap">✓ Onboarded</span>
                             @else
                                 <span class="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">Pending</span>
                             @endif
                         </td>
-                        <td class="px-5 py-3 text-xs text-gray-500 whitespace-nowrap">{{ $co->created_at->format('d M Y') }}</td>
+                        <td class="px-5 py-3"><x-admin.when :at="$co->created_at" /></td>
+                        <td class="px-5 py-3"><x-admin.when :at="$co->invoices_max_created_at" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-5 py-12 text-center text-gray-500">No companies match.</td></tr>
+                    <tr><td colspan="8" class="px-5 py-12 text-center text-gray-500">No companies match.</td></tr>
                 @endforelse
             </tbody>
         </table>

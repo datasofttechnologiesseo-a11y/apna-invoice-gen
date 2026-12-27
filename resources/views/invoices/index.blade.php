@@ -145,6 +145,27 @@
                             To receive <span class="font-mono font-semibold {{ (float) $listTotals->balance > 0 ? 'text-accent-800' : 'text-gray-900' }}">₹{{ rupees((float) $listTotals->balance) }}</span>
                         @endif
                     </p>
+                    @php
+                        $billed = (float) $listTotals->total;
+                        $late = min($billed, (float) $listTotals->overdue);
+                        $notDue = max(0, min($billed, (float) $listTotals->balance) - $late);
+                        $settled = max(0, $billed - $late - $notDue);
+                    @endphp
+                    @if ($billed > 0 && ! in_array(request('status'), ['draft', 'cancelled'], true))
+                        {{-- The same money as the line above, as a picture. --}}
+                        <div class="px-4 py-3 border-b border-gray-100">
+                            <div class="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+                                @foreach ([[$settled, 'bg-money-600'], [$notDue, 'bg-accent-400'], [$late, 'bg-danger-600']] as [$part, $colour])
+                                    @if ($part > 0)<span class="{{ $colour }}" style="width: {{ max(1, round($part / $billed * 100, 2)) }}%"></span>@endif
+                                @endforeach
+                            </div>
+                            <dl class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600">
+                                @foreach ([['Paid or credited', $settled, 'bg-money-600'], ['Not due yet', $notDue, 'bg-accent-400'], ['Overdue', $late, 'bg-danger-600']] as [$label, $part, $colour])
+                                    <div class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $colour }}" aria-hidden="true"></span><dt>{{ $label }}</dt><dd class="font-semibold tabular-nums text-gray-900">₹{{ rupees($part) }}</dd></div>
+                                @endforeach
+                            </dl>
+                        </div>
+                    @endif
                 @endif
                 @endif
 

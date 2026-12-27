@@ -192,7 +192,7 @@
                     $monthRange = ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
                     $tile = 'group block lg:col-span-2 rounded-xl bg-white ring-1 ring-gray-200 hover:ring-brand-300 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 p-4 sm:p-5 transition';
                     $tileLabel = 'text-sm font-medium text-gray-600';
-                    $tileValue = 'mt-1 font-display text-xl sm:text-2xl font-extrabold text-gray-900 tabular-nums whitespace-nowrap';
+                    $tileValue = 'mt-1 font-display text-xl sm:text-2xl lg:text-xl xl:text-2xl font-extrabold text-gray-900 tabular-nums whitespace-nowrap';
                     // "12% up on 1–9 Nov": this month so far against the same
                     // days of last month. Nothing is shown when last month had
                     // no figure to compare with.
@@ -303,6 +303,7 @@
                     </a>
                 </section>
 
+                <x-quick-actions />
             @endif
 
             @if (! $isFirstRun || count($actionItems) > 0 || $setupComplete)
@@ -378,7 +379,7 @@
                             @foreach ($recent as $inv)
                                 <li>
                                     <a href="{{ route('invoices.show', $inv) }}" class="flex items-center gap-3 sm:gap-4 px-5 py-3 hover:bg-gray-50 transition">
-                                        <span class="hidden sm:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-xs font-bold text-brand-800" aria-hidden="true">{{ mb_strtoupper(mb_substr($inv->customer?->name ?? '?', 0, 1)) }}</span>
+                                        <x-avatar :name="$inv->customer?->name ?? '?'" />
                                         <div class="flex-1 min-w-0">
                                             <div class="font-medium text-gray-900 truncate">{{ $inv->customer?->name ?? 'No customer' }}</div>
                                             <div class="text-xs text-gray-500 whitespace-nowrap">

@@ -105,8 +105,7 @@ class NewUserCalmDashboardTest extends TestCase
         $res->assertOk();
         $res->assertSee('Needs attention');
         $res->assertSee('Recent invoices');
-        // The top bar's New menu is the one place for "create": the dashboard
-        // no longer repeats it as a Quick actions card.
-        $res->assertDontSee('Quick actions');
+        // The daily jobs are one tap away; a new user's dashboard stays calm without them.
+        $res->assertSee('aria-label="Quick actions"', false);
     }
 }

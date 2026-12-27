@@ -5,6 +5,8 @@
     // Optional "Import" link shown as its own button before the menu.
     'import' => null,
     'class' => '',
+    // Which edge of the button the menu hangs from.
+    'menuSide' => 'right-0',
     // Screens with their own export routes (GST returns, aging) pass the
     // links instead of a report key. print="window" prints this page.
     'xlsx' => null,
@@ -70,7 +72,7 @@
                 <svg class="w-4 h-4 text-gray-500 transition-transform" :class="open && 'rotate-180'" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
             </button>
             <div x-show="open" x-cloak x-transition.opacity.duration.100ms
-                 class="absolute right-0 z-40 mt-1.5 w-60 max-w-[calc(100vw-2rem)] rounded-lg bg-white shadow-lg ring-1 ring-gray-200 py-1">
+                 class="absolute {{ $menuSide }} z-40 mt-1.5 w-60 max-w-[calc(100vw-2rem)] rounded-lg bg-white shadow-lg ring-1 ring-gray-200 py-1">
                 @foreach ($rows as $row)
                     @if (! empty($row['print']))
                         <button type="button" @click="open = false; window.print()"

@@ -1,12 +1,7 @@
 <x-layouts.admin title="Users" subtitle="{{ $users->total() }} total · everyone on the platform">
     <x-slot:action>
-        <form method="GET" class="flex w-full md:w-auto gap-2">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search name or email" class="min-h-[40px] min-w-0 flex-1 md:flex-none md:w-56 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600" aria-label="Search name or email">
-            @if (request('search'))
-                <a href="{{ route('admin.users') }}" class="inline-flex items-center min-h-[40px] px-3 text-sm text-gray-600 hover:text-gray-900">Clear</a>
-            @endif
-        </form>
-        {{-- Download, narrowed by the search above when there is one. --}}
+        {{-- Download: the same people the list below shows. --}}
+        @php $narrow = request()->only(['search', 'period', 'state', 'activity']); @endphp
         <div x-data="{ open: false }" class="relative" @click.outside="open = false" @keydown.escape="open = false">
             <button type="button" @click="open = !open" :aria-expanded="open"
                     class="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-md bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold">
@@ -16,15 +11,22 @@
             <div x-show="open" x-cloak x-transition
                  class="absolute right-0 z-20 mt-1 w-56 rounded-lg bg-white shadow-lg ring-1 ring-black/10 py-1 text-sm">
                 <div class="px-3 pt-1.5 pb-1 text-xs font-semibold text-gray-500">Verified users</div>
-                <a href="{{ route('admin.users.export', array_filter(['format' => 'xlsx', 'search' => request('search')])) }}" class="block px-3 py-2 text-gray-700 hover:bg-gray-50">Excel (.xlsx)</a>
-                <a href="{{ route('admin.users.export', array_filter(['format' => 'csv', 'search' => request('search')])) }}" class="block px-3 py-2 text-gray-700 hover:bg-gray-50">CSV</a>
+                <a href="{{ route('admin.users.export', array_filter(['format' => 'xlsx', ...$narrow])) }}" class="block px-3 py-2 text-gray-700 hover:bg-gray-50">Excel (.xlsx)</a>
+                <a href="{{ route('admin.users.export', array_filter(['format' => 'csv', ...$narrow])) }}" class="block px-3 py-2 text-gray-700 hover:bg-gray-50">CSV</a>
                 <div class="my-1 border-t border-gray-100"></div>
                 <div class="px-3 pt-1.5 pb-1 text-xs font-semibold text-gray-500">All users</div>
-                <a href="{{ route('admin.users.export', array_filter(['format' => 'xlsx', 'scope' => 'all', 'search' => request('search')])) }}" class="block px-3 py-2 text-gray-700 hover:bg-gray-50">Excel (.xlsx)</a>
-                <a href="{{ route('admin.users.export', array_filter(['format' => 'csv', 'scope' => 'all', 'search' => request('search')])) }}" class="block px-3 py-2 text-gray-700 hover:bg-gray-50">CSV</a>
+                <a href="{{ route('admin.users.export', array_filter(['format' => 'xlsx', 'scope' => 'all', ...$narrow])) }}" class="block px-3 py-2 text-gray-700 hover:bg-gray-50">Excel (.xlsx)</a>
+                <a href="{{ route('admin.users.export', array_filter(['format' => 'csv', 'scope' => 'all', ...$narrow])) }}" class="block px-3 py-2 text-gray-700 hover:bg-gray-50">CSV</a>
             </div>
         </div>
     </x-slot:action>
+
+    <x-admin.filters route="admin.users" placeholder="Name, email, mobile, business or city" :selects="[
+        'period' => ['Registered any time', \App\Support\AdminList::PERIODS],
+        'state' => ['All states', $states],
+        'activity' => ['With or without invoices', \App\Support\AdminList::ACTIVITY],
+        'sort' => ['Sort by', \App\Support\AdminList::SORTS],
+    ]" />
 
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
       {{-- Phones, tablets and small laptops: cards (two a row from 768px). --}}
@@ -62,10 +64,12 @@
                           <dt class="text-xs text-gray-500">Revenue</dt>
                           <dd class="font-mono tabular-nums font-semibold text-gray-900 break-all">₹{{ rupees((float) $u->revenue) }}</dd>
                       </div>
-                      <div>
-                          <dt class="text-xs text-gray-500">Joined</dt>
-                          <dd class="text-gray-700">{{ $u->created_at->format('d M Y') }}</dd>
-                      </div>
+                  </dl>
+                  <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-gray-100 pt-3 text-sm">
+                      <div><dt class="text-xs text-gray-500">Registered</dt><dd><x-admin.when :at="$u->created_at" /></dd></div>
+                      <div class="min-w-0"><dt class="text-xs text-gray-500">Location</dt><dd class="text-gray-900 break-words">{{ $u->mainCompany()?->place() ?? 'Not filled yet' }}</dd></div>
+                      <div><dt class="text-xs text-gray-500">First invoice</dt><dd><x-admin.when :at="$u->invoices_min_created_at" /></dd></div>
+                      <div><dt class="text-xs text-gray-500">Latest invoice</dt><dd><x-admin.when :at="$u->invoices_max_created_at" /></dd></div>
                   </dl>
                   <div class="mt-3 flex flex-wrap items-center gap-2">
                       <a href="{{ route('admin.users.show', $u) }}" class="inline-flex items-center min-h-[40px] px-3 rounded-md ring-1 ring-gray-200 text-brand-700 text-sm font-medium hover:bg-gray-50">View</a>
@@ -85,22 +89,23 @@
 
       {{-- Wide screens: the full table. --}}
       <div class="hidden xl:block overflow-x-auto">
-        <table class="w-full text-sm min-w-[720px]">
+        <table class="w-full text-sm min-w-[1080px]">
             <thead class="bg-gray-50 text-xs text-gray-500">
                 <tr>
-                    <th class="px-5 py-3 text-left font-semibold">User</th>
-                    <th class="px-5 py-3 text-right font-semibold">Companies</th>
-                    <th class="px-5 py-3 text-right font-semibold">Customers</th>
-                    <th class="px-5 py-3 text-right font-semibold">Invoices</th>
-                    <th class="px-5 py-3 text-right font-semibold">Revenue</th>
-                    <th class="px-5 py-3 text-left font-semibold">Joined</th>
-                    <th class="px-5 py-3 text-right font-semibold">Actions</th>
+                    <th class="px-4 py-3 text-left font-semibold">User</th>
+                    <th class="px-4 py-3 text-left font-semibold">Registered</th>
+                    <th class="px-4 py-3 text-left font-semibold">Location</th>
+                    <th class="px-4 py-3 text-left font-semibold">First invoice</th>
+                    <th class="px-4 py-3 text-left font-semibold">Latest invoice</th>
+                    <th class="px-4 py-3 text-right font-semibold">Invoices</th>
+                    <th class="px-4 py-3 text-right font-semibold">Revenue</th>
+                    <th class="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse ($users as $u)
                     <tr class="hover:bg-gray-50">
-                        <td class="px-5 py-3">
+                        <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-500 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
                                 <div class="min-w-0">
@@ -116,12 +121,13 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-700">{{ $u->companies_count }}</td>
-                        <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-700">{{ $u->customers_count }}</td>
-                        <td class="px-5 py-3 text-right font-mono tabular-nums text-gray-700">{{ $u->invoices_count }}</td>
-                        <td class="px-5 py-3 text-right font-mono tabular-nums font-semibold text-gray-900">₹{{ rupees((float) $u->revenue) }}</td>
-                        <td class="px-5 py-3 text-xs text-gray-500">{{ $u->created_at->format('d M Y') }}</td>
-                        <td class="px-5 py-3 text-right whitespace-nowrap">
+                        <td class="px-4 py-3"><x-admin.when :at="$u->created_at" /></td>
+                        <td class="px-4 py-3 text-gray-700">{{ $u->mainCompany()?->place() ?? 'Not filled yet' }}</td>
+                        <td class="px-4 py-3"><x-admin.when :at="$u->invoices_min_created_at" /></td>
+                        <td class="px-4 py-3"><x-admin.when :at="$u->invoices_max_created_at" /></td>
+                        <td class="px-4 py-3 text-right font-mono tabular-nums text-gray-700">{{ $u->invoices_count }}</td>
+                        <td class="px-4 py-3 text-right font-mono tabular-nums font-semibold text-gray-900">₹{{ rupees((float) $u->revenue) }}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-2">
                                 <a href="{{ route('admin.users.show', $u) }}" class="text-brand-600 hover:underline text-sm font-medium">View</a>
                                 @if (! $u->isSuperAdmin() && $u->id !== auth()->id())
@@ -135,7 +141,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-5 py-12 text-center text-gray-500">No users match.</td></tr>
+                    <tr><td colspan="8" class="px-5 py-12 text-center text-gray-500">No users match.</td></tr>
                 @endforelse
             </tbody>
         </table>

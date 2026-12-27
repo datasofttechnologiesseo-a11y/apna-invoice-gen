@@ -171,39 +171,8 @@
             </div>
         </div>
 
-        {{-- Top users + Recent signups --}}
+        {{-- Recent signups + Recent invoices --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
-                    <h2 class="font-display font-bold text-gray-900">Top users by invoices</h2>
-                    <a href="{{ route('admin.users') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all users →</a>
-                </div>
-                <table class="w-full text-sm">
-                    <thead class="bg-gray-50 text-xs text-gray-500">
-                        <tr>
-                            <th class="px-4 sm:px-5 py-2 text-left font-semibold">User</th>
-                            <th class="px-3 sm:px-5 py-2 text-right font-semibold">Invoices</th>
-                            <th class="px-4 sm:px-5 py-2 text-right font-semibold">Revenue</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        @forelse ($topUsers as $u)
-                            <tr class="hover:bg-gray-50">
-                                {{-- max-w-0 + w-full lets the name and email shorten with "…" instead of breaking mid-word on a phone. --}}
-                                <td class="px-4 sm:px-5 py-3 max-w-0 w-full">
-                                    <a href="{{ route('admin.users.show', $u) }}" class="block truncate py-2 -my-2 text-brand-700 hover:underline font-medium" title="{{ $u->name }}">{{ $u->name }}</a>
-                                    <div class="text-xs text-gray-500 truncate" title="{{ $u->email }}">{{ $u->email }}</div>
-                                </td>
-                                <td class="px-3 sm:px-5 py-3 text-right font-mono tabular-nums">{{ $u->invoices_count }}</td>
-                                <td class="px-4 sm:px-5 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees((float) $u->revenue) }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="3" class="px-5 py-10 text-center text-gray-500">No invoices yet.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
             <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
                 <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
                     <h2 class="font-display font-bold text-gray-900">Recent signups</h2>
@@ -219,14 +188,67 @@
                                     @if ($u->isSuperAdmin())<span class="shrink-0 text-xs px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
                                 </div>
                                 <div class="text-xs text-gray-500 truncate">{{ $u->email }}</div>
+                                <div class="text-xs text-gray-700 truncate">{{ $u->mainCompany()?->place() ?? 'Location not filled yet' }}</div>
                             </div>
-                            <div class="text-xs text-gray-500 whitespace-nowrap">{{ $u->created_at->diffForHumans() }}</div>
+                            <x-admin.when :at="$u->created_at" class="text-right text-sm" />
                         </li>
                     @empty
                         <li class="px-5 py-10 text-center text-gray-500">No users yet.</li>
                     @endforelse
                 </ul>
             </div>
+
+            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
+                    <h2 class="font-display font-bold text-gray-900">Recent invoices</h2>
+                    <a href="{{ route('admin.invoices') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all invoices →</a>
+                </div>
+                <ul class="divide-y divide-gray-100">
+                    @forelse ($recentInvoices as $inv)
+                        <li class="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50">
+                            <div class="flex-1 min-w-0">
+                                <a href="{{ route('admin.users.show', $inv->user_id) }}" class="block truncate py-2 -my-2 font-medium text-gray-900 hover:underline">{{ $inv->company?->name ?? $inv->user?->name }}</a>
+                                <div class="text-xs text-gray-500 truncate"><span class="font-mono">{{ $inv->displayNumber() }}</span> · {{ $inv->statusLabel() }} · ₹{{ rupees($inv->grand_total) }}</div>
+                                <div class="text-xs text-gray-700 truncate">{{ $inv->company?->place() ?? 'Location not filled yet' }}</div>
+                            </div>
+                            <x-admin.when :at="$inv->created_at" class="text-right text-sm" />
+                        </li>
+                    @empty
+                        <li class="px-5 py-10 text-center text-gray-500">No invoices yet.</li>
+                    @endforelse
+                </ul>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
+                <h2 class="font-display font-bold text-gray-900">Top users by invoices</h2>
+                <a href="{{ route('admin.users') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all users →</a>
+            </div>
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-xs text-gray-500">
+                    <tr>
+                        <th class="px-4 sm:px-5 py-2 text-left font-semibold">User</th>
+                        <th class="px-3 sm:px-5 py-2 text-right font-semibold">Invoices</th>
+                        <th class="px-4 sm:px-5 py-2 text-right font-semibold">Revenue</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse ($topUsers as $u)
+                        <tr class="hover:bg-gray-50">
+                            {{-- max-w-0 + w-full lets the name and email shorten with "…" instead of breaking mid-word on a phone. --}}
+                            <td class="px-4 sm:px-5 py-3 max-w-0 w-full">
+                                <a href="{{ route('admin.users.show', $u) }}" class="block truncate py-2 -my-2 text-brand-700 hover:underline font-medium" title="{{ $u->name }}">{{ $u->name }}</a>
+                                <div class="text-xs text-gray-500 truncate" title="{{ $u->email }}">{{ $u->email }}</div>
+                            </td>
+                            <td class="px-3 sm:px-5 py-3 text-right font-mono tabular-nums">{{ $u->invoices_count }}</td>
+                            <td class="px-4 sm:px-5 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees((float) $u->revenue) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="3" class="px-5 py-10 text-center text-gray-500">No invoices yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
 
         {{-- GST rate usage --}}
