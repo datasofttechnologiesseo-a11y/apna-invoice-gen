@@ -37,8 +37,8 @@
                 $sampleNo = 'INV/' . $fyStart . '-' . substr((string) ($fyStart + 1), -2) . '/0042';
             @endphp
             {{-- The colour runs the full height, also beside a form longer than the screen. --}}
-            <div class="hidden lg:block bg-brand-900">
-            <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto gap-10 p-10 xl:p-14 bg-brand-900 text-white">
+            <div class="hidden lg:block bg-brand-950">
+            <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto gap-10 p-10 xl:p-14 bg-brand-950 bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.50)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(245,158,11,0.28)_0,transparent_45%)] text-white">
                 <a href="{{ url('/') }}" aria-label="Apna Invoice home" class="inline-flex self-start bg-white rounded-lg px-3 py-2">
                     <x-brand-logo class="h-11 w-auto block" />
                 </a>
@@ -47,7 +47,7 @@
                     <p class="font-display font-bold text-3xl xl:text-[2.1rem] leading-tight tracking-tight">
                         GST billing and accounts for Indian businesses
                     </p>
-                    <p class="mt-3 text-brand-100 leading-relaxed">
+                    <p class="mt-3 text-brand-50 leading-relaxed">
                         Create GST invoices, share them on WhatsApp and track every payment. No card required to sign up.
                     </p>
 
@@ -85,7 +85,7 @@
                     </ul>
                 </div>
 
-                <p class="text-sm text-brand-200">
+                <p class="text-sm text-brand-50">
                     Made in India by <a href="https://www.datasofttechnologies.com/" target="_blank" rel="noopener" class="font-semibold text-white underline decoration-white/30 underline-offset-2 hover:decoration-white transition">Datasoft Technologies</a>
                 </p>
             </aside>

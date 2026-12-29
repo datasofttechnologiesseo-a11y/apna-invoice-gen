@@ -41,7 +41,7 @@
             <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
             <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-24 pt-8 sm:px-6 md:pt-12 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:pb-28">
                 <div class="lg:col-span-5">
-                    <nav aria-label="Breadcrumb" class="text-sm text-brand-200">
+                    <nav aria-label="Breadcrumb" class="text-sm text-brand-50">
                         <a href="{{ url('/') }}" class="hover:text-white hover:underline underline-offset-4">Home</a>
                         <span class="mx-1.5 text-brand-400" aria-hidden="true">/</span>
                         <a href="{{ route('pages.features') }}" class="hover:text-white hover:underline underline-offset-4">Features</a>
@@ -49,7 +49,6 @@
                         <span aria-current="page">{{ $page['nav'] }}</span>
                     </nav>
                     <h1 class="mt-6 font-display text-[2.1rem] font-extrabold leading-[1.12] tracking-tight sm:text-[2.6rem]">{{ $page['title'] }}</h1>
-                    <div class="mt-4 h-1.5 w-20 rounded-full bg-gradient-to-r from-accent-400 via-brand-400 to-money-400" aria-hidden="true"></div>
                     <p class="mt-5 text-lg leading-relaxed text-brand-50">{{ $page['lead'] }}</p>
                     <div class="mt-7 flex flex-wrap items-center gap-3">
                         @auth
@@ -59,7 +58,7 @@
                         @endauth
                         <a href="#how-it-works" class="inline-flex min-h-[50px] items-center rounded-lg px-5 font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">See how it works</a>
                     </div>
-                    @guest<p class="mt-3 text-sm text-brand-200">No card required. Sign-up takes about a minute.</p>@endguest
+                    @guest<p class="mt-3 text-sm text-brand-50">No card required. Sign-up takes about a minute.</p>@endguest
                 </div>
                 <div class="lg:col-span-7">
                     <div @class(['relative', 'pb-8 pr-[9%]' => $phone])>
@@ -86,7 +85,7 @@
     <p class="mt-4 text-sm text-gray-500">Screens from a sample business, Sharma Electricals in Pune.</p>
 
     {{-- The steps, each marked with where it happens. --}}
-    <section id="how-it-works" aria-labelledby="steps-title" class="scroll-mt-20 pt-14 md:pt-20">
+    <section id="how-it-works" aria-labelledby="steps-title" class="scroll-mt-20 pt-10 md:pt-14">
         <p class="text-sm font-semibold text-brand-700">How it works</p>
         <h2 id="steps-title" class="mt-2 {{ $h2 }}">{{ $page['steps_title'] }}</h2>
         <ol class="mt-8 grid gap-5 md:grid-cols-3">
@@ -111,7 +110,7 @@
 
     {{-- Things to say (voice billing only). --}}
     @if (! empty($page['examples']))
-        <section aria-labelledby="examples-title" class="pt-14 md:pt-20">
+        <section aria-labelledby="examples-title" class="pt-10 md:pt-14">
             <h2 id="examples-title" class="{{ $h2 }}">Try saying</h2>
             <ul class="mt-6 grid gap-4 md:grid-cols-2">
                 @foreach ($page['examples'] as [$kind, $sentence])
@@ -128,7 +127,7 @@
     @endif
 
     {{-- Details --}}
-    <section aria-labelledby="details-title" class="pt-14 md:pt-20">
+    <section aria-labelledby="details-title" class="pt-10 md:pt-14">
         <h2 id="details-title" class="{{ $h2 }}">{{ $page['sections_title'] }}</h2>
         <div class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($page['sections'] as [$name, $text])
@@ -144,7 +143,7 @@
     </section>
 
     @if (! empty($page['table']))
-        <section aria-labelledby="rules-title" class="pt-14 md:pt-20">
+        <section aria-labelledby="rules-title" class="pt-10 md:pt-14">
             <h2 id="rules-title" class="{{ $h2 }}">{{ $page['table']['title'] }}</h2>
             <div class="mt-6 overflow-x-auto rounded-2xl ring-1 ring-gray-200" tabindex="0" role="group" aria-labelledby="rules-title">
                 <table class="w-full text-left text-[15px]">
@@ -175,7 +174,7 @@
     @endif
 
     {{-- Questions --}}
-    <section aria-labelledby="faq-title" class="grid gap-8 pt-14 md:pt-20 lg:grid-cols-12">
+    <section aria-labelledby="faq-title" class="grid gap-8 pt-10 md:pt-14 lg:grid-cols-12">
         <div class="lg:col-span-4">
             <h2 id="faq-title" class="{{ $h2 }}">Common questions</h2>
             <p class="mt-3 leading-relaxed text-gray-600">Something else on your mind? Ask our team in Hindi or English.</p>
@@ -198,7 +197,7 @@
     </section>
 
     {{-- Related --}}
-    <nav aria-labelledby="related-title" class="pt-14 md:pt-20">
+    <nav aria-labelledby="related-title" class="pt-10 md:pt-14">
         <h2 id="related-title" class="{{ $h2 }}">Works well with</h2>
         <ul class="mt-6 grid gap-4 md:grid-cols-3">
             @foreach ($page['related'] as $slug)

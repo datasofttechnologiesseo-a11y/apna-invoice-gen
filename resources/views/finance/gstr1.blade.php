@@ -74,7 +74,7 @@
             </div>
 
             {{-- Counters --}}
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="kpis grid grid-cols-2 sm:grid-cols-4 gap-3">
                 @foreach ([
                     ['Invoices issued', $summary['invoices']],
                     ['Credit notes', $summary['credit_notes']],
@@ -146,7 +146,7 @@
                                 <div class="text-xs text-gray-500 shrink-0">{{ $t['records'] }} {{ \Illuminate\Support\Str::plural('record', $t['records']) }}</div>
                             </div>
                             @if ($t['records'])
-                                <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                                <dl class="mt-2 grid grid-cols-1 min-[340px]:grid-cols-2 gap-x-4 gap-y-1 text-sm">
                                     @foreach (['taxable' => 'Taxable', 'igst' => 'IGST', 'cgst' => 'CGST', 'sgst' => 'SGST/UTGST'] as $k => $l)
                                         <div class="flex items-baseline justify-between gap-2">
                                             <dt class="text-xs text-gray-500">{{ $l }}</dt>

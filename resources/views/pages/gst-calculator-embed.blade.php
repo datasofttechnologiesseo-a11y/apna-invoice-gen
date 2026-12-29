@@ -11,7 +11,7 @@
          through its "Powered by" link to the full /gst-calculator page, which
          is the point of handing the embed out. --}}
     <meta name="robots" content="noindex, follow">
-    <title>GST Calculator · Apna Invoice</title>
+    <title>Free GST Calculator · Apna Invoice</title>
     <link rel="icon" href="/favicon.ico?v=4" sizes="16x16 32x32 48x48 64x64">
     <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=4">
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png?v=4">
@@ -23,7 +23,7 @@
 <main class="max-w-md mx-auto p-4" x-data="gstEmbed()" x-init="recompute()">
     {{-- Visually hidden: the widget has no visible title by design, but a
          document still needs one h1 to be navigable. --}}
-    <h1 class="sr-only">GST calculator</h1>
+    <h1 class="sr-only">Free GST Calculator</h1>
     <div class="rounded-xl ring-1 ring-gray-200 bg-white shadow-sm overflow-hidden">
         <div class="p-4 space-y-3">
             <div>
@@ -52,8 +52,8 @@
                 <div>
                     <label for="embed-supply" class="block text-xs font-semibold text-gray-600 mb-1">Supply</label>
                     <select id="embed-supply" x-model="supply" @change="recompute()" aria-label="Supply type, within state or between states" class="w-full rounded-lg border-gray-300 focus:border-brand-600 focus:ring-brand-600">
-                        <option value="intra">Intra-state</option>
-                        <option value="inter">Inter-state</option>
+                        <option value="intra">In state</option>
+                        <option value="inter">Outside</option>
                     </select>
                 </div>
             </div>
@@ -109,7 +109,12 @@
                     total = +(base + gst).toFixed(2);
                 }
                 let cgst = 0, sgst = 0, igst = 0;
-                if (this.supply === 'intra') { cgst = +(gst / 2).toFixed(2); sgst = +(gst - cgst).toFixed(2); }
+                if (this.supply === 'intra') {
+                    // Each half is rounded on its own, as on an invoice, so CGST and SGST are always equal.
+                    cgst = sgst = +(base * rate / 200).toFixed(2);
+                    gst = +(cgst * 2).toFixed(2);
+                    if (this.mode === 'inclusive') { base = +(total - gst).toFixed(2); } else { total = +(base + gst).toFixed(2); }
+                }
                 else { igst = gst; }
                 this.out = { base, gst, cgst, sgst, igst, total };
             },

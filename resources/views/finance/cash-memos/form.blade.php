@@ -136,7 +136,7 @@
                                     </div>
                                     <div class="grid grid-cols-2 gap-2">
                                         <div>
-                                            <div class="inline-flex items-center gap-1.5">
+                                            <div class="flex flex-wrap items-center gap-x-1.5 pt-2">
                                                 <label class="text-xs text-gray-500 font-semibold">HSN/SAC</label>
                                                 @include('partials.hsn-search-link', ['label' => 'Find code'])
                                             </div>

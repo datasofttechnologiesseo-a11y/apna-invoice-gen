@@ -34,7 +34,7 @@
             {{-- Inventory at a glance (items that track stock). --}}
             @if ($inventory)
                 {{-- Phone: one row of cards that slides sideways, so the list is not pushed down. --}}
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[max(44%,9.75rem)] max-sm:[&>*]:snap-start">
+                <div class="kpis grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[max(44%,9.75rem)] max-sm:[&>*]:snap-start">
                     <a href="{{ route('reports.show', ['report' => 'stock-summary']) }}" class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm px-4 py-3 hover:ring-brand-300">
                         <div class="text-xs font-semibold text-gray-500">Stock value</div>
                         <div class="mt-0.5 font-display text-xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($inventory['value']) }}</div>

@@ -41,7 +41,7 @@
                         {{ $left }} more {{ \Illuminate\Support\Str::plural('friend', $left) }} and you get 1 month of the plan at no charge.
                         @if ($monthsLeft > 0)
                             <strong class="font-semibold text-money-800">You have {{ $monthsLeft }} {{ \Illuminate\Support\Str::plural('month', $monthsLeft) }} to use.</strong>
-                            <a href="{{ route('plan.index') }}" class="font-semibold text-brand-700 hover:underline">Start it under Plan and billing</a>
+                            <a href="{{ route('plan.index') }}" class="font-semibold text-brand-700 hover:underline">Start it under Subscription</a>
                         @endif
                     </p>
                 </div>

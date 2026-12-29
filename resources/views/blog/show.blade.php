@@ -323,7 +323,7 @@
     {{-- Sign-up, the page's one dark section. --}}
     <aside aria-labelledby="blog-cta-title" class="mt-12 rounded-xl bg-brand-900 text-white p-6 sm:p-8">
         <h2 id="blog-cta-title" class="font-display font-bold text-2xl leading-tight">Make your GST invoices on Apna Invoice</h2>
-        <p class="mt-2 text-brand-100 max-w-xl leading-relaxed">CGST and SGST or IGST from the place of supply, HSN/SAC on every line, a UPI QR on the PDF, and the bill sent on WhatsApp. No card required to sign up.</p>
+        <p class="mt-2 text-brand-50 max-w-xl leading-relaxed">CGST and SGST or IGST from the place of supply, HSN/SAC on every line, a UPI QR on the PDF, and the bill sent on WhatsApp. No card required to sign up.</p>
         <div class="mt-6 flex flex-wrap gap-3">
             @auth
                 <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-5 bg-white hover:bg-brand-50 text-brand-900 rounded-lg font-semibold transition-colors">Go to dashboard</a>

@@ -533,7 +533,7 @@
                                 </div>
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>
-                                        <div class="inline-flex items-center gap-1.5">
+                                        <div class="flex flex-wrap items-center gap-x-1.5">
                                             <label class="text-sm font-medium text-gray-700">
                                                 HSN/SAC<span x-show="!hsnRequired" class="font-normal text-gray-500"> (optional)</span>
                                             </label>

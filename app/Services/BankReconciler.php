@@ -198,7 +198,8 @@ class BankReconciler
 
     /**
      * Match every unmatched line that has exactly one candidate, or one that
-     * is clearly ahead (its reference number is in the narration).
+     * is clearly ahead (its reference number is in the narration), unless
+     * another bank line fits that entry as well or better.
      */
     public function autoMatch(Company $company, ?int $statementId = null): int
     {
@@ -207,14 +208,89 @@ class BankReconciler
         $lines = BankStatementLine::where('company_id', $company->id)->where('status', 'unmatched')
             ->when($statementId, fn ($q) => $q->where('bank_statement_id', $statementId))
             ->orderBy('txn_date')->get();
-        foreach ($lines as $line) {
-            $c = $this->candidates($line);
-            if ($c->count() === 1 || ($c->count() > 1 && $c[0]['score'] >= 100 && $c[1]['score'] < 100)) {
-                $this->match($line, $c[0]['model']);
-                $count++;
+        $amounts = $this->amountsInBooks($company, $lines);
+        $lines = $lines->filter(fn ($l) => isset($amounts[($l->isCredit() ? 'in' : 'out') . self::paise($l->amount())]));
+        // A line may have to wait until a better one has taken its own entry.
+        do {
+            $before = $count;
+            foreach ($lines as $i => $line) {
+                $c = $this->candidates($line);
+                if (($c->count() === 1 || ($c->count() > 1 && $c[0]['score'] >= 100 && $c[1]['score'] < 100))
+                    && ! $this->fitsAnotherLine($line, $c[0])) {
+                    $this->match($line, $c[0]['model']);
+                    $count++;
+                    unset($lines[$i]);
+                }
+            }
+        } while ($count > $before && $lines->isNotEmpty());
+
+        return $count;
+    }
+
+    private static function paise(mixed $amount): string
+    {
+        return (string) (int) round((float) $amount * 100);
+    }
+
+    /**
+     * Every amount in the books around the dates of these lines, so a long
+     * statement searches the books only for lines that can have a match.
+     * The same entries as candidates(); it still decides which one fits.
+     *
+     * @param Collection<int, BankStatementLine> $lines
+     * @return array<string, true>
+     */
+    private function amountsInBooks(Company $company, Collection $lines): array
+    {
+        if ($lines->isEmpty()) {
+            return [];
+        }
+        $range = [
+            $lines->min('txn_date')->copy()->subDays(self::DAYS)->toDateString(),
+            $lines->max('txn_date')->copy()->addDays(self::DAYS)->endOfDay()->toDateTimeString(),
+        ];
+        $found = [];
+        foreach (Payment::where('company_id', $company->id)->whereBetween('received_at', $range)->toBase()->get(['amount', 'tds_amount']) as $p) {
+            $found['in' . self::paise((float) $p->amount - (float) $p->tds_amount)] = true;
+            if ((float) $p->amount < 0) {
+                $found['out' . self::paise(-(float) $p->amount)] = true;
+            }
+        }
+        foreach (PurchasePayment::where('company_id', $company->id)->whereBetween('paid_on', $range)->toBase()->pluck('amount') as $a) {
+            $found['out' . self::paise($a)] = true;
+        }
+        $expenses = Expense::where('expenses.company_id', $company->id)->whereNull('expenses.purchase_bill_id')
+            ->whereBetween('expenses.entry_date', $range)->leftJoin('cash_memos', 'cash_memos.id', '=', 'expenses.cash_memo_id')
+            ->toBase()->selectRaw('COALESCE(cash_memos.grand_total, expenses.amount + expenses.gst_amount) as total')->pluck('total');
+        foreach ($expenses as $a) {
+            $found['out' . self::paise($a)] = true;
+        }
+
+        return $found;
+    }
+
+    /**
+     * Two payments of ₹1,000 two days apart and one expense: it belongs to the
+     * line of its own date, not to whichever comes first in the statement.
+     * Equally near on two different dates, the user decides.
+     *
+     * @param array{model: Model, label: string, score: float} $entry
+     */
+    private function fitsAnotherLine(BankStatementLine $line, array $entry): bool
+    {
+        $side = $line->isCredit() ? 'credit' : 'debit';
+        $others = BankStatementLine::where('company_id', $line->company_id)->where('status', 'unmatched')->where('id', '!=', $line->id)
+            ->whereRaw("ABS({$side} - ?) < 0.005", [round($line->amount(), 2)])
+            ->whereDate('txn_date', '>=', $line->txn_date->copy()->subDays(2 * self::DAYS))
+            ->whereDate('txn_date', '<=', $line->txn_date->copy()->addDays(2 * self::DAYS))
+            ->limit(50)->get();
+        foreach ($others as $other) {
+            $same = $this->candidates($other)->first(fn ($c) => $c['model']->is($entry['model']));
+            if ($same && ($same['score'] > $entry['score'] || ($same['score'] == $entry['score'] && ! $other->txn_date->isSameDay($line->txn_date)))) {
+                return true;
             }
         }
 
-        return $count;
+        return false;
     }
 }

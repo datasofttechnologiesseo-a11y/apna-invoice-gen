@@ -56,7 +56,7 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <a href="{{ route('admin.blog.index') }}" class="inline-flex items-center min-h-[40px] text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">Manage all →</a>
+                    <a href="{{ route('admin.blog.index') }}" class="inline-flex items-center min-h-[40px] text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">Manage all →</a>
                     <a href="{{ route('admin.blog.create') }}" class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg shadow-sm transition whitespace-nowrap">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                         Write new post
@@ -79,7 +79,7 @@
                         </div>
                         <span class="hidden sm:inline text-xs text-gray-500 tabular-nums whitespace-nowrap">{{ number_format($p->view_count) }} views</span>
                         <span class="text-xs font-semibold px-2 py-0.5 rounded {{ $badge[1] }} whitespace-nowrap">{{ $badge[0] }}</span>
-                        <a href="{{ route('admin.blog.edit', $p) }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">Edit</a>
+                        <a href="{{ route('admin.blog.edit', $p) }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">Edit</a>
                     </li>
                 @empty
                     <li class="px-5 py-10 text-center text-gray-500">
@@ -116,7 +116,7 @@
             <div class="p-5 sm:p-6 bg-white rounded-xl border border-gray-200">
                 <div class="flex items-center justify-between gap-3">
                     <h2 class="text-sm font-semibold text-gray-700">Invoice status mix</h2>
-                    <a href="{{ route('admin.invoices') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all →</a>
+                    <a href="{{ route('admin.invoices') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">View all →</a>
                 </div>
                 @php
                     $statuses = [
@@ -176,12 +176,12 @@
             <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
                 <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
                     <h2 class="font-display font-bold text-gray-900">Recent signups</h2>
-                    <a href="{{ route('admin.users') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all users →</a>
+                    <a href="{{ route('admin.users') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">View all users →</a>
                 </div>
                 <ul class="divide-y divide-gray-100">
                     @forelse ($recentUsers as $u)
                         <li class="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50">
-                            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-500 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
+                            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
                             <div class="flex-1 min-w-0">
                                 <div class="font-medium text-gray-900 flex items-center gap-1.5 min-w-0">
                                     <a href="{{ route('admin.users.show', $u) }}" class="hover:underline truncate py-2 -my-2">{{ $u->name }}</a>
@@ -201,7 +201,7 @@
             <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
                 <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
                     <h2 class="font-display font-bold text-gray-900">Recent invoices</h2>
-                    <a href="{{ route('admin.invoices') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all invoices →</a>
+                    <a href="{{ route('admin.invoices') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">View all invoices →</a>
                 </div>
                 <ul class="divide-y divide-gray-100">
                     @forelse ($recentInvoices as $inv)
@@ -223,7 +223,7 @@
         <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
                 <h2 class="font-display font-bold text-gray-900">Top users by invoices</h2>
-                <a href="{{ route('admin.users') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all users →</a>
+                <a href="{{ route('admin.users') }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">View all users →</a>
             </div>
             <table class="w-full text-sm">
                 <thead class="bg-gray-50 text-xs text-gray-500">

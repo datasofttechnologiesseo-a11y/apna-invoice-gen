@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\PlanMail;
 use App\Models\AuditLog;
 use App\Models\PlanPayment;
+use App\Models\User;
 use App\Services\PlanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,13 +18,20 @@ class PlanPaymentController extends Controller
 {
     public function index(Request $request): View
     {
-        $status = in_array($request->query('status'), ['approved', 'rejected'], true) ? $request->query('status') : 'pending';
+        $status = in_array($request->query('status'), ['approved', 'rejected', 'renewals'], true) ? $request->query('status') : 'pending';
+        $today = now()->toDateString();
+        // Ending within a week, or ended in the last month and not renewed.
+        $renewals = fn () => User::query()->whereNull('erased_at')->whereNull('lifetime_free_at')
+            ->whereBetween('plan_ends_on', [now()->subDays(30)->toDateString(), now()->addDays(7)->toDateString()]);
 
         return view('admin.plan-payments.index', [
             'status' => $status,
             'counts' => PlanPayment::selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status'),
             'payments' => PlanPayment::with('user:id,name,email,phone,plan_ends_on')->where('status', $status)
                 ->orderBy('id', $status === 'pending' ? 'asc' : 'desc')->paginate(30)->withQueryString(),
+            'active' => User::whereNull('erased_at')->whereDate('plan_ends_on', '>=', $today)->count(),
+            'renewalCount' => $renewals()->count(),
+            'renewals' => $status === 'renewals' ? $renewals()->orderBy('plan_ends_on')->paginate(30, ['id', 'name', 'email', 'phone', 'plan_ends_on'])->withQueryString() : null,
             'collected' => (float) PlanPayment::where('status', 'approved')->where('reviewed_at', '>=', now()->startOfMonth())->sum('amount'),
         ]);
     }

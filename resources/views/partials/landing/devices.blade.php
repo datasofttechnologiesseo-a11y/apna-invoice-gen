@@ -27,21 +27,21 @@
     ];
 @endphp
 <section id="lp-devices" aria-labelledby="lp-devices-title" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
         <div class="max-w-2xl">
             <p class="text-sm font-semibold text-brand-700">Computer and phone</p>
             <h2 id="lp-devices-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">One account, on your computer and your phone</h2>
             <p class="mt-3 leading-relaxed text-gray-600">Bill at the counter on your phone. Do purchases, GST returns and reports on the office computer. Both show the same books.</p>
         </div>
 
-        <div class="mt-9 grid gap-6 lg:grid-cols-2">
+        <div class="mt-7 grid gap-6 lg:grid-cols-2">
             {{-- Computer --}}
             <article class="flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
-                <div class="flex flex-1 items-center bg-gradient-to-br from-brand-100 via-brand-50 to-white px-3 pb-8 pt-9 sm:px-5">
-                    <x-screen src="dashboard.webp" frame="laptop" sizes="(min-width: 1024px) 460px, 85vw"
-                              alt="The dashboard on a laptop with sales, receipts, what is owed and GST returns due" />
+                <div class="flex flex-1 items-center bg-gradient-to-br from-brand-500 via-brand-800 to-brand-950 px-3 pb-8 pt-8 sm:px-5">
+                    <x-screen src="invoices.webp" frame="laptop" sizes="(min-width: 1024px) 460px, 85vw"
+                              alt="The list of invoices on a laptop with what is paid, not yet due and overdue" />
                 </div>
-                <div class="p-6 sm:p-8">
+                <div class="p-6 sm:p-7">
                     <p class="text-sm font-semibold text-brand-700">{{ $computer[0] }}</p>
                     <h3 class="mt-1 font-display text-xl font-bold text-gray-900">{{ $computer[1] }}</h3>
                     <ul class="mt-4 space-y-2.5 text-[15px] leading-relaxed text-gray-800">
@@ -57,7 +57,7 @@
 
             {{-- Phone: three screens of one bill, from entry to payment. --}}
             <article class="flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
-                <div class="flex flex-1 items-end justify-center bg-gradient-to-br from-accent-100 via-accent-50 to-white px-5 pt-9 sm:px-9">
+                <div class="flex flex-1 items-end justify-center bg-gradient-to-br from-accent-300 via-accent-500 to-accent-700 px-5 pt-8 sm:px-9">
                     <x-screen src="m-invoice-form.webp" :mobile="true" sizes="(min-width: 640px) 150px, 26vw"
                               alt="New invoice on a phone with three items and the total"
                               class="!mx-0 -mr-[3%] !w-[29%] origin-bottom -rotate-[5deg] translate-y-[14%]" />
@@ -68,7 +68,7 @@
                               alt="An issued invoice on a phone with WhatsApp and PDF buttons"
                               class="!mx-0 -ml-[3%] !w-[29%] origin-bottom rotate-[5deg] translate-y-[14%]" />
                 </div>
-                <div class="relative z-10 bg-white p-6 sm:p-8">
+                <div class="relative z-10 bg-white p-6 sm:p-7">
                     <p class="text-sm font-semibold text-accent-800">{{ $phone[0] }}</p>
                     <h3 class="mt-1 font-display text-xl font-bold text-gray-900">{{ $phone[1] }}</h3>
                     <ul class="mt-4 space-y-2.5 text-[15px] leading-relaxed text-gray-800">

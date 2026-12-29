@@ -23,6 +23,12 @@ class PlanPayment extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** The number on its payment receipt. */
+    public function receiptNumber(): string
+    {
+        return 'AIS-' . str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+
     public function statusLabel(): string
     {
         return ['pending' => 'Being checked', 'approved' => 'Confirmed', 'rejected' => 'Not found'][$this->status] ?? $this->status;

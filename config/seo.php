@@ -15,11 +15,27 @@ return [
     // proposition and CTA must fit inside the visible snippet.
     'description' => 'GST billing software for Indian businesses. CGST, SGST and IGST worked out, HSN/SAC, UPI QR and WhatsApp share. No card required to sign up.',
 
+    // What people type into a search engine to find the product and the
+    // calculator. Used in the schema markup and in the keywords of the main
+    // pages, never as text on a page: the price shown there stays the real one.
+    'search_terms' => [
+        'software' => [
+            'free GST software', 'free billing software', 'free GST billing software', 'free invoice software', 'free GST invoice generator',
+            'GST software', 'GST billing software', 'billing software', 'invoice software India', 'GST invoice maker', 'online billing software',
+            'billing software for small business', 'e-invoice software', 'e-way bill software', 'GSTR-1 software',
+        ],
+        'calculator' => [
+            'free GST calculator', 'GST calculator', 'free online GST calculator', 'online GST calculator', 'GST calculator India',
+            'CGST SGST IGST calculator', 'reverse GST calculator', 'inclusive GST calculator', 'exclusive GST calculator', 'GST calculator 18%',
+        ],
+    ],
+
     // Fallback meta keywords for indexable pages that pass none. Google
     // ignores the tag and Bing reads a long one as a spam signal, so this is
     // a short list of the phrases the product really serves. It used to be
     // ~90 terms ("best ...", "top ...", six city names), which is stuffing.
     'keywords' => implode(', ', [
+        'free GST calculator', 'GST calculator', 'free GST software', 'free billing software',
         'GST invoice generator',
         'GST invoice software India',
         'GST billing software',

@@ -67,7 +67,7 @@ class AppDestinations
             ['Backups', 'Settings', 'backup.index', [], 'backup download data export', false],
             ['Import from Excel', 'Settings', 'imports.show', ['type' => 'customers'], 'import excel upload customers items vendors', false],
             ['Activity log', 'Settings', 'profile.activity', [], 'activity audit log history changes', false],
-            ['Plan and billing', 'Settings', 'plan.index', [], 'plan subscription billing pay renew upi price monthly', false],
+            ['Subscription', 'Settings', 'plan.index', [], 'plan and billing subscribe billing pay renew upi price monthly', false],
             ['Refer a friend', 'Settings', 'referrals.index', [], 'refer referral code month reward', false],
             // Things people come to change, each opened at its own section.
             ['Add your logo and signature', 'Settings', 'company.edit', ['#' => 'logo'], 'logo signature stamp seal image letterhead upload photo', false],

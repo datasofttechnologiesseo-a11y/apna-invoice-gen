@@ -159,12 +159,12 @@
                             <div class="mt-1"><x-status-badge :status="$badge[0]" :label="$badge[1]" /></div>
                         @endif
                         @if ($moneyCols)
-                            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs max-[359px]:grid-cols-1">
+                            <dl class="mt-3 grid grid-cols-2 max-[359px]:grid-cols-1 gap-x-4 gap-y-1 text-xs">
                                 @foreach ($moneyCols as $col)
                                     @php $text = $cell($col, $row[$col['key']] ?? null); @endphp
-                                    <div class="flex items-baseline justify-between gap-2">
+                                    <div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2">
                                         <dt class="text-gray-500">{{ $col['label'] }}</dt>
-                                        <dd class="tabular-nums {{ $text === '–' ? 'text-gray-500' : 'text-gray-900 font-medium' }}">{{ $text }}</dd>
+                                        <dd class="ml-auto tabular-nums {{ $text === '–' ? 'text-gray-500' : 'text-gray-900 font-medium' }}">{{ $text }}</dd>
                                     </div>
                                 @endforeach
                             </dl>
@@ -181,12 +181,12 @@
                 @if ($totals && count($rows))
                     <li class="bg-gray-50 rounded-xl ring-1 ring-gray-200 p-4">
                         <div class="font-semibold text-gray-900">Total</div>
-                        <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs max-[359px]:grid-cols-1">
+                        <dl class="mt-2 grid grid-cols-2 max-[359px]:grid-cols-1 gap-x-4 gap-y-1 text-xs">
                             @foreach ($columns as $col)
                                 @if (array_key_exists($col['key'], $totals))
-                                    <div class="flex items-baseline justify-between gap-2">
+                                    <div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2">
                                         <dt class="text-gray-500">{{ $col['label'] }}</dt>
-                                        <dd class="tabular-nums font-semibold text-gray-900">{{ $cell($col, $totals[$col['key']]) }}</dd>
+                                        <dd class="ml-auto tabular-nums font-semibold text-gray-900">{{ $cell($col, $totals[$col['key']]) }}</dd>
                                     </div>
                                 @endif
                             @endforeach

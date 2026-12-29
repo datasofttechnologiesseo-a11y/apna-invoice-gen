@@ -105,6 +105,7 @@ final class BrandSchema
             'alternateName' => ['ApnaInvoice', 'apnainvoice.com'],
             'url' => self::origin() . '/',
             'inLanguage' => 'en-IN',
+            'keywords' => implode(', ', ['free GST calculator', 'GST calculator', 'free GST software', 'free billing software', 'GST billing software', 'GST invoice']),
             'publisher' => self::ref('organization'),
             // /search is a real page: it lists what matches the words typed.
             'potentialAction' => [
@@ -128,12 +129,13 @@ final class BrandSchema
             'alternateName' => ['ApnaInvoice', 'Apna Invoice GST billing software'],
             'url' => $o . '/',
             'image' => $o . '/brand/icon-512.webp',
-            'screenshot' => [$o . '/brand/screens/invoice-view.webp', $o . '/brand/screens/dashboard.webp'],
+            'screenshot' => [$o . '/brand/screens/invoice-view-2x.webp', $o . '/brand/screens/dashboard-2x.webp'],
             'applicationCategory' => 'BusinessApplication',
             'applicationSubCategory' => 'Billing and invoicing',
             'operatingSystem' => 'Web',
             'browserRequirements' => 'Requires JavaScript',
             'inLanguage' => 'en-IN',
+            'keywords' => implode(', ', config('seo.search_terms.software')),
             'description' => 'GST billing software for India. GST invoices with CGST, SGST and IGST, quotations, credit notes, purchases, stock, bank reconciliation, GSTR-1 JSON, GSTR-2B match and GSTR-3B.',
             'featureList' => [
                 'GST tax invoices with CGST, SGST, UTGST and IGST from the place of supply',
@@ -191,8 +193,8 @@ final class BrandSchema
             '@context' => 'https://schema.org',
             '@type' => 'WebApplication',
             '@id' => self::calculatorId(),
-            'name' => 'GST Calculator by Apna Invoice',
-            'alternateName' => ['Apna Invoice GST Calculator', 'GST Calculator India'],
+            'name' => 'Free GST Calculator by Apna Invoice',
+            'alternateName' => ['Free GST Calculator', 'GST Calculator', 'GST Calculator by Apna Invoice', 'Apna Invoice GST Calculator', 'GST Calculator India'],
             'url' => $url,
             'mainEntityOfPage' => $url,
             'image' => self::origin() . '/brand/og/gst-calculator.png',
@@ -201,7 +203,8 @@ final class BrandSchema
             'operatingSystem' => 'Web',
             'browserRequirements' => 'Requires JavaScript',
             'inLanguage' => 'en-IN',
-            'audience' => ['@type' => 'BusinessAudience', 'audienceType' => 'Shops, traders, service businesses and accountants in India'],
+            'keywords' => implode(', ', config('seo.search_terms.calculator')),
+            'audience' => ['@type' => 'BusinessAudience', 'audienceType' => 'Indian businesses of every size and trade, and their accountants'],
             'description' => 'Online GST calculator for India. Add or remove GST at 5%, 18% or 40%, or any custom rate, with the CGST, SGST and IGST split. No sign-up needed.',
             // Only what the calculator actually does.
             'featureList' => [

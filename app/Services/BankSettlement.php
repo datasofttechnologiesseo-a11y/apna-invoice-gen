@@ -159,7 +159,7 @@ class BankSettlement
             throw ValidationException::withMessages(['candidate' => "Books are locked up to {$company->books_locked_until->format('d M Y')}. This bank line cannot be recorded."]);
         }
         $amount = round($line->amount(), 2);
-        $reference = mb_substr(trim((string) ($line->reference ?: '')), 0, 80) ?: null;
+        $reference = mb_substr(trim((string) ($line->reference ?: '')), 0, 80) ?: self::referenceIn((string) $line->description);
         $method = self::method($line->description . ' ' . $line->reference);
 
         $entry = DB::transaction(function () use ($line, $bill, $amount, $reference, $method, $user) {
@@ -200,7 +200,15 @@ class BankSettlement
     {
         $count = 0;
         $lines = BankStatementLine::where('company_id', $company->id)->where('status', 'unmatched')->orderBy('txn_date')->orderBy('id')->get();
+        // A sure bill is one whose whole balance is the line's amount.
+        $balances = [];
+        foreach ([true, false] as $sales) {
+            $balances[$sales] = $this->openDocs($company->id, $sales)->mapWithKeys(fn ($d) => [(int) round($d['balance'] * 100) => true])->all();
+        }
         foreach ($lines as $line) {
+            if (! isset($balances[$line->isCredit()][(int) round($line->amount() * 100)])) {
+                continue;
+            }
             $bill = $this->sureBill($line);
             if (! $bill) {
                 continue;
@@ -302,6 +310,13 @@ class BankSettlement
             (bool) preg_match('/\b(CHQ|CHEQUE|CLG|CLEARING|INWARD)\b/', $n) => 'cheque',
             default => 'neft',
         };
+    }
+
+    /** The UPI, IMPS, NEFT or RTGS number inside a narration, for banks that leave the reference column empty. */
+    public static function referenceIn(string $narration): ?string
+    {
+        return preg_match('/\b(UPI|IMPS|NEFT|RTGS)\b/i', $narration)
+            && preg_match('/(?<![A-Z0-9])([A-Z]{4,5}[A-Z0-9]?\d{9,18}|N\d{12,15}|\d{12})(?![A-Z0-9])/i', $narration, $m) ? strtoupper($m[1]) : null;
     }
 
     /** @return string[] the narration's words and numbers, in capitals: "UPI/CR/612345/MEHTA" is UPI, CR, 612345, MEHTA */

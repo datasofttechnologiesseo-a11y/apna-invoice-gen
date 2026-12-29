@@ -4,9 +4,12 @@
 |--------------------------------------------------------------------------
 | The monthly plan
 |--------------------------------------------------------------------------
-| Every account can issue a few invoices and make a few quotations first;
-| after that a monthly plan is needed for more. Nothing else is ever locked:
-| drafts, old invoices, PDFs, returns, reports and downloads stay open.
+| Registered up to 31 December 2026: as many invoices and quotations as they
+| like until 31 March 2027, and a subscription from 1 April 2027.
+| Registered from 1 January 2027: a few invoices and quotations are included,
+| and a subscription is needed after those.
+| Nothing else is ever locked: drafts, old invoices, PDFs, returns, reports
+| and downloads stay open.
 |
 | Paid by UPI. Until BILLING_UPI_ID is set there is no way to pay, so nobody
 | is asked to and no limit applies (see App\Services\PlanService).
@@ -39,4 +42,6 @@ return [
     'notice_days' => 30,
     // The renewal reminder shows, and is emailed, this many days before the end.
     'remind_days' => 5,
+    // Emails go out this many days before the end, and once the day after it.
+    'email_days' => [5, 1],
 ];

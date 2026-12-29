@@ -16,6 +16,7 @@ class PlanController extends Controller
 
         return response()->json([
             'state' => $s['state'],
+            'early' => $s['early'],
             'can_issue' => $s['can_issue'],
             'issued' => $s['issued'],
             'included' => $s['included'],

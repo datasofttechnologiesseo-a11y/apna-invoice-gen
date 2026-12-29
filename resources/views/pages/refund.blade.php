@@ -20,7 +20,7 @@
     <p>
         The plan is ₹{{ config('billing.price') }} a month including GST, paid in advance by UPI for the number of months you choose. It does not renew by itself and no
         money is taken automatically, so there is nothing to cancel: if you do not pay again, it ends on the date shown
-        under Plan and billing.
+        under Subscription.
     </p>
     <p>
         We do not return part of a month that has begun. You can issue invoices and make quotations until the period you paid for ends, and

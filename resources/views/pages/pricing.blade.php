@@ -61,7 +61,7 @@
         ['Do I need a card to sign up?', "No. Registration costs nothing and asks for no card or bank details. You can issue {$included} invoices and make {$quotes} quotations before you pay anything."],
         ["What happens after {$included} invoices or {$quotes} quotations?", "The two are counted separately. For the next one you need the monthly plan, ₹{$price}. Until you pay you can still save draft invoices, download old invoices, record payments and use your reports and GST returns."],
         ['Are proforma invoices and delivery challans counted?', 'No. Only issued invoices and quotations are counted. A quotation you delete is not counted.'],
-        ['How do I pay?', "By UPI. Open Plan and billing in your account, scan the QR code and pay {$payee}. Then enter the 12 digit UPI reference number so that we can match your payment."],
+        ['How do I pay?', "By UPI. Open Subscription in your account, scan the QR code and pay {$payee}. Then enter the 12 digit UPI reference number so that we can match your payment."],
         ['How soon can I issue invoices after paying?', 'As soon as you enter the UPI reference number. We check the payment with our bank and email you when it is confirmed.'],
         ['Will money be taken every month on its own?', 'No. There is no auto-debit. You pay when you want the plan to continue, for 1, 3, 6 or 12 months at a time, and we remind you before it ends.'],
         ['Is GST extra?', "No. ₹{$price} includes GST. It is the full amount you pay for a month."],
@@ -69,7 +69,7 @@
         ['Can one login be used on two computers or two phones?', 'Not at the same time. One email works on one computer and one phone. Signing in on another one signs out the earlier one. Add your staff and CA under Team, at no extra charge, so each has their own login.'],
         ['Is there a limit with the plan?', 'No. Make as many invoices and quotations as you need while the plan is active.'],
         ['What if I stop paying?', 'Your data stays yours. You can sign in, see and download every invoice, report and backup. Only new invoices and quotations wait until you renew.'],
-        ['I already use ' . $appName . '. What changes for me?', "If you registered by 31 December 2026, you pay nothing until 31 March 2027. From 1 April 2027 the plan is needed once you have used the included invoices or quotations, counting those you already made. If you already earned lifetime access by referring a friend, you keep it and never pay."],
+        ['I already use ' . $appName . '. What changes for me?', "If you registered by 31 December 2026, you pay nothing until 31 March 2027 and can make as many invoices and quotations as you need. From 1 April 2027 the plan is needed to make new ones. If you already earned lifetime access by referring a friend, you keep it and never pay."],
         ['Can I get a refund?', 'Double payments and wrong charges are returned in full. A first 12 month payment can be returned within 14 days. The refund policy has the details.'],
     ];
 
@@ -116,18 +116,18 @@
     eyebrow="Pricing"
     lead="Your first {{ $included }} invoices and {{ $quotes }} quotations come with your account. After that it is ₹{{ $price }} a month, with every feature."
     description="Apna Invoice pricing: {{ $included }} GST invoices and {{ $quotes }} quotations included, then ₹{{ $price }} per month with GST, by UPI. No card required. All features and team logins."
-    keywords="GST billing software price, billing software India pricing, GST invoice software monthly plan, billing software 199 per month, GST billing software for small business"
+    keywords="free billing software, free GST software, GST billing software price, billing software India pricing, GST invoice software monthly plan, billing software 199 per month, GST billing software for small business"
     type="website"
     :wide="true"
     :json-ld="[$productSchema, $faqSchema]">
 
-    <div class="space-y-16 md:space-y-20">
+    <div class="space-y-11 md:space-y-14">
         {{-- The plan --}}
-        <section aria-labelledby="plan-title" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 lg:grid lg:grid-cols-5">
+        <section aria-labelledby="plan-title" class="overflow-hidden rounded-3xl bg-white shadow-xl shadow-brand-900/10 ring-1 ring-brand-200 lg:grid lg:grid-cols-5">
             <div class="p-7 sm:p-10 lg:col-span-3">
                 <h2 id="plan-title" class="font-display text-xl font-bold text-gray-900">Monthly plan</h2>
                 <p class="mt-4 flex flex-wrap items-baseline gap-x-3">
-                    <span class="font-display text-5xl font-extrabold tracking-tight text-gray-900 tabular-nums sm:text-6xl">₹{{ $price }}</span>
+                    <span class="font-display text-6xl font-extrabold tracking-tight text-brand-700 tabular-nums sm:text-7xl">₹{{ $price }}</span>
                     <span class="text-lg text-gray-600">per month, GST included</span>
                 </p>
                 <p class="mt-4 max-w-lg text-[17px] leading-relaxed text-gray-700">One price for the whole account. All your businesses, your staff and your CA are covered, and every feature is open.</p>
@@ -137,16 +137,16 @@
                     @endforeach
                 </ul>
             </div>
-            <div class="flex flex-col justify-center bg-brand-900 p-7 text-white sm:p-10 lg:col-span-2">
+            <div class="flex flex-col justify-center bg-gradient-to-br from-brand-800 to-brand-950 p-7 text-white sm:p-10 lg:col-span-2">
                 <p class="font-display text-3xl font-extrabold leading-tight tracking-tight">First {{ $included }} invoices and {{ $quotes }} quotations included</p>
-                <p class="mt-3 leading-relaxed text-brand-100">Register, bill your own customers, and see if it suits your business before you pay.</p>
+                <p class="mt-3 leading-relaxed text-brand-50">Register, bill your own customers, and see if it suits your business before you pay.</p>
                 <x-early-offer class="mt-5" />
                 @auth
                     <a href="{{ route('plan.index') }}" class="{{ $cta }} mt-7 bg-accent-500 text-accent-950 hover:bg-accent-400 focus-visible:ring-accent-200">See your plan</a>
                 @else
                     <a href="{{ route('register') }}" class="{{ $cta }} mt-7 bg-accent-500 text-accent-950 hover:bg-accent-400 focus-visible:ring-accent-200">Create account</a>
                 @endauth
-                <p class="mt-3 text-center text-sm text-brand-100">Nothing to pay to register. No card required.</p>
+                <p class="mt-3 text-center text-sm text-brand-50">Nothing to pay to register. No card required.</p>
             </div>
         </section>
 
@@ -154,9 +154,9 @@
             <h2 id="steps-title" class="{{ $h2 }}">How it works</h2>
             <ol class="mt-7 grid gap-6 md:grid-cols-3 md:gap-8">
                 @foreach ($steps as $i => [$what, $detail])
-                    <li class="border-t-2 border-brand-700 pt-4">
-                        <p class="text-sm font-semibold text-brand-700">Step {{ $i + 1 }}</p>
-                        <p class="mt-1 text-lg font-semibold text-gray-900">{{ $what }}</p>
+                    <li class="rounded-2xl bg-white p-6 shadow-card ring-1 ring-gray-200">
+                        <p class="flex items-center gap-3 text-sm font-semibold text-gray-600"><span class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br font-display text-lg font-extrabold text-white shadow-md {{ ['from-brand-500 to-brand-800', 'from-accent-500 to-accent-700', 'from-money-500 to-money-800'][$i % 3] }}" aria-hidden="true">{{ $i + 1 }}</span>Step {{ $i + 1 }}</p>
+                        <p class="mt-4 text-lg font-semibold text-gray-900">{{ $what }}</p>
                         <p class="mt-1.5 leading-relaxed text-gray-700">{{ $detail }}</p>
                     </li>
                 @endforeach
@@ -166,9 +166,9 @@
         <section aria-labelledby="included-title">
             <h2 id="included-title" class="{{ $h2 }}">What you get</h2>
             <p class="mt-3 max-w-2xl leading-relaxed text-gray-700">The same features before and after you pay. See each one with screens on the <a href="{{ route('pages.features') }}" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800">features page</a>.</p>
-            <div class="mt-7 grid gap-x-12 gap-y-10 sm:grid-cols-2">
+            <div class="mt-7 grid gap-5 sm:grid-cols-2">
                 @foreach ($groups as $group => $items)
-                    <div>
+                    <div class="rounded-2xl border-t-4 bg-white p-6 shadow-card ring-1 ring-gray-200 {{ ['border-brand-600', 'border-money-600', 'border-accent-500', 'border-sky-600'][$loop->index % 4] }}">
                         <h3 class="border-b border-gray-200 pb-2.5 font-display text-lg font-bold text-gray-900">{{ $group }}</h3>
                         <ul class="mt-4 space-y-3 text-[15px] text-gray-700">
                             @foreach ($items as $item)
@@ -180,7 +180,7 @@
             </div>
         </section>
 
-        <section aria-labelledby="refer-title" class="rounded-2xl bg-accent-50 p-7 ring-1 ring-accent-200 sm:p-8">
+        <section aria-labelledby="refer-title" class="rounded-2xl bg-gradient-to-r from-accent-100 to-accent-50 p-7 ring-1 ring-accent-200 sm:p-8">
             <h2 id="refer-title" class="font-display text-xl font-bold text-gray-900">Refer {{ config('billing.referral_friends') }} friends and get 1 month at no charge</h2>
             <p class="mt-2 max-w-3xl leading-relaxed text-gray-800">Share your referral code from your account. {{ \App\Services\ReferralRewards::offer() }} You choose when the month starts, and the next {{ config('billing.referral_friends') }} friends give you another.</p>
         </section>
@@ -189,11 +189,11 @@
             <h2 id="compare-title" class="{{ $h2 }}">Compared with Excel or a bill book</h2>
             <div class="mt-7 overflow-x-auto rounded-xl ring-1 ring-gray-200">
                 <table class="w-full min-w-[560px] text-[15px]">
-                    <thead class="bg-gray-50 text-left text-gray-600">
+                    <thead class="bg-brand-800 text-left text-white">
                         <tr>
                             <th scope="col" class="px-5 py-3.5 font-semibold"><span class="sr-only">Task</span></th>
                             <th scope="col" class="px-5 py-3.5 font-semibold">Excel or a bill book</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-brand-800">{{ $appName }}</th>
+                            <th scope="col" class="px-5 py-3.5 bg-brand-950 font-semibold">{{ $appName }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 bg-white">
@@ -201,7 +201,7 @@
                             <tr>
                                 <th scope="row" class="whitespace-nowrap px-5 py-3.5 text-left font-semibold text-gray-900">{{ $task }}</th>
                                 <td class="px-5 py-3.5 text-gray-600">{{ $manual }}</td>
-                                <td class="px-5 py-3.5 text-gray-900">{{ $app }}</td>
+                                <td class="bg-brand-50 px-5 py-3.5 font-medium text-gray-900">{{ $app }}</td>
                             </tr>
                         @endforeach
                     </tbody>

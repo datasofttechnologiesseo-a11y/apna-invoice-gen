@@ -74,8 +74,14 @@ document.addEventListener('alpine:init', () => {
                 gst = round(base * this.rate / 100);
                 total = round(base + gst);
             }
-            const cgst = round(gst / 2);
-            return { base, gst, total, cgst, sgst: round(gst - cgst) }; // the two halves always add up to the GST
+            if (this.supply === 'inter') return { base, gst, total, cgst: 0, sgst: 0 };
+            // Within a state each half is rounded on its own, as on an invoice
+            // (InvoiceCalculator), so CGST and SGST are always equal.
+            const cgst = round(base * this.rate / 200);
+            gst = round(cgst * 2);
+            if (this.mode === 'inclusive') base = round(total - gst);
+            else total = round(base + gst);
+            return { base, gst, total, cgst, sgst: cgst };
         },
         get half() { return +(this.rate / 2).toFixed(3); },
         get inWords() { return rupeesInWords(this.out.total); },

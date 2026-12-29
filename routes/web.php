@@ -139,6 +139,7 @@ Route::get('/robots.txt', function () {
         'Disallow: /setup',
         'Disallow: /finance',
         'Disallow: /payments',
+        'Disallow: /plan',
         'Disallow: /credit-notes',
         'Disallow: /refer',
         'Disallow: /backup',
@@ -310,6 +311,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // The monthly plan: how the account stands, paying by UPI, past payments.
     Route::get('/plan', [\App\Http\Controllers\PlanController::class, 'index'])->name('plan.index');
     Route::post('/plan', [\App\Http\Controllers\PlanController::class, 'store'])->middleware('throttle:10,10,web-plan')->name('plan.store');
+    Route::get('/plan/payments/{planPayment}/receipt', [\App\Http\Controllers\PlanController::class, 'receipt'])->name('plan.receipt');
     Route::post('/plan/referral-month', [\App\Http\Controllers\PlanController::class, 'useReferralMonth'])->middleware('throttle:10,10,web-plan-referral')->name('plan.referral-month');
 
     Route::get('/refer', [ReferralController::class, 'index'])->name('referrals.index');

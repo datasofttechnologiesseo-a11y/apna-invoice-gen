@@ -12,7 +12,7 @@
     $joinedCompanies = $realUser->memberships()->with('company')->get()->filter(fn ($m) => $m->company);
     $teamRole = \App\Support\Team::membership()?->roleLabel();
 @endphp
-<header class="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur border-b border-gray-200 flex items-center gap-2 px-3 sm:px-4 print:hidden">
+<header class="sticky top-0 z-30 app-topbar h-14 bg-white/85 backdrop-blur-md border-b border-gray-200/80 flex items-center gap-2 px-3 sm:px-4 print:hidden">
     <button type="button" @click="drawer = true" class="lg:hidden inline-flex items-center justify-center w-10 h-10 -ml-1 rounded-md text-gray-600 hover:bg-gray-100" aria-label="Open menu" aria-controls="app-sidebar" :aria-expanded="drawer.toString()">
         <svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
@@ -156,7 +156,7 @@
                 @if (\App\Support\Team::can('profile.edit'))<x-dropdown-link :href="route('profile.edit')">Profile</x-dropdown-link>@endif
                 @if (\App\Support\Team::can('company.edit'))<x-dropdown-link :href="route('company.edit')">Company settings</x-dropdown-link>@endif
                 @if (\App\Support\Team::can('profile.activity'))<x-dropdown-link :href="route('profile.activity')">Activity log</x-dropdown-link>@endif
-                @if (\App\Support\Team::can('plan.index'))<x-dropdown-link :href="route('plan.index')">Plan and billing</x-dropdown-link>@endif
+                @if (\App\Support\Team::can('plan.index'))<x-dropdown-link :href="route('plan.index')">Subscription</x-dropdown-link>@endif
                 @if (\App\Support\Team::can('referrals.index'))<x-dropdown-link :href="route('referrals.index')">Refer a friend</x-dropdown-link>@endif
                 <div class="border-t border-gray-100"></div>
                 @if (\App\Support\Team::can('help'))<x-dropdown-link :href="route('help')">Help</x-dropdown-link>@endif

@@ -18,7 +18,7 @@
                 <li>
                     <p class="font-display text-2xl font-extrabold tracking-tight text-accent-300 sm:text-3xl">{{ $big }}</p>
                     <p class="mt-1 font-semibold">{{ $title }}</p>
-                    <p class="mt-1 text-sm leading-relaxed text-brand-100">{{ $text }}</p>
+                    <p class="mt-1 text-sm leading-relaxed text-brand-50">{{ $text }}</p>
                 </li>
             @endforeach
         </ul>

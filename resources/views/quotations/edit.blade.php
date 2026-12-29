@@ -233,7 +233,7 @@
                                 </div>
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
-                                        <div class="flex items-center justify-between gap-1">
+                                        <div class="flex flex-wrap items-center justify-between gap-x-1">
                                             <label class="text-sm font-medium text-gray-700">HSN/SAC</label>
                                             @include('partials.hsn-search-link')
                                         </div>

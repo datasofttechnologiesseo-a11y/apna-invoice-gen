@@ -116,7 +116,7 @@ input[type="radio"] {
 /* ----------------------------------------------------------------
  * List tables (invoices, purchases, customers, items, registers)
  *
- * One look for every register: small capital headings, figures and
+ * One look for every register: tinted headings, figures and
  * document numbers that never break across two lines, a row that lights
  * up under the pointer and opens its record when clicked (app.js follows
  * data-href). Add class "list-table" to the table.
@@ -130,16 +130,18 @@ input[type="radio"] {
     font-size: 0.8rem;
     line-height: 1.15rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: #4b5563;
+    color: #0f4a52;
     white-space: nowrap;
+}
+.list-table thead,
+.list-table thead tr {
+    background-color: #eaf5f6;
 }
 .list-table tbody tr {
     transition: background-color 0.1s ease;
 }
 .list-table tbody tr:hover {
-    background-color: #f9fafb;
+    background-color: #f0f9fa;
 }
 .list-table tbody tr[data-href] {
     cursor: pointer;
@@ -624,6 +626,11 @@ body:has(.wa-float) {
         --wa-reserve: calc(8.5rem + env(safe-area-inset-bottom, 0px));
     }
 }
+/* The public footer keeps room for the button in its own last line, so
+   nothing is added under it. */
+body:has(.wa-float):has(.site-footer) {
+    --wa-reserve: 0px;
+}
 /* On a short page the footer used to sit on the bottom edge - right under
    the button. The shell is shortened by the reserved strip instead, so the
    page still fills the screen and the strip holds only the button. */
@@ -642,10 +649,76 @@ body:has(.wa-float) .app-shell {
  * -------------------------------------------------------------- */
 @media screen {
     .app-shell {
-        background: linear-gradient(180deg, #eaf6f8 0, #f6f9fb 18rem, #f6f9fb 100%);
+        background:
+            radial-gradient(60rem 22rem at 100% 0, rgba(30, 169, 184, 0.13), transparent 70%),
+            radial-gradient(40rem 18rem at 0 0, rgba(245, 158, 11, 0.07), transparent 70%),
+            #f5f8fa;
     }
     .app-shell main .rounded-xl.bg-white.ring-1 {
-        --tw-shadow: 0 1px 2px rgba(14, 40, 67, 0.04), 0 10px 24px -18px rgba(14, 40, 67, 0.28);
+        --tw-shadow: 0 1px 2px rgba(14, 40, 67, 0.04), 0 14px 30px -20px rgba(14, 40, 67, 0.32);
+    }
+
+    /* The menu: deep teal into navy, the open page marked in full colour. */
+    .app-sidebar {
+        background-image: linear-gradient(185deg, #0d4650 0, #0b2f3f 38%, #0b2033 100%);
+    }
+    .nav-active {
+        background: linear-gradient(90deg, #0f6b76, #137b87);
+        box-shadow: 0 6px 16px -6px rgba(24, 146, 160, 0.75);
+    }
+    .nav-active::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 22%;
+        bottom: 22%;
+        width: 3px;
+        border-radius: 3px;
+        background: #fbbf24;
+    }
+
+    /* Main buttons: a little depth, and a press that can be felt. */
+    .app-shell :is(a, button).bg-brand-700 {
+        /* Shaded downwards, never lightened: white words keep a 4.5 contrast. */
+        background-image: linear-gradient(180deg, rgba(10, 47, 51, 0), rgba(10, 47, 51, 0.24));
+        box-shadow: 0 1px 2px rgba(10, 47, 51, 0.18), 0 6px 14px -8px rgba(22, 124, 136, 0.7);
+    }
+    .app-shell :is(a, button).bg-brand-700:active {
+        transform: translateY(1px);
+    }
+
+    /* Fields: calm until used, then a clear glow. */
+    .app-shell :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea).border-gray-300 {
+        transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .app-shell :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea).border-gray-300:hover:not(:disabled) {
+        border-color: #167c88;
+    }
+    .app-shell :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea).border-gray-300:focus {
+        border-color: #167c88;
+        box-shadow: 0 0 0 3px rgba(30, 169, 184, 0.22);
+    }
+
+    /* Every other table's heading row matches the registers. */
+    .app-shell main thead.bg-gray-50 {
+        background-color: #eaf5f6;
+        color: #0f4a52;
+        text-transform: none;
+    }
+
+    /* Figure cards (class "kpis" on their grid): each its own colour along
+       the top and a soft tint in the corner. */
+    .kpis > * { --k: 24, 146, 160; }
+    .kpis > :nth-child(4n + 2) { --k: 217, 119, 6; }
+    .kpis > :nth-child(4n + 3) { --k: 124, 58, 237; }
+    .kpis > :nth-child(4n + 4) { --k: 22, 163, 74; }
+    .kpis > .bg-white,
+    .bg-white[style*="--k"] {
+        background-image:
+            linear-gradient(rgb(var(--k)), rgb(var(--k))),
+            radial-gradient(circle at 100% 0, rgba(var(--k), 0.15), transparent 60%);
+        background-size: 100% 3px, 100% 100%;
+        background-repeat: no-repeat;
     }
 }
 
@@ -662,4 +735,43 @@ body:has(.wa-float) .app-shell {
 /* A long email address wraps rather than widening a narrow phone screen. */
 a[href^="mailto:"] {
     overflow-wrap: anywhere;
+}
+
+/* Back to top (app.js). */
+.to-top {
+    position: fixed;
+    right: 1.25rem;
+    z-index: 29;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    color: #fff;
+    background:
+        radial-gradient(closest-side, #13636c 86%, transparent 87%),
+        conic-gradient(#fbbf24 var(--done, 0%), rgba(255, 255, 255, 0.85) 0);
+    box-shadow: 0 8px 22px -6px rgba(10, 47, 51, 0.55);
+    transition: transform 0.15s ease;
+}
+.to-top svg {
+    width: 21px;
+    height: 21px;
+}
+.to-top:hover {
+    transform: translateY(-3px);
+}
+.to-top:focus-visible {
+    outline: 3px solid #f59e0b;
+    outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .to-top,
+    .to-top:hover {
+        transform: none;
+        transition: none;
+    }
+}
+@media print {
+    .to-top { display: none !important; }
 }

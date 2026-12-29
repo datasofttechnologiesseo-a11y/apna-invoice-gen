@@ -13,7 +13,7 @@
     ];
 @endphp
 <section aria-labelledby="lp-compare-title" class="bg-white">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
         <div class="max-w-2xl">
             <p class="text-sm font-semibold text-brand-700">Why switch</p>
             <h2 id="lp-compare-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">From the bill book and Excel to Apna Invoice</h2>

@@ -20,6 +20,9 @@
     'crumb' => null,
     // <x-slot:hero> replaces the plain grey title band. It must hold the <h1>.
     'hero' => null,
+    // The picture beside the title: [computer screen, phone screen], or false
+    // for none. Left out, it is picked from the page's address below.
+    'art' => null,
 ])
 @php
     $appUrl = rtrim(config('app.url'), '/');
@@ -125,6 +128,23 @@
         }, $body) ?? (string) $slot;
     }
 
+    $art ??= [
+        'about' => ['dashboard', 'm-dashboard'],
+        'contact' => ['invoice-view', 'm-dashboard'],
+        'press' => ['dashboard', 'm-invoice-view'],
+        'pricing' => ['dashboard', 'm-invoice-form'],
+        'partners' => ['gstr1', 'm-gst'],
+        'billing-software' => ['invoices', 'm-invoice-form'],
+        'gst-invoice-format' => ['invoice-view', 'm-invoice-view'],
+        'gst-credit-note-format' => ['invoices', 'm-invoice-view'],
+        'cash-memo-format' => ['purchases', 'm-invoice-form'],
+        'gst-changes' => ['gstr1', 'm-gst'],
+        'delivery-challan-format' => ['quotation', 'm-invoice-form'],
+        'proforma-invoice-format' => ['quotation', 'm-invoice-view'],
+        'bill-of-supply-format' => ['invoice-view', 'm-invoice-form'],
+        'quotation-format' => ['quotation', 'm-invoice-form'],
+    ][request()->path()] ?? null;
+
     $policies = [
         ['route' => 'pages.privacy', 'label' => 'Privacy policy'],
         ['route' => 'pages.terms', 'label' => 'Terms of service'],
@@ -138,14 +158,15 @@
     // own type and spacing instead of inheriting article styles. Text links
     // are any <a> without a class: buttons and cards always carry classes,
     // so they keep their own look.
-    $prose = 'text-gray-700 text-[1.0625rem] leading-[1.75] marker:text-brand-600
+    $prose = 'break-words text-gray-700 text-[1.0625rem] leading-[1.75] marker:text-brand-600
         [&>*:first-child]:!mt-0
         [&>p]:mt-4 [&>ul]:mt-4 [&>ol]:mt-4
-        [&>h2]:mt-14 [&>h2]:font-display [&>h2]:text-2xl md:[&>h2]:text-[1.75rem] [&>h2]:font-bold [&>h2]:leading-tight [&>h2]:text-gray-900
+        [&>h2]:mt-11 [&>h2]:scroll-mt-6 [&>h2]:font-display [&>h2]:text-2xl md:[&>h2]:text-[1.75rem] [&>h2]:font-bold [&>h2]:leading-tight [&>h2]:text-gray-900
         [&>h3]:mt-8 [&>h3]:font-display [&>h3]:text-lg [&>h3]:font-bold [&>h3]:leading-snug [&>h3]:text-gray-900
         [&>h2+p]:mt-3 [&>h2+ul]:mt-3 [&>h2+ol]:mt-3 [&>h3+p]:mt-1.5 [&>h3+ul]:mt-2
         [&>ul]:list-disc [&>ul]:pl-5 [&>ul>li]:mt-2 [&>ul>li]:pl-1
         [&>ol]:list-decimal [&>ol]:pl-5 [&>ol>li]:mt-2 [&>ol>li]:pl-1 [&>ol>li]:marker:font-semibold
+        [&_thead]:bg-brand-800 [&_thead_th]:text-white [&_tbody_tr:nth-child(even)]:bg-brand-50/50
         [&_strong]:font-semibold [&_strong]:text-gray-900
         [&_a:not([class])]:font-medium [&_a:not([class])]:text-brand-700 [&_a:not([class])]:underline [&_a:not([class])]:decoration-brand-300 [&_a:not([class])]:underline-offset-2 hover:[&_a:not([class])]:text-brand-800 hover:[&_a:not([class])]:decoration-brand-700';
 @endphp
@@ -186,35 +207,48 @@
     @unless ($legal)
         <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
     @endunless
-    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-14">
-        <div class="max-w-3xl">
+    <div @class(['relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-9 md:py-11', 'lg:grid lg:grid-cols-12 lg:items-center lg:gap-10' => $art])>
+        <div @class(['max-w-3xl', 'lg:col-span-7' => $art])>
             @if ($eyebrow)
                 <p class="flex items-center gap-2.5 text-sm font-semibold {{ $legal ? 'text-brand-700' : 'text-accent-300' }}">
-                    <span class="w-6 h-0.5 rounded-full bg-accent-500" aria-hidden="true"></span>{{ $eyebrow }}
+{{ $eyebrow }}
                 </p>
             @endif
             <h1 class="{{ $eyebrow ? 'mt-3' : '' }} font-display text-4xl md:text-5xl font-extrabold {{ $legal ? 'text-gray-900' : 'text-white' }} leading-[1.12] tracking-tight">{{ $title }}</h1>
             @if ($lead)
                 <p class="mt-4 text-lg md:text-xl {{ $legal ? 'text-gray-600' : 'text-brand-50' }} leading-relaxed max-w-2xl">{{ $lead }}</p>
             @endif
+            @unless ($legal)
+                <ul class="mt-6 flex flex-wrap gap-2 text-sm font-semibold text-white" aria-label="About {{ config('seo.name') }}">
+                    @foreach (['No card to sign up', 'Made in India', 'Help by phone and WhatsApp'] as $chip)
+                        <li class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20">
+                            <svg class="h-4 w-4 text-accent-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>{{ $chip }}
+                        </li>
+                    @endforeach
+                </ul>
+            @endunless
         </div>
+        @if ($art)
+            <x-page-art :screen="$art[0]" :phone="$art[1] ?? null" class="mt-8 lg:col-span-5 lg:mt-0" />
+        @endif
     </div>
 </section>
 @endif
 
-<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+<div class="{{ $wide ? '' : 'bg-gradient-to-b from-brand-50/70 to-gray-50' }}">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 {{ $wide ? 'py-10 md:py-12' : 'py-6 md:py-10' }}">
     @if ($wide)
         {!! $body !!}
     @else
-        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-14 xl:gap-20">
-            <div class="min-w-0 max-w-3xl {{ $prose }}">
+        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
+            <div class="min-w-0 rounded-2xl bg-white p-5 shadow-card ring-1 ring-gray-200 sm:p-8 {{ $prose }}">
                 {!! $body !!}
             </div>
 
             <aside class="hidden lg:block" aria-label="{{ $legal ? 'Policies and contents' : 'Contents and sign-up' }}">
-                <div class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto space-y-8 pb-2">
+                <div class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto space-y-5 rounded-2xl pb-2">
                     @if (count($toc) >= 3)
-                        <nav aria-label="On this page">
+                        <nav aria-label="On this page" class="rounded-2xl bg-white p-5 shadow-card ring-1 ring-gray-200">
                             <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">On this page</p>
                             <ol class="mt-3 border-l border-gray-200 text-sm">
                                 @foreach ($toc as $item)
@@ -227,7 +261,7 @@
                     @endif
 
                     @if ($legal)
-                        <nav aria-label="Policies">
+                        <nav aria-label="Policies" class="rounded-2xl bg-white p-5 shadow-card ring-1 ring-gray-200">
                             <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Policies</p>
                             <ul class="mt-3 text-sm space-y-0.5">
                                 @foreach ($policies as $policy)
@@ -240,17 +274,17 @@
                             </ul>
                         </nav>
                     @else
-                        <div class="rounded-xl bg-white ring-1 ring-gray-200 shadow-sm p-5">
-                            <p class="font-display font-bold text-gray-900 leading-snug">GST billing for Indian businesses</p>
-                            <p class="mt-1.5 text-sm text-gray-600 leading-relaxed">Invoices, purchases, stock and GST returns for your business. No card required to sign up.</p>
+                        <div class="rounded-2xl bg-gradient-to-br from-brand-800 to-brand-950 p-5 text-white shadow-lg">
+                            <p class="font-display text-lg font-bold leading-snug">GST billing for Indian businesses</p>
+                            <p class="mt-1.5 text-sm text-brand-50 leading-relaxed">Invoices, purchases, stock and GST returns for your business. No card required to sign up.</p>
                             @auth
-                                <a href="{{ route('dashboard') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition-colors">Go to dashboard</a>
+                                <a href="{{ route('dashboard') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-accent-500 hover:bg-accent-400 text-accent-950 font-bold transition-colors">Go to dashboard</a>
                             @else
-                                <a href="{{ route('register') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition-colors">Create account</a>
+                                <a href="{{ route('register') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-accent-500 hover:bg-accent-400 text-accent-950 font-bold transition-colors">Create account</a>
                             @endauth
-                            <div class="mt-4 pt-4 border-t border-gray-100 text-sm text-gray-600">
+                            <div class="mt-4 pt-4 border-t border-white/15 text-sm text-brand-50">
                                 Questions? Call or WhatsApp
-                                <a href="tel:{{ config('seo.contact.phone_e164') }}" class="block mt-0.5 font-semibold text-gray-900 hover:text-brand-700 tabular-nums">{{ config('seo.contact.phone_display') }}</a>
+                                <a href="tel:{{ config('seo.contact.phone_e164') }}" class="block mt-0.5 text-base font-bold text-white hover:text-accent-300 tabular-nums">{{ config('seo.contact.phone_display') }}</a>
                             </div>
                         </div>
                     @endif
@@ -269,8 +303,11 @@
                     @endforeach
                 </ul>
             </nav>
+        @elseif (! str_contains($body, 'signup-band-title'))
+            <x-signup-band class="mt-8" />
         @endif
     @endif
+</div>
 </div>
 </main>
 

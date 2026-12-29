@@ -36,20 +36,20 @@
 @endphp
 
 <x-layouts.marketing
-    title="GST calculator for India"
+    title="Free GST Calculator for India"
+    crumb="GST calculator"
     eyebrow="GST tool"
     lead="Add or remove GST at 5%, 18% or 40% in one tap. See the CGST and SGST split for same-state sales, or IGST for inter-state, with no sign up."
-    description="Online GST calculator for India. Add or remove GST at 5, 18 or 40% with automatic CGST, SGST and IGST split, inclusive or exclusive, no sign-up."
-    keywords="GST calculator, GST calculator India, online GST calculator, CGST SGST IGST calculator, GST inclusive calculator, GST exclusive calculator, reverse GST calculator, GST calculator 5% 18% 40%, GST percentage calculator, add GST, remove GST"
-    :json-ld="[$appSchema, $faqSchema]">
+    description="Free GST Calculator for India. Add or remove GST at 5, 18 or 40% with automatic CGST, SGST and IGST split, inclusive or exclusive, no sign-up."
+    keywords="free GST calculator, GST calculator, free online GST calculator, GST calculator India, online GST calculator, CGST SGST IGST calculator, GST inclusive calculator, GST exclusive calculator, reverse GST calculator, GST calculator 5% 18% 40%, GST percentage calculator, add GST, remove GST"
+    :json-ld="[$appSchema, $faqSchema]"
+    :art="false">
 
     {{-- ===== The calculator widget ===== --}}
-    <div class="rounded-2xl bg-gradient-to-br from-brand-700 to-brand-950 p-3 sm:p-6">
+    <div class="rounded-2xl bg-gradient-to-br from-brand-800 to-brand-950 p-3 sm:p-6">
         <x-gst-calculator class="lg:grid-cols-[minmax(0,1fr)_280px]" />
+        <x-make-invoice-cta class="mt-6" />
     </div>
-    <p class="mt-3 text-center text-sm">
-        <a href="{{ route('register') }}">Turn this into a GST invoice</a>. No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.
-    </p>
 
     {{-- ===== Supporting content (real, useful, indexable) ===== --}}
     <h2>How to calculate GST</h2>
@@ -121,7 +121,7 @@
         the CGST, SGST and IGST split happens automatically from your customer's state, the HSN or SAC code sits on each
         line, and you get a PDF ready to share on WhatsApp. See the
         <a href="{{ route('pages.gst-invoice-format') }}">GST invoice format guide</a>, explore
-        <a href="{{ route('pages.billing-software') }}">billing software</a> for your shop, or read how a
+        <a href="{{ route('pages.billing-software') }}">billing software</a> for your business, or read how a
         <a href="{{ route('pages.credit-note-format') }}">GST credit note</a> reverses a bill.
         <a href="{{ route('register') }}">Create your first GST invoice</a>, or
         <a href="{{ url('/') }}">see everything {{ $appName }} does</a>.

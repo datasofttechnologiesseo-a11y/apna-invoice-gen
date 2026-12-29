@@ -19,7 +19,8 @@ use Tests\TestCase;
 
 /**
  * Five invoices and five quotations come with an account, then ₹199 a month by
- * UPI. Accounts from before 2027 need no plan until the end of the financial year.
+ * UPI. Accounts from before 2027 have no limit until 31 March 2027 and need a
+ * subscription from 1 April, whatever they made before.
  */
 class MonthlyPlanTest extends TestCase
 {
@@ -92,7 +93,7 @@ class MonthlyPlanTest extends TestCase
         $this->issue(5);
         $inv = $this->refused();
         $this->get(route('plan.index', ['invoice' => $inv->id]))->assertOk()
-            ->assertSee('You have used the 5 included invoices')->assertSee('shop@okbank')->assertSee('Paying to')
+            ->assertSee('You have used your 5 included invoices')->assertSee('shop@okbank')->assertSee('Paying to')
             ->assertSee('₹199')->assertSee('₹2,388')->assertSee('Datasoft Technologies');
         // Everything else stays open.
         $this->get(route('invoices.pdf', Invoice::whereNotNull('finalized_at')->first()))->assertOk();
@@ -141,7 +142,7 @@ class MonthlyPlanTest extends TestCase
     {
         config(['billing.upi_id' => '']);
         $this->issue(6);
-        $this->get(route('plan.index'))->assertOk()->assertSee('No plan is needed yet');
+        $this->get(route('plan.index'))->assertOk()->assertSee('No subscription is needed yet');
         $this->post(route('plan.store'), ['months' => 1, 'upi_reference' => '123456789012'])->assertNotFound();
         $this->get(route('dashboard'))->assertDontSee('data-plan-notice', false);
     }
@@ -184,7 +185,7 @@ class MonthlyPlanTest extends TestCase
         $this->travelTo('2027-03-13 00:01');
         $this->assertFalse($plans->canIssue($this->user));
         $this->refused();
-        $this->get(route('plan.index'))->assertSee('Your plan ended on 12 Mar 2027');
+        $this->get(route('plan.index'))->assertSee('Your subscription ended on 12 Mar 2027');
     }
 
     public function test_a_payment_not_found_closes_issuing_and_the_next_one_waits_for_the_check(): void
@@ -229,11 +230,11 @@ class MonthlyPlanTest extends TestCase
     {
         $this->registeredEarly();
         $this->issue(6);
-        $this->get(route('plan.index'))->assertSee('Nothing to pay until 31 Mar 2027')->assertSee('You have issued 6 and made 0 so far')->assertSee('your months start on 01 Apr 2027');
+        $this->get(route('plan.index'))->assertSee('Nothing to pay until 31 Mar 2027')->assertSee('make as many invoices and quotations as you like')->assertSee('From 01 Apr 2027 a subscription is needed');
         // The reminder shows in the last 30 days only.
         $this->get(route('dashboard'))->assertDontSee('data-plan-notice', false);
         $this->travelTo('2027-03-10');
-        $this->get(route('dashboard'))->assertSee('From 01 Apr 2027 a monthly plan is needed for new invoices and quotations');
+        $this->get(route('dashboard'))->assertSee('From 01 Apr 2027 a subscription is ₹199 a month');
         $this->travelTo('2027-03-31 23:59:30');
         $this->issue();
         $this->travelTo('2027-04-01 00:00:10');
@@ -371,7 +372,7 @@ class MonthlyPlanTest extends TestCase
         $staff->forceFill(['active_company_id' => $this->company->id])->save();
         $this->actingAs($staff->fresh())->from(route('invoices.show', $inv))->post(route('invoices.finalize', $inv))
             ->assertRedirect(route('invoices.show', $inv))->assertSessionHasErrors('finalize');
-        $this->actingAs($staff->fresh())->get(route('invoices.show', $inv))->assertOk()->assertSee('Ask the owner of the business')->assertDontSee('See the plan');
+        $this->actingAs($staff->fresh())->get(route('invoices.show', $inv))->assertOk()->assertSee('Ask the owner of the business')->assertDontSee('Subscribe for');
     }
 
     public function test_only_an_admin_can_confirm_payments(): void
@@ -398,5 +399,138 @@ class MonthlyPlanTest extends TestCase
         foreach ([PlanMail::introduced($this->user->fresh()), PlanMail::endingSoon($this->user->fresh())] as $mail) {
             $this->assertDoesNotMatchRegularExpression('/\bfree\b/i', $mail->render());
         }
+    }
+
+    public function test_the_whole_way_from_the_last_included_invoice_to_a_receipt(): void
+    {
+        $this->issue(4);
+        $this->get(route('dashboard'))->assertSee('1 of 5 invoices and 5 of 5 quotations left')->assertSee('4 of 5 used')->assertDontSee('data-plan-stop', false);
+        $this->issue();
+
+        // Used up: the panel everywhere, a popup before typing a new invoice, drafts still saved.
+        $this->get(route('dashboard'))->assertSee('data-plan-stop', false)->assertSee('Subscribe to continue invoicing.')->assertSee('Subscribe for ₹199 a month');
+        $this->get(route('invoices.create'))->assertSee('id="plan-ask"', false)->assertSee('Save a draft for now');
+        $draft = $this->refused();
+        $this->get(route('invoices.show', $draft))->assertSee(route('plan.index', ['invoice' => $draft->id]));
+
+        // Paid and reported: back on the draft, which can now be issued.
+        $this->post(route('plan.store'), ['months' => 3, 'upi_reference' => '4321 0987 6543', 'invoice' => $draft->id])->assertRedirect(route('invoices.show', $draft));
+        Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo($this->user->email) && $m->heading === 'We have your payment details');
+        $this->get(route('plan.index'))->assertSee('Matching with our bank')->assertSee('432109876543')->assertDontSee('Download receipt');
+        $this->post(route('invoices.finalize', $draft))->assertSessionHasNoErrors();
+        $this->assertNotNull($draft->fresh()->finalized_at);
+
+        // No receipt before the money is found.
+        $payment = PlanPayment::sole();
+        $this->get(route('plan.receipt', $payment))->assertNotFound();
+        $this->actingAs($this->admin())->post(route('admin.plan-payments.approve', $payment))->assertSessionHas('status');
+        Mail::assertSent(PlanMail::class, fn ($m) => $m->heading === 'Your Apna Invoice subscription is active'
+            && $m->hasTo($this->user->email) && count($m->attachments()) === 1);
+
+        $this->actingAs($this->user->fresh())->get(route('plan.index'))->assertSee('Subscription active until 04 Apr 2027')->assertSee('Download receipt')->assertDontSee('Matching with our bank');
+        $this->get(route('dashboard'))->assertDontSee('data-plan-notice', false)->assertDontSee('data-plan-meter', false);
+        $pdf = $this->get(route('plan.receipt', $payment))->assertOk();
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        $html = view('plan.receipt', ['payment' => $payment->fresh(), 'user' => $this->user, 'company' => $this->company])->render();
+        foreach ([$payment->receiptNumber(), '&#8377; 597', '432109876543', '05 Jan 2027 to 04 Apr 2027', 'not a tax invoice'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+
+        // Nobody else can open it.
+        [$other] = $this->account();
+        $this->actingAs($other)->get(route('plan.receipt', $payment))->assertNotFound();
+    }
+
+    public function test_an_early_account_has_no_limit_until_31_march_and_must_subscribe_from_1_april(): void
+    {
+        $this->registeredEarly('2026-12-31 23:59:59');
+        $this->issue(7);
+        $this->get(route('dashboard'))->assertOk()->assertSee('data-subscription-card', false)
+            ->assertSee('Nothing to pay until 31 Mar 2027')->assertSee('From 01 Apr 2027')->assertDontSee('data-plan-stop', false)->assertDontSee('data-plan-meter', false);
+        $this->get(route('plan.index'))->assertOk()->assertSee('Subscribe from')->assertSee('01 Apr 2027')->assertDontSee('of 5 used');
+        $this->travelTo('2027-03-31 23:59:00');
+        $this->issue();
+        $this->get(route('invoices.index'))->assertSee('From 01 Apr 2027 a subscription is needed');
+
+        $this->travelTo('2027-04-01 00:00:10');
+        app()->forgetScopedInstances();
+        $draft = $this->refused();
+        $this->get(route('dashboard'))->assertSee('data-plan-stop', false)->assertSee('Your early access ended on 31 Mar 2027')
+            ->assertSee('Subscribe for ₹199 a month')->assertDontSee('data-subscription-card', false)->assertDontSee('of 5 used');
+        $this->get(route('plan.index'))->assertSee('Subscribe to continue invoicing')->assertDontSee('of 5 used');
+        $this->get(route('invoices.show', $draft))->assertOk();
+        $this->get(route('reports.index'))->assertOk();
+        $this->post(route('plan.store'), ['months' => 1, 'upi_reference' => '777777777777'])->assertSessionHasNoErrors();
+        $this->post(route('invoices.finalize', $draft))->assertSessionHasNoErrors();
+        $this->assertNotNull($draft->fresh()->finalized_at);
+    }
+
+    public function test_an_early_account_that_made_nothing_gets_no_included_invoices_in_april(): void
+    {
+        $this->registeredEarly();
+        $this->travelTo('2027-04-01 09:00');
+        $s = app(PlanService::class)->status($this->user);
+        $this->assertSame(['needed', false, false, 0, 0], [$s['state'], $s['can_issue'], $s['can_quote'], $s['left'], $s['quotes_left']]);
+        $this->actingAs($this->user)->get(route('quotations.create'))->assertRedirect(route('plan.index'))->assertSessionHas('warning', 'Your early access ended on 31 Mar 2027. Subscribe to make a new quotation.');
+        Sanctum::actingAs($this->user);
+        $this->getJson('/api/plan')->assertJson(['state' => 'needed', 'early' => true, 'can_quote' => false]);
+
+        // Registered a second into 2027: five of each, also in April.
+        $this->registeredEarly('2027-01-01 00:00:00');
+        $s = app(PlanService::class)->status($this->user);
+        $this->assertSame(['included', true, true, 5, 5], [$s['state'], $s['can_issue'], $s['can_quote'], $s['left'], $s['quotes_left']]);
+    }
+
+    public function test_early_accounts_are_emailed_around_31_march_unless_they_subscribed(): void
+    {
+        $this->registeredEarly();
+        [$paid] = $this->account();
+        $paid->forceFill(['created_at' => '2026-11-01', 'plan_ends_on' => '2027-06-30'])->save();
+        [$waiting] = $this->account();
+        $waiting->forceFill(['created_at' => '2026-11-01'])->save();
+        app(PlanService::class)->report($waiting, 1, '565656565656');
+        $this->account(); // registered in 2027
+        $sent = [];
+        foreach (['2027-03-25', '2027-03-26', '2027-03-30', '2027-03-31', '2027-04-01', '2027-04-02'] as $day) {
+            $this->travelTo("{$day} 10:00");
+            Mail::fake();
+            $this->artisan('plan:emails')->assertSuccessful();
+            foreach (Mail::sent(PlanMail::class) as $m) {
+                $this->assertTrue($m->hasTo($this->user->email));
+                $this->assertDoesNotMatchRegularExpression('/\bfree\b/i', $m->render());
+                $sent[] = [$day, $m->heading];
+            }
+        }
+        $this->assertSame([
+            ['2027-03-26', 'Subscribe by 31 Mar 2027 to go on billing'],
+            ['2027-03-30', 'Subscribe by 31 Mar 2027 to go on billing'],
+            ['2027-04-01', 'Subscribe to continue invoicing'],
+        ], $sent);
+    }
+
+    public function test_renewal_emails_go_five_days_and_one_day_before_and_the_day_after(): void
+    {
+        $this->user->forceFill(['plan_ends_on' => '2027-02-10'])->save();
+        $sent = [];
+        foreach (['2027-02-04', '2027-02-05', '2027-02-06', '2027-02-09', '2027-02-10', '2027-02-11', '2027-02-12'] as $day) {
+            $this->travelTo("{$day} 10:00");
+            Mail::fake();
+            $this->artisan('plan:emails')->assertSuccessful();
+            foreach (Mail::sent(PlanMail::class) as $m) {
+                $sent[$day] = $m->heading;
+            }
+        }
+        $this->assertSame([
+            '2027-02-05' => 'Your Apna Invoice subscription ends on 10 Feb 2027',
+            '2027-02-09' => 'Your Apna Invoice subscription ends on 10 Feb 2027',
+            '2027-02-11' => 'Your Apna Invoice subscription ended on 10 Feb 2027',
+        ], $sent);
+
+        $this->actingAs($this->admin())->get(route('admin.plan-payments.index', ['status' => 'renewals']))->assertOk()
+            ->assertSee($this->user->email)->assertSee('Ended 10 Feb 2027');
+        $this->actingAs($this->user->fresh());
+        app()->forgetScopedInstances();
+        $this->issue(5);
+        $this->get(route('dashboard'))->assertSee('Your subscription ended on 10 Feb 2027')->assertSee('Renew for ₹199 a month');
     }
 }

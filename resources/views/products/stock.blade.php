@@ -59,7 +59,7 @@
                 </div>
             @endunless
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="kpis grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div class="col-span-2 sm:col-span-1 p-4 rounded-xl ring-1 {{ $low || $onHand < 0 ? 'ring-danger-300 bg-danger-50' : 'ring-gray-200 bg-white' }}">
                     <div class="text-xs font-semibold text-gray-600">In stock now</div>
                     <div class="mt-1 font-display text-2xl font-extrabold tabular-nums {{ $onHand < 0 ? 'text-danger-700' : 'text-gray-900' }}">{{ $qty($onHand) }} <span class="text-sm font-semibold text-gray-500">{{ $unit }}</span></div>

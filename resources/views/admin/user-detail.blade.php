@@ -176,7 +176,7 @@
         <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
                 <h2 class="font-display font-bold text-gray-900">Recent invoices</h2>
-                <a href="{{ route('admin.invoices', ['search' => $user->email]) }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-600 hover:underline whitespace-nowrap">View all →</a>
+                <a href="{{ route('admin.invoices', ['search' => $user->email]) }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">View all →</a>
             </div>
             @if ($recentInvoices->isEmpty())
                 <div class="px-5 py-10 text-center text-gray-500">No invoices yet.</div>

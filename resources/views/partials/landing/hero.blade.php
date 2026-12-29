@@ -19,15 +19,24 @@
 --}}
 @php
     $h1 = $h1 ?? 'GST billing software for Indian businesses';
-    $sub = $sub ?? 'GST worked out from the place of supply. Bills shared on WhatsApp with a UPI QR to pay. GSTR-1 ready for the portal. No card required to sign up.';
+    $sub = $sub ?? 'Make a GST bill, send it on WhatsApp and get paid by UPI. At month end, your GSTR-1 file is ready for the portal.';
     $formPrefix = $formPrefix ?? 'hero-';
-    // [icon, tint, text]
+    // [icon, tile colour, title, text]
     $points = [
-        ['tax', 'bg-brand-100 text-brand-800', 'CGST and SGST, or IGST, from the place of supply'],
-        ['doc', 'bg-accent-100 text-accent-800', 'HSN/SAC on every line, five PDF styles with your logo'],
-        ['chat', 'bg-money-100 text-money-800', 'WhatsApp, email or a link, with a UPI QR to pay'],
-        ['upload', 'bg-sky-100 text-sky-800', 'GSTR-1 JSON, GSTR-2B match and GSTR-3B figures'],
+        ['tax', 'from-brand-500 to-brand-800', 'GST worked out for you', 'CGST and SGST, or IGST, picked from the customer\'s state.'],
+        ['doc', 'from-accent-500 to-accent-700', 'Bills with your logo', 'HSN/SAC on every line and five PDF styles to choose from.'],
+        ['chat', 'from-money-500 to-money-800', 'Send it, get paid by UPI', 'Share on WhatsApp or email, with a UPI QR on the bill.'],
+        ['upload', 'from-sky-500 to-sky-800', 'GST returns made easier', 'GSTR-1 file, GSTR-2B match and GSTR-3B figures.'],
     ];
+    // What a new user is told before signing up. [icon path or 'flag', title, text]
+    $promises = [
+        ['M9 12l2 2 4-4m1.6-8H7.4A2.4 2.4 0 005 6.4V21l3-1.5L10 21l2-1.5L14 21l2-1.5 3 1.5V6.4A2.4 2.4 0 0016.6 4z', config('billing.included_invoices') . ' invoices', 'to start with'],
+        ['M3 10h18M7 15h3M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z', 'No card', 'needed to sign up'],
+        ['M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4', 'Your data', 'yours to download'],
+        ['flag', 'Made in India', 'for Indian GST rules'],
+    ];
+    // The end of the headline in brand colour, where it is the usual one.
+    $h1End = str_ends_with($h1, 'Indian businesses') ? 'Indian businesses' : '';
     $icons = [
         'tax' => 'M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z',
         'doc' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
@@ -40,9 +49,9 @@
     <div class="pointer-events-none absolute inset-0 bg-hero-mesh" aria-hidden="true"></div>
     <div class="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-grid-soft bg-grid-soft [mask-image:linear-gradient(to_bottom,black,transparent)]" aria-hidden="true"></div>
 
-    <div class="relative mx-auto grid max-w-6xl gap-x-12 gap-y-7 px-4 pb-10 pt-7 sm:px-6 md:pt-12 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:px-8 lg:pb-14">
+    <div class="relative mx-auto grid max-w-6xl gap-x-8 gap-y-7 px-4 pb-8 pt-7 sm:px-6 md:pt-9 min-[900px]:grid-cols-12 min-[900px]:grid-rows-[auto_1fr] lg:gap-x-12 lg:px-8 lg:pb-10">
         {{-- Headline --}}
-        <div class="lg:col-span-7 lg:row-start-1 lg:pt-2">
+        <div class="min-[900px]:col-span-7 min-[900px]:row-start-1 lg:pt-2">
             <p class="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-sm font-semibold text-brand-800 shadow-sm ring-1 ring-brand-200 backdrop-blur">
                 {{-- The tricolour, as three bars. --}}
                 <span class="flex h-3.5 w-5 shrink-0 flex-col overflow-hidden rounded-[2px] ring-1 ring-gray-300" aria-hidden="true">
@@ -50,13 +59,12 @@
                 </span>
                 <span lang="hi">आपका अपना GST बिलिंग साथी</span>
             </p>
-            <h1 class="mt-4 font-display text-[2.1rem] font-extrabold leading-[1.1] tracking-tight text-gray-900 sm:text-[2.75rem] lg:text-[3.25rem]">{{ $h1 }}</h1>
-            <div class="mt-4 h-1.5 w-20 rounded-full bg-gradient-to-r from-accent-500 via-brand-600 to-money-600" aria-hidden="true"></div>
-            <p class="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-gray-700 sm:text-lg">{{ $sub }}</p>
+            <h1 class="mt-4 font-display text-[2.1rem] font-extrabold leading-[1.1] tracking-tight text-gray-900 sm:text-[2.75rem] lg:text-[3.25rem]">{{ $h1End ? substr($h1, 0, -strlen($h1End)) : $h1 }}@if ($h1End)<span class="relative inline-block text-brand-700">{{ $h1End }}<svg class="absolute -bottom-2.5 left-0 h-2.5 w-full text-accent-500 sm:-bottom-3 sm:h-3" viewBox="0 0 320 12" fill="none" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C70 2 210 1 317 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></span>@endif</h1>
+            <p class="mt-7 max-w-xl text-[1.05rem] leading-relaxed text-gray-700 sm:text-xl sm:leading-relaxed">{{ $sub }}</p>
         </div>
 
         {{-- Sign-up card (or the way back in, when signed in) --}}
-        <div id="signup" data-has-errors="{{ $errors->any() ? '1' : '' }}" class="scroll-mt-24 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
+        <div id="signup" data-has-errors="{{ $errors->any() ? '1' : '' }}" class="scroll-mt-24 min-[900px]:col-span-5 min-[900px]:col-start-8 min-[900px]:row-span-2 min-[900px]:row-start-1">
             <div id="lp-hero-cta" class="relative rounded-2xl bg-white p-5 shadow-2xl shadow-brand-900/10 ring-1 ring-gray-900/10 sm:p-7">
                 @auth
                     <h2 class="font-display text-xl font-bold text-gray-900">You are signed in</h2>
@@ -75,42 +83,58 @@
         </div>
 
         {{-- Points and trust line --}}
-        <div class="lg:col-span-7 lg:row-start-2 lg:self-start">
-            <ul class="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
-                @foreach ($points as [$icon, $tint, $point])
-                    <li class="flex items-start gap-3 rounded-xl bg-white/80 p-3 text-[15px] leading-snug text-gray-800 shadow-sm ring-1 ring-gray-200 backdrop-blur">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ $tint }}" aria-hidden="true">
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons[$icon] }}"/></svg>
+        <div class="min-[900px]:col-span-7 min-[900px]:row-start-2 min-[900px]:flex min-[900px]:flex-col">
+            <ul class="grid flex-1 gap-3 sm:auto-rows-fr sm:grid-cols-2 sm:gap-4">
+                @foreach ($points as [$icon, $tint, $title, $point])
+                    <li class="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-md shadow-brand-900/5 ring-1 ring-gray-900/10 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-brand-300 motion-reduce:transform-none">
+                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md lg:h-14 lg:w-14 {{ $tint }}" aria-hidden="true">
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons[$icon] }}"/></svg>
                         </span>
-                        <span class="pt-1">{{ $point }}</span>
+                        <span class="min-w-0">
+                            <span class="block font-display text-[1.0625rem] font-bold leading-snug text-gray-900">{{ $title }}</span>
+                            <span class="mt-1 block text-[15px] leading-normal text-gray-600">{{ $point }}</span>
+                        </span>
                     </li>
                 @endforeach
             </ul>
-            <ul class="mt-6 flex flex-wrap gap-2 text-sm font-medium text-gray-800" aria-label="What you get">
-                <li class="inline-flex items-center gap-1.5 rounded-full bg-money-50 px-3 py-1.5 ring-1 ring-money-200">
-                    <svg class="h-4 w-4 shrink-0 text-money-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>No card
-                </li>
-                <li class="inline-flex items-center gap-1.5 rounded-full bg-money-50 px-3 py-1.5 ring-1 ring-money-200">
-                    <svg class="h-4 w-4 shrink-0 text-money-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>First {{ config('billing.included_invoices') }} invoices included
-                </li>
-                <li class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 ring-1 ring-gray-200">
-                    <span class="flex h-3 w-4 shrink-0 flex-col overflow-hidden rounded-[2px] ring-1 ring-gray-300" aria-hidden="true">
-                        <span class="flex-1 bg-[#FF9933]"></span><span class="flex-1 bg-white"></span><span class="flex-1 bg-[#138808]"></span>
-                    </span>Made in India
-                </li>
-                <li class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 ring-1 ring-gray-200">
-                    <svg class="h-4 w-4 shrink-0 text-brand-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>Download your data any time
-                </li>
+            <ul class="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 rounded-2xl bg-gradient-to-r from-brand-800 to-brand-950 p-4 text-white shadow-lg shadow-brand-900/20 sm:px-5" aria-label="What you get">
+                @foreach ($promises as [$icon, $title, $text])
+                    <li class="flex items-center gap-2.5">
+                        @if ($icon === 'flag')
+                            <span class="flex h-4 w-6 shrink-0 flex-col overflow-hidden rounded-[2px]" aria-hidden="true">
+                                <span class="flex-1 bg-[#FF9933]"></span><span class="flex-1 bg-white"></span><span class="flex-1 bg-[#138808]"></span>
+                            </span>
+                        @else
+                            <svg class="h-6 w-6 shrink-0 text-accent-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+                        @endif
+                        <span class="min-w-0 leading-tight">
+                            <span class="block text-[15px] font-bold">{{ $title }}</span>
+                            <span class="mt-0.5 block text-[13px] text-brand-50">{{ $text }}</span>
+                        </span>
+                    </li>
+                @endforeach
             </ul>
+            <a href="{{ route('pages.how-to-use') }}#video" class="group mt-4 flex items-center gap-4 rounded-2xl bg-white p-3 shadow-md shadow-brand-900/5 ring-1 ring-gray-900/10 transition hover:shadow-lg hover:ring-brand-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                <span class="relative flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-950" aria-hidden="true">
+                    <img src="{{ asset('brand/screens/dashboard-2x.webp') . '?v=' . @filemtime(public_path('brand/screens/dashboard-2x.webp')) }}" alt="" width="1280" height="800" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover object-left-top opacity-40">
+                    <span class="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#FF0000] text-white shadow-lg ring-4 ring-white/25 transition group-hover:scale-110 motion-reduce:transform-none"><svg class="ml-0.5 h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 001.52.85l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/></svg></span>
+                </span>
+                <span class="min-w-0">
+                    <span lang="hi" class="block text-sm font-semibold text-brand-700">पूरा ट्यूटोरियल हिंदी में</span>
+                    <span class="mt-0.5 block font-display text-[1.0625rem] font-bold leading-snug text-gray-900 group-hover:text-brand-700">See how it works before you sign up</span>
+                    <span class="mt-0.5 block text-sm text-gray-600">11-minute video</span>
+                </span>
+            </a>
         </div>
     </div>
 
     {{-- Real screens, below the form so the form stays on the first screen. --}}
-    <div class="relative mx-auto max-w-5xl px-4 pb-14 sm:px-6 md:pb-20 lg:px-8">
+    <div class="relative mx-auto max-w-6xl px-4 pb-10 sm:px-6 md:pb-14 lg:px-8">
         {{-- The same business on a laptop and on a phone, on every screen size. --}}
-        <div class="relative pb-6 pr-[7%] sm:pb-10 sm:pr-[14%] lg:pr-[11%]">
-            <x-screen src="invoice-view.webp" frame="laptop" :eager="true" sizes="(min-width: 1024px) 800px, 90vw"
-                      alt="An issued GST tax invoice on a laptop with CGST and SGST, the amount received and share buttons" />
+        <x-stage class="px-3 pb-5 pt-6 sm:px-8 sm:pb-8 sm:pt-9 lg:px-16">
+        <div class="relative pb-4 pr-[7%] sm:pb-6 sm:pr-[14%] lg:pr-[11%]">
+            <x-screen src="dashboard.webp" frame="laptop" :eager="true" sizes="(min-width: 1024px) 800px, 90vw"
+                      alt="The dashboard on a laptop with the money to collect, sales this month, what needs attention and GST returns due" />
             <x-screen src="m-invoice-form.webp" :mobile="true" sizes="(min-width: 640px) 220px, 27vw"
                       alt="New invoice on a phone with three items, the total and Save and issue at the bottom"
                       class="absolute bottom-0 right-0 !w-[27%] sm:!w-[28%] !max-w-[220px]" />
@@ -148,13 +172,14 @@
                 </div>
             </div>
         </div>
+        </x-stage>
         <p class="mt-3 text-xs text-gray-500">Screens from a sample business, Sharma Electricals in Pune.</p>
     </div>
 </section>
 
 @guest
 <script>
-    // Every [data-lp-signup] link ("Start now", the sticky bar, the closing
+    // Every [data-lp-signup] link ("Sign up for free", the sticky bar, the closing
     // section) brings the sign-up card into view and puts the cursor in the
     // name field. Without JavaScript the href="#signup" jump still works.
     (function () {

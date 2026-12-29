@@ -100,7 +100,7 @@
 
             {{-- ─── Summary cards ─── --}}
             {{-- Phone: one row of cards that slides sideways, so the list is not pushed down. --}}
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 print:hidden max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[44%] max-sm:[&>*]:snap-start">
+            <div class="kpis grid grid-cols-2 lg:grid-cols-4 gap-3 print:hidden max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[44%] max-sm:[&>*]:snap-start">
                 <div class="bg-white border border-gray-200 rounded-xl p-4">
                     <div class="text-xs font-semibold text-gray-600">Entries</div>
                     <div class="mt-1 text-2xl font-bold text-gray-900">{{ \App\Support\IndianNumber::format($summary['count'], 0) }}</div>

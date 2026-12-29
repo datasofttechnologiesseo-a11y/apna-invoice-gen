@@ -4,20 +4,20 @@
     tab first. Without JavaScript that first panel shows on its own.
 
     Each panel has a photograph of that kind of business
-    (public/brand/photos/<key>.webp with an HD <key>-2x.webp). They are
-    illustrations made for the site, not customers, and the line under the
-    panels says so. The photos of hidden tabs load only when the tab opens.
+    (the HD public/brand/photos/<key>-2x.webp). They are
+    illustrations made for the site, so never caption one as a customer.
+    The photos of hidden tabs load only when the tab opens.
 --}}
 @php
     $activeAudience = $activeAudience ?? null;
     // key => [tab label, icon path, heading, points, what the photograph shows]
     $audiences = [
-        'shop' => ['Shops', 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',
-            'Shops and showrooms', [
-                'Counter bills on 80 mm thermal paper, or A4 for business customers.',
-                'Customer pays by scanning the UPI QR printed on the bill.',
-                'Stock goes down with every bill, with a reorder alert on the dashboard.',
-            ], 'A shopkeeper at the counter of an electrical shop with a phone in his hand'],
+        'traders' => ['Manufacturers and traders', 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+            'Manufacturers and traders', [
+                'Purchase invoices from suppliers bring stock in and give input tax credit.',
+                'Each supplier bill checked against your GSTR-2B.',
+                'Stock summary, purchase register and profit and loss in Excel or PDF.',
+            ], 'A workshop owner with a laptop on the shop floor beside a lathe'],
         'wholesale' => ['Wholesale', 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
             'Wholesalers and distributors', [
                 'IGST for sales to other states, CGST and SGST within your state.',
@@ -30,12 +30,12 @@
                 'TDS deducted by the client recorded against the payment.',
                 'Invoices sent on WhatsApp or by email with the PDF attached.',
             ], 'A freelancer working on a laptop at a desk at home'],
-        'traders' => ['Traders', 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
-            'Traders and manufacturers', [
-                'Purchase invoices from suppliers bring stock in and give input tax credit.',
-                'Each supplier bill checked against your GSTR-2B.',
-                'Stock summary, purchase register and profit and loss in Excel or PDF.',
-            ], 'A workshop owner with a laptop on the shop floor beside a lathe'],
+        'shop' => ['Retail', 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',
+            'Retail and counter sales', [
+                'Counter bills on 80 mm thermal paper, or A4 for business customers.',
+                'Customer pays by scanning the UPI QR printed on the bill.',
+                'Stock goes down with every bill, with a reorder alert on the dashboard.',
+            ], 'A shopkeeper at the counter of an electrical shop with a phone in his hand'],
         'ca' => ['CAs', 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z',
             'CAs and accountants', [
                 'Your own login to each client’s books, with the role they give you.',
@@ -43,51 +43,85 @@
                 'Sales and purchase registers, HSN summary and aging in Excel.',
             ], 'A chartered accountant going through figures with a client at her desk'],
     ];
-    $first = array_key_exists((string) $activeAudience, $audiences) ? $activeAudience : 'shop';
+    // [icon colours, what it is in a few words]
+    $look = [
+        'traders' => ['from-accent-400 to-accent-600', 'Purchases, stock and GSTR-2B'],
+        'wholesale' => ['from-violet-500 to-violet-700', 'IGST, e-way bills and dues'],
+        'services' => ['from-sky-500 to-sky-700', 'SAC codes, quotations and TDS'],
+        'shop' => ['from-rose-500 to-rose-700', 'Counter bills, UPI QR and stock'],
+        'ca' => ['from-emerald-500 to-emerald-700', 'Client books, returns and Excel'],
+    ];
+    $first = array_key_exists((string) $activeAudience, $audiences) ? $activeAudience : 'traders';
+
+    // Trades the same account serves, each with the part it uses most.
+    $trades = [
+        ['Construction and contractors', 'Bills by stage, with TDS recorded'],
+        ['Transport and logistics', 'Freight bills and e-way bill files'],
+        ['IT and digital agencies', 'SAC codes and monthly recurring bills'],
+        ['Exporters', 'LUT or IGST, port code and shipping bill'],
+        ['Restaurants and caterers', 'Quick bills on 80 mm paper'],
+        ['Clinics and pharmacies', 'Exempt and taxable items on one bill'],
+        ['Coaching and training', 'Fee bills and reminders for dues'],
+        ['Repair and maintenance', 'Parts and labour on the same bill'],
+        ['Event and travel firms', 'Quotations, advances and final bills'],
+        ['Real estate and rentals', 'Rent invoices raised every month'],
+        ['Farm inputs and dairy', 'HSN codes and GST rate on each item'],
+        ['Consultants and professionals', 'Invoices with a UPI QR to pay'],
+    ];
 @endphp
 <section aria-labelledby="lp-who-title" class="bg-white" x-data="{ tab: @js($first) }">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
         <div class="max-w-2xl">
             <p class="text-sm font-semibold text-brand-700">Who it is for</p>
-            <h2 id="lp-who-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Set up for the way your business bills</h2>
+            <h2 id="lp-who-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">For every kind of Indian business</h2>
+            <p class="mt-3 text-base leading-relaxed text-gray-700">One person or a team, goods or services, one state or many. The same account fits how you bill.</p>
         </div>
 
-        {{-- Tabs: a row that scrolls sideways on a phone. --}}
-        <div class="-mx-4 mt-7 overflow-x-auto px-4 sm:mx-0 sm:px-0" x-cloak>
-            <div class="inline-flex gap-2 rounded-xl bg-gray-100 p-1.5" role="tablist" aria-label="Kind of business">
-                @foreach ($audiences as $key => [$label, $icon])
-                    <button type="button" role="tab" id="lp-tab-{{ $key }}" aria-controls="lp-panel-{{ $key }}"
-                            :aria-selected="tab === @js($key)" :tabindex="tab === @js($key) ? 0 : -1"
-                            @click="tab = @js($key)"
-                            @keydown.arrow-right.prevent="$el.nextElementSibling?.click(); $el.nextElementSibling?.focus()"
-                            @keydown.arrow-left.prevent="$el.previousElementSibling?.click(); $el.previousElementSibling?.focus()"
-                            :class="tab === @js($key) ? 'bg-white text-brand-800 shadow-sm ring-1 ring-gray-200' : 'text-gray-700 hover:text-gray-900'"
-                            class="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
-                        {{ $label }}
-                    </button>
-                @endforeach
-            </div>
+        {{-- One large card per kind of business, all in view on every screen. --}}
+        <div class="mt-7 grid grid-cols-1 min-[340px]:grid-cols-2 gap-3 sm:grid-cols-6 lg:grid-cols-5 lg:gap-4" role="tablist" aria-label="Kind of business" x-cloak>
+            @foreach ($audiences as $key => [$label, $icon])
+                @php [$tint, $sub] = $look[$key]; @endphp
+                <button type="button" role="tab" id="lp-tab-{{ $key }}" aria-controls="lp-panel-{{ $key }}"
+                        :aria-selected="(tab === @js($key)).toString()" :tabindex="tab === @js($key) ? 0 : -1"
+                        @click="tab = @js($key)"
+                        @keydown.arrow-right.prevent="$el.nextElementSibling?.click(); $el.nextElementSibling?.focus()"
+                        @keydown.arrow-left.prevent="$el.previousElementSibling?.click(); $el.previousElementSibling?.focus()"
+                        :class="tab === @js($key) ? 'bg-gradient-to-br from-brand-800 to-brand-950 text-white shadow-xl shadow-brand-950/25 ring-brand-800 lg:-translate-y-1' : 'bg-white text-gray-900 shadow-md shadow-gray-900/5 ring-gray-200 hover:-translate-y-1 hover:shadow-lg hover:ring-brand-300'"
+                        @class([
+                            'group relative flex min-w-0 items-center gap-3 rounded-2xl p-3.5 text-left ring-1 transition duration-200 motion-reduce:transform-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:p-4 lg:col-span-1 lg:flex-col lg:items-start lg:gap-4 lg:p-5',
+                            'min-[340px]:col-span-2 sm:col-span-6' => $loop->first,
+                            'sm:col-span-3' => ! $loop->first,
+                        ])>
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg shadow-gray-900/15 lg:h-14 lg:w-14 {{ $tint }}" aria-hidden="true">
+                        <svg class="h-6 w-6 lg:h-7 lg:w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block font-display text-base font-extrabold leading-snug lg:text-lg">{{ $label }}</span>
+                        <span class="mt-0.5 hidden text-sm leading-snug sm:block" :class="tab === @js($key) ? 'text-brand-50' : 'text-gray-600'">{{ $sub }}</span>
+                    </span>
+                    <span x-show="tab === @js($key)" class="absolute -bottom-2 left-1/2 hidden h-4 w-4 -translate-x-1/2 rotate-45 rounded-sm bg-brand-950 lg:block" aria-hidden="true"></span>
+                </button>
+            @endforeach
         </div>
 
         @foreach ($audiences as $key => [$label, $icon, $heading, $points, $photoAlt])
             @php
-                $photo = is_file(public_path("brand/photos/{$key}.webp")) ? asset("brand/photos/{$key}.webp") . '?v=' . filemtime(public_path("brand/photos/{$key}.webp")) : null;
-                $photoHd = is_file(public_path("brand/photos/{$key}-2x.webp")) ? asset("brand/photos/{$key}-2x.webp") . '?v=' . filemtime(public_path("brand/photos/{$key}-2x.webp")) : null;
+                $file = "brand/photos/{$key}-2x.webp";
+                $photo = is_file(public_path($file)) ? asset($file) . '?v=' . filemtime(public_path($file)) : null;
             @endphp
             <div id="lp-panel-{{ $key }}" role="tabpanel" aria-labelledby="lp-tab-{{ $key }}"
                  x-show="tab === @js($key)" @if ($key !== $first) x-cloak @endif
                  class="mt-6 grid overflow-hidden rounded-2xl bg-gradient-to-br from-brand-50 to-white ring-1 ring-brand-100 lg:grid-cols-12">
                 @if ($photo)
                     <div class="relative lg:col-span-5">
-                        <img src="{{ $photo }}" @if ($photoHd) srcset="{{ $photo }} 720w, {{ $photoHd }} 1440w" sizes="(min-width: 1024px) 460px, 100vw" @endif
-                             alt="{{ $photoAlt }}" width="720" height="478" loading="lazy" decoding="async"
+                        <img src="{{ $photo }}"
+                             alt="{{ $photoAlt }}" width="1440" height="956" loading="lazy" decoding="async"
                              class="block h-56 w-full object-cover sm:h-72 lg:absolute lg:inset-0 lg:h-full">
                     </div>
                 @endif
                 <div @class(['p-6 sm:p-8', 'lg:col-span-7' => $photo, 'lg:col-span-12' => ! $photo])>
                     <div class="flex items-center gap-4">
-                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white shadow-brand" aria-hidden="true">
+                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg shadow-gray-900/15 {{ $look[$key][0] }}" aria-hidden="true">
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                         </span>
                         <h3 class="font-display text-xl font-bold text-gray-900">{{ $heading }}</h3>
@@ -102,15 +136,22 @@
                     </ul>
                     @guest
                         <a href="#signup" data-lp-signup class="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded font-semibold text-brand-700 hover:text-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-                            Start now
+                            Sign up for free
                             <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M5 12h13"/></svg>
                         </a>
                     @endguest
                 </div>
             </div>
         @endforeach
-        @if (is_dir(public_path('brand/photos')))
-            <p class="mt-3 text-xs text-gray-500">Photographs are illustrations, not customers.</p>
-        @endif
+
+        <h3 class="mt-10 font-display text-lg font-bold text-gray-900">What each trade uses</h3>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach ($trades as $n => [$trade, $uses])
+                <li class="rounded-xl bg-gradient-to-br {{ ['from-brand-50', 'from-accent-50', 'from-money-50', 'from-indigo-50'][$n % 4] }} to-white p-4 ring-1 ring-gray-200">
+                    <p class="font-semibold text-gray-900">{{ $trade }}</p>
+                    <p class="mt-0.5 text-sm text-gray-600">{{ $uses }}</p>
+                </li>
+            @endforeach
+        </ul>
     </div>
 </section>

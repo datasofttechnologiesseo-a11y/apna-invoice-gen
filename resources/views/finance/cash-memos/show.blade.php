@@ -77,7 +77,7 @@
                 </div>
 
                 {{-- ─── Bill To (buyer) + Memo metadata ─── --}}
-                <div class="grid grid-cols-2 gap-6 mb-6 text-sm">
+                <div class="grid gap-6 mb-6 text-sm min-[400px]:grid-cols-2">
                     <div>
                         <div class="text-xs uppercase text-gray-500 tracking-wider font-bold mb-1">Bill to</div>
                         <div class="font-semibold text-gray-900 text-base">{{ $memo->company->name }}</div>
@@ -100,8 +100,8 @@
                             <div class="text-gray-700 text-xs mt-1">GSTIN: <span class="font-mono">{{ $memo->company->gstin }}</span></div>
                         @endif
                     </div>
-                    <div class="text-right">
-                        <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-sm">
+                    <div class="min-[400px]:text-right">
+                        <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 text-sm">
                             <div class="text-gray-500 text-right text-xs uppercase tracking-wider">Memo no.</div>
                             <div class="font-mono font-semibold text-gray-900">{{ $memo->memo_number }}</div>
                             <div class="text-gray-500 text-right text-xs uppercase tracking-wider">Date</div>

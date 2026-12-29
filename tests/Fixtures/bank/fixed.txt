@@ -1,0 +1,106 @@
+DEMO BANK
+  Statement, for account 0001
+
+Date        Narration                                     Chq No            Withdrawal         Deposit           Balance
+------------------------------------------------------------------------------------------------------------------------
+01/10/2026  IMPS-62713530829-RAVI SAMPLE-DEMO-XXXX1234    3530829                17.70                       1,24,982.30
+02/10/2026  ATM WDL                                       2579240                59.00                       1,24,923.30
+02/10/2026  IMPS-62712441955-RAVI SAMPLE-DEMO-XXXX1234    2441955                               500.00       1,25,423.30
+02/10/2026  UPI/DEMO TRADERS/627158122250/PAYMENT FROM P  8122250                17.70                       1,25,405.60
+            HONE/INVOICE
+02/10/2026  SMS CHRG 3.50 X 5 QTR                         2037872                17.70                       1,25,387.90
+02/10/2026  SMS CHRG 3.50 X 5 QTR                         1781527               500.00                       1,24,887.90
+02/10/2026  SMS CHRG 3.50 X 5 QTR                         3420198                             1,200.00       1,26,087.90
+03/10/2026  UPI/DEMO TRADERS/627154032085/PAYMENT FROM P  4032085                59.00                       1,26,028.90
+            HONE/INVOICE
+03/10/2026  SMS CHRG 3.50 X 5 QTR                         2634613                17.70                       1,26,011.20
+04/10/2026  IMPS-62714455413-RAVI SAMPLE-DEMO-XXXX1234    4455413             1,200.00                       1,24,811.20
+04/10/2026  SMS CHRG 3.50 X 5 QTR                         8811503               500.00                       1,24,311.20
+04/10/2026  CASH DEPOSIT                                  5167906                                59.00       1,24,370.20
+04/10/2026  SMS CHRG 3.50 X 5 QTR                         2373299                            24,999.50       1,49,369.70
+04/10/2026  ATM WDL                                       8530188                17.70                       1,49,352.00
+04/10/2026  IMPS-62719588807-RAVI SAMPLE-DEMO-XXXX1234    9588807                             1,200.00       1,50,552.00
+04/10/2026  IMPS-62719203439-RAVI SAMPLE-DEMO-XXXX1234    9203439                             7,806.00       1,58,358.00
+04/10/2026  ATM WDL                                       6263809          1,18,000.00                         40,358.00
+04/10/2026  UPI/DEMO TRADERS/627158653855/PAYMENT FROM P  8653855               500.00                         39,858.00
+            HONE/INVOICE
+04/10/2026  UPI/DEMO TRADERS/627152090518/PAYMENT FROM P  2090518               500.00                         39,358.00
+            HONE/INVOICE
+05/10/2026  ATM WDL                                       8476611               500.00                         38,858.00
+05/10/2026  ATM WDL                                       8745961                                17.70         38,875.70
+05/10/2026  NEFT CR-DEMO0001234-SAMPLE BUILDERS PVT LTD-  1989091                59.00                         38,816.70
+            N276261989091 AGAINST BILL 2210 AND 2214 ADV
+            ANCE
+06/10/2026  IMPS-62715154287-RAVI SAMPLE-DEMO-XXXX1234    5154287                                59.00         38,875.70
+06/10/2026  NEFT CR-DEMO0001234-SAMPLE BUILDERS PVT LTD-  2351929                          1,18,000.00       1,56,875.70
+            N276262351929 AGAINST BILL 2210 AND 2214 ADV
+            ANCE
+06/10/2026  CASH DEPOSIT                                  3297239                          1,18,000.00       2,74,875.70
+06/10/2026  ATM WDL                                       7967519            24,999.50                       2,49,876.20
+06/10/2026  UPI/DEMO TRADERS/627153532032/PAYMENT FROM P  3532032                               500.00       2,50,376.20
+            HONE/INVOICE
+07/10/2026  UPI/DEMO TRADERS/627154914729/PAYMENT FROM P  4914729          1,18,000.00                       1,32,376.20
+            HONE/INVOICE
+07/10/2026  ATM WDL                                       5408156                            24,999.50       1,57,375.70
+08/10/2026  SMS CHRG 3.50 X 5 QTR                         7195046               500.00                       1,56,875.70
+09/10/2026  SMS CHRG 3.50 X 5 QTR                         9648511             7,806.00                       1,49,069.70
+09/10/2026  CASH DEPOSIT                                  8661210                59.00                       1,49,010.70
+10/10/2026  IMPS-62717583025-RAVI SAMPLE-DEMO-XXXX1234    7583025                                17.70       1,49,028.40
+10/10/2026  UPI/DEMO TRADERS/627157718312/PAYMENT FROM P  7718312                               500.00       1,49,528.40
+            HONE/INVOICE
+10/10/2026  UPI/DEMO TRADERS/627153722995/PAYMENT FROM P  3722995                                17.70       1,49,546.10
+            HONE/INVOICE
+10/10/2026  SMS CHRG 3.50 X 5 QTR                         1003913                                17.70       1,49,563.80
+10/10/2026  UPI/DEMO TRADERS/627151427833/PAYMENT FROM P  1427833          1,18,000.00                         31,563.80
+            HONE/INVOICE
+10/10/2026  CHQ PAID SAMPLE STEEL AND HARDWARE SUPPLIERS  3492263                             1,200.00         32,763.80
+             BHIWANDI MAHARASHTRA BRANCH
+11/10/2026  IMPS-62717109648-RAVI SAMPLE-DEMO-XXXX1234    7109648                                59.00         32,822.80
+11/10/2026  IMPS-62718818005-RAVI SAMPLE-DEMO-XXXX1234    8818005                17.70                         32,805.10
+11/10/2026  CHQ PAID SAMPLE STEEL AND HARDWARE SUPPLIERS  2714423                             1,200.00         34,005.10
+             BHIWANDI MAHARASHTRA BRANCH
+11/10/2026  SMS CHRG 3.50 X 5 QTR                         3708490                          1,18,000.00       1,52,005.10
+11/10/2026  CHQ PAID SAMPLE STEEL AND HARDWARE SUPPLIERS  3459582                17.70                       1,51,987.40
+             BHIWANDI MAHARASHTRA BRANCH
+12/10/2026  CHQ PAID SAMPLE STEEL AND HARDWARE SUPPLIERS  6001115             7,806.00                       1,44,181.40
+             BHIWANDI MAHARASHTRA BRANCH
+12/10/2026  ATM WDL                                       9697256             1,200.00                       1,42,981.40
+12/10/2026  SMS CHRG 3.50 X 5 QTR                         9935417             1,200.00                       1,41,781.40
+13/10/2026  SMS CHRG 3.50 X 5 QTR                         4742018                59.00                       1,41,722.40
+13/10/2026  CASH DEPOSIT                                  5016258                                59.00       1,41,781.40
+13/10/2026  SMS CHRG 3.50 X 5 QTR                         4354067             7,806.00                       1,33,975.40
+13/10/2026  CASH DEPOSIT                                  1468706                             1,200.00       1,35,175.40
+13/10/2026  IMPS-62716776075-RAVI SAMPLE-DEMO-XXXX1234    6776075             7,806.00                       1,27,369.40
+13/10/2026  UPI/DEMO TRADERS/627157117575/PAYMENT FROM P  7117575                               500.00       1,27,869.40
+            HONE/INVOICE
+13/10/2026  ATM WDL                                       4300181                          1,18,000.00       2,45,869.40
+14/10/2026  IMPS-62711032016-RAVI SAMPLE-DEMO-XXXX1234    1032016             1,200.00                       2,44,669.40
+15/10/2026  CASH DEPOSIT                                  2422346            24,999.50                       2,19,669.90
+16/10/2026  IMPS-62714344024-RAVI SAMPLE-DEMO-XXXX1234    4344024            24,999.50                       1,94,670.40
+17/10/2026  UPI/DEMO TRADERS/627156578712/PAYMENT FROM P  6578712             7,806.00                       1,86,864.40
+            HONE/INVOICE
+17/10/2026  IMPS-62718770544-RAVI SAMPLE-DEMO-XXXX1234    8770544                17.70                       1,86,846.70
+18/10/2026  NEFT CR-DEMO0001234-SAMPLE BUILDERS PVT LTD-  3665162                17.70                       1,86,829.00
+            N276263665162 AGAINST BILL 2210 AND 2214 ADV
+            ANCE
+18/10/2026  CASH DEPOSIT                                  8807342          1,18,000.00                         68,829.00
+19/10/2026  CHQ PAID SAMPLE STEEL AND HARDWARE SUPPLIERS  8958388                59.00                         68,770.00
+             BHIWANDI MAHARASHTRA BRANCH
+20/10/2026  UPI/DEMO TRADERS/627153197544/PAYMENT FROM P  3197544                             7,806.00         76,576.00
+            HONE/INVOICE
+21/10/2026  SMS CHRG 3.50 X 5 QTR                         2724228                59.00                         76,517.00
+21/10/2026  CASH DEPOSIT                                  4268292                17.70                         76,499.30
+21/10/2026  ATM WDL                                       4569852               500.00                         75,999.30
+21/10/2026  CASH DEPOSIT                                  8029864                             7,806.00         83,805.30
+21/10/2026  CHQ PAID SAMPLE STEEL AND HARDWARE SUPPLIERS  8686665             1,200.00                         82,605.30
+             BHIWANDI MAHARASHTRA BRANCH
+22/10/2026  SMS CHRG 3.50 X 5 QTR                         3193843                          1,18,000.00       2,00,605.30
+22/10/2026  CASH DEPOSIT                                  8384070                                17.70       2,00,623.00
+22/10/2026  NEFT CR-DEMO0001234-SAMPLE BUILDERS PVT LTD-  3891498             7,806.00                       1,92,817.00
+            N276263891498 AGAINST BILL 2210 AND 2214 ADV
+            ANCE
+22/10/2026  ATM WDL                                       2036081          1,18,000.00                         74,817.00
+23/10/2026  CASH DEPOSIT                                  9094788                17.70                         74,799.30
+23/10/2026  ATM WDL                                       4209584                                17.70         74,817.00
+24/10/2026  SMS CHRG 3.50 X 5 QTR                         8586253                                17.70         74,834.70
+24/10/2026  SMS CHRG 3.50 X 5 QTR                         6462890                59.00                         74,775.70

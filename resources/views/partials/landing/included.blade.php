@@ -15,18 +15,18 @@
     ];
 @endphp
 <section id="pricing" aria-labelledby="lp-included-title" class="scroll-mt-20 bg-gradient-to-b from-brand-50 to-white">
-    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
         {{-- The price --}}
         <div class="lg:col-span-4">
             <div class="relative overflow-hidden rounded-2xl bg-brand-800 p-7 text-white shadow-brand">
                 <div class="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10" aria-hidden="true"></div>
                 <div class="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-accent-400/15" aria-hidden="true"></div>
-                <p class="relative text-sm font-semibold text-brand-200">Monthly plan</p>
+                <p class="relative text-sm font-semibold text-brand-50">Monthly plan</p>
                 <p class="relative mt-2 flex items-baseline gap-2">
                     <span class="font-display text-5xl font-extrabold tracking-tight tabular-nums">₹{{ config('billing.price') }}</span>
-                    <span class="text-brand-100">per month, GST included</span>
+                    <span class="text-brand-50">per month, GST included</span>
                 </p>
-                <p class="relative mt-3 text-sm leading-relaxed text-brand-100">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account. No card required.</p>
+                <p class="relative mt-3 text-sm leading-relaxed text-brand-50">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account. No card required.</p>
                 <x-early-offer class="relative mt-4" />
                 @guest
                     <a href="#signup" data-lp-signup class="relative mt-6 flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 font-semibold text-brand-800 shadow-sm transition hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>

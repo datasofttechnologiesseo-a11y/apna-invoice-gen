@@ -17,6 +17,12 @@ export default {
             fontSize: {
                 xs: ['0.8rem', { lineHeight: '1.15rem' }],
             },
+            // Softer corners across the site and the software.
+            borderRadius: {
+                md: '0.5rem',
+                lg: '0.625rem',
+                xl: '0.875rem',
+            },
             fontFamily: {
                 // Inter for every interface surface — drawn for screen UI at
                 // small sizes, with tabular numerals so money columns align.
@@ -34,6 +40,8 @@ export default {
             },
             colors: {
                 // Apna Invoice primary - deep teal. Same trust as navy, but
+                // The stock grey 500 falls under 4.5 on a tinted page; the other shades stay.
+                gray: { 500: '#5d6573' },
                 brand: {
                     50:   '#eefbfc',
                     100:  '#d4f4f7',

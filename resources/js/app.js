@@ -398,3 +398,76 @@ if ('serviceWorker' in navigator) {
         start();
     }
 })();
+
+/* ----------------------------------------------------------------
+ * Back to top
+ * A round arrow at the bottom right once a long page has been scrolled,
+ * on the site and inside the software. The ring around it shows how far
+ * down the page is. It always stands above whatever else is pinned to
+ * that corner: the chat button, the install and cookie bars, the phone
+ * menu. Styled in app.css (.to-top).
+ * -------------------------------------------------------------- */
+(() => {
+    if (window.self !== window.top) return; // the calculator embedded on another site
+
+    const start = () => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'to-top';
+        btn.setAttribute('aria-label', 'Back to top');
+        btn.title = 'Back to top';
+        btn.hidden = true;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>';
+        document.body.appendChild(btn);
+
+        // Height taken at the right edge by other pinned things.
+        const taken = () => {
+            const w = document.documentElement.clientWidth;
+            const h = window.innerHeight;
+            let top = h;
+            document.querySelectorAll('.fixed').forEach((el) => {
+                const r = el.getBoundingClientRect();
+                if (r.height === 0 || r.height > h * 0.5 || r.right < w - 70 || r.bottom < h - 190 || r.top >= h) return;
+                const s = getComputedStyle(el);
+                if (s.position !== 'fixed' || s.visibility === 'hidden' || s.opacity === '0') return;
+                top = Math.min(top, r.top);
+            });
+            return h - top;
+        };
+
+        const update = () => {
+            const root = document.documentElement;
+            const room = root.scrollHeight - window.innerHeight;
+            const typing = window.innerWidth < 1024 && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+            const on = window.scrollY > 500 && room > 700 && !typing;
+            btn.hidden = !on;
+            if (!on) return;
+            btn.style.setProperty('--done', `${Math.min(100, Math.round((window.scrollY / room) * 100))}%`);
+            btn.style.bottom = `${Math.max(20, taken() + 12)}px`;
+        };
+
+        let queued = false;
+        const queue = () => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; update(); });
+        };
+        window.addEventListener('scroll', queue, { passive: true });
+        window.addEventListener('resize', queue);
+        // A bar was closed, or a field left: look again once it has gone.
+        ['click', 'focusin', 'focusout'].forEach((name) => document.addEventListener(name, () => setTimeout(update, 400)));
+
+        btn.addEventListener('click', () => {
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+            btn.blur();
+        });
+        update();
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();

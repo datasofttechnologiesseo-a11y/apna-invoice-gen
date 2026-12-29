@@ -20,7 +20,7 @@
     <div class="rounded-2xl bg-gradient-to-b from-gray-100 to-gray-300 p-3 shadow-xl shadow-black/30 ring-1 ring-white/60 sm:p-4">
         {{-- The name plate and solar strip every shop calculator has. --}}
         <div class="mb-2.5 flex items-center justify-between gap-3 px-1" aria-hidden="true">
-            <span class="font-display text-lg font-extrabold uppercase leading-none tracking-wide text-brand-900 sm:text-xl"><span class="mr-1.5 rounded bg-brand-800 px-1.5 py-0.5 text-white">GST</span>Calculator</span>
+            <span class="whitespace-nowrap font-display text-base font-extrabold uppercase leading-none tracking-wide text-brand-900 max-[339px]:text-xs max-[339px]:tracking-normal min-[400px]:text-lg sm:text-xl">Free <span class="mx-0.5 rounded bg-brand-800 px-1.5 py-0.5 text-white">GST</span> Calculator</span>
             <span class="grid h-6 w-24 min-w-10 grid-cols-4 gap-px overflow-hidden rounded bg-gray-500 ring-1 ring-gray-500">
                 @for ($i = 0; $i < 4; $i++)<span class="bg-gradient-to-br from-[#4a2c2a] to-[#241413]"></span>@endfor
             </span>
@@ -72,7 +72,7 @@
                     @endforeach
                 </div>
                 <div class="flex min-h-[44px] items-center justify-between gap-2 pl-1">
-                    <label for="gst-rate" class="text-sm font-semibold text-gray-800">Any other rate</label>
+                    <label for="gst-rate" class="text-sm font-semibold text-gray-800">Enter GST rate</label>
                     <span class="flex items-center rounded-lg bg-white pr-2.5 ring-1 ring-gray-500">
                         <input id="gst-rate" type="number" min="0" max="100" step="any" inputmode="decimal" value="18" :value="rate" @input="setRate($el.value)"
                                class="h-11 w-16 border-0 bg-transparent px-2 text-right text-base font-semibold tabular-nums text-gray-900 focus:ring-0 sm:h-10">
@@ -88,7 +88,7 @@
         <div style="filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))">
             <div class="bg-[#fffefa] px-5 pb-6 pt-4 text-gray-900" style="-webkit-mask:{{ $edge }};mask:{{ $edge }}">
                 <div class="flex items-center justify-between gap-3 border-b border-dashed border-gray-400 pb-2.5">
-                    <img src="{{ asset('brand/apna-invoice-wordmark.webp') }}" alt="Apna Invoice" class="h-7 w-auto">
+                    <img src="{{ asset('brand/apna-invoice-wordmark.webp') }}" alt="Apna Invoice" width="576" height="167" class="h-7 w-auto">
                     <p class="text-right text-xs leading-snug text-gray-600">GST calculation<br>{{ now('Asia/Kolkata')->format('d M Y') }}</p>
                 </div>
                 <dl class="space-y-1 py-2.5 text-sm tabular-nums" aria-live="polite">
@@ -103,7 +103,6 @@
                     </div>
                 </dl>
                 <p class="min-h-[2.5rem] text-xs leading-relaxed text-gray-700" x-text="inWords">Rupees Eleven Thousand Eight Hundred Only</p>
-                <p class="mt-1 text-xs text-gray-500">For working only. Not a tax invoice.</p>
             </div>
         </div>
         <div class="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold">

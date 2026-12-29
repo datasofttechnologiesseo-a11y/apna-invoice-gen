@@ -78,7 +78,7 @@ return [
             'blocks' => [
                 ['type' => 'p', 'text' => 'No card required to sign up, and there is nothing to install.'],
                 ['type' => 'steps', 'items' => [
-                    'Open the website and click Start now.',
+                    'Open the website and click Sign up for free.',
                     'Enter your name, mobile number, email and a password. The mobile number must be a 10-digit Indian number.',
                     'Accept the Terms and Privacy Policy, then click Create account.',
                     'We send a 6-digit code to your email. Type it in the box. It submits on its own once all six digits are in.',
@@ -160,7 +160,7 @@ return [
                     'WhatsApp: opens WhatsApp with a ready message and the invoice link.',
                     'Email: sends the PDF to your customer\'s email address.',
                     'Public link: a secure link your customer can open without logging in. It works for 30 days.',
-                    'Download PDF: save or print it. There is also a thermal-printer layout for shop counters.',
+                    'Download PDF: save or print it. There is also a thermal-printer layout for counter sales.',
                 ]],
                 ['type' => 'p', 'text' => 'When money comes in, open the invoice and click Record payment. Enter the amount, the date and how it was paid. The invoice moves to Partly paid or Paid on its own, and a numbered payment receipt is created that you can send to the customer.'],
                 ['type' => 'p', 'text' => 'Part payments are fully supported. Record each one as it arrives and the balance updates every time.'],
@@ -198,7 +198,7 @@ return [
             'title' => 'Purchases, bank and GST returns',
             'blocks' => [
                 ['type' => 'p', 'text' => 'Enter supplier bills under Purchases, then Purchase invoices. Pick the vendor, type their bill number and date, and the items and GST as printed. The credit goes to GSTR-3B. If a supplier sends a credit or debit note, add it on that purchase invoice. When you pay a supplier, record it there too, and the vendor ledger stays right.'],
-                ['type' => 'p', 'text' => 'Under Banking, upload your bank statement as Excel or CSV. Each line is matched to a payment, a bill or an expense. When money came in for an open invoice, or went out for an open purchase invoice, the bill is shown on the line: press Record receipt or Record payment and the bill is updated. Lines with no match wait for you to add or ignore them.'],
+                ['type' => 'p', 'text' => 'Under Banking, upload your bank statement as PDF, Excel or CSV, as your bank gives it. If the PDF opens with a password, type it while uploading. Each line is matched to a payment, a bill or an expense. When money came in for an open invoice, or went out for an open purchase invoice, the bill is shown on the line: press Record receipt or Record payment and the bill is updated. Lines with no match wait for you to add or ignore them.'],
                 ['type' => 'steps', 'items' => [
                     'Open GST returns, then Filing centre, and pick the month or quarter.',
                     'Read Before you file. It lists drafts, missing HSN codes and anything else to fix first.',
@@ -255,12 +255,12 @@ return [
             'blocks' => [
                 ['type' => 'p', 'text' => 'Your first ' . $billing['included_invoices'] . ' issued invoices and ' . $billing['included_quotations'] . ' quotations come with your account. After that the plan is ₹' . $billing['price'] . ' a month, GST included. It covers every feature, all your businesses and your team.'],
                 ['type' => 'steps', 'items' => [
-                    'Open Settings, then Plan and billing.',
+                    'Open Subscription in the menu.',
                     'Choose 1, 3, 6 or 12 months.',
                     'Scan the QR code with any UPI app and pay.',
                     'Type the 12-digit UPI reference number from your UPI app and send it. You can go on billing while we check the payment.',
                 ]],
-                ['type' => 'note', 'label' => 'Good to know', 'text' => 'The plan does not renew by itself. If it ends, your drafts, old invoices, reports, returns and downloads stay open. Only new invoices and quotations wait. Accounts registered before 1 January 2027 need no plan until 31 March 2027.'],
+                ['type' => 'note', 'label' => 'Good to know', 'text' => 'The plan does not renew by itself. If it ends, your drafts, old invoices, reports, returns and downloads stay open. Only new invoices and quotations wait. Accounts registered up to 31 December 2026 pay nothing and have no limit until 31 March 2027. They need the plan from 1 April 2027.'],
             ],
         ],
 

@@ -129,8 +129,8 @@
                         <li class="px-4 py-3">
                             <div class="text-sm"><strong>{{ $code }}</strong> {{ $label }}</div>
                             @if ($note)<div class="text-xs text-gray-500">{{ ucfirst($note) }}</div>@endif
-                            <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                                @foreach ([$taxable, $igst, $cgst, $sgst] as $i => $v)
+                            <dl class="mt-2 grid grid-cols-1 min-[340px]:grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                                @foreach (array_slice([$taxable, $igst, $cgst, $sgst, $cess], 0, (float) $cess != 0.0 ? 5 : 4) as $i => $v)
                                     <div class="flex items-baseline justify-between gap-2">
                                         <dt class="text-xs text-gray-500">{{ $heads31[$i] }}</dt>
                                         <dd class="tabular-nums {{ $v === null || (float) $v == 0.0 ? 'text-gray-500' : 'font-medium text-gray-900' }}">{{ $show($v) }}</dd>

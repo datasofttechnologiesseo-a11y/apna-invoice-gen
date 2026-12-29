@@ -8,8 +8,10 @@ use App\Models\PlanPayment;
 use App\Services\PlanService;
 use App\Services\ReferralRewards;
 use App\Support\UpiQr;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -45,6 +47,20 @@ class PlanController extends Controller
             'draft' => $draft,
             'payments' => $plans->enabled() ? PlanPayment::where('user_id', $user->id)->latest('id')->limit(24)->get() : collect(),
         ]);
+    }
+
+    /** A receipt for a confirmed payment. Months earned by referring friends cost nothing and have none. */
+    public function receipt(Request $request, PlanPayment $planPayment): Response
+    {
+        $payment = $planPayment;
+        abort_unless($payment->user_id === $request->user()->id && $payment->status === 'approved' && (float) $payment->amount > 0, 404);
+
+        return self::receiptPdf($payment)->download("Apna-Invoice-receipt-{$payment->receiptNumber()}.pdf");
+    }
+
+    public static function receiptPdf(PlanPayment $payment)
+    {
+        return Pdf::loadView('plan.receipt', ['payment' => $payment, 'user' => $payment->user, 'company' => $payment->user?->companies()->orderBy('id')->first()])->setPaper('A4');
     }
 
     /** Start a month earned by referring friends. */
@@ -84,6 +100,8 @@ class PlanController extends Controller
         if ($admins !== []) {
             rescue(fn () => Mail::to($admins)->send(PlanMail::toCheck($payment)));
         }
+
+        rescue(fn () => Mail::to($user->email)->send(PlanMail::received($payment, $plans->canIssue($user))));
 
         $canIssue = $plans->canIssue($user);
         $message = $canIssue && $plans->canQuote($user)
