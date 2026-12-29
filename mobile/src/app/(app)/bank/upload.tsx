@@ -24,6 +24,7 @@ export default function BankUpload() {
   const save = useBankUpload();
   const [typed, setTyped] = useState<string | null>(null);
   const [file, setFile] = useState<PickedFile | null>(null);
+  const [password, setPassword] = useState('');
   const account = typed ?? known[0] ?? '';
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {};
 
@@ -39,7 +40,7 @@ export default function BankUpload() {
           onPress={() =>
             file &&
             save.mutate(
-              { account: account.trim(), file },
+              { account: account.trim(), file, password },
               {
                 onSuccess: (r) => {
                   Alert.alert('Statement read', r.message);
@@ -51,7 +52,7 @@ export default function BankUpload() {
         />
       }
     >
-      <Note>Download the statement from your bank’s net banking as CSV or Excel, and upload it as it is. A PDF cannot be read.</Note>
+      <Note>Download the statement from your bank’s net banking as PDF, Excel or CSV, and upload it as it is.</Note>
       <TextField label="Account name" value={account} onChangeText={setTyped} placeholder="HDFC Current" error={errors.account_name} />
       {known.length ? <Chips value={account} options={known.map((k) => ({ value: k, label: k }))} onChange={setTyped} /> : null}
       <Button
@@ -62,9 +63,23 @@ export default function BankUpload() {
           const f = await pickFile();
           if (!f) return;
           setFile(f);
+          setPassword('');
           save.reset();
         }}
       />
+      {file && (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') ? (
+        <TextField
+          label="PDF password, if it has one"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="off"
+          hint="The one that opens the file, not your net banking password. It is not saved."
+          error={errors.statement_password}
+        />
+      ) : null}
       {save.error ? <AppText variant="small" color={colors.redText}>{errors.file ?? save.error.message}</AppText> : null}
 
       {statements.length ? (

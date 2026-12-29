@@ -17,7 +17,7 @@ const SECTIONS: { title: string; items: Report[] }[] = [
     title: 'Business',
     items: [
       { icon: 'trending-up', title: 'Profit & loss', sub: 'Revenue, expenses and profit for a period', href: '/reports/pnl' as Href, bg: colors.greenTint, fg: colors.greenText },
-      { icon: 'hourglass-outline', title: 'Receivables ageing', sub: 'Who owes you, and for how long', href: '/reports/aging' as Href, bg: colors.amberTint, fg: colors.amberText },
+      { icon: 'hourglass-outline', title: 'Receivables ageing', sub: 'Pending payments, by age', href: '/reports/aging' as Href, bg: colors.amberTint, fg: colors.amberText },
       { icon: 'wallet-outline', title: 'Expenses', sub: 'By category and month, CSV/PDF', href: '/expenses' as Href, bg: colors.redTint, fg: colors.redText },
     ],
   },

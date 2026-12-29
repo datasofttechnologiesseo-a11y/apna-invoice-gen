@@ -19,7 +19,7 @@ const QUICK: Quick[] = [
 ];
 const PURCHASE: Quick = { label: 'Purchase', name: 'New purchase bill', icon: 'cart', href: '/purchases/new', bg: colors.slateTint, fg: colors.navy };
 
-/** What a shop does all day, one tap from Home. Billing staff do not see purchases. */
+/** What a business does all day, one tap from Home. Billing staff do not see purchases. */
 export function QuickActions() {
   const can = useCan();
   const actions = can.purchases ? [...QUICK, PURCHASE] : QUICK;

@@ -215,7 +215,7 @@ export type BankAction =
 
 export const bankApi = {
   lines: (p: { page: number; status: BankStatus; account?: string }) => get<BankPage>(`/bank${qs(p)}`),
-  upload: (account: string, file: PickedFile) => upload<{ message: string; account: string; left: number }>('/bank', 'file', file, { account_name: account }),
+  upload: (account: string, file: PickedFile, password = '') => upload<{ message: string; account: string; left: number }>('/bank', 'file', file, password ? { account_name: account, statement_password: password } : { account_name: account }),
   act: (a: BankAction): Promise<{ message: string }> => {
     switch (a.type) {
       case 'match':
