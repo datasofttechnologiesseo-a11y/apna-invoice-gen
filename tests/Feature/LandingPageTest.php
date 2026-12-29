@@ -173,8 +173,8 @@ class LandingPageTest extends TestCase
     {
         $html = $this->get('/')->assertOk()
             ->assertSee('One account, on your computer and your phone')
-            ->assertSee('Web software')
-            ->assertSee('Mobile app')
+            ->assertSee('On your computer')
+            ->assertSee('On your phone')
             // No store listing exists, so the page must not promise one.
             ->assertDontSee('Download on the')
             ->assertDontSee('Get it on Google Play')

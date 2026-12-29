@@ -45,7 +45,7 @@
         [
             'more' => ['bank-reconciliation', 'accounting-export'],
             'id' => 'lp-money', 'eyebrow' => 'Money in and out',
-            'title' => 'Know who has paid and who still owes you',
+            'title' => 'See what is paid and what is pending',
             'lead' => 'Upload the statement you download from net banking. Most lines match on their own.',
             'points' => [
                 'PDF, Excel or CSV statements from HDFC, SBI, ICICI, Axis and other banks.',
@@ -79,8 +79,7 @@
                  @class(['scroll-mt-20', 'border-y border-gray-200 bg-gray-50' => $flip, 'bg-white' => ! $flip])>
             <div class="mx-auto grid max-w-6xl items-center gap-7 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
                 <div @class(['min-w-0 lg:col-span-5', 'lg:order-2' => $flip])>
-                    <p class="text-sm font-semibold text-brand-700">{{ $u['eyebrow'] }}</p>
-                    <h2 id="{{ $u['id'] }}-title" class="mt-2 font-display text-2xl font-extrabold leading-tight tracking-tight text-gray-900 md:text-3xl">{{ $u['title'] }}</h2>
+                    <h2 id="{{ $u['id'] }}-title" class="font-display text-2xl font-extrabold leading-tight tracking-tight text-gray-900 md:text-3xl">{{ $u['title'] }}</h2>
                     <p class="mt-3 leading-relaxed text-gray-600">{{ $u['lead'] }}</p>
                     <ul class="mt-5 space-y-3 text-[15px] leading-relaxed text-gray-800">
                         @foreach ($u['points'] as $point)

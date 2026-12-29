@@ -6,7 +6,7 @@
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Bank reconciliation</h1>
                 <p class="text-sm text-gray-500 mt-1">Match bank statement lines with payments received, payments made and expenses, or record them on open invoices.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto sm:shrink-0 xl:flex-nowrap">
                 @if ($counts['unmatched'] + $counts['matched'] + $counts['ignored'] > 0)
                     {{-- The lines of the tab in view, with what each is matched to. --}}
                     <x-export-toolbar report="bank-lines" />

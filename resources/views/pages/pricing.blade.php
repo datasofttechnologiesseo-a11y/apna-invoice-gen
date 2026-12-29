@@ -51,7 +51,7 @@
         ['GST split', 'Worked out by hand for each bill', 'From the customer\'s state, on every line'],
         ['Invoice numbers', 'Easy to skip or repeat one', 'Next number in the series, never repeated'],
         ['Sharing', 'Print, scan or type a message', 'WhatsApp, email or a link, with a UPI QR'],
-        ['Who owes you', 'Checked against the bank by hand', 'Balance on every invoice, aging report, reminders'],
+        ['Pending payments', 'Checked against the bank by hand', 'Balance on every invoice, aging report, reminders'],
         ['GSTR-1', 'Typed into the portal invoice by invoice', 'JSON file to upload, Excel for the offline tool'],
         ['Input tax credit', 'Totalled from supplier bills', 'From purchase invoices, matched with GSTR-2B'],
         ['Your CA', 'Gets a folder of files every month', 'Logs in with the Accountant role'],

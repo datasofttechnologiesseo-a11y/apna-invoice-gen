@@ -51,7 +51,7 @@
                 </div>
                 <div>
                     <label for="embed-supply" class="block text-xs font-semibold text-gray-600 mb-1">Supply</label>
-                    <select id="embed-supply" x-model="supply" @change="recompute()" aria-label="Supply type, within state or between states" class="w-full rounded-lg border-gray-300 focus:border-brand-600 focus:ring-brand-600">
+                    <select id="embed-supply" x-model="supply" @change="recompute()" aria-label="Supply type, within state or between states" class="max-[340px]:pl-2 max-[340px]:pr-7 max-[340px]:text-xs w-full rounded-lg border-gray-300 focus:border-brand-600 focus:ring-brand-600">
                         <option value="intra">In state</option>
                         <option value="inter">Outside</option>
                     </select>

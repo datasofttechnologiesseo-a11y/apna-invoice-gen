@@ -17,10 +17,21 @@
                    class="inline-flex items-center min-h-[40px] px-4 rounded-lg text-sm font-semibold {{ $status === $key ? 'bg-gray-900 text-white' : 'bg-white ring-1 ring-gray-300 text-gray-700 hover:bg-gray-50' }}">{{ $label }} ({{ $key === 'renewals' ? $renewalCount : ($counts[$key] ?? 0) }})</a>
             @endforeach
         </nav>
+        @if (\App\Services\PlanInvoice::ready())
+            <form method="GET" action="{{ route('admin.plan-payments.export') }}" class="flex flex-wrap items-center gap-2">
+                <label for="gst-month" class="text-sm font-medium text-gray-700">GST invoices for</label>
+                <input id="gst-month" type="month" name="month" value="{{ now()->format('Y-m') }}" required class="h-10 rounded-lg border-gray-300 text-sm">
+                <button class="inline-flex items-center min-h-[40px] px-4 rounded-lg bg-white ring-1 ring-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold">Download CSV</button>
+            </form>
+        @endif
     </div>
 
     @if (config('billing.upi_id') === '')
         <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">The plan is switched off: set BILLING_UPI_ID in the server's .env file to take payments.</p>
+    @endif
+
+    @if (config('billing.upi_id') !== '' && ! \App\Services\PlanInvoice::ready())
+        <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">Customers get a plain receipt until BILLING_GSTIN and BILLING_ADDRESS are set in the server's .env file. Once set, payments confirmed before get their GST invoice by email the next morning.</p>
     @endif
 
     @if ($renewals)
@@ -56,6 +67,7 @@
                     <p class="mt-0.5 text-gray-500">
                         Sent {{ $p->created_at->format('d M Y, g:i A') }}@if ($p->ends_on). Plan {{ $p->starts_on->format('d M Y') }} to {{ $p->ends_on->format('d M Y') }}@endif
                         @if ($p->note). Note: {{ $p->note }}@endif
+                        @if ($p->invoice_number)<br>GST invoice {{ $p->invoice_number }}, {{ $p->invoice_date->format('d M Y') }}@endif
                     </p>
                 </div>
                 @if ($p->status !== 'approved' && $p->user)

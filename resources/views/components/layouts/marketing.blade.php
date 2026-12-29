@@ -209,12 +209,7 @@
     @endunless
     <div @class(['relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-9 md:py-11', 'lg:grid lg:grid-cols-12 lg:items-center lg:gap-10' => $art])>
         <div @class(['max-w-3xl', 'lg:col-span-7' => $art])>
-            @if ($eyebrow)
-                <p class="flex items-center gap-2.5 text-sm font-semibold {{ $legal ? 'text-brand-700' : 'text-accent-300' }}">
-{{ $eyebrow }}
-                </p>
-            @endif
-            <h1 class="{{ $eyebrow ? 'mt-3' : '' }} font-display text-4xl md:text-5xl font-extrabold {{ $legal ? 'text-gray-900' : 'text-white' }} leading-[1.12] tracking-tight">{{ $title }}</h1>
+            <h1 class="font-display text-4xl md:text-5xl font-extrabold {{ $legal ? 'text-gray-900' : 'text-white' }} leading-[1.12] tracking-tight">{{ $title }}</h1>
             @if ($lead)
                 <p class="mt-4 text-lg md:text-xl {{ $legal ? 'text-gray-600' : 'text-brand-50' }} leading-relaxed max-w-2xl">{{ $lead }}</p>
             @endif

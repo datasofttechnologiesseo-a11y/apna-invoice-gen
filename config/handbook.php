@@ -219,7 +219,7 @@ return [
                     ['GSTR-1', 'Every issued invoice for a period, split into B2B and B2C, with place of supply and an HSN summary.', 'Monthly or quarterly filing of outward supplies.'],
                     ['GSTR-3B', 'Outward supplies net of credit notes, input tax credit, and net GST payable.', 'Monthly summary return.'],
                     ['Day book', 'Every bill, receipt, payment and expense of a day, with total money in and out.', 'Closing the counter in the evening.'],
-                    ['Receivables aging', 'Who owes you money and for how long, in 0-30, 31-60, 61-90 and 90+ day buckets.', 'Following up on overdue payments.'],
+                    ['Receivables aging', 'Pending payments from customers, in 0-30, 31-60, 61-90 and 90+ day buckets.', 'Following up on overdue payments.'],
                     ['Profit and loss', 'Income minus expenses for the period, excluding GST.', 'Checking whether you are making money.'],
                     ['Expenses', 'All spending by category with GST input separated.', 'Books and ITC checks.'],
                 ]],

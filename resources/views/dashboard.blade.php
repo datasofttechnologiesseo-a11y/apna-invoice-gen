@@ -250,7 +250,7 @@
                             @if ($stats['outstanding'] > 0 && \App\Support\Team::can('invoices.index'))
                                 <div class="mt-auto flex flex-wrap gap-2 pt-4">
                                     <a href="{{ route('invoices.index', ['status' => 'outstanding']) }}" class="inline-flex h-10 items-center rounded-lg bg-accent-400 px-4 text-sm font-semibold text-accent-950 transition hover:bg-accent-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Collect payment</a>
-                                    <a href="{{ route('finance.aging') }}" class="inline-flex h-10 items-center rounded-lg bg-white/15 px-4 text-sm font-semibold text-white transition hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Who owes you</a>
+                                    <a href="{{ route('finance.aging') }}" class="inline-flex h-10 items-center rounded-lg bg-white/15 px-4 text-sm font-semibold text-white transition hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Pending payments</a>
                                 </div>
                             @endif
                         </div>
@@ -473,11 +473,11 @@
                 @endif
 
                 @if ($whoOwes->isNotEmpty())
-                    {{-- Who owes you: the five largest balances, each one tap from a
+                    {{-- Pending payments: the five largest balances, each one tap from a
                          reminder on WhatsApp (or the ledger when there is no mobile). --}}
                     <section class="min-w-0 bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="owes-title">
                         <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-3">
-                            <h2 id="owes-title" class="font-semibold text-gray-900">Who owes you</h2>
+                            <h2 id="owes-title" class="font-semibold text-gray-900">Pending payments</h2>
                             @if (\App\Support\Team::can('customers.index'))
                                 <a href="{{ route('customers.index', ['owing' => 1, 'sort' => 'outstanding']) }}" class="inline-flex items-center py-2.5 -my-2.5 text-sm text-brand-700 hover:text-brand-800 font-semibold">View all</a>
                             @endif

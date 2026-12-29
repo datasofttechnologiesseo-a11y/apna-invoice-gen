@@ -274,7 +274,7 @@ return [
                 ['Reminders by email', 'They go on the due date and 3, 7, 15 and 30 days after, to customers with an email saved, and stop once the bill is paid.'],
                 ['Reminders on WhatsApp', 'One tap from an overdue bill opens WhatsApp with a polite message and the amount due.'],
                 ['A link that needs no login', 'The customer opens the invoice in the browser and downloads the PDF. Each link works for 30 days.'],
-                ['Who owes you', 'Receivables by 0 to 30, 31 to 60, 61 to 90 and over 90 days, so you call the right customer first.'],
+                ['Pending payments', 'Receivables by 0 to 30, 31 to 60, 61 to 90 and over 90 days, so you call the right customer first.'],
                 ['Customer ledger', 'Every bill, payment and credit note with a running balance. Send the statement when there is a doubt.'],
                 ['Advances', 'Take money before the bill, give a receipt voucher, and set it off against the invoice later.'],
             ],

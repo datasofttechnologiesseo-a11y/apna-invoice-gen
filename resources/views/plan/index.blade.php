@@ -90,7 +90,7 @@
                         @foreach ([
                             ['Details received', $waiting->created_at->format('d M Y, g:i A'), 'done'],
                             ['Matching with our bank', 'Reference ' . $waiting->upi_reference, 'now'],
-                            ['Subscription starts', 'We email you the dates and a receipt', 'next'],
+                            ['Subscription starts', 'We email you the dates and a ' . ($billTo ? 'GST invoice' : 'receipt'), 'next'],
                         ] as $i => [$step, $note, $at])
                             <li class="flex gap-3" @if ($at === 'now') aria-current="step" @endif>
                                 <span @class(['flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold',
@@ -144,6 +144,14 @@
                             <x-input-error :messages="$errors->get('months')" class="mt-2" />
                             <p class="mt-2 text-sm text-gray-600">₹{{ $price }} a month, GST included. One plan covers all your businesses and your team.</p>
                         </fieldset>
+
+                        @if ($billTo)
+                            <div class="rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700 ring-1 ring-gray-200">
+                                Your GST invoice will be made out to <strong class="text-gray-900">{{ $billTo['name'] }}</strong>{{ $billTo['gstin'] ? ', GSTIN ' . $billTo['gstin'] : '' }}{{ $billTo['state'] ? ', ' . $billTo['state'] : '' }}.
+                                @unless ($billTo['gstin']) Add your GSTIN first if you want to claim the GST. @endunless
+                                @if (\App\Support\Team::can('company.edit'))<a href="{{ route('company.edit') }}" class="font-semibold text-brand-700 hover:underline">Change it in Company settings</a>@endif
+                            </div>
+                        @endif
 
                         <div>
                             <h2 class="font-semibold text-gray-900">2. Pay {{ $payee }} by UPI</h2>
@@ -225,7 +233,7 @@
                                 <div class="sm:text-right">
                                     <p class="font-semibold {{ ['approved' => 'text-money-700', 'rejected' => 'text-danger-700'][$p->status] ?? 'text-gray-700' }}">{{ $p->statusLabel() }}</p>
                                     @if ($p->starts_on)<p class="text-gray-600">{{ $day($p->starts_on) }} to {{ $day($p->ends_on) }}</p>@endif
-                                    @if ($p->status === 'approved' && (float) $p->amount > 0)<a href="{{ route('plan.receipt', $p) }}" class="inline-flex min-h-[32px] items-center font-semibold text-brand-700 hover:underline">Download receipt</a>@endif
+                                    @if ($p->status === 'approved' && (float) $p->amount > 0 && ! \App\Support\Team::isMember())<a href="{{ route('plan.receipt', $p) }}" class="inline-flex min-h-[32px] items-center font-semibold text-brand-700 hover:underline">Download {{ $p->documentLabel() }}</a>@endif
                                 </div>
                             </li>
                         @endforeach

@@ -22,7 +22,7 @@
             'Wholesalers and distributors', [
                 'IGST for sales to other states, CGST and SGST within your state.',
                 'Transporter, vehicle and e-way bill number printed on the invoice.',
-                'Who owes you, by 30, 60 and 90 days, with reminders by email.',
+                'Pending payments, by 30, 60 and 90 days, with reminders by email.',
             ], 'A wholesaler with a tablet checking cartons on the racks of a godown'],
         'services' => ['Services', 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
             'Service businesses and freelancers', [
@@ -72,8 +72,7 @@
 <section aria-labelledby="lp-who-title" class="bg-white" x-data="{ tab: @js($first) }">
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
         <div class="max-w-2xl">
-            <p class="text-sm font-semibold text-brand-700">Who it is for</p>
-            <h2 id="lp-who-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">For every kind of Indian business</h2>
+            <h2 id="lp-who-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">For every kind of Indian business</h2>
             <p class="mt-3 text-base leading-relaxed text-gray-700">One person or a team, goods or services, one state or many. The same account fits how you bill.</p>
         </div>
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\PlanMail;
 use App\Models\AuditLog;
 use App\Models\PlanPayment;
+use App\Services\PlanInvoice;
 use App\Services\PlanService;
 use App\Services\ReferralRewards;
 use App\Support\UpiQr;
@@ -45,21 +46,28 @@ class PlanController extends Controller
             'referralMonths' => $plans->enabled() && ! $user->hasLifetimeFreeAccess() ? ReferralRewards::monthsLeft($user) : 0,
             'referralPeriod' => PlanService::nextPeriod($user, 1),
             'draft' => $draft,
+            'billTo' => PlanInvoice::ready() ? PlanInvoice::buyer($user) : null,
             'payments' => $plans->enabled() ? PlanPayment::where('user_id', $user->id)->latest('id')->limit(24)->get() : collect(),
         ]);
     }
 
-    /** A receipt for a confirmed payment. Months earned by referring friends cost nothing and have none. */
+    /** The GST invoice, or receipt, for a confirmed payment. Months earned by referring friends cost nothing and have none. */
     public function receipt(Request $request, PlanPayment $planPayment): Response
     {
+        // The owner's own paper: it can name another of their businesses, which a team member may not see.
+        abort_if(\App\Support\Team::isMember(), 403, 'Only the owner of the business can download this.');
         $payment = $planPayment;
         abort_unless($payment->user_id === $request->user()->id && $payment->status === 'approved' && (float) $payment->amount > 0, 404);
 
-        return self::receiptPdf($payment)->download("Apna-Invoice-receipt-{$payment->receiptNumber()}.pdf");
+        return self::receiptPdf($payment)->download($payment->documentFile());
     }
 
     public static function receiptPdf(PlanPayment $payment)
     {
+        if ($payment->invoice_number) {
+            return Pdf::loadView('plan.tax-invoice', ['payment' => $payment])->setPaper('A4');
+        }
+
         return Pdf::loadView('plan.receipt', ['payment' => $payment, 'user' => $payment->user, 'company' => $payment->user?->companies()->orderBy('id')->first()])->setPaper('A4');
     }
 

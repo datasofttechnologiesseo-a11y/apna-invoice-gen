@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Http\Controllers\PlanController;
 use App\Models\PlanPayment;
 use App\Models\User;
+use App\Services\PlanInvoice;
 use App\Services\PlanService;
 use App\Services\ReferralRewards;
 use Illuminate\Bus\Queueable;
@@ -38,7 +39,7 @@ class PlanMail extends Mailable
             "You reported a payment of ₹{$p->amount} for {$p->periodLabel()} (UPI reference {$p->upi_reference}).",
             $open ? 'We are matching it with our bank account. You can issue invoices and make quotations in the meantime.'
                 : 'We are matching it with our bank account. Your subscription starts as soon as it is confirmed.',
-            'We will email you the dates and a receipt.',
+            'We will email you the dates and a ' . (PlanInvoice::ready() ? 'GST invoice' : 'receipt') . '.',
         ], 'See its progress', route('plan.index'));
     }
 
@@ -47,7 +48,17 @@ class PlanMail extends Mailable
         return new self('Your Apna Invoice subscription is active', [
             "Hello {$p->user->name},",
             "We received your payment of ₹{$p->amount} (UPI reference {$p->upi_reference}).",
-            "Your subscription runs from {$p->starts_on->format('d M Y')} to {$p->ends_on->format('d M Y')}. Your receipt is attached.",
+            "Your subscription runs from {$p->starts_on->format('d M Y')} to {$p->ends_on->format('d M Y')}. Your {$p->documentLabel()} is attached.",
+        ], 'Open your subscription', route('plan.index'), $p);
+    }
+
+    /** For a payment confirmed before its invoice could be issued. */
+    public static function invoice(PlanPayment $p): self
+    {
+        return new self('GST invoice for your Apna Invoice subscription', [
+            "Hello {$p->user->name},",
+            "The GST invoice {$p->invoice_number} for your payment of ₹{$p->amount} is attached.",
+            'You can also download it on the Subscription page.',
         ], 'Open your subscription', route('plan.index'), $p);
     }
 
@@ -143,7 +154,7 @@ class PlanMail extends Mailable
         $p = $this->receiptFor;
 
         return $p && (float) $p->amount > 0
-            ? [Attachment::fromData(fn () => PlanController::receiptPdf($p)->output(), "Apna-Invoice-receipt-{$p->receiptNumber()}.pdf")->withMime('application/pdf')]
+            ? [Attachment::fromData(fn () => PlanController::receiptPdf($p)->output(), $p->documentFile())->withMime('application/pdf')]
             : [];
     }
 

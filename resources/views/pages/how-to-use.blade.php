@@ -75,10 +75,7 @@
             <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
             <div class="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
                 <div class="lg:col-span-5">
-                    <p class="flex items-center gap-2.5 text-sm font-semibold text-accent-300">
-How to use Apna Invoice
-                    </p>
-                    <h1 class="mt-3 font-display text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl md:text-5xl">How to make a GST invoice online</h1>
+                    <h1 class="font-display text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl md:text-5xl">How to make a GST invoice online</h1>
                     <p class="mt-4 text-lg leading-relaxed text-brand-50">Watch the tutorial in Hindi, or follow the written steps below. From sign-up to your first invoice, payments and the monthly GST returns.</p>
                     <div class="mt-6 flex flex-wrap items-center gap-3">
                         <a href="{{ auth()->check() ? route('dashboard') : route('register') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-300">{{ auth()->check() ? 'Go to dashboard' : 'Sign up for free' }}</a>

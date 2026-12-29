@@ -292,7 +292,7 @@ class DeepCheckDec2026Test extends TestCase
         $mh = State::factory()->create(['name' => 'Maharashtra', 'gst_code' => '27']);
         $ka = State::factory()->create(['name' => 'Karnataka', 'gst_code' => '29']);
         $company = Company::factory()->recycle($user)->create([
-            'state_id' => $hr->id, 'city' => 'Faridabad', 'postal_code' => '121004', 'gstin' => '06AWZPK0657L3ZR',
+            'state_id' => $hr->id, 'city' => 'Faridabad', 'postal_code' => '121004', 'gstin' => '06AAACT2727Q1Z0',
         ]);
         $user->forceFill(['active_company_id' => $company->id])->save();
         $customer = $user->customers()->create([
@@ -368,7 +368,7 @@ class DeepCheckDec2026Test extends TestCase
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-10 11:00:00'));
         $user = User::factory()->create();
         $state = State::factory()->create(['name' => 'Haryana', 'gst_code' => '06']);
-        $company = Company::factory()->recycle($user)->create(['state_id' => $state->id, 'gstin' => '06AWZPK0657L3ZR']);
+        $company = Company::factory()->recycle($user)->create(['state_id' => $state->id, 'gstin' => '06AAACT2727Q1Z0']);
         $user->forceFill(['active_company_id' => $company->id])->save();
         $customer = $user->customers()->create(['name' => 'Patel Stores', 'state_id' => $state->id, 'country' => 'India', 'company_id' => $company->id]);
         $this->actingAs($user)->post(route('invoices.store'), [

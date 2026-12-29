@@ -29,8 +29,7 @@
 <section id="lp-devices" aria-labelledby="lp-devices-title" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
         <div class="max-w-2xl">
-            <p class="text-sm font-semibold text-brand-700">Computer and phone</p>
-            <h2 id="lp-devices-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">One account, on your computer and your phone</h2>
+            <h2 id="lp-devices-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">One account, on your computer and your phone</h2>
             <p class="mt-3 leading-relaxed text-gray-600">Bill at the counter on your phone. Do purchases, GST returns and reports on the office computer. Both show the same books.</p>
         </div>
 
@@ -42,8 +41,7 @@
                               alt="The list of invoices on a laptop with what is paid, not yet due and overdue" />
                 </div>
                 <div class="p-6 sm:p-7">
-                    <p class="text-sm font-semibold text-brand-700">{{ $computer[0] }}</p>
-                    <h3 class="mt-1 font-display text-xl font-bold text-gray-900">{{ $computer[1] }}</h3>
+                    <h3 class="font-display text-xl font-bold text-gray-900">{{ $computer[1] }}</h3>
                     <ul class="mt-4 space-y-2.5 text-[15px] leading-relaxed text-gray-800">
                         @foreach ($computer[2] as $point)
                             <li class="flex gap-3">
@@ -69,8 +67,7 @@
                               class="!mx-0 -ml-[3%] !w-[29%] origin-bottom rotate-[5deg] translate-y-[14%]" />
                 </div>
                 <div class="relative z-10 bg-white p-6 sm:p-7">
-                    <p class="text-sm font-semibold text-accent-800">{{ $phone[0] }}</p>
-                    <h3 class="mt-1 font-display text-xl font-bold text-gray-900">{{ $phone[1] }}</h3>
+                    <h3 class="font-display text-xl font-bold text-gray-900">{{ $phone[1] }}</h3>
                     <ul class="mt-4 space-y-2.5 text-[15px] leading-relaxed text-gray-800">
                         @foreach ($phone[2] as $point)
                             <li class="flex gap-3">

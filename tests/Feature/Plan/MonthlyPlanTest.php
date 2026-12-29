@@ -35,7 +35,7 @@ class MonthlyPlanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['billing.upi_id' => 'shop@okbank']);
+        config(['billing.upi_id' => 'shop@okbank', 'billing.gstin' => '']);
         Mail::fake();
         $this->travelTo('2027-01-05 10:00');
         [$this->user, $this->company, $this->customer] = $this->account();
@@ -506,6 +506,92 @@ class MonthlyPlanTest extends TestCase
             ['2027-03-30', 'Subscribe by 31 Mar 2027 to go on billing'],
             ['2027-04-01', 'Subscribe to continue invoicing'],
         ], $sent);
+    }
+
+    public function test_a_confirmed_payment_gets_a_numbered_gst_invoice_that_never_changes(): void
+    {
+        config(['billing.gstin' => '06AAACT2727Q1ZW', 'billing.address' => 'Test Market, Faridabad']);
+        State::firstOrCreate(['gst_code' => '06'], ['name' => 'Haryana', 'code' => 'HR']);
+        $plans = app(PlanService::class);
+        $admin = $this->admin();
+
+        // Maharashtra pays IGST.
+        $this->actingAs($this->user)->get(route('plan.index'))->assertSee('Your GST invoice will be made out to')->assertSee($this->company->name);
+        $a = $plans->report($this->user, 1, '100000000001');
+        $this->assertNull($a->invoice_number);
+        $plans->approve($a, $admin);
+        $a->refresh();
+        $this->assertSame('AI/26-27/00001', $a->invoice_number);
+        $this->assertEquals(['rate' => 18, 'taxable' => 168.64, 'igst' => 30.36, 'cgst' => 0, 'sgst' => 0], $a->billing['tax']);
+
+        // Haryana pays CGST and SGST; the number runs on.
+        [$local, $company] = $this->account();
+        $company->update(['state_id' => State::firstWhere('gst_code', '06')->id]);
+        $b = $plans->report($local, 3, '100000000002');
+        $plans->approve($b, $admin);
+        $b->refresh();
+        $this->assertSame('AI/26-27/00002', $b->invoice_number);
+        $this->assertEquals(['rate' => 18, 'taxable' => 505.94, 'igst' => 0, 'cgst' => 45.53, 'sgst' => 45.53], $b->billing['tax']);
+        foreach ([1, 3, 6, 12] as $m) {
+            foreach ([true, false] as $inter) {
+                $t = \App\Services\PlanInvoice::tax($m * 199, $inter);
+                $this->assertEqualsWithDelta($m * 199, $t['taxable'] + $t['igst'] + $t['cgst'] + $t['sgst'], 0.001);
+            }
+        }
+
+        // A payment we did not find keeps no customer details; found later, it gets its invoice.
+        [$late] = $this->account();
+        $x = $plans->report($late, 1, '100000000009');
+        $this->assertTrue($plans->reject($x, $admin, null));
+        $this->assertNull($x->fresh()->billing);
+        $plans->approve($x->fresh(), $admin);
+        $this->assertSame('AI/26-27/00003', $x->fresh()->invoice_number);
+
+        // Issued: a later change of name does not reach it.
+        $old = $this->company->name;
+        $this->company->update(['name' => 'Renamed Traders']);
+        $html = view('plan.tax-invoice', ['payment' => $a->fresh()])->render();
+        foreach (['Tax invoice', 'AI/26-27/00001', '06AAACT2727Q1ZW', 'Maharashtra (27)', '997331', '168.64', '30.36', '199.00', e($old)] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $this->assertStringNotContainsString('Renamed Traders', $html);
+        $this->get(route('plan.index'))->assertSee('Download GST invoice');
+        $this->get(route('plan.receipt', $a))->assertOk()->assertDownload('Apna-Invoice-GST-invoice-AI-26-27-00001.pdf');
+        $this->assertStringContainsString('Your GST invoice is attached', PlanMail::confirmed($a)->render());
+
+        // Next financial year starts at 1 again. A month from referrals has no invoice.
+        $this->travelTo('2027-04-02');
+        $c = $plans->report($this->user, 1, '100000000003');
+        $plans->approve($c, $admin);
+        $this->assertSame('AI/27-28/00001', $c->fresh()->invoice_number);
+
+        $csv = $this->actingAs($admin)->get(route('admin.plan-payments.export', ['month' => '2027-01']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('AI/26-27/00002', $csv);
+        $this->assertStringContainsString('06-Haryana', $csv);
+        $this->assertStringNotContainsString('AI/27-28', $csv);
+        $this->actingAs($this->user)->get(route('admin.plan-payments.export', ['month' => '2027-01']))->assertForbidden();
+    }
+
+    public function test_payments_confirmed_before_the_gstin_was_set_get_their_invoice_once(): void
+    {
+        $plans = app(PlanService::class);
+        $p = $plans->report($this->user, 1, '200000000001');
+        $admin = $this->admin();
+        $plans->approve($p, $admin);
+        $this->assertNull($p->fresh()->invoice_number);
+        $this->user->forceFill(['referred_friends' => 10])->save();
+        $this->assertTrue($plans->useReferralMonth($this->user));
+        $this->artisan('plan:invoices')->assertSuccessful();
+        Mail::assertNothingSent();
+        $this->actingAs($admin)->get(route('admin.plan-payments.index'))->assertSee('BILLING_GSTIN');
+
+        config(['billing.gstin' => '06AAACT2727Q1ZW', 'billing.address' => 'Test Market, Faridabad']);
+        $this->artisan('plan:invoices')->expectsOutput('1 issued.');
+        $this->artisan('plan:invoices')->expectsOutput('0 issued.');
+        $this->assertSame('AI/26-27/00001', $p->fresh()->invoice_number);
+        Mail::assertSentCount(1);
+        Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo($this->user->email) && count($m->attachments()) === 1 && str_contains($m->render(), 'AI/26-27/00001'));
+        $this->actingAs($admin)->get(route('admin.plan-payments.index', ['status' => 'approved']))->assertSee('GST invoice AI/26-27/00001')->assertDontSee('BILLING_GSTIN');
     }
 
     public function test_renewal_emails_go_five_days_and_one_day_before_and_the_day_after(): void

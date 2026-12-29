@@ -7,7 +7,7 @@
         ['GST on each bill', 'Worked out by hand, line by line', 'CGST and SGST, or IGST, from the customer’s state'],
         ['Sending the bill', 'A photo of the page on WhatsApp', 'A PDF or link on WhatsApp, with a UPI QR to pay'],
         ['GSTR-1', 'Typed into the portal one invoice at a time', 'One JSON file uploaded on the GST portal'],
-        ['Who owes you', 'Turning the pages of the khata', 'Unpaid bills by 30, 60 and 90 days, with reminders'],
+        ['Pending payments', 'Turning the pages of the khata', 'Unpaid bills by 30, 60 and 90 days, with reminders'],
         ['Stock', 'Counted at the end of the month', 'Updated with every sale and purchase'],
         ['If the book or laptop is lost', 'The records go with it', 'Your books are online. Download them any time'],
     ];
@@ -15,8 +15,7 @@
 <section aria-labelledby="lp-compare-title" class="bg-white">
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
         <div class="max-w-2xl">
-            <p class="text-sm font-semibold text-brand-700">Why switch</p>
-            <h2 id="lp-compare-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">From the bill book and Excel to Apna Invoice</h2>
+            <h2 id="lp-compare-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">From the bill book and Excel to Apna Invoice</h2>
         </div>
 
         {{-- Desktop: a table. --}}

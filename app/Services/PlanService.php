@@ -235,6 +235,7 @@ class PlanService
         $payment = new PlanPayment(['months' => $months, 'amount' => $months * (int) config('billing.price'), 'upi_reference' => $reference]);
         $payment->user_id = $user->id;
         $payment->status = 'pending';
+        $payment->billing = ['buyer' => PlanInvoice::buyer($user)];
         try {
             $payment->save();
         } catch (\Illuminate\Database\UniqueConstraintViolationException) {
@@ -260,12 +261,12 @@ class PlanService
             [$start, $end] = self::nextPeriod($user, $row->months);
 
             $row->forceFill(['status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'note' => null,
-                'reviewed_by' => $admin->id, 'reviewed_at' => now()])->save();
+                'reviewed_by' => $admin->id, 'reviewed_at' => now()] + PlanInvoice::issue($row, $user))->save();
             $user->forceFill(['plan_ends_on' => $end])->save();
             $payment->setRawAttributes($row->getAttributes(), true);
 
             return true;
-        });
+        }, 3);
     }
 
     /**
@@ -309,7 +310,7 @@ class PlanService
     public function reject(PlanPayment $payment, User $admin, ?string $note): bool
     {
         $done = PlanPayment::whereKey($payment->id)->where('status', 'pending')
-            ->update(['status' => 'rejected', 'note' => $note, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]) === 1;
+            ->update(['status' => 'rejected', 'billing' => null, 'note' => $note, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]) === 1;
         $payment->refresh();
 
         return $done;

@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Company;
+use App\Models\PlanPayment;
+use App\Models\State;
+use App\Models\User;
+
+/**
+ * Our own GST invoice for a subscription payment. The price includes GST, so
+ * the tax is taken out of it: CGST and SGST for a customer in our state, IGST
+ * for any other. Without BILLING_GSTIN there is a plain payment receipt instead.
+ */
+class PlanInvoice
+{
+    public static function ready(): bool
+    {
+        return (string) config('billing.gstin') !== '';
+    }
+
+    /** Whom the invoice is made out to: the business open now, or the first one. */
+    public static function buyer(User $user): array
+    {
+        $own = $user->companies()->with('state')->orderBy('id')->get();
+        $company = $own->firstWhere('id', $user->active_company_id) ?? $own->first();
+        $gstin = strtoupper(trim((string) $company?->gstin));
+        $state = $gstin !== '' ? State::firstWhere('gst_code', substr($gstin, 0, 2)) ?? $company->state : $company?->state;
+
+        return [
+            'name' => $company?->name ?: $user->name,
+            'gstin' => $gstin ?: null,
+            'address' => collect([$company?->address_line1, $company?->address_line2, $company?->city, $company?->postal_code])->filter()->implode(', ') ?: null,
+            'state' => $state?->name,
+            'state_code' => $state?->gst_code,
+        ];
+    }
+
+    /** What to store on a payment when its invoice is issued. Call inside a transaction. */
+    public static function issue(PlanPayment $payment, User $user): array
+    {
+        if (! self::ready() || $payment->invoice_number || (float) $payment->amount <= 0) {
+            return [];
+        }
+
+        $gstin = strtoupper((string) config('billing.gstin'));
+        $home = State::firstWhere('gst_code', substr($gstin, 0, 2));
+        $buyer = $payment->billing['buyer'] ?? self::buyer($user);
+        // No state on record: the place of supply is where we are.
+        $buyer['state_code'] ??= $home?->gst_code ?? substr($gstin, 0, 2);
+        $buyer['state'] ??= $home?->name;
+
+        $today = now();
+        [$from, $to] = Company::financialYearFor($today);
+        $series = sprintf('AI/%02d-%02d/', $from % 100, $to % 100);
+        $last = PlanPayment::where('invoice_number', 'like', $series . '%')->lockForUpdate()->max('invoice_number');
+
+        return [
+            'invoice_number' => $series . str_pad((string) ((int) substr((string) $last, strlen($series)) + 1), 5, '0', STR_PAD_LEFT),
+            'invoice_date' => $today->toDateString(),
+            'billing' => [
+                'buyer' => $buyer,
+                'seller' => ['name' => config('billing.payee'), 'gstin' => $gstin, 'address' => config('billing.address'), 'state' => $home?->name, 'state_code' => substr($gstin, 0, 2)],
+                'sac' => (string) config('billing.sac'),
+                'tax' => self::tax((float) $payment->amount, $buyer['state_code'] !== substr($gstin, 0, 2)),
+            ],
+        ];
+    }
+
+    /** Taxable value and tax always add up to the amount paid. */
+    public static function tax(float $amount, bool $interstate): array
+    {
+        $rate = (float) config('billing.gst_rate');
+        $part = fn (float $r) => round($amount * $r / (100 + $rate), 2);
+        $igst = $interstate ? $part($rate) : 0.0;
+        $half = $interstate ? 0.0 : $part($rate / 2);
+
+        return ['rate' => $rate, 'taxable' => round($amount - $igst - 2 * $half, 2), 'igst' => $igst, 'cgst' => $half, 'sgst' => $half];
+    }
+}

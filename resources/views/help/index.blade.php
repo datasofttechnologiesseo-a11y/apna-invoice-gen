@@ -268,7 +268,7 @@
                             'id' => 'dashboard',
                             'n' => 12,
                             'title' => 'The dashboard',
-                            'desc' => 'The dashboard shows <strong>Sales this month</strong>, <strong>Received this month</strong>, <strong>Outstanding receivables</strong> and <strong>Payables</strong>, then a <em>Needs attention</em> list (overdue bills, returns due, bank lines to review, low stock), the GST returns due, who owes you, and trends.',
+                            'desc' => 'The dashboard shows <strong>Sales this month</strong>, <strong>Received this month</strong>, <strong>Outstanding receivables</strong> and <strong>Payables</strong>, then a <em>Needs attention</em> list (overdue bills, returns due, bank lines to review, low stock), the GST returns due, pending payments, and trends.',
                             'cta' => ['label' => 'Open dashboard', 'href' => route('dashboard')],
                             'tips' => [
                                 '<strong>Outstanding</strong> is everything issued but not fully paid: the amount still to collect.',

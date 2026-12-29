@@ -36,8 +36,7 @@
 <section id="everything" aria-labelledby="lp-all-title" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
         <div class="max-w-2xl">
-            <p class="text-sm font-semibold text-brand-700">All in one place</p>
-            <h2 id="lp-all-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Billing, GST, stock and money, in one app</h2>
+            <h2 id="lp-all-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Billing, GST, stock and money, in one app</h2>
             <p class="mt-3 leading-relaxed text-gray-600">Works in the browser on a phone or a computer. Add it to your home screen and it opens like an app.</p>
         </div>
         <ul class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

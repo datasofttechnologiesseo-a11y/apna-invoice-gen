@@ -86,8 +86,7 @@
 
     {{-- The steps, each marked with where it happens. --}}
     <section id="how-it-works" aria-labelledby="steps-title" class="scroll-mt-20 pt-10 md:pt-14">
-        <p class="text-sm font-semibold text-brand-700">How it works</p>
-        <h2 id="steps-title" class="mt-2 {{ $h2 }}">{{ $page['steps_title'] }}</h2>
+        <h2 id="steps-title" class="{{ $h2 }}">{{ $page['steps_title'] }}</h2>
         <ol class="mt-8 grid gap-5 md:grid-cols-3">
             @foreach ($page['steps'] as $i => [$name, $text, $where])
                 @php [$label, $chip, $dot] = $tones[$where]; @endphp

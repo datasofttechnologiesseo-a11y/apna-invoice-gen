@@ -116,7 +116,7 @@
             'features' => [
                 ['Day book', 'Every bill, receipt, payment and expense of the day in one list, with total money in and out.'],
                 ['Profit and loss', 'Accrual, cash and GST views, net of credit notes and blocked credit.'],
-                ['Aging', 'Who owes you and whom you owe, by 0 to 30, 31 to 60, 61 to 90 and over 90 days.'],
+                ['Aging', 'Pending payments from customers and to vendors, by 0 to 30, 31 to 60, 61 to 90 and over 90 days.'],
                 ['Registers and ledgers', 'Sales, purchases, receipts, credit notes and a running ledger for each customer.'],
                 ['Excel, CSV, PDF, print', 'Every report and list, for any month, quarter or year.'],
                 ['Accounting XML', 'Sales, credit and debit notes and receipts of any period, with their ledgers, for your CA to import.'],
@@ -254,15 +254,18 @@
     {{-- Each area: the real screen beside the details, alternating sides. --}}
     @foreach ($sections as $i => $s)
         <section id="{{ $s['id'] }}" class="scroll-mt-20 pt-10 md:pt-14" aria-labelledby="{{ $s['id'] }}-title">
-            <div class="grid items-center gap-8 lg:gap-12 {{ ! empty($s['mobile']) ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : 'lg:grid-cols-2' }}">
+            <div class="grid items-start gap-6 lg:gap-8 {{ ! empty($s['mobile']) ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : ($i % 2 === 1 ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]') }}">
                 <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-2' : '' }}">
                     <h2 id="{{ $s['id'] }}-title" class="font-display text-2xl md:text-[1.75rem] font-bold leading-tight text-gray-900">{{ $s['title'] }}</h2>
                     <p class="mt-2 text-gray-600 text-[1.0625rem] leading-relaxed">{{ $s['intro'] }}</p>
-                    <dl class="mt-6 space-y-4">
+                    <dl class="mt-6 grid gap-3 sm:grid-cols-2">
                         @foreach ($s['features'] as [$name, $body])
-                            <div class="border-l-2 border-brand-200 pl-4">
-                                <dt class="font-semibold text-gray-900">{{ $name }}</dt>
-                                <dd class="mt-0.5 text-sm text-gray-600 leading-relaxed">{{ $body }}</dd>
+                            <div class="sm:odd:last:col-span-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 transition hover:shadow-md hover:ring-brand-300">
+                                <dt class="flex items-start gap-2.5 font-semibold leading-snug text-gray-900">
+                                    <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700" aria-hidden="true"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                                    {{ $name }}
+                                </dt>
+                                <dd class="mt-1.5 text-sm text-gray-600 leading-relaxed">{{ $body }}</dd>
                             </div>
                         @endforeach
                     </dl>
@@ -274,7 +277,7 @@
                         </ul>
                     @endif
                 </div>
-                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }}">
+                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }} lg:sticky lg:top-24">
                     <x-stage :tone="['teal', 'amber', 'green', 'blue'][$i % 4]" class="p-4 sm:p-7"><x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url'] ?? null" :mobile="! empty($s['mobile'])" /></x-stage>
                 </div>
             </div>

@@ -31,6 +31,13 @@ return [
     'payee' => env('BILLING_PAYEE', 'Datasoft Technologies'),
     'upi_id' => trim((string) env('BILLING_UPI_ID', '')),
 
+    // On the GST invoice for a subscription payment. They belong in .env, not
+    // here. Without a GSTIN a plain payment receipt is given instead.
+    'gstin' => strtoupper(trim((string) env('BILLING_GSTIN', ''))),
+    'address' => trim((string) env('BILLING_ADDRESS', '')),
+    'gst_rate' => 18, // included in the price
+    'sac' => (string) env('BILLING_SAC', '997331'), // right to use computer software
+
     'email' => (require __DIR__ . '/contacts.php')['email'],
 
     // Accounts registered before this day (midnight, Indian time) need no plan

@@ -7,9 +7,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * "Install Apna Invoice" on phones: offered on the public site and sign-in
- * pages, where people arrive from a search, and on the dashboard; kept off
- * app screens that have their own bottom bars. The site must stay
+ * "Install Apna Invoice" on phones: offered on the public site, where
+ * people arrive from a search, and on the dashboard; kept off the sign-in and
+ * sign-up forms, which it covered on a phone, and off app screens that have their own bottom bars. The site must stay
  * installable: a manifest that names the app and its icons.
  */
 class InstallAppPromptTest extends TestCase
@@ -18,11 +18,11 @@ class InstallAppPromptTest extends TestCase
 
     private const BAR = 'aria-label="Install Apna Invoice"';
 
-    public function test_the_home_page_and_sign_in_pages_offer_install(): void
+    public function test_the_home_page_offers_install_and_the_sign_in_forms_stay_clear(): void
     {
         $this->get('/')->assertOk()->assertSee(self::BAR, false)->assertSee('beforeinstallprompt', false);
-        $this->get(route('login'))->assertOk()->assertSee(self::BAR, false);
-        $this->get(route('register'))->assertOk()->assertSee(self::BAR, false);
+        $this->get(route('login'))->assertOk()->assertDontSee(self::BAR, false);
+        $this->get(route('register'))->assertOk()->assertDontSee(self::BAR, false);
     }
 
     public function test_public_content_pages_offer_install(): void

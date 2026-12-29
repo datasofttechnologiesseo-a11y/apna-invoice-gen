@@ -36,6 +36,27 @@ class PlanPaymentController extends Controller
         ]);
     }
 
+    /** Our own GST invoices of a month, for filing. */
+    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $month = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $request->validate(['month' => ['required', 'date_format:Y-m']])['month']);
+        $rows = PlanPayment::whereNotNull('invoice_number')->whereBetween('invoice_date', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])->orderBy('invoice_number')->get();
+        // A name typed by a customer must not run as a formula in Excel.
+        $text = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v;
+
+        return response()->streamDownload(function () use ($rows, $text) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Invoice number', 'Invoice date', 'Customer', 'GSTIN', 'Place of supply', 'SAC', 'Rate %', 'Taxable value', 'IGST', 'CGST', 'SGST', 'Invoice value', 'UPI reference'], escape: '');
+            foreach ($rows as $p) {
+                $b = $p->billing;
+                fputcsv($out, [$p->invoice_number, $p->invoice_date->format('d-m-Y'), $text($b['buyer']['name']), $text($b['buyer']['gstin']), $b['buyer']['state_code'] . '-' . $b['buyer']['state'],
+                    $b['sac'], $b['tax']['rate'], ...array_map(fn ($k) => number_format($b['tax'][$k], 2, '.', ''), ['taxable', 'igst', 'cgst', 'sgst']), $p->amount, $text($p->upi_reference)], escape: '');
+            }
+            fclose($out);
+        }, 'Apna-Invoice-GST-invoices-' . $month->format('Y-m') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function approve(Request $request, PlanPayment $payment, PlanService $plans): RedirectResponse
     {
         if (! $plans->approve($payment, $request->user())) {

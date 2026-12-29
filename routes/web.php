@@ -609,6 +609,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Plan payments reported by customers, to confirm against the bank.
         Route::get('/plan-payments', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'index'])->name('plan-payments.index');
+        Route::get('/plan-payments/export', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'export'])->name('plan-payments.export');
         Route::post('/plan-payments/{payment}/approve', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'approve'])->name('plan-payments.approve');
         Route::post('/plan-payments/{payment}/reject', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'reject'])->name('plan-payments.reject');
 
