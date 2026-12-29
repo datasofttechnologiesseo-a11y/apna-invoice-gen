@@ -62,7 +62,7 @@ export const type = {
   body: { fontFamily: fonts.body, fontSize: 15 },
   label: { fontFamily: fonts.semibold, fontSize: 13 },
   small: { fontFamily: fonts.body, fontSize: 12 },
-  overline: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 0.9, textTransform: 'uppercase' as const },
+  overline: { fontFamily: fonts.semibold, fontSize: 13 },
 } as const;
 
 export const shadow = {

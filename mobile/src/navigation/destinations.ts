@@ -44,7 +44,7 @@ export const DESTINATIONS: Destination[] = [
   d('Bank matching', 'Match the statement with your books', 'swap-horizontal', '/bank', 'bank reconciliation statement match upload', { area: 'bank' }),
   d('Reports', 'All registers, in Excel or PDF', 'bar-chart-outline', '/reports', 'reports registers sales purchase day book excel csv pdf export ca accountant', { area: 'reports' }),
   d('Profit & loss', 'Income, expenses and profit', 'trending-up', '/reports/pnl', 'profit loss p&l pnl hisaab income munafa', { area: 'reports' }),
-  d('Receivables ageing', 'Who owes you, and for how long', 'hourglass-outline', '/reports/aging', 'receivables outstanding dues udhaar udhar unpaid pending baki aging ageing उधार', { area: 'reports' }),
+  d('Receivables ageing', 'Pending payments, by age', 'hourglass-outline', '/reports/aging', 'receivables outstanding dues udhaar udhar unpaid pending baki aging ageing उधार', { area: 'reports' }),
 
   d('Company details', 'Name, GSTIN, address', 'business-outline', '/settings', 'company business gstin pan address firm switch add settings', { area: 'company_settings' }),
   d('Bank account and UPI QR', 'Printed on every bill', 'card-outline', '/settings/bank', 'bank account ifsc upi id qr code scan gpay phonepe paytm payment', { area: 'company_settings' }),

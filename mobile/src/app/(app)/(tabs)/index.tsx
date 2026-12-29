@@ -178,7 +178,7 @@ function Body({ d }: { d: Dashboard }) {
       {d.aging?.some((a) => a.amount > 0) ? (
         <Block i={5}>
           <Card>
-            <SectionTitle title="Who owes, by age" action="Collect" onAction={() => router.push('/invoices?status=outstanding')} />
+            <SectionTitle title="Pending payments" action="Collect" onAction={() => router.push('/invoices?status=outstanding')} />
             <RowBars
               rows={d.aging.map((a, i) => ({ key: a.bucket, label: a.label, hint: `${a.count} inv`, value: a.amount, color: [colors.teal, colors.amber, '#F97316', colors.red][i] }))}
             />

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -13,7 +14,7 @@ import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { date } from '@/utils/format';
 import { forgetEntries } from '@/offline/outbox';
-import { colors } from '@/theme';
+import { colors, gradient, radius } from '@/theme';
 
 /** The plan in one or two lines, or null when there is nothing to say. */
 function planLines(p?: PlanStatus): { title: string; detail: string } | null {
@@ -78,9 +79,28 @@ export default function Account() {
 
   return (
     <Screen nav="back" title="Profile & account">
-      <Card>
-        <KeyValue label="Name" value={user?.name ?? ''} />
-        <KeyValue label="Email" value={user?.email ?? ''} />
+      <LinearGradient
+        colors={gradient.hero}
+        locations={gradient.heroLocations}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ borderRadius: radius.xl, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ width: 56, height: 56, borderRadius: radius.lg, backgroundColor: colors.amber, alignItems: 'center', justifyContent: 'center' }}>
+          <AppText variant="h1" color={colors.navy}>
+            {(user?.name ?? '').trim().charAt(0).toUpperCase()}
+          </AppText>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="h2" color={colors.onDark} numberOfLines={2}>
+            {user?.name ?? ''}
+          </AppText>
+          <AppText variant="small" color={colors.onDarkMuted} numberOfLines={1} style={{ fontSize: 14 }}>
+            {user?.email ?? ''}
+          </AppText>
+        </View>
+      </LinearGradient>
+
+      <Card style={{ marginTop: 12 }}>
         {user?.phone ? <KeyValue label="Mobile" value={user.phone} /> : null}
         {company ? <KeyValue label="Business" value={company.name} /> : null}
         {company?.gstin ? <KeyValue label="GSTIN" value={company.gstin} /> : null}
@@ -90,9 +110,9 @@ export default function Account() {
       </AppText>
 
       {plan ? (
-        <Card style={{ marginTop: 12 }}>
+        <Card style={{ marginTop: 12, borderLeftWidth: 4, borderLeftColor: colors.teal }}>
           <AppText variant="small" color={colors.textMuted}>
-            Plan
+            Subscription
           </AppText>
           <AppText variant="h3">{plan.title}</AppText>
           <AppText variant="small" color={colors.textBody} style={{ fontSize: 14, lineHeight: 20 }}>
