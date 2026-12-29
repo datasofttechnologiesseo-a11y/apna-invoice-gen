@@ -277,6 +277,8 @@ export type PlanStatus = {
   ends_on: string | null;
   ending_soon: boolean;
   notice_until: string | null;
+  /** Registered before 2027. Missing from older servers. */
+  early?: boolean;
   /** Quotations are counted on their own. */
   can_quote: boolean;
   quotes: number;

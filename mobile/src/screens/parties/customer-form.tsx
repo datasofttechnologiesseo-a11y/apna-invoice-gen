@@ -111,7 +111,7 @@ export function CustomerForm({ initial, title, bottom, onSaved }: { initial?: Cu
 
       <Overline>Billing address</Overline>
       <Card>
-        <TextField label="Address line 1" value={f.address_line1} onChangeText={set('address_line1')} placeholder="Shop / building, street" error={errors.address_line1} />
+        <TextField label="Address line 1" value={f.address_line1} onChangeText={set('address_line1')} placeholder="Office / building, street" error={errors.address_line1} />
         <TextField label="Address line 2" value={f.address_line2} onChangeText={set('address_line2')} placeholder="Area, landmark" error={errors.address_line2} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1.4 }}>

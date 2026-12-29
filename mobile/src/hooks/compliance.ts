@@ -123,7 +123,7 @@ export function useBankLines(status: BankStatus, account: string) {
 
 export function useBankUpload() {
   const refresh = useRefreshAll();
-  return useMutation({ mutationFn: (a: { account: string; file: PickedFile }) => bankApi.upload(a.account, a.file), onSuccess: refresh });
+  return useMutation({ mutationFn: (a: { account: string; file: PickedFile; password?: string }) => bankApi.upload(a.account, a.file, a.password), onSuccess: refresh });
 }
 
 export function useBankAction() {

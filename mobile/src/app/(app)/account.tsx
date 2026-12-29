@@ -25,11 +25,11 @@ function planLines(p?: PlanStatus): { title: string; detail: string } | null {
     case 'checking':
       return { title: 'Payment being checked', detail: 'You can issue invoices and make quotations meanwhile.' };
     case 'notice':
-      return { title: p.notice_until ? `No change until ${date(p.notice_until)}` : 'No change for now', detail: `After that a plan is needed for more than ${p.included} invoices or ${p.quotes_included} quotations.` };
+      return { title: p.notice_until ? `Full access until ${date(p.notice_until)}` : 'Full access', detail: 'Make as many invoices and quotations as you need. After that a plan is needed for new ones.' };
     case 'included':
       return { title: `${p.left} of ${p.included} invoices and ${p.quotes_left} of ${p.quotes_included} quotations left`, detail: 'A plan is needed for more. Plans are not sold in the app.' };
     case 'needed':
-      return { title: 'Plan needed to issue invoices', detail: 'Drafts, old invoices, payments and reports stay open. Plans are not sold in the app.' };
+      return { title: 'Plan needed to issue invoices', detail: (p.early && p.notice_until && !p.ends_on ? `Your early access ended on ${date(p.notice_until)}. ` : '') + 'Drafts, old invoices, payments and reports stay open. Plans are not sold in the app.' };
     default:
       return null;
   }
