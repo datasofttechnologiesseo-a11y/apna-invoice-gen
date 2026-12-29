@@ -34,7 +34,7 @@
           @forelse ($users as $u)
               <li class="p-4 bg-white">
                   <div class="flex items-start gap-3">
-                      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-500 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
+                      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
                       <div class="min-w-0 flex-1">
                           <div class="font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
                               <span class="break-words">{{ $u->name }}</span>
@@ -107,7 +107,7 @@
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-500 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
+                                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
                                 <div class="min-w-0">
                                     <div class="font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
                                         {{ $u->name }}
@@ -129,7 +129,7 @@
                         <td class="px-4 py-3 text-right font-mono tabular-nums font-semibold text-gray-900">₹{{ rupees((float) $u->revenue) }}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-2">
-                                <a href="{{ route('admin.users.show', $u) }}" class="text-brand-600 hover:underline text-sm font-medium">View</a>
+                                <a href="{{ route('admin.users.show', $u) }}" class="text-brand-700 hover:underline text-sm font-medium">View</a>
                                 @if (! $u->isSuperAdmin() && $u->id !== auth()->id())
                                     <form method="POST" action="{{ route('admin.users.impersonate', $u) }}" class="inline"
                                           onsubmit="return confirm(@js('Log in as ' . $u->name . '? You can return to your own account anytime using the banner at the top.'))">

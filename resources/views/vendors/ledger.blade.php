@@ -72,7 +72,7 @@
                 @endif
             </form>
 
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="kpis grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="bg-white border border-gray-200 rounded-xl p-4">
                     <div class="text-sm font-medium text-gray-600">{{ $from ? 'Billed in period' : 'Total billed' }}</div>
                     <div class="mt-1 text-xl font-bold text-gray-900 font-mono tabular-nums">₹{{ rupees($totals['billed']) }}</div>

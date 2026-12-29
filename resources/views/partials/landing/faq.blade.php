@@ -15,10 +15,9 @@
     ];
 @endphp
 <section id="questions" aria-labelledby="lp-faq-title" class="scroll-mt-20 border-t border-gray-200 bg-gray-50">
-    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:px-8">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:px-8">
         <div class="lg:col-span-4">
-            <p class="text-sm font-semibold text-brand-700">Questions</p>
-            <h2 id="lp-faq-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Before you sign up</h2>
+            <h2 id="lp-faq-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Before you sign up</h2>
         </div>
         <div class="space-y-3 lg:col-span-8">
             @foreach ($faqs as $i => [$q, $a])

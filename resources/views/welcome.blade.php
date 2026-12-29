@@ -42,7 +42,7 @@
     <x-seo
         :title="$title"
         :description="$description"
-        keywords="GST billing software, GST invoice software India, billing software for small business, GST calculator, online GST invoice, GST bill maker, GSTR-1 JSON, e-invoice software, e-way bill software, UPI QR invoice, WhatsApp invoice, Apna Invoice"
+        keywords="free GST calculator, GST calculator, free GST software, free billing software, free GST billing software, GST billing software, GST invoice software India, billing software for small business, online GST invoice, GST bill maker, GSTR-1 JSON, e-invoice software, e-way bill software, UPI QR invoice, WhatsApp invoice, Apna Invoice"
         type="website"
         :json-ld="$jsonLd" />
     {{-- PWA manifest + theme-color come from <x-seo>; a second theme-color
@@ -106,7 +106,7 @@
 {{-- FAQ, from config/faqs.php (the same list /faq marks up as FAQPage),
      with the latest articles beside it. --}}
 <section id="faq" class="scroll-mt-20 bg-white">
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
         <div class="lg:col-span-4">
             <h2 class="{{ $h2 }}">Frequently asked questions</h2>
             <p class="mt-3 text-gray-600">What business owners and CAs ask before they start.</p>

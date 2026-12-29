@@ -255,12 +255,12 @@ class BankJourneyTest extends TestCase
         // The right columns, but not one readable transaction under them.
         $this->upload($this->owner, $this->statement("Date,Narration,Debit,Credit\nOpening balance,,,\n"))
             ->assertSessionHasErrors(['file' => 'No transactions were found below the column headings.']);
-        // Not a spreadsheet at all.
+        // A PDF with nothing in it.
         $this->upload($this->owner, UploadedFile::fake()->createWithContent('statement.pdf', "%PDF-1.4\n"))
-            ->assertSessionHasErrors(['file' => 'Upload the statement as an Excel (.xlsx) or CSV file.']);
-        // Old Excel.
+            ->assertSessionHasErrors(['file' => 'This PDF is damaged and could not be opened. Download it again from net banking and upload that.']);
+        // Named .xls but not a statement.
         $this->upload($this->owner, UploadedFile::fake()->createWithContent('statement.xls', 'binary'))
-            ->assertSessionHasErrors(['file' => 'This is an old Excel (.xls) file. Open it in Excel and "Save As" .xlsx, or download the statement as CSV.']);
+            ->assertSessionHasErrors(['file' => 'Transactions table not found. The statement needs a Date column and Debit/Credit (or Withdrawal/Deposit) columns.']);
         // No account name.
         $this->actingAs($this->owner)->post(route('bank.upload'), ['account_name' => '', 'file' => $this->statement()])
             ->assertSessionHasErrors('account_name');

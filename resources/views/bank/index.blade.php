@@ -6,7 +6,7 @@
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Bank reconciliation</h1>
                 <p class="text-sm text-gray-500 mt-1">Match bank statement lines with payments received, payments made and expenses, or record them on open invoices.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto sm:shrink-0 xl:flex-nowrap">
                 @if ($counts['unmatched'] + $counts['matched'] + $counts['ignored'] > 0)
                     {{-- The lines of the tab in view, with what each is matched to. --}}
                     <x-export-toolbar report="bank-lines" />
@@ -45,13 +45,13 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             {{-- Upload --}}
-            <section class="bg-white rounded-xl shadow-sm ring-1 ring-gray-200 p-4 sm:p-5" x-data="{ name: '' }">
+            <section class="bg-white rounded-xl shadow-sm ring-1 ring-gray-200 p-4 sm:p-5" x-data="{ name: '', big: false }">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <div>
                         <h2 class="text-sm font-semibold text-gray-900">Upload bank statement</h2>
                         <ol class="mt-2 text-sm text-gray-600 list-decimal pl-5 space-y-1">
                             <li>In net banking, open the account statement and pick the dates.</li>
-                            <li>Download it as <strong>Excel (.xlsx)</strong> or <strong>CSV</strong>. Any bank works.</li>
+                            <li>Download it as <strong>PDF</strong>, <strong>Excel</strong> or <strong>CSV</strong>, whichever your bank gives.</li>
                             <li>Upload it here. Lines already uploaded are skipped.</li>
                         </ol>
                         @if ($statements->isNotEmpty())
@@ -87,12 +87,20 @@
                         </div>
                         <div>
                             <label class="block border-2 border-dashed border-gray-300 hover:border-brand-500 rounded-xl p-4 text-center cursor-pointer transition">
-                                <input type="file" name="file" accept=".xlsx,.csv,.txt" required class="sr-only" @change="name = $event.target.files[0]?.name || ''"
+                                <input type="file" name="file" accept=".pdf,.xls,.xlsx,.csv,.txt,.ods,.ofx,.qfx,.sta,.mt940,.940,.xml,.htm,.html" required class="sr-only" @change="name = $event.target.files[0]?.name || ''; big = ($event.target.files[0]?.size || 0) > {{ $maxMb }} * 1048576; $event.target.setCustomValidity(big ? 'This file is larger than {{ $maxMb }} MB.' : '')"
                                        @error('file') aria-invalid="true" aria-describedby="file-error" @enderror>
                                 <span class="block text-sm font-semibold text-gray-800" x-text="name || 'Choose statement file'"></span>
-                                <span class="block text-xs text-gray-500">Excel (.xlsx) or CSV</span>
+                                <span class="block text-xs text-gray-500">PDF, Excel (.xls, .xlsx), CSV or text, up to {{ $maxMb }} MB</span>
                             </label>
+                            <p x-show="big" x-cloak role="alert" class="mt-1 text-sm text-red-600">This file is larger than {{ $maxMb }} MB. Download the statement for fewer months and upload each part.</p>
                             <x-input-error :messages="$errors->get('file')" for="file" class="mt-1" />
+                        </div>
+                        <div>
+                            <x-input-label for="statement_password" value="PDF password, if it has one" />
+                            <input id="statement_password" name="statement_password" type="password" maxlength="127" autocomplete="new-password" aria-describedby="statement_password-hint"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
+                            <p id="statement_password-hint" class="mt-1 text-xs text-gray-500">The one that opens the file, not your net banking password. It is not saved.</p>
+                            <x-input-error :messages="$errors->get('statement_password')" for="statement_password" class="mt-1" />
                         </div>
                         <div class="flex justify-end">
                             <button class="w-full sm:w-auto inline-flex items-center justify-center h-11 sm:h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm">Upload and match</button>

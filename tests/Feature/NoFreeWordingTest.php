@@ -20,6 +20,19 @@ class NoFreeWordingTest extends TestCase
     /** The word on its own, not inside "freelancers" or an address. */
     private const WORD = '/(?<![A-Za-z\/_.#-])free(?![A-Za-z_-])/i';
 
+    /**
+     * Where the owner wants the word, because it is true there: the calculator
+     * costs nothing, signing up costs nothing, and the first invoice comes with
+     * the account. Nowhere else.
+     */
+    private const ALLOWED = '/Free (?:<span[^>]*>)?GST(?:<\/span>)? Calculator|Sign up(?:<span[^>]*>)?(?:&nbsp;|\s)*for free|Make your first GST invoice free/i';
+
+    /**
+     * Search terms the owner wants (29 Dec 2026): what people type, kept to the
+     * keywords tag and the schema's keywords field, which no visitor sees.
+     */
+    private const SEARCH_TERMS = '/<meta name="keywords"[^>]*>|"keywords"\s*:\s*"[^"]*"/i';
+
     private const PROMISES = '/\bbeta\b|\bunlimited\b|no limit on (?:invoices|bills)|\bpaid plans?\b|premium plan/i';
 
     private const OTHERS = '/\b(?:vyapar|zoho|tally(?:prime)?|mybillbook|khatabook|quickbooks|refrens|cleartax|gimbooks|okcredit|busy (?:win|software|accounting)|marg erp)\b/i';
@@ -42,6 +55,8 @@ class NoFreeWordingTest extends TestCase
     {
         $html = $this->get($path)->assertOk()->getContent();
         $html = preg_replace('/<!--.*?-->/s', ' ', $html);
+
+        $html = preg_replace([self::SEARCH_TERMS, self::ALLOWED], ' ', $html);
 
         preg_match_all(self::WORD, $html, $m, PREG_OFFSET_CAPTURE);
         $found = array_map(fn ($hit) => trim(preg_replace('/\s+/', ' ', substr($html, max(0, $hit[1] - 50), 110))), $m[0]);
@@ -68,6 +83,28 @@ class NoFreeWordingTest extends TestCase
             ->assertDontSee('₹0');
     }
 
+    public function test_the_search_terms_are_in_the_keywords_and_the_schema_but_not_on_the_page(): void
+    {
+        $terms = ['/' => ['free GST calculator', 'GST calculator', 'free GST software', 'free billing software'],
+            '/billing-software' => ['free billing software', 'free GST software'], '/gst-calculator' => ['free GST calculator', 'GST calculator']];
+        foreach ($terms as $path => $words) {
+            $html = $this->get($path)->assertOk()->getContent();
+            preg_match('/<meta name="keywords" content="([^"]*)"/', $html, $meta);
+            preg_match_all('/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s', $html, $ld);
+            $this->assertNotEmpty($ld[1], $path);
+            foreach ($ld[1] as $json) {
+                $this->assertNotNull(json_decode($json, true), "{$path} has schema that does not parse");
+            }
+            foreach ($words as $word) {
+                $this->assertStringContainsString($word, $meta[1] ?? '', $path);
+                $this->assertStringContainsString($word, implode(' ', $ld[1]), $path);
+            }
+            $seen = strip_tags(preg_replace('/<script\b.*?<\/script>/s', ' ', $html));
+            $this->assertStringNotContainsStringIgnoringCase('free billing software', $seen);
+            $this->assertStringNotContainsStringIgnoringCase('free GST software', $seen);
+        }
+    }
+
     /** Pages only some visitors reach are covered by reading the files themselves. */
     public function test_no_view_or_setting_says_beta_unlimited_or_names_another_product(): void
     {
@@ -90,6 +127,7 @@ class NoFreeWordingTest extends TestCase
         foreach (['dashboard', 'referrals.index', 'settings.index', 'help', 'finance.returns', 'finance.index', 'plan.index'] as $route) {
             $html = $this->actingAs($user)->get(route($route))->assertOk()->getContent();
             $html = preg_replace('/<!--.*?-->/s', ' ', $html);
+            $html = preg_replace(self::ALLOWED, ' ', $html);
             $this->assertSame(0, preg_match(self::WORD, $html), "{$route} still says free");
         }
     }
@@ -107,7 +145,7 @@ class NoFreeWordingTest extends TestCase
 
     public function test_search_and_app_listing_text_do_not_say_free(): void
     {
-        foreach ([config('seo.title_suffix'), config('seo.description'), config('seo.keywords'), file_get_contents(public_path('manifest.json'))] as $text) {
+        foreach ([config('seo.title_suffix'), config('seo.description'), file_get_contents(public_path('manifest.json'))] as $text) {
             $this->assertSame(0, preg_match(self::WORD, (string) $text), $text);
         }
         foreach (config('faqs.groups', config('faqs')) as $group) {

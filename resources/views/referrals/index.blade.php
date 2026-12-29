@@ -41,25 +41,25 @@
                         {{ $left }} more {{ \Illuminate\Support\Str::plural('friend', $left) }} and you get 1 month of the plan at no charge.
                         @if ($monthsLeft > 0)
                             <strong class="font-semibold text-money-800">You have {{ $monthsLeft }} {{ \Illuminate\Support\Str::plural('month', $monthsLeft) }} to use.</strong>
-                            <a href="{{ route('plan.index') }}" class="font-semibold text-brand-700 hover:underline">Start it under Plan and billing</a>
+                            <a href="{{ route('plan.index') }}" class="font-semibold text-brand-700 hover:underline">Start it under Subscription</a>
                         @endif
                     </p>
                 </div>
             @endunless
 
             {{-- Code and sharing --}}
-            <div class="bg-white rounded-xl ring-1 ring-gray-200 p-5 sm:p-8">
-                <div class="text-sm font-medium text-gray-600">Your referral code</div>
-                <div class="mt-1 font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-gray-900 tabular-nums">{{ $code }}</div>
-                <p class="mt-3 text-gray-700 max-w-2xl">
+            <div class="rounded-2xl bg-brand-950 bg-[radial-gradient(at_90%_0%,rgba(30,169,184,0.55)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(245,158,11,0.28)_0,transparent_45%)] p-5 text-white shadow-lg sm:p-8">
+                <div class="text-sm font-medium text-brand-50">Your referral code</div>
+                <div class="mt-2 inline-block rounded-xl border-2 border-dashed border-accent-300/70 bg-white/10 px-5 py-2.5 font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-white tabular-nums">{{ $code }}</div>
+                <p class="mt-4 text-white max-w-2xl">
                     {{ \App\Services\ReferralRewards::offer() }}
                 </p>
-                <p class="mt-2 text-sm text-gray-600 max-w-2xl">
+                <p class="mt-2 text-sm text-brand-50 max-w-2xl">
                     You choose when the month starts. The next {{ config('billing.referral_friends') }} friends give you another month.
                 </p>
                 <div class="mt-5 flex flex-wrap gap-2">
                     <a href="{{ $waShare }}" target="_blank" rel="noopener"
-                       class="inline-flex items-center gap-1.5 h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md">
+                       class="inline-flex items-center gap-1.5 h-11 px-5 bg-accent-500 hover:bg-accent-400 text-accent-950 text-sm font-semibold rounded-lg shadow-md">
                         <svg class="w-4 h-4" aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/></svg>
                         Share on WhatsApp
                     </a>

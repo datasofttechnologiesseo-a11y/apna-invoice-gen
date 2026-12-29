@@ -29,7 +29,7 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
             <div class="max-w-xl">
                 <p class="flex items-center gap-2.5 text-sm font-semibold text-brand-700">
-                    <span class="w-6 h-0.5 rounded-full bg-accent-500" aria-hidden="true"></span>Error {{ $code }}
+Error {{ $code }}
                 </p>
                 <h1 class="mt-3 font-display text-4xl md:text-5xl font-extrabold leading-[1.12] tracking-tight text-gray-900">{{ $title }}</h1>
                 <p class="mt-4 text-lg text-gray-600 leading-relaxed">{{ $message }}</p>

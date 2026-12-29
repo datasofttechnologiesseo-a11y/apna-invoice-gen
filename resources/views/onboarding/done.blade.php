@@ -5,7 +5,7 @@
                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
             </div>
             <h1 class="mt-5 font-display text-2xl md:text-3xl font-extrabold">{{ $hasCustomer ? 'Setup complete' : 'Business details saved' }}</h1>
-            <p class="mt-2 text-brand-100 max-w-xl mx-auto">
+            <p class="mt-2 text-brand-50 max-w-xl mx-auto">
                 {{ $hasCustomer ? 'Your business is ready to issue GST invoices.' : 'Add your customer on the invoice form, then issue the invoice.' }}
             </p>
         </div>

@@ -14,12 +14,11 @@
     ];
 @endphp
 <section id="how-it-works" aria-labelledby="lp-steps-title" class="scroll-mt-20 bg-white">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
         <div class="max-w-2xl">
-            <p class="text-sm font-semibold text-brand-700">How it works</p>
-            <h2 id="lp-steps-title" class="mt-2 font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Your first invoice in three steps</h2>
+            <h2 id="lp-steps-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Your first invoice in three steps</h2>
         </div>
-        <ol class="relative mt-10 grid gap-8 md:grid-cols-3 md:gap-8">
+        <ol class="relative mt-7 grid gap-8 md:grid-cols-3 md:gap-8">
             {{-- The line joining the steps, behind the numbers (desktop). --}}
             <span class="pointer-events-none absolute left-[16%] right-[16%] top-7 hidden h-0.5 bg-gradient-to-r from-brand-200 via-brand-400 to-brand-200 md:block" aria-hidden="true"></span>
             @foreach ($steps as $i => [$icon, $title, $text])

@@ -13,6 +13,7 @@ use App\Services\BankSettlement;
 use App\Services\BankStatementReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -97,9 +98,16 @@ class BankReconciliationController extends Controller
             'unmatchedOut' => $sum('unmatched', 'debit'),
             'matchedIn' => $sum('matched', 'credit'),
             'matchedOut' => $sum('matched', 'debit'),
+            'maxMb' => self::maxUploadMb(),
             'categories' => config('expense_categories', []),
             'bankChargeCategory' => array_key_exists('bank_charges', config('expense_categories', [])) ? 'bank_charges' : null,
         ];
+    }
+
+    /** 10 MB, or less where the server's own PHP limit is lower. */
+    public static function maxUploadMb(): int
+    {
+        return max(1, min(10, intdiv((int) UploadedFile::getMaxFilesize(), 1048576)));
     }
 
     public function upload(Request $request, BankStatementReader $reader, BankReconciler $reconciler): RedirectResponse
@@ -117,14 +125,21 @@ class BankReconciliationController extends Controller
         $data = $request->validate([
             'account_name' => ['required', 'string', 'max:80'],
             'file' => ['required', 'file', 'max:10240'],
+            // Opens a locked PDF. Used once here and never saved.
+            'statement_password' => ['nullable', 'string', 'max:127'],
+        ], [
+            'file.required' => 'Choose the statement file.',
+            'file.max' => $tooBig = 'This file is larger than ' . self::maxUploadMb() . ' MB. Download the statement for fewer months and upload each part.',
+            'file.uploaded' => $tooBig,
         ]);
 
         try {
-            $parsed = $reader->read($request->file('file'));
+            $parsed = $reader->read($request->file('file'), (string) ($data['statement_password'] ?? ''));
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
-        } catch (\Throwable) {
-            throw ValidationException::withMessages(['file' => 'This statement could not be read. Download it again from net banking as Excel (.xlsx) or CSV.']);
+        } catch (\Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages(['file' => 'This statement could not be read. Download it again from net banking as PDF, Excel or CSV.']);
         }
 
         $account = trim($data['account_name']);
@@ -136,7 +151,22 @@ class BankReconciliationController extends Controller
             ]);
             $added = $skipped = 0;
             $occurrence = [];
-            foreach ($parsed as $i => $l) {
+            // The same period may come once as Excel and once as PDF, where
+            // the narration is cut differently. The date, the amount and the
+            // balance after it still tell that it is the same line.
+            $moneyKey = fn ($date, $debit, $credit, $balance) => $date . '|' . implode('|', array_map(fn ($v) => number_format(abs((float) $v), 2, '.', ''), [$debit, $credit, $balance]));
+            $before = [];
+            BankStatementLine::where('company_id', $company->id)->whereNotNull('balance')
+                ->whereHas('statement', fn ($s) => $s->where('account_name', $account))
+                ->whereDate('txn_date', '>=', $statement->period_from)->whereDate('txn_date', '<=', $statement->period_to)
+                ->get(['id', 'txn_date', 'debit', 'credit', 'balance'])
+                ->each(function ($l) use (&$before, $moneyKey) {
+                    $k = $moneyKey($l->txn_date->toDateString(), $l->debit, $l->credit, $l->balance);
+                    $before[$k] = ($before[$k] ?? 0) + 1;
+                });
+            $nth = [];
+            $rows = [];
+            foreach ($parsed as $l) {
                 // Same account, date, amounts, narration and running balance =
                 // the same line, e.g. from overlapping statements. Two genuinely
                 // identical lines in one statement (two ₹20 UPI payments to the
@@ -145,17 +175,28 @@ class BankReconciliationController extends Controller
                 $base = implode('|', [mb_strtolower($account), $l['date'], $l['debit'], $l['credit'], $l['description'], $l['reference'], $l['balance']]);
                 $occurrence[$base] = ($occurrence[$base] ?? 0) + 1;
                 $hash = sha1($base . '|#' . $occurrence[$base]);
-                if (BankStatementLine::where('company_id', $company->id)->where('line_hash', $hash)->exists()) {
+                $k = $l['balance'] === null ? null : $moneyKey($l['date'], $l['debit'], $l['credit'], $l['balance']);
+                $nth[$k] = ($nth[$k] ?? 0) + 1;
+                if ($k !== null && $nth[$k] <= ($before[$k] ?? 0)) {
                     $skipped++;
 
                     continue;
                 }
-                BankStatementLine::create([
+                $rows[$hash] = (new BankStatementLine([
                     'company_id' => $company->id, 'bank_statement_id' => $statement->id, 'txn_date' => $l['date'],
                     'description' => $l['description'], 'reference' => $l['reference'], 'debit' => $l['debit'], 'credit' => $l['credit'],
                     'balance' => $l['balance'], 'line_hash' => $hash,
-                ]);
-                $added++;
+                ]))->getAttributes() + ['created_at' => now(), 'updated_at' => now()];
+            }
+            // A year of a busy shop is thousands of lines: looked up and saved
+            // in batches, not one by one. A line saved before (or by a second
+            // click on the button) is left as it is.
+            foreach (array_chunk($rows, 300, true) as $chunk) {
+                $known = BankStatementLine::where('company_id', $company->id)->whereIn('line_hash', array_map('strval', array_keys($chunk)))->pluck('line_hash')->flip()->all();
+                $new = array_values(array_diff_key($chunk, $known));
+                $saved = $new ? BankStatementLine::insertOrIgnore($new) : 0;
+                $added += $saved;
+                $skipped += count($chunk) - $saved;
             }
             if ($added === 0) {
                 // The same file again: nothing new, so no empty statement in "Recent".
@@ -178,6 +219,9 @@ class BankReconciliationController extends Controller
         }
         if ($reader->unreadable > 0) {
             $msg .= ' ' . $plural($reader->unreadable, 'line') . ' left out because the date could not be read. Check ' . ($reader->unreadable === 1 ? 'it' : 'them') . ' in the file.';
+        }
+        if ($reader->doubtful > 0) {
+            $msg .= ' ' . $plural($reader->doubtful, 'line') . ($reader->doubtful === 1 ? ' does' : ' do') . ' not agree with the running balance. Check ' . ($reader->doubtful === 1 ? 'it' : 'them') . ' against your statement.';
         }
         // Everything still open on this account, not just from this file.
         $left = BankStatementLine::where('company_id', $company->id)->where('status', 'unmatched')

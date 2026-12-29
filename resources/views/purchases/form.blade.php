@@ -43,8 +43,8 @@
         // One set of inputs per line: a stacked card on phones, two rows on
         // tablets and small laptops, a single table row from 1280px.
         $lineGrid = $hasItems
-            ? 'xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_5.5rem_4.5rem_4.5rem_6.5rem_5.5rem_7rem_2.5rem]'
-            : 'xl:grid-cols-[minmax(0,2fr)_5.5rem_4.5rem_4.5rem_6.5rem_5.5rem_7rem_2.5rem]';
+            ? 'xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_8rem_4.5rem_5rem_6.5rem_5.5rem_7rem_2.5rem]'
+            : 'xl:grid-cols-[minmax(0,2fr)_8rem_4.5rem_5rem_6.5rem_5.5rem_7rem_2.5rem]';
         $label = 'block text-xs font-medium text-gray-600 mb-1 xl:sr-only';
         $field = 'block w-full border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600';
         $crumbs = $isEdit
@@ -278,7 +278,7 @@
                                             @include('partials.hsn-search-link', ['size' => 'w-3 h-3', 'label' => 'Find'])
                                         </div>
                                         <input :id="`line-${item._uid}-hsn`" :name="`items[${idx}][hsn_sac]`" x-model="item.hsn_sac" maxlength="10" inputmode="numeric"
-                                               @input="clearLineError(idx, 'hsn_sac')" class="{{ $field }} font-mono">
+                                               @input="clearLineError(idx, 'hsn_sac')" class="{{ $field }} font-mono max-xl:px-2">
                                         <p x-show="lineError(idx, 'hsn_sac')" x-text="lineError(idx, 'hsn_sac')" class="mt-1 text-xs text-danger-600"></p>
                                     </div>
 

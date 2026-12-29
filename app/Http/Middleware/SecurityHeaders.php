@@ -84,7 +84,8 @@ class SecurityHeaders
             // td.doubleclick.net frame gtag adds for Ads).
             // Visitors in India are also sent to the google.co.in host.
             "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://google.com https://www.google.co.in https://www.googleadservices.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://pagead2.googlesyndication.com",
-            "frame-src https://challenges.cloudflare.com https://td.doubleclick.net https://bid.g.doubleclick.net https://www.googletagmanager.com",
+            // youtube-nocookie: the tutorial on "How to use", after a tap on play.
+            "frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com https://td.doubleclick.net https://bid.g.doubleclick.net https://www.googletagmanager.com",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",

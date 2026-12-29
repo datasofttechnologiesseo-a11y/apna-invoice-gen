@@ -100,7 +100,7 @@
                 @if ((float) $revenue['outstanding'] > 0)
                     <a href="{{ route('finance.aging') }}" class="flex items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
                         <span><strong>Outstanding receivables:</strong> ₹{{ rupees($revenue['outstanding']) }} due from customers.</span>
-                        <span class="font-semibold whitespace-nowrap">See who owes</span>
+                        <span class="font-semibold whitespace-nowrap">See pending payments</span>
                     </a>
                 @endif
             @elseif ($view === 'cash')
@@ -123,7 +123,7 @@
                 </div>
                 <a href="{{ route('finance.aging') }}" class="flex items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
                     <span><strong>Outstanding receivables:</strong> ₹{{ rupees($revenue['outstanding']) }} due from customers.</span>
-                    <span class="font-semibold whitespace-nowrap">See who owes</span>
+                    <span class="font-semibold whitespace-nowrap">See pending payments</span>
                 </a>
             @else {{-- gst --}}
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">

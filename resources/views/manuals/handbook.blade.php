@@ -76,7 +76,7 @@
         </div>
         <div class="foot">
             Version {{ $version }} &nbsp;&middot;&nbsp; Updated {{ $updated }}<br>
-            For shops, MSMEs, startups, freelancers and CAs<br>
+            For Indian businesses of every kind, and their CAs<br>
             {{ $siteUrl }}
         </div>
     </div>

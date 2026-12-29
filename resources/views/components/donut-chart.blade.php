@@ -93,14 +93,15 @@
                         @if ($row['href']) href="{{ $row['href'] }}" @endif
                         class="flex items-baseline gap-2.5 rounded-md -mx-1.5 px-1.5 py-1 {{ $row['href'] ? 'hover:bg-gray-50 transition' : '' }}">
                         <span class="w-2.5 h-2.5 rounded-full shrink-0 translate-y-0.5" style="background: {{ $row['color'] }}"></span>
-                        <span class="text-sm text-gray-700 flex-1 min-w-0">
-                            <span class="truncate">{{ $row['label'] }}</span>
+                        {{-- Label and amount share a line when both fit; the note runs under them. --}}
+                        <span class="flex-1 min-w-0">
+                            <span class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                                <span class="text-gray-700">{{ $row['label'] }}</span>
+                                <span class="font-semibold text-gray-900 tabular-nums whitespace-nowrap">₹{{ rupees($row['amount']) }}</span>
+                            </span>
                             @if ($row['note'])
                                 <span class="block text-xs text-gray-500">{{ $row['note'] }}</span>
                             @endif
-                        </span>
-                        <span class="text-sm font-semibold text-gray-900 tabular-nums whitespace-nowrap">
-                            ₹{{ rupees($row['amount']) }}
                         </span>
                         <span class="text-xs text-gray-500 tabular-nums w-9 text-right shrink-0">{{ round($arc['pct']) }}%</span>
                     </{{ $row['href'] ? 'a' : 'div' }}>

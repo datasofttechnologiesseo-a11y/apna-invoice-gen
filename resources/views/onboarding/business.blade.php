@@ -43,7 +43,7 @@
     >
         <div class="p-6 md:p-8 bg-gradient-to-br from-brand-900 to-brand-800 text-white">
             <h1 class="font-display text-2xl md:text-3xl font-extrabold">Set up your business</h1>
-            <p class="mt-2 text-brand-100">Only the business name and state are required to start billing.</p>
+            <p class="mt-2 text-brand-50">Only the business name and state are required to start billing.</p>
         </div>
 
         <form method="POST" action="{{ route('onboarding.business.save') }}" enctype="multipart/form-data" class="p-6 md:p-8 space-y-6">

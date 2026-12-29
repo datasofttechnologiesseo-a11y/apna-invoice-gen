@@ -3,10 +3,10 @@
 
     // Who uses it, in their own terms. Only what the software does today.
     $businesses = [
-        ['Shops and showrooms', 'Bill walk-in customers at the counter, print on 80 mm paper, take UPI or cash, and see which items are running low.'],
         ['Wholesalers and distributors', 'IGST is charged automatically when goods go to another state. Add the transporter and e-way bill number, and track who still owes you.'],
         ['Service businesses and freelancers', 'Bill with SAC codes, record TDS your client deducts, send the invoice on WhatsApp and get paid by UPI.'],
-        ['Traders and manufacturers', 'Enter supplier bills, claim input tax credit, keep stock in and out, and see profit and loss for the month.'],
+        ['Manufacturers and traders', 'Enter supplier bills, claim input tax credit, keep stock in and out, and see profit and loss for the month.'],
+        ['Retail and counter sales', 'Bill walk-in customers at the counter, print on 80 mm paper, take UPI or cash, and see which items are running low.'],
         ['CAs and accountants', 'Get your client\'s GSTR-1 JSON, 2B match, GSTR-3B and GSTR-9 figures, registers in Excel, and your own login with the Accountant role.'],
     ];
 
@@ -47,7 +47,7 @@
                 ['Reminders', 'Email reminders go after the due date. A WhatsApp reminder is one tap from the invoice.'],
                 ['Many at once', 'Tick invoices in the list to download their PDFs together or email reminders to each customer.'],
                 ['Advances and refunds', 'Take an advance before the invoice and set it off later (GSTR-1 Table 11). Pay back a customer after a credit note with a refund voucher.'],
-                ['Counter bills', 'Walk-in customers and 80 mm thermal printing for shops.'],
+                ['Counter bills', 'Walk-in customers and 80 mm thermal printing.'],
             ],
         ],
         [
@@ -85,7 +85,7 @@
             'alt' => 'Bank statement lines matched to receipts and payments, with one line left to review',
             'intro' => 'Upload the statement you download from net banking. Most lines match on their own.',
             'features' => [
-                ['Any bank', 'Excel or CSV as downloaded from HDFC, SBI, ICICI, Axis and other banks.'],
+                ['Any bank', 'PDF, Excel or CSV as downloaded from HDFC, SBI, ICICI, Axis and other banks.'],
                 ['Matched for you', 'Each line is matched to a receipt, supplier payment or expense of the same amount. Cash entries are never matched to the bank.'],
                 ['Fill the gaps', 'Add a missing receipt or expense from the bank line, or mark bank charges as done.'],
             ],
@@ -111,12 +111,12 @@
         [
             'more' => ['accounting-export'],
             'id' => 'reports', 'title' => 'Reports for your CA', 'screen' => 'reports.webp', 'url' => 'apnainvoice.com/reports',
-            'alt' => 'Reports page listing registers, aging and summary reports',
+            'alt' => 'Profit and loss report with revenue, expenses and net profit',
             'intro' => 'The month-end reports an accountant asks for, in the format they want.',
             'features' => [
                 ['Day book', 'Every bill, receipt, payment and expense of the day in one list, with total money in and out.'],
                 ['Profit and loss', 'Accrual, cash and GST views, net of credit notes and blocked credit.'],
-                ['Aging', 'Who owes you and whom you owe, by 0 to 30, 31 to 60, 61 to 90 and over 90 days.'],
+                ['Aging', 'Pending payments from customers and to vendors, by 0 to 30, 31 to 60, 61 to 90 and over 90 days.'],
                 ['Registers and ledgers', 'Sales, purchases, receipts, credit notes and a running ledger for each customer.'],
                 ['Excel, CSV, PDF, print', 'Every report and list, for any month, quarter or year.'],
                 ['Accounting XML', 'Sales, credit and debit notes and receipts of any period, with their ledgers, for your CA to import.'],
@@ -161,7 +161,7 @@
         'name' => $appName,
         'url' => $origin . '/',
         'image' => $origin . '/brand/icon-512.webp',
-        'screenshot' => $origin . '/brand/screens/invoice-view.webp',
+        'screenshot' => $origin . '/brand/screens/invoice-view-2x.webp',
         'applicationCategory' => 'BusinessApplication',
         'applicationSubCategory' => 'BillingAndInvoicing',
         'operatingSystem' => 'Any (web-based)',
@@ -182,24 +182,23 @@
     eyebrow="Features"
     lead="GST invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account. No card required to sign up."
     description="GST invoices, purchases, stock, bank matching, GSTR-1, GSTR-2B match, GSTR-3B and GSTR-9, e-invoice and e-way bill files."
-    keywords="GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, GSTR-9, CMP-08, IFF, e-invoice JSON, e-way bill JSON, bank reconciliation, inventory, billing software for small business"
+    keywords="free GST software, free billing software, GST billing software features, GST invoice software India, GSTR-1 JSON, GSTR-2B reconciliation, GSTR-3B, GSTR-9, CMP-08, IFF, e-invoice JSON, e-way bill JSON, bank reconciliation, inventory, billing software for small business"
     :wide="true"
     :json-ld="[$appSchema, \App\Support\BrandSchema::featureList()]">
 
     <x-slot:hero>
         <section class="relative overflow-hidden bg-brand-950 text-white">
             <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
-            <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8">
+            <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 md:py-12 lg:grid-cols-12 lg:gap-12 lg:px-8">
                 <div class="lg:col-span-5">
                     <h1 class="font-display text-4xl font-extrabold leading-[1.1] tracking-tight md:text-5xl">Features: GST billing, stock and returns</h1>
-                    <div class="mt-5 h-1.5 w-20 rounded-full bg-gradient-to-r from-accent-400 via-brand-400 to-money-400" aria-hidden="true"></div>
                     <p class="mt-5 text-lg leading-relaxed text-brand-50">Invoices, purchases, stock, bank matching and GST returns for Indian businesses, in one account.</p>
                     <div class="mt-7">
                         @auth
                             <a href="{{ route('dashboard') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Go to dashboard</a>
                         @else
                             <a href="{{ route('register') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Create account</a>
-                            <p class="mt-3 text-sm text-brand-200">No card required to sign up.</p>
+                            <p class="mt-3 text-sm text-brand-50">No card required to sign up.</p>
                         @endauth
                     </div>
                 </div>
@@ -229,7 +228,7 @@
     </section>
 
     {{-- Who it is for --}}
-    <section aria-labelledby="who-title" class="mt-12 md:mt-16">
+    <section aria-labelledby="who-title" class="mt-10 md:mt-12">
         <h2 id="who-title" class="font-display text-2xl md:text-[1.75rem] font-bold leading-tight text-gray-900">Made for your kind of business</h2>
         <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             @foreach ($businesses as [$who, $what])
@@ -242,7 +241,7 @@
     </section>
 
     {{-- Jump to an area. Pinned while the sections scroll past. --}}
-    <nav aria-label="Feature areas" class="sticky top-0 z-20 mt-12 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 py-3 bg-white/95 backdrop-blur-sm border-b border-gray-200">
+    <nav aria-label="Feature areas" class="sticky top-0 z-20 mt-10 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 py-3 bg-white/95 backdrop-blur-sm border-b border-gray-200">
         <ul class="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] max-lg:[mask-image:linear-gradient(to_right,#000_88%,transparent)] lg:flex-wrap lg:gap-1">
             @foreach ($sections as $s)
                 <li class="shrink-0">
@@ -254,16 +253,19 @@
 
     {{-- Each area: the real screen beside the details, alternating sides. --}}
     @foreach ($sections as $i => $s)
-        <section id="{{ $s['id'] }}" class="scroll-mt-20 pt-14 md:pt-20" aria-labelledby="{{ $s['id'] }}-title">
-            <div class="grid items-center gap-8 lg:gap-12 {{ ! empty($s['mobile']) ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : 'lg:grid-cols-2' }}">
+        <section id="{{ $s['id'] }}" class="scroll-mt-20 pt-10 md:pt-14" aria-labelledby="{{ $s['id'] }}-title">
+            <div class="grid items-start gap-6 lg:gap-8 {{ ! empty($s['mobile']) ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : ($i % 2 === 1 ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]') }}">
                 <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-2' : '' }}">
                     <h2 id="{{ $s['id'] }}-title" class="font-display text-2xl md:text-[1.75rem] font-bold leading-tight text-gray-900">{{ $s['title'] }}</h2>
                     <p class="mt-2 text-gray-600 text-[1.0625rem] leading-relaxed">{{ $s['intro'] }}</p>
-                    <dl class="mt-6 space-y-4">
+                    <dl class="mt-6 grid gap-3 sm:grid-cols-2">
                         @foreach ($s['features'] as [$name, $body])
-                            <div class="border-l-2 border-brand-200 pl-4">
-                                <dt class="font-semibold text-gray-900">{{ $name }}</dt>
-                                <dd class="mt-0.5 text-sm text-gray-600 leading-relaxed">{{ $body }}</dd>
+                            <div class="sm:odd:last:col-span-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 transition hover:shadow-md hover:ring-brand-300">
+                                <dt class="flex items-start gap-2.5 font-semibold leading-snug text-gray-900">
+                                    <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700" aria-hidden="true"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                                    {{ $name }}
+                                </dt>
+                                <dd class="mt-1.5 text-sm text-gray-600 leading-relaxed">{{ $body }}</dd>
                             </div>
                         @endforeach
                     </dl>
@@ -275,15 +277,15 @@
                         </ul>
                     @endif
                 </div>
-                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }}">
-                    <x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url'] ?? null" :mobile="! empty($s['mobile'])" />
+                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }} lg:sticky lg:top-24">
+                    <x-stage :tone="['teal', 'amber', 'green', 'blue'][$i % 4]" class="p-4 sm:p-7"><x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url'] ?? null" :mobile="! empty($s['mobile'])" /></x-stage>
                 </div>
             </div>
         </section>
     @endforeach
 
     {{-- GST compliance: the page's one dark section. --}}
-    <section aria-labelledby="compliance-title" class="mt-16 md:mt-20 rounded-xl bg-brand-900 text-white p-6 sm:p-8 md:p-10">
+    <section aria-labelledby="compliance-title" class="mt-10 md:mt-14 rounded-xl bg-brand-900 text-white p-6 sm:p-8 md:p-10">
         <h2 id="compliance-title" class="font-display text-2xl md:text-[1.75rem] font-bold leading-tight text-white">Follows the GST rules</h2>
         <ul class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3.5">
             @foreach ($compliance as $point)

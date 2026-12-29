@@ -2,12 +2,15 @@
 
 namespace App\Mail;
 
+use App\Http\Controllers\PlanController;
 use App\Models\PlanPayment;
 use App\Models\User;
+use App\Services\PlanInvoice;
 use App\Services\PlanService;
 use App\Services\ReferralRewards;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -18,7 +21,7 @@ class PlanMail extends Mailable
     use Queueable, SerializesModels;
 
     /** @param list<string> $lines */
-    public function __construct(public string $heading, public array $lines, public string $button, public string $url) {}
+    public function __construct(public string $heading, public array $lines, public string $button, public string $url, public ?PlanPayment $receiptFor = null) {}
 
     public static function toCheck(PlanPayment $p): self
     {
@@ -29,13 +32,34 @@ class PlanMail extends Mailable
         ], 'Open plan payments', route('admin.plan-payments.index'));
     }
 
+    public static function received(PlanPayment $p, bool $open): self
+    {
+        return new self('We have your payment details', [
+            "Hello {$p->user->name},",
+            "You reported a payment of ₹{$p->amount} for {$p->periodLabel()} (UPI reference {$p->upi_reference}).",
+            $open ? 'We are matching it with our bank account. You can issue invoices and make quotations in the meantime.'
+                : 'We are matching it with our bank account. Your subscription starts as soon as it is confirmed.',
+            'We will email you the dates and a ' . (PlanInvoice::ready() ? 'GST invoice' : 'receipt') . '.',
+        ], 'See its progress', route('plan.index'));
+    }
+
     public static function confirmed(PlanPayment $p): self
     {
-        return new self('Your Apna Invoice plan is active', [
+        return new self('Your Apna Invoice subscription is active', [
             "Hello {$p->user->name},",
             "We received your payment of ₹{$p->amount} (UPI reference {$p->upi_reference}).",
-            "Your plan runs from {$p->starts_on->format('d M Y')} to {$p->ends_on->format('d M Y')}.",
-        ], 'Open your plan', route('plan.index'));
+            "Your subscription runs from {$p->starts_on->format('d M Y')} to {$p->ends_on->format('d M Y')}. Your {$p->documentLabel()} is attached.",
+        ], 'Open your subscription', route('plan.index'), $p);
+    }
+
+    /** For a payment confirmed before its invoice could be issued. */
+    public static function invoice(PlanPayment $p): self
+    {
+        return new self('GST invoice for your Apna Invoice subscription', [
+            "Hello {$p->user->name},",
+            "The GST invoice {$p->invoice_number} for your payment of ₹{$p->amount} is attached.",
+            'You can also download it on the Subscription page.',
+        ], 'Open your subscription', route('plan.index'), $p);
     }
 
     public static function notFound(PlanPayment $p): self
@@ -52,12 +76,22 @@ class PlanMail extends Mailable
     {
         $months = ReferralRewards::monthsLeft($user);
 
-        return new self('Your Apna Invoice plan ends on ' . $user->plan_ends_on->format('d M Y'), array_values(array_filter([
+        return new self('Your Apna Invoice subscription ends on ' . $user->plan_ends_on->format('d M Y'), array_values(array_filter([
             "Hello {$user->name},",
             'Renew it before then to keep issuing invoices and making quotations. The new period starts after the current one, so you lose no days.',
             $months ? 'You have ' . $months . ' ' . \Illuminate\Support\Str::plural('month', $months) . ' from referring friends. Start it on the plan page and there is nothing to pay for it.' : null,
             'Your invoices, reports and downloads stay open either way.',
-        ])), 'Renew the plan', route('plan.index'));
+        ])), 'Renew now', route('plan.index'));
+    }
+
+    /** The day after the last one. */
+    public static function ended(User $user): self
+    {
+        return new self('Your Apna Invoice subscription ended on ' . $user->plan_ends_on->format('d M Y'), [
+            "Hello {$user->name},",
+            'Renew it to issue invoices and make quotations again. The new period starts on the day you pay.',
+            'You can still save drafts, and your old invoices, reports, returns and downloads stay open.',
+        ], 'Renew now', route('plan.index'));
     }
 
     public static function friendCounted(User $user, User $friend): self
@@ -75,20 +109,53 @@ class PlanMail extends Mailable
         ], $earned ? 'Open your plan' : 'See your referrals', route($earned ? 'plan.index' : 'referrals.index'));
     }
 
+    /** To accounts registered before 2027, shortly before their open months end. */
+    public static function earlyEnding(User $user): self
+    {
+        $until = PlanService::earlyUntil($user);
+
+        return new self('Subscribe by ' . $until->format('d M Y') . ' to go on billing', [
+            "Hello {$user->name},",
+            "You registered early, so Apna Invoice has cost you nothing so far. That runs until {$until->format('d M Y')}.",
+            "From {$until->copy()->addDay()->format('d M Y')} a subscription is needed to issue new invoices and make new quotations. It is ₹" . config('billing.price') . ' a month, GST included, paid by UPI.',
+            'If you subscribe now, your months still start on ' . $until->copy()->addDay()->format('d M Y') . ', so you lose nothing by paying early.',
+            'Your old invoices, reports, returns and downloads stay open either way.',
+        ], 'Subscribe', route('plan.index'));
+    }
+
+    /** The day after. */
+    public static function earlyOver(User $user): self
+    {
+        return new self('Subscribe to continue invoicing', [
+            "Hello {$user->name},",
+            PlanService::earlyOverMessage(PlanService::earlyUntil($user)) . ' A subscription is now needed to issue new invoices and make new quotations.',
+            'It is ₹' . config('billing.price') . ' a month, GST included. Pay by UPI, enter the reference number, and you can go on at once.',
+            'You can still save drafts, and your old invoices, reports, returns and downloads stay open.',
+        ], 'Subscribe', route('plan.index'));
+    }
+
     public static function introduced(User $user): self
     {
         $price = config('billing.price');
-        $invoices = config('billing.included_invoices');
-        $quotations = config('billing.included_quotations');
-        $until = PlanService::earlyUntil($user)?->format('d M Y');
+        $until = PlanService::earlyUntil($user);
 
         return new self('A change to Apna Invoice pricing', [
             "Hello {$user->name},",
-            "Apna Invoice now has a monthly plan of ₹{$price}, GST included. You registered early, so you pay nothing until {$until}.",
-            "After that date the plan is needed for new invoices once an account has issued {$invoices}, and for new quotations once it has made {$quotations}.",
+            "Apna Invoice now has a monthly subscription of ₹{$price}, GST included. You registered early, so you pay nothing until {$until->format('d M Y')} and can make as many invoices and quotations as you like.",
+            "From {$until->copy()->addDay()->format('d M Y')} a subscription is needed to issue new invoices and make new quotations.",
             ReferralRewards::offer(),
-            'Everything you have made stays yours. Old invoices, reports, returns and downloads stay open without a plan.',
-        ], 'See the plan', route('plan.index'));
+            'Everything you have made stays yours. Old invoices, reports, returns and downloads stay open without a subscription.',
+        ], 'See the subscription', route('plan.index'));
+    }
+
+    /** @return list<Attachment> */
+    public function attachments(): array
+    {
+        $p = $this->receiptFor;
+
+        return $p && (float) $p->amount > 0
+            ? [Attachment::fromData(fn () => PlanController::receiptPdf($p)->output(), $p->documentFile())->withMime('application/pdf')]
+            : [];
     }
 
     public function envelope(): Envelope

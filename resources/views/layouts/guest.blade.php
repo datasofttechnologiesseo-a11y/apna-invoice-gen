@@ -22,7 +22,7 @@
 
         @include('partials.google-analytics')
     </head>
-    <body class="font-sans text-gray-900 antialiased bg-white">
+    <body class="font-sans text-gray-900 antialiased bg-gray-50 lg:bg-white">
         <a href="#main-content" class="skip-link">Skip to main content</a>
         <div class="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
 
@@ -37,8 +37,8 @@
                 $sampleNo = 'INV/' . $fyStart . '-' . substr((string) ($fyStart + 1), -2) . '/0042';
             @endphp
             {{-- The colour runs the full height, also beside a form longer than the screen. --}}
-            <div class="hidden lg:block bg-brand-900">
-            <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto gap-10 p-10 xl:p-14 bg-brand-900 text-white">
+            <div class="hidden lg:block bg-brand-950">
+            <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto gap-10 p-10 xl:p-14 bg-brand-950 bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.50)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(245,158,11,0.28)_0,transparent_45%)] text-white">
                 <a href="{{ url('/') }}" aria-label="Apna Invoice home" class="inline-flex self-start bg-white rounded-lg px-3 py-2">
                     <x-brand-logo class="h-11 w-auto block" />
                 </a>
@@ -47,7 +47,7 @@
                     <p class="font-display font-bold text-3xl xl:text-[2.1rem] leading-tight tracking-tight">
                         GST billing and accounts for Indian businesses
                     </p>
-                    <p class="mt-3 text-brand-100 leading-relaxed">
+                    <p class="mt-3 text-brand-50 leading-relaxed">
                         Create GST invoices, share them on WhatsApp and track every payment. No card required to sign up.
                     </p>
 
@@ -85,7 +85,7 @@
                     </ul>
                 </div>
 
-                <p class="text-sm text-brand-200">
+                <p class="text-sm text-brand-50">
                     Made in India by <a href="https://www.datasofttechnologies.com/" target="_blank" rel="noopener" class="font-semibold text-white underline decoration-white/30 underline-offset-2 hover:decoration-white transition">Datasoft Technologies</a>
                 </p>
             </aside>
@@ -93,26 +93,31 @@
 
             {{-- Form panel --}}
             <main id="main-content" tabindex="-1" class="flex flex-col min-h-screen focus:outline-none">
-                <div class="px-5 sm:px-10 pt-5 flex items-center justify-between gap-4">
-                    <a href="{{ url('/') }}" class="lg:hidden inline-flex" aria-label="Apna Invoice home">
-                        <x-brand-logo class="h-10 w-auto block" />
+                <div class="max-lg:bg-brand-950 max-lg:bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.50)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(245,158,11,0.28)_0,transparent_45%)] max-lg:pb-14 px-5 sm:px-10 pt-5">
+                <div class="flex items-center justify-between gap-4">
+                    <a href="{{ url('/') }}" class="lg:hidden inline-flex rounded-lg bg-white px-2.5 py-1.5" aria-label="Apna Invoice home">
+                        <x-brand-logo class="h-9 w-auto block" />
                     </a>
-                    <a href="{{ url('/') }}" class="ml-auto inline-flex items-center gap-1.5 min-h-[44px] text-sm font-medium text-gray-600 hover:text-brand-700 transition-colors">
+                    <a href="{{ url('/') }}" class="ml-auto inline-flex items-center gap-1.5 min-h-[44px] text-sm font-medium text-white lg:text-gray-600 hover:underline lg:hover:no-underline lg:hover:text-brand-700 transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                         Back to home
                     </a>
                 </div>
-                <div class="w-full max-w-[26rem] mx-auto my-auto px-5 py-10 sm:px-0">
-                    {{ $slot }}
+                <p class="lg:hidden mt-5 mx-auto max-w-[26rem] font-display text-xl font-bold leading-snug text-white">GST billing and accounts for Indian businesses</p>
                 </div>
-                <p class="lg:hidden px-5 pb-6 text-center text-xs text-gray-500">
+                <div class="w-full max-w-[26rem] mx-auto lg:my-auto max-lg:flex-1 px-5 pb-10 sm:px-0 lg:py-10 max-lg:-mt-8">
+                    <div class="max-lg:rounded-2xl max-lg:bg-white max-lg:p-5 max-lg:shadow-xl max-lg:ring-1 max-lg:ring-gray-200">
+                    {{ $slot }}
+                    </div>
+                </div>
+                <p class="lg:hidden px-5 pb-24 text-center text-xs text-gray-500">
                     Made in India by <a href="https://www.datasofttechnologies.com/" target="_blank" rel="noopener" class="font-semibold text-gray-600 hover:text-brand-700 transition-colors">Datasoft Technologies</a>
                 </p>
             </main>
         </div>
-        <x-whatsapp-float />
+        {{-- The sign-up form has its own WhatsApp link: on a phone the bubble would cover the form. --}}
+        <div @class(['max-lg:hidden' => request()->routeIs('register')])><x-whatsapp-float /></div>
         @include('partials.cookie-banner')
-        @include('partials.install-app')
         @stack('scripts')
     </body>
 </html>

@@ -51,6 +51,12 @@ Schedule::command('blog:images')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Every confirmed subscription payment has our GST invoice.
+Schedule::command('plan:invoices')
+    ->dailyAt('09:30')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Plan renewal reminders, a few days before the end.
 Schedule::command('plan:emails')
     ->dailyAt('10:00')

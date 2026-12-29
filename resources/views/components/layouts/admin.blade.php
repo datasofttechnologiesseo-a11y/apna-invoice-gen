@@ -25,7 +25,7 @@
         ['label' => 'Invoices',  'href' => route('admin.invoices'),  'active' => request()->routeIs('admin.invoices'),         'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
         ['label' => 'Companies', 'href' => route('admin.companies'), 'active' => request()->routeIs('admin.companies'),        'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'],
         ['label' => 'Customers', 'href' => route('admin.customers'), 'active' => request()->routeIs('admin.customers'),        'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
-        ['label' => 'Plan payments', 'href' => route('admin.plan-payments.index'), 'active' => request()->routeIs('admin.plan-payments*'), 'icon' => 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'],
+        ['label' => 'Subscriptions', 'href' => route('admin.plan-payments.index'), 'active' => request()->routeIs('admin.plan-payments*'), 'icon' => 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'],
         ['label' => 'Breaches',  'href' => route('admin.breaches.index'), 'active' => request()->routeIs('admin.breaches*'),  'icon' => 'M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.48 0L3.16 16.25A2 2 0 005 19z'],
     ];
 @endphp
@@ -79,7 +79,7 @@
                     'bg-gray-800 text-white shadow-inner' => $item['active'],
                     'text-gray-400 hover:bg-gray-800 hover:text-white' => ! $item['active'],
                 ])>
-                    <svg class="w-5 h-5 flex-shrink-0 {{ $item['active'] ? 'text-accent-400' : 'text-gray-500 group-hover:text-gray-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 flex-shrink-0 {{ $item['active'] ? 'text-accent-400' : 'text-gray-400 group-hover:text-gray-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}"/>
                     </svg>
                     <span>{{ $item['label'] }}</span>
@@ -88,7 +88,7 @@
 
             {{-- User data for the admin, one click from any admin page. --}}
             <div class="mt-2 pt-3 border-t border-gray-800">
-                <p class="px-3 pb-1.5 text-xs font-semibold text-gray-500">Download user data</p>
+                <p class="px-3 pb-1.5 text-xs font-semibold text-gray-400">Download user data</p>
                 @foreach ([
                     ['Verified users', 'Excel', ['format' => 'xlsx']],
                     ['Verified users', 'CSV', ['format' => 'csv']],
@@ -96,21 +96,21 @@
                     ['All users', 'CSV', ['format' => 'csv', 'scope' => 'all']],
                 ] as [$who, $type, $query])
                     <a href="{{ route('admin.users.export', $query) }}" class="group flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-gray-400 hover:bg-gray-800 hover:text-white transition">
-                        <svg class="w-5 h-5 flex-shrink-0 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-                        <span>{{ $who }} <span class="text-gray-500 group-hover:text-gray-400">· {{ $type }}</span></span>
+                        <svg class="w-5 h-5 flex-shrink-0 text-gray-400 group-hover:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                        <span>{{ $who }} <span class="text-gray-400 group-hover:text-gray-400">· {{ $type }}</span></span>
                     </a>
                 @endforeach
             </div>
 
             <div class="mt-2 pt-2 border-t border-gray-800 space-y-0.5">
                 <a href="{{ route('dashboard') }}" @click="sidebarOpen = false" class="group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-gray-800 hover:text-white transition">
-                    <svg class="w-5 h-5 flex-shrink-0 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    <svg class="w-5 h-5 flex-shrink-0 text-gray-400 group-hover:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                     <span>Back to app</span>
                 </a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="group w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:bg-gray-800 hover:text-white transition">
-                        <svg class="w-5 h-5 flex-shrink-0 text-gray-500 group-hover:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        <svg class="w-5 h-5 flex-shrink-0 text-gray-400 group-hover:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                         <span>Log out</span>
                     </button>
                 </form>
@@ -145,7 +145,7 @@
                             <div class="text-xs font-medium text-gray-500">Signed in</div>
                             <div class="text-sm font-semibold text-gray-900 leading-tight">{{ Str::limit(auth()->user()->name, 14) }}</div>
                         </div>
-                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-danger-500 to-accent-500 text-white font-bold flex items-center justify-center text-sm flex-shrink-0">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-danger-600 to-accent-700 text-white font-bold flex items-center justify-center text-sm flex-shrink-0">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
                     </div>
                 </div>
             </div>

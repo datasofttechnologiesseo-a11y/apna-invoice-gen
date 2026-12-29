@@ -120,7 +120,7 @@ class SearchEverythingTest extends TestCase
             return $found->first();
         };
         $here = $node($home);
-        $this->assertSame('GST Calculator by Apna Invoice', $here['name']);
+        $this->assertSame('Free GST Calculator by Apna Invoice', $here['name']);
         $this->assertStringEndsWith('/gst-calculator#app', $here['@id']);
         $this->assertSame($here, $node($this->get('/gst-calculator')->getContent()));
         foreach (['"WebPage"', '"ItemList"', '"SearchAction"', '"SoftwareApplication"', '"Organization"'] as $type) {

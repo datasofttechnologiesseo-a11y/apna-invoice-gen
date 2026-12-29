@@ -58,7 +58,7 @@ $groups = [
         'items' => [
             'interstate' => [
                 'q' => 'Can I bill a customer in another state?',
-                'a' => 'Yes. GST follows the place of supply: CGST and SGST within your state, IGST when the customer is in another state. A wholesaler in Surat billing a shop in Bengaluru charges IGST, and the same bill to a shop in Vadodara gets CGST and SGST.',
+                'a' => 'Yes. GST follows the place of supply: CGST and SGST within your state, IGST when the customer is in another state. A wholesaler in Surat billing a business in Bengaluru charges IGST, and the same bill to one in Vadodara gets CGST and SGST.',
             ],
             'rates' => [
                 'q' => 'Which GST rates can I use?',
@@ -74,7 +74,7 @@ $groups = [
             ],
             'counter' => [
                 'q' => 'Can I bill walk-in customers at the counter?',
-                'a' => 'Yes. Choose a walk-in customer for B2C sales and print the bill on 80 mm thermal paper, as a kirana or medical store counter does. The full-page PDF is there as well.',
+                'a' => 'Yes. Choose a walk-in customer for B2C sales and print the bill on 80 mm thermal paper, as retail and restaurant counters do. The full-page PDF is there as well.',
             ],
             'numbering' => [
                 'q' => 'How are invoice numbers set?',
@@ -166,7 +166,7 @@ $groups = [
             ],
             'bank' => [
                 'q' => 'Can I match my bank statement?',
-                'a' => 'Yes. Download the statement from net banking as Excel or CSV, from HDFC, SBI, ICICI, Axis or any other bank, and upload it. Each line is matched with a receipt, supplier payment or expense of the same amount. Money received for an open invoice, or paid for an open purchase invoice, is recorded on that bill in one click, dated the bank date.',
+                'a' => 'Yes. Download the statement from net banking as PDF, Excel or CSV, from HDFC, SBI, ICICI, Axis or any other bank, and upload it. Each line is matched with a receipt, supplier payment or expense of the same amount. Money received for an open invoice, or paid for an open purchase invoice, is recorded on that bill in one click, dated the bank date.',
             ],
         ],
     ],

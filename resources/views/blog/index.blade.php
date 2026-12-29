@@ -9,7 +9,7 @@
         '@context' => 'https://schema.org',
         '@type' => 'Blog',
         'name' => 'Apna Invoice Blog',
-        'description' => 'GST rules, invoices and returns explained for Indian shop owners, traders, freelancers and CAs, by the Apna Invoice team.',
+        'description' => 'GST rules, invoices and returns explained for Indian businesses and their CAs, by the Apna Invoice team.',
         'url' => $blogUrl,
         'inLanguage' => 'en-IN',
         // The home page's Organization and WebSite nodes, by @id: the blog is
@@ -36,6 +36,10 @@
                 : ['@type' => 'Organization', '@id' => $origin . '#organization', 'name' => config('seo.organization.name')],
         ])->all(),
     ];
+    // An empty list is an error to search engines.
+    if ($posts->isEmpty()) {
+        unset($blogJsonLd['blogPost']);
+    }
     $blogCrumb = [
         '@context' => 'https://schema.org', '@type' => 'BreadcrumbList', '@id' => $blogUrl . '#breadcrumb',
         'itemListElement' => [
@@ -64,7 +68,7 @@
         {{-- Page 2+ stand on their own canonicals, so each needs its own
              title; otherwise every page of the archive repeats page 1's. --}}
         :title="'GST and invoicing blog for small business' . ($posts->currentPage() > 1 ? ' (Page ' . $posts->currentPage() . ')' : '')"
-        description="Guides on GST invoices, HSN codes, GSTR-1, GSTR-3B, credit notes and getting paid on time, for Indian shop owners, traders, freelancers and CAs."
+        description="Guides on GST invoices, HSN codes, GSTR-1, GSTR-3B, credit notes and getting paid on time, for Indian businesses, freelancers and CAs."
         keywords="GST blog India, GST invoice rules, HSN SAC guide, GSTR-1 filing, GSTR-3B, GST billing software"
         type="website"
         :json-ld="[$blogCrumb, $blogJsonLd]" />
@@ -94,10 +98,10 @@
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-12">
         <div class="max-w-3xl">
             <p class="flex items-center gap-2.5 text-sm font-semibold text-accent-300">
-                <span class="w-6 h-0.5 rounded-full bg-accent-500" aria-hidden="true"></span>Apna Invoice blog
+Apna Invoice blog
             </p>
             <h1 class="mt-3 font-display text-4xl md:text-5xl font-extrabold text-white leading-[1.12] tracking-tight">GST and billing guides</h1>
-            <p class="mt-4 text-lg md:text-xl text-brand-50 leading-relaxed max-w-2xl">GST rules, invoices, returns and getting paid, explained for shop owners, traders, freelancers and their CAs.</p>
+            <p class="mt-4 text-lg md:text-xl text-brand-50 leading-relaxed max-w-2xl">GST rules, invoices, returns and getting paid, explained for Indian businesses and their CAs.</p>
 
             <form method="GET" action="{{ route('blog.index') }}" class="mt-7 max-w-md" role="search">
                 <label for="blog-search" class="sr-only">Search articles</label>
@@ -202,7 +206,7 @@
         </a>
         <div class="flex flex-col rounded-xl bg-brand-900 text-white p-5 sm:p-6">
             <span class="font-display text-lg font-bold">Make your GST invoices on Apna Invoice</span>
-            <span class="mt-1.5 text-[15px] text-brand-100 leading-relaxed">Invoices, payments, purchases and GSTR-1 in one place. No card required to sign up.</span>
+            <span class="mt-1.5 text-[15px] text-brand-50 leading-relaxed">Invoices, payments, purchases and GSTR-1 in one place. No card required to sign up.</span>
             <span class="mt-4 flex flex-wrap gap-3">
                 @auth
                     <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-5 bg-white hover:bg-brand-50 text-brand-900 rounded-lg font-semibold transition-colors">Go to dashboard</a>

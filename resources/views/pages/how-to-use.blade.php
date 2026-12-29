@@ -31,6 +31,30 @@
         ], array_keys($howToSteps), $howToSteps),
     ];
 
+    // The tutorial on YouTube, for the player and for video search results.
+    $video = ['id' => 'vrNHPVDc0B4', 'title' => $appName . ' full tutorial in Hindi'];
+    $videoSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'VideoObject',
+        '@id' => $pageUrl . '#video',
+        'name' => $video['title'],
+        'description' => 'Video tutorial in Hindi for ' . $appName . ', GST billing software for Indian businesses.',
+        'thumbnailUrl' => [rtrim(config('app.url'), '/') . '/brand/og/how-to-use.png'],
+        'uploadDate' => '2026-10-23T03:37:27-07:00',
+        'duration' => 'PT10M54S',
+        'embedUrl' => 'https://www.youtube-nocookie.com/embed/' . $video['id'],
+        'inLanguage' => 'hi',
+        'publisher' => \App\Support\BrandSchema::ref('organization'),
+    ];
+    $stepIcons = [
+        'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z',
+        'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+        'M17 20h5v-2a3 3 0 00-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 015.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 019.28 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+        'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
+        'M9 12l2 2 4-4m1.6-8H7.4A2.4 2.4 0 005 4.4V21l3-1.5L10 21l2-1.5L14 21l2-1.5 3 1.5V4.4A2.4 2.4 0 0016.6 2z',
+        'M12 19l9 2-9-18-9 18 9-2zm0 0v-8',
+    ];
+
     // Steps beside a phone screen sit in a grid, outside the page's prose
     // styles, so they carry the same list look themselves.
     $ol = 'list-decimal pl-5 space-y-2 marker:font-semibold marker:text-brand-600';
@@ -39,12 +63,52 @@
 
 <x-layouts.marketing
     title="How to make a GST invoice online"
-    eyebrow="How to use Apna Invoice"
-    lead="A step-by-step guide for shop owners, traders and their accountants. From sign-up to your first invoice, payments, purchases and the monthly GST returns."
+    crumb="How to use"
+    lead="A step-by-step guide for Indian businesses and their accountants. From sign-up to your first invoice, payments, purchases and the monthly GST returns."
     description="Make a GST invoice step by step: set up your business, issue and share on WhatsApp, record payments, match your bank and prepare GSTR-1 and 3B."
     keywords="how to make GST invoice, how to create GST invoice online, GST billing software India how to use, GSTR-1 JSON download, GSTR-2B match, bank reconciliation"
     type="article"
-    :json-ld="[$howToSchema]">
+    :json-ld="[$howToSchema, $videoSchema]">
+
+    <x-slot:hero>
+        <section class="relative bg-brand-950 text-white">
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
+            <div class="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
+                <div class="lg:col-span-5">
+                    <h1 class="font-display text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl md:text-5xl">How to make a GST invoice online</h1>
+                    <p class="mt-4 text-lg leading-relaxed text-brand-50">Watch the tutorial in Hindi, or follow the written steps below. From sign-up to your first invoice, payments and the monthly GST returns.</p>
+                    <div class="mt-6 flex flex-wrap items-center gap-3">
+                        <a href="{{ auth()->check() ? route('dashboard') : route('register') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-300">{{ auth()->check() ? 'Go to dashboard' : 'Sign up for free' }}</a>
+                        <a href="#sign-up" class="inline-flex min-h-[50px] items-center rounded-lg px-5 font-semibold text-white ring-1 ring-inset ring-white/40 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Read the steps</a>
+                    </div>
+                    @guest<p class="mt-3 text-sm text-brand-50">No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.</p>@endguest
+                </div>
+                <x-tutorial-video :id="$video['id']" :title="$video['title']" length="10:54" class="lg:col-span-7" />
+            </div>
+        </section>
+
+        <section aria-labelledby="six-steps" class="border-b border-gray-200 bg-gray-50">
+            <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-12 lg:px-8">
+                <h2 id="six-steps" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Your first GST invoice in six steps</h2>
+                <ol class="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+                    @foreach ($howToSteps as $i => [$name, $text, $anchor])
+                        <li>
+                            <a href="#{{ $anchor }}" class="group flex h-full gap-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 transition hover:shadow-md hover:ring-brand-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 sm:p-5">
+                                <span class="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white" aria-hidden="true">
+                                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $stepIcons[$i] }}"/></svg>
+                                    <span class="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-accent-500 font-display text-xs font-bold text-accent-950 ring-2 ring-white">{{ $i + 1 }}</span>
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block font-display font-bold text-gray-900 group-hover:text-brand-700"><span class="sr-only">Step {{ $i + 1 }}: </span>{{ $name }}</span>
+                                    <span class="mt-1 block text-[15px] leading-relaxed text-gray-600">{{ $text }}</span>
+                                </span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        </section>
+    </x-slot:hero>
 
     <p>
         Apna Invoice works in the browser on your phone or computer. No card is required to sign up, and your
@@ -133,6 +197,10 @@
     </p>
 
     {{-- 4. Purchases --}}
+    <div class="mt-10 rounded-2xl bg-gradient-to-br from-brand-800 to-brand-950 px-4 py-7 text-white sm:px-6">
+        <x-make-invoice-cta />
+    </div>
+
     <h2 id="purchases">Record purchases and expenses</h2>
     <p>
         Enter supplier bills so that input tax credit reaches GSTR-3B and your profit and loss is right.
@@ -210,8 +278,8 @@
     {{-- 6. Bank --}}
     <h2 id="bank">Match your bank statement</h2>
     <ol>
-        <li>In net banking, open the account statement for the month and download it as Excel (.xlsx) or CSV. Any bank works: HDFC, SBI, ICICI, Axis and others.</li>
-        <li>Go to <strong>Bank reconciliation</strong>. Type the account name, for example "HDFC current account", choose the file and tap <strong>Upload and match</strong>. Lines uploaded before are skipped.</li>
+        <li>In net banking, open the account statement for the month and download it as PDF, Excel or CSV. Any bank works: HDFC, SBI, ICICI, Axis and others.</li>
+        <li>Go to <strong>Bank reconciliation</strong>. Type the account name, for example "HDFC current account", choose the file and tap <strong>Upload and match</strong>. For a locked PDF, type the password that opens it. Lines uploaded before are skipped.</li>
         <li>Each line with a receipt, supplier payment or expense of the same amount is matched. Cash entries are never matched to the bank.</li>
         <li>For a line left under <strong>To review</strong>, add the missing entry from the line itself, for example <strong>+ Add as expense</strong> for bank charges. Or tap <strong>Ignore line</strong>.</li>
     </ol>
@@ -326,7 +394,7 @@
     {{-- 11. Manuals (route names and anchor used elsewhere) --}}
     <h2 id="downloads">Download the handbook</h2>
     <p>
-        Print a copy for the shop or send one to your accountant. Both are PDFs and need no sign-up.
+        Print a copy for the office or send one to your accountant. Both are PDFs and need no sign-up.
     </p>
     <div class="mt-6 grid gap-4 sm:grid-cols-2">
         @foreach ([

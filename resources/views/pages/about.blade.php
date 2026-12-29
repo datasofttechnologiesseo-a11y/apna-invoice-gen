@@ -64,14 +64,14 @@
     </dl>
 
     <h2>How we work</h2>
-    <div class="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+    <div class="mt-5 grid gap-4 sm:grid-cols-2">
         @foreach ([
             ['Fewer steps.', 'An invoice asks only for what GST requires and what you choose to add.'],
             ['GST rules built in.', 'CGST/SGST/IGST split, place of supply, HSN/SAC, and Section 34 credit and debit notes.'],
             ['Your data is yours.', 'Export it at any time. We do not sell it. Our privacy policy follows the DPDP Act, 2023.'],
             ['Easy to start.', 'No card is required to sign up, and your business name and state are enough to issue the first invoice.'],
         ] as [$belief, $detail])
-            <div class="border-t border-gray-200 pt-4">
+            <div class="rounded-xl bg-brand-50/70 p-5 ring-1 ring-brand-100">
                 <h3 class="font-semibold text-gray-900">{{ $belief }}</h3>
                 <p class="mt-1.5 text-[15px] text-gray-600 leading-relaxed">{{ $detail }}</p>
             </div>

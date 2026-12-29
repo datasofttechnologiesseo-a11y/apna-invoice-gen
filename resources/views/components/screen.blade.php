@@ -6,7 +6,7 @@
     'url' => null,        // address shown in the browser bar, e.g. 'apnainvoice.com/invoices'
     'caption' => null,
     'eager' => false,     // true only for the first image on a page
-    'sizes' => null,      // CSS width of the image, when it is not the usual column
+    'sizes' => null,      // no longer used, there is one HD file per screen
 ])
 
 {{--
@@ -15,27 +15,23 @@
     a customer's books. Width and height are set so the page does not jump
     while the image loads.
 
-    Each screen has an HD copy beside it (dashboard-2x.webp, twice the
-    pixels). The browser picks it on sharp displays and on wide columns and
-    keeps the lighter file everywhere else.
+    The HD copy (dashboard-2x.webp, 2560 pixels wide, phones 1170) is shown on
+    every device. Screens below the first one load only when scrolled to, so
+    the page still opens quickly.
 --}}
 @php
     $frame = $frame ?: ($mobile ? 'phone' : 'browser');
     $dir = 'brand/screens/';
     $path = public_path($dir . $src);
-    [$w, $h] = is_file($path) ? (getimagesize($path) ?: [1280, 800]) : [1280, 800];
-    $versioned = fn (string $name) => asset($dir . $name) . (is_file(public_path($dir . $name)) ? '?v=' . filemtime(public_path($dir . $name)) : '');
-    $img = $versioned($src);
-
+    // Only the HD copy is ever shown (owner's choice, Dec 2026).
     $hd = preg_replace('/\.webp$/', '-2x.webp', $src);
-    $srcset = null;
     if ($hd !== $src && is_file(public_path($dir . $hd))) {
-        [$hdW] = getimagesize(public_path($dir . $hd)) ?: [$w * 2];
-        $srcset = $img . ' ' . $w . 'w, ' . $versioned($hd) . ' ' . $hdW . 'w';
-        $sizes = $sizes ?: ($frame === 'phone' ? '(min-width: 640px) 280px, 60vw' : '(min-width: 1024px) 680px, 100vw');
+        $src = $hd;
+        $path = public_path($dir . $hd);
     }
+    [$w, $h] = is_file($path) ? (getimagesize($path) ?: [2560, 1600]) : [2560, 1600];
+    $img = asset($dir . $src) . (is_file($path) ? '?v=' . filemtime($path) : '');
     $imgAttrs = 'src="' . e($img) . '"'
-        . ($srcset ? ' srcset="' . e($srcset) . '" sizes="' . e($sizes) . '"' : '')
         . ' alt="' . e($alt) . '" width="' . $w . '" height="' . $h . '"'
         . ' loading="' . ($eager ? 'eager' : 'lazy') . '" decoding="async"'
         . ($eager && $frame !== 'phone' ? ' fetchpriority="high"' : '');

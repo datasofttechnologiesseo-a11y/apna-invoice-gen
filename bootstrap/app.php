@@ -63,5 +63,6 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // The password of a locked bank statement never goes into the session.
+        $exceptions->dontFlash(['statement_password']);
     })->create();

@@ -23,7 +23,7 @@ return [
             'nav' => 'GST changes 2026-27',
             'title' => 'Latest GST changes for 2026 and 2027',
             'card' => ['Latest GST changes', 'for 2026 and 2027.', 'Discounts, scrap, e-invoices and', 'e-way bills, in plain words.'],
-            'lead' => 'What changed in GST on 1 November 2026, what starts on 1 January 2027, and what is still only proposed. Written for shops and small businesses.',
+            'lead' => 'What changed in GST on 1 November 2026, what starts on 1 January 2027, and what is still only proposed. Written for Indian businesses.',
             'description' => 'GST changes from 1 November 2026 and 1 January 2027: post-sale discounts, scrap under reverse charge, e-invoices, e-way bill numbers and current rates.',
             'keywords' => 'latest GST changes, GST changes 1 January 2027, GST changes November 2026, new GST rules 2027, 14 digit e-way bill number, GST on scrap reverse charge, e-invoice reverse charge',
             'intro' => 'The 57th GST Council met on 8 October 2026. Some of its decisions are now law through notifications, some start in the new year, and others wait for Parliament. The table keeps them apart, so you act only on what applies today.',

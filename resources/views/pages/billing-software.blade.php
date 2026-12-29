@@ -9,20 +9,20 @@
         '@id' => rtrim(config('app.url'), '/') . '#software',
         // The product's name; the search phrases stay in alternateName.
         'name' => $appName,
-        'alternateName' => ['Billing Software India', 'GST Billing Software', 'Online Billing Software', 'Shop Billing Software'],
+        'alternateName' => ['Billing Software India', 'GST Billing Software', 'Online Billing Software', 'Billing Software for Small Business'],
         'url' => rtrim(config('app.url'), '/') . '/',
         'applicationCategory' => 'BusinessApplication',
         'applicationSubCategory' => 'BillingAndInvoicing',
         'operatingSystem' => 'Any (web-based)',
         'inLanguage' => 'en-IN',
-        'description' => 'Online billing software for Indian shops, MSMEs and service businesses. GST bills with auto CGST/SGST/IGST, counter bills, thermal receipt printing, UPI QR and WhatsApp share. Nothing to install.',
+        'description' => 'Online billing software for Indian businesses of every kind: manufacturers, traders, services and retail. GST bills with auto CGST/SGST/IGST, counter bills, thermal receipt printing, UPI QR and WhatsApp share. Nothing to install.',
         'publisher' => ['@type' => 'Organization', '@id' => rtrim(config('app.url'), '/') . '#organization', 'name' => config('seo.organization.name'), 'url' => config('seo.organization.url')],
     ];
 
     $faqs = [
         ['q' => 'Do I need a card to sign up?',
          'a' => 'No. ' . $appName . ' asks for no card at sign-up, and your first ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations are included. After that it is ₹' . config('billing.price') . ' a month, GST included. It runs in your browser, so there is nothing to install.'],
-        ['q' => 'Can I use it for a small shop without a computer?',
+        ['q' => 'Can I use it without a computer?',
          'a' => 'Yes. It works on any phone in the browser and can be installed like an app from Chrome. Retail counters can print 80mm thermal receipts directly, and every bill can be shared on WhatsApp.'],
         ['q' => 'Does it make GST bills?',
          'a' => 'Yes. Bills are GST-compliant per CGST Rule 46: GSTIN, HSN/SAC codes, automatic CGST + SGST for same-state sales and IGST for inter-state, amount in words, and multi-copy printing for goods. Not registered for GST yet? You can still make bills; leave your GSTIN blank and the form reminds you that only registered businesses may charge GST.'],
@@ -52,8 +52,8 @@
     title="GST billing software for India"
     eyebrow="Billing software"
     lead="Run your billing on any phone or computer: GST bills with auto CGST/SGST/IGST, counter bills on thermal receipts, UPI QR and WhatsApp share. Nothing to install, and no card required to sign up."
-    description="GST billing software for Indian shops and MSMEs. Make GST bills with automatic CGST, SGST and IGST, print counter bills and track dues online."
-    keywords="billing software India, GST billing software, billing software for small shop, online billing software, shop billing software, retail billing software India, billing app for small business, kirana billing software, billing software without installation"
+    description="GST billing software for every Indian business. Make GST bills with automatic CGST, SGST and IGST, print counter bills and track dues online."
+    keywords="free billing software, free GST software, free GST billing software, billing software, billing software India, GST billing software, billing software for small shop, online billing software, shop billing software, retail billing software India, billing app for small business, kirana billing software, billing software without installation"
     :json-ld="[$appSchema, $faqSchema]">
 
     <p>
@@ -82,8 +82,8 @@
     {{-- A counter bill as the 80 mm thermal print lays it out
          (invoices/print-thermal): text-only header, item name on one line,
          quantity x rate and GST on the next, then the tax split and total. --}}
-    <figure class="mt-8 rounded-xl bg-gray-50 ring-1 ring-gray-200 px-4 py-8 sm:px-8">
-        <div class="mx-auto w-[17.5rem] max-w-full bg-white shadow-md ring-1 ring-gray-200 px-4 pt-5 pb-6 font-mono text-[12px] leading-[1.45] text-gray-900 tabular-nums">
+    <figure class="mt-8 rounded-xl bg-gray-50 ring-1 ring-gray-200 px-2 py-8 sm:px-8">
+        <div class="mx-auto w-full max-w-[17.5rem] min-w-0 bg-white shadow-md ring-1 ring-gray-200 px-4 pt-5 pb-6 font-mono text-[12px] leading-[1.45] text-gray-900 tabular-nums">
             <p class="text-center text-[15px] font-bold tracking-wide">Sharma General Store</p>
             <p class="text-center text-xs">Shop 3, Karve Road, Pune (Maharashtra)</p>
             <p class="text-center text-xs">GSTIN: 27BXPPS6621K1ZQ</p>
@@ -112,7 +112,7 @@
 
     <h2>No installation, no licence, no per-computer fee</h2>
     <p>
-        Because it runs in the browser, there is nothing to install and nothing to update. Open it on the shop
+        Because it runs in the browser, there is nothing to install and nothing to update. Open it on your
         phone, the office computer and your laptop at home, with the same account and the same books on each.
         You can also install it like an app from Chrome's menu so it sits on your home screen.
     </p>

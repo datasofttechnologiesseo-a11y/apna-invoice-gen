@@ -59,7 +59,7 @@
 
             {{-- What you owe, at a glance - the purchase-side counterpart of "Outstanding". --}}
             {{-- Phone: one row of cards that slides sideways, so the list is not pushed down. --}}
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[44%] max-sm:[&>*]:snap-start">
+            <div class="kpis grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:w-[44%] max-sm:[&>*]:snap-start">
                 @foreach ([
                     ['label' => 'Payable to vendors', 'value' => $summary['payable'], 'sub' => $summary['open_count'] . ' open ' . Str::plural('invoice', $summary['open_count']), 'tone' => 'text-gray-900'],
                     ['label' => 'Overdue', 'value' => $summary['overdue'], 'sub' => 'Past the due date', 'tone' => $summary['overdue'] > 0 ? 'text-danger-700' : 'text-gray-900'],

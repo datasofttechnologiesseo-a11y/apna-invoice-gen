@@ -14,6 +14,7 @@
     $is = fn (string ...$patterns) => request()->routeIs(...$patterns);
     $report = fn (string $key) => request()->routeIs('reports.show') && request()->route('report') === $key;
     $i = [
+        'crown' => 'M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 4h14',
         'home' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
         'invoice' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
         'quote' => 'M9 17h6l-3-3m0 0l3-3m-3 3H3m18 0a9 9 0 11-18 0 9 9 0 0118 0z',
@@ -53,10 +54,11 @@
     // Arranged the way the business runs: sell, buy, the people and goods
     // involved, the bank, then the returns (in filing-calendar order:
     // GSTR-1 by the 11th, GSTR-2B from the 14th, GSTR-3B by the 20th),
-    // reports and settings. Labels say what a shopkeeper calls the thing.
+    // reports and settings. Labels say what a business owner calls the thing.
     $groups = [
         [null, [
             ['Dashboard', route('dashboard'), $i['home'], $is('dashboard')],
+            ['Subscription', route('plan.index'), $i['crown'], $is('plan.*')],
         ]],
         ['Sales', [
             ['Invoices', route('invoices.index'), $i['invoice'], $is('invoices.*', 'credit-notes.create')],
@@ -131,6 +133,23 @@
     // Groups open before a person has chosen: the daily ones, and the one
     // holding the page on screen.
     $openByDefault = ['sales', 'purchases', 'parties'];
+    // Each section's icons have their own colour, so the eye finds a
+    // section before reading its name.
+    $iconTint = [
+        'sales' => 'text-accent-300', 'purchases' => 'text-sky-300', 'parties' => 'text-violet-300',
+        'inventory' => 'text-emerald-300', 'banking' => 'text-cyan-300', 'gst-returns' => 'text-rose-300',
+        'reports' => 'text-indigo-300', 'settings' => 'text-slate-300', 'admin' => 'text-orange-300',
+    ];
+    // The open page's own icon and section, shown again beside its title
+    // (layouts/app).
+    foreach ($groups as [$heading, $items]) {
+        foreach ($items as $item) {
+            if ($item[3]) {
+                view()->share('pageIcon', [$item[2], $heading ? \Illuminate\Support\Str::slug($heading) : 'home']);
+                break 2;
+            }
+        }
+    }
 @endphp
 
 {{-- Phone / tablet backdrop --}}
@@ -139,13 +158,13 @@
 <aside id="app-sidebar"
     :inert="!drawer && !desktop"
     :class="[drawer ? 'translate-x-0' : '-translate-x-full lg:translate-x-0', collapsed ? 'lg:w-16' : 'lg:w-60']"
-    class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 bg-[#0E2843] text-gray-300 flex flex-col transition-all duration-200 print:hidden"
+    class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 app-sidebar bg-[#0b2a36] text-gray-300 flex flex-col transition-all duration-200 print:hidden"
     aria-label="Main menu">
     {{-- The original logo, untouched, on a white plate. Collapsed, the plate
          shrinks to the logo mark alone. --}}
     <div class="h-14 shrink-0 flex items-center gap-2 px-2 border-b border-white/10">
-        <a href="{{ route('dashboard') }}" class="flex-1 min-w-0 flex items-center justify-center rounded-md bg-white h-11 px-2 shadow-sm" aria-label="Apna Invoice dashboard">
-            <x-brand-logo x-show="!collapsed || drawer" class="h-10 w-auto max-w-full" />
+        <a href="{{ route('dashboard') }}" class="flex-1 min-w-0 flex items-center justify-center rounded-md bg-white h-10 px-2 shadow-sm" aria-label="Apna Invoice dashboard">
+            <x-brand-logo x-show="!collapsed || drawer" class="h-9 w-auto max-w-full" />
             <img x-show="collapsed && !drawer" x-cloak src="{{ asset('brand/favicon-96.webp') }}?v=4" alt="Apna Invoice" class="w-8 h-8" width="32" height="32">
         </a>
         <button type="button" @click="drawer = false" class="ml-auto lg:hidden p-2 rounded hover:bg-white/10" aria-label="Close menu">
@@ -166,7 +185,7 @@
                     <button type="button" x-show="!collapsed || drawer"
                             @click="toggleGroup(@js($slug), @js($startsOpen))"
                             :aria-expanded="groupOpen(@js($slug), @js($startsOpen)).toString()" aria-controls="nav-group-{{ $slug }}"
-                            class="w-full flex items-center justify-between gap-2 rounded-md px-2 min-h-[44px] lg:min-h-0 lg:py-1.5 text-xs font-semibold text-gray-400 hover:bg-white/5 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                            class="w-full flex items-center justify-between gap-2 rounded-md px-2 min-h-[44px] lg:min-h-0 lg:py-1.5 text-xs font-semibold text-gray-200 hover:bg-white/5 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
                         <span>{{ $heading }}</span>
                         <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-150" :class="groupOpen(@js($slug), @js($startsOpen)) && 'rotate-90'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                     </button>
@@ -177,11 +196,11 @@
                         <a href="{{ $href }}" title="{{ $label }}"
                            @if ($active) aria-current="page" @endif
                            @class([
-                               'group flex items-center gap-3 rounded-md px-2 py-2.5 lg:py-1.5 text-sm font-medium transition-colors',
-                               'bg-[#167C88] text-white' => $active,
+                               'group relative flex items-center gap-3 rounded-lg px-2.5 py-2.5 lg:py-1.5 text-sm font-medium transition-colors',
+                               'nav-active text-white' => $active,
                                'text-gray-300 hover:bg-white/10 hover:text-white' => ! $active,
                            ])>
-                            <svg class="w-[18px] h-[18px] shrink-0 {{ $active ? 'text-white' : 'text-gray-400 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+                            <svg class="w-[18px] h-[18px] shrink-0 {{ $active ? 'text-white' : ($iconTint[$slug] ?? 'text-brand-300') }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                             <span x-show="!collapsed || drawer" class="truncate">{{ $label }}</span>
                         </a>
                     @endforeach
@@ -200,6 +219,19 @@
                 Chat with us on WhatsApp
             </a>
         </div>
+    @endif
+
+    {{-- Accounts still on the included invoices and quotations see how many are used. --}}
+    @if (\App\Support\Team::can('plan.index') && in_array(($plan = app(\App\Services\PlanService::class)->forPage(auth()->user()))['state'], ['included', 'needed'], true))
+        <a href="{{ route('plan.index') }}" x-show="!collapsed || drawer" data-plan-meter
+           class="mx-3 mb-3 mt-2 block shrink-0 rounded-xl bg-white/10 p-3 ring-1 ring-white/10 transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            @if ($plan['early'] || $plan['ends_on'])
+                <p class="text-xs font-medium leading-relaxed text-gray-200">{{ $plan['ends_on'] ? 'Your subscription ended on ' . $plan['ends_on']->format('d M Y') . '.' : \App\Services\PlanService::earlyOverMessage($plan['notice_until']) }}</p>
+            @else
+                <x-plan-meter :plan="$plan" dark />
+            @endif
+            <span class="mt-3 flex min-h-[32px] items-center justify-center rounded-lg bg-accent-400 px-2 text-xs font-bold text-accent-950">{{ $plan['ends_on'] ? 'Renew' : 'Subscribe' }} for ₹{{ (int) config('billing.price') }} a month</span>
+        </a>
     @endif
 
     <div class="shrink-0 border-t border-white/10 p-2 hidden lg:block">

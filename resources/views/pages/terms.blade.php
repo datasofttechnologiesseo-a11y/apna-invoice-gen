@@ -50,7 +50,7 @@
 
     <h2>6. Fees</h2>
     <p>
-        Each account can issue its first {{ config('billing.included_invoices') }} invoices and make its first {{ config('billing.included_quotations') }} quotations without a fee, across
+        Each account registered from 1 January 2027 can issue its first {{ config('billing.included_invoices') }} invoices and make its first {{ config('billing.included_quotations') }} quotations without a fee, across
         all its businesses. Proforma invoices and delivery challans are not counted. For more invoices or quotations, the
         monthly plan is required. It costs ₹{{ config('billing.price') }} per month including GST, paid in advance by UPI to {{ config('billing.payee') }}. The plan does not renew by
         itself. If it ends, you keep access to your data; only new invoices and quotations are paused until you pay again.
@@ -60,9 +60,9 @@
         payment, both are paused until it is settled.
     </p>
     <p>
-        Accounts registered up to 11:59 pm on 31 December 2026 (Indian time) may use the Service without the plan until
-        31 March 2027. From 1 April 2027 they follow the same rule as other accounts, and what they issued and made
-        before then is counted. We will
+        Accounts registered up to 11:59 pm on 31 December 2026 (Indian time) may use the Service without the plan, and
+        without a limit on invoices and quotations, until 31 March 2027. From 1 April 2027 they need the plan to issue new invoices
+        and make new quotations; the invoices and quotations included with later accounts do not apply to them. We will
         give at least 30 days' notice before raising the price. Refunds follow our
         <a href="{{ route('pages.refund') }}">refund policy</a>.
     </p>
@@ -70,7 +70,7 @@
     <p>
         Refer a friend: once {{ config('billing.referral_friends') }} people have registered with your referral
         code and each has issued their first invoice, you get one month of the plan at no charge, and one more for every
-        further {{ config('billing.referral_friends') }}. You choose when it starts, under Plan and billing. It cannot be
+        further {{ config('billing.referral_friends') }}. You choose when it starts, under Subscription. It cannot be
         exchanged for cash or moved to another account. Your own second account, or one with the same mobile number or GSTIN
         as yours, does not count, and we may withdraw a month earned with accounts that are not genuine. Accounts
         that earned lifetime access under the earlier referral offer keep it, and friends who had already registered under

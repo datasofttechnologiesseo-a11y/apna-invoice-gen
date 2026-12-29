@@ -161,7 +161,7 @@ class LandingPageTest extends TestCase
     public function test_the_ad_group_opens_its_own_business_tab(): void
     {
         $this->get('/start?for=wholesale')->assertOk()->assertSee("x-data=\"{ tab: 'wholesale' }\"", false);
-        $this->get('/start')->assertOk()->assertSee("x-data=\"{ tab: 'shop' }\"", false);
+        $this->get('/start')->assertOk()->assertSee("x-data=\"{ tab: 'traders' }\"", false);
     }
 
     public function test_the_ads_page_is_not_in_the_sitemap(): void
@@ -173,42 +173,42 @@ class LandingPageTest extends TestCase
     {
         $html = $this->get('/')->assertOk()
             ->assertSee('One account, on your computer and your phone')
-            ->assertSee('Web software')
-            ->assertSee('Mobile app')
+            ->assertSee('On your computer')
+            ->assertSee('On your phone')
             // No store listing exists, so the page must not promise one.
             ->assertDontSee('Download on the')
             ->assertDontSee('Get it on Google Play')
             ->getContent();
 
-        // Every screen used on the page exists, with an HD copy the browser can pick.
+        // Every screen used on the page exists, and only the HD copy is shown.
         preg_match_all('~brand/screens/([a-z0-9-]+\.webp)~', $html, $m);
         $files = array_unique($m[1]);
         $this->assertNotEmpty($files);
         foreach ($files as $file) {
             $this->assertFileExists(public_path('brand/screens/' . $file));
+            $this->assertStringEndsWith('-2x.webp', $file);
         }
-        foreach (['invoice-view', 'dashboard', 'm-dashboard', 'm-invoice-form', 'gstr1', 'bank', 'stock'] as $name) {
+        foreach (['invoices', 'dashboard', 'm-dashboard', 'm-invoice-form', 'gstr1', 'bank', 'stock'] as $name) {
             $this->assertContains($name . '-2x.webp', $files, "No HD copy of {$name} on the home page.");
         }
-        $this->assertStringContainsString('2560w', $html);
-        $this->assertStringContainsString('1170w', $html);
+        $this->assertStringContainsString('width="2560"', $html);
+        $this->assertStringContainsString('width="1170"', $html);
     }
 
     public function test_each_kind_of_business_has_its_photograph(): void
     {
         $response = $this->get('/')->assertOk()
-            // The people in the photographs are not customers, and the page says so.
-            ->assertSee('Photographs are illustrations, not customers.');
+            // Removed at the owner's request on 29 December 2026.
+            ->assertDontSee('Photographs are illustrations');
 
         foreach (['shop', 'wholesale', 'services', 'traders', 'ca'] as $key) {
-            $this->assertFileExists(public_path("brand/photos/{$key}.webp"));
             $this->assertFileExists(public_path("brand/photos/{$key}-2x.webp"));
-            $response->assertSee("brand/photos/{$key}.webp", false)
-                ->assertSee("brand/photos/{$key}-2x.webp", false);
+            $response->assertSee("brand/photos/{$key}-2x.webp", false)
+                ->assertDontSee("brand/photos/{$key}.webp", false);
         }
 
         // The ads page uses the same panels.
-        $this->get('/start?for=ca')->assertOk()->assertSee('brand/photos/ca.webp', false);
+        $this->get('/start?for=ca')->assertOk()->assertSee('brand/photos/ca-2x.webp', false);
     }
 
     public function test_the_gst_calculator_and_its_slip_read_properly_before_any_script_runs(): void
@@ -217,7 +217,7 @@ class LandingPageTest extends TestCase
             $this->get($page)->assertOk()
                 ->assertSee('x-data="gstCalculator(', false)
                 ->assertSee('Rupees Eleven Thousand Eight Hundred Only')
-                ->assertSee('For working only. Not a tax invoice.');
+                ->assertDontSee('For working only');
         }
     }
 }

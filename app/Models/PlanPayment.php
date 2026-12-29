@@ -16,11 +16,30 @@ class PlanPayment extends Model
         'starts_on' => 'date',
         'ends_on' => 'date',
         'reviewed_at' => 'datetime',
+        'invoice_date' => 'date',
+        'billing' => 'array',
     ];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The number on its payment receipt. */
+    public function receiptNumber(): string
+    {
+        return 'AIS-' . str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /** The document given for it: "GST invoice", or "receipt" where none was issued. */
+    public function documentLabel(): string
+    {
+        return $this->invoice_number ? 'GST invoice' : 'receipt';
+    }
+
+    public function documentFile(): string
+    {
+        return 'Apna-Invoice-' . ($this->invoice_number ? 'GST-invoice-' . str_replace('/', '-', $this->invoice_number) : 'receipt-' . $this->receiptNumber()) . '.pdf';
     }
 
     public function statusLabel(): string
