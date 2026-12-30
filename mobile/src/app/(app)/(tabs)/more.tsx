@@ -332,6 +332,12 @@ export default function More() {
         title="Help & legal"
         items={[
           {
+            icon: 'play-circle-outline',
+            label: 'Watch the tutorial',
+            sub: 'How to use Apna Invoice, in Hindi',
+            onPress: () => WebBrowser.openBrowserAsync(LINKS.tutorial),
+          },
+          {
             icon: 'help-buoy-outline',
             label: 'Help & support',
             sub: 'Contact the Apna Invoice team',

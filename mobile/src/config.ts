@@ -14,6 +14,8 @@ export const LINKS = {
   terms: `${WEB_URL}/terms`,
   refund: `${WEB_URL}/refund`,
   contact: `${WEB_URL}/contact`,
+  // Forwards to the current YouTube tutorial (config/tutorial.php on the website).
+  tutorial: `${WEB_URL}/tutorial`,
   forgotPassword: `${WEB_URL}/forgot-password`,
   web: WEB_URL,
 };
