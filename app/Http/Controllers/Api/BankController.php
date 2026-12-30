@@ -34,6 +34,11 @@ class BankController extends WebBank
                 'period_to' => $s->period_to?->toDateString(), 'lines_count' => (int) $s->lines_count,
             ])->values(),
             'categories' => collect($v['categories'])->map(fn ($c, $key) => ['value' => $key, 'label' => is_array($c) ? ($c['label'] ?? $key) : $c])->values(),
+            // Every open invoice, to link a money-in line to one that was not suggested.
+            'open_invoices' => collect($v['openInvoices'])->values(),
+            'open_purchases' => collect($v['openPurchases'])->values(),
+            // For money in that is not a sale: match with candidate "new-income", a category and a description.
+            'receipt_categories' => collect($v['receiptCategories'])->map(fn ($c, $key) => ['value' => $key, 'label' => $c['label'], 'income' => $c['income']])->values(),
         ]);
     }
 

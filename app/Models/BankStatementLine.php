@@ -35,6 +35,31 @@ class BankStatementLine extends Model
         return $this->morphTo();
     }
 
+    /**
+     * The line a form was opened for (?bank_line=), while it is not matched yet.
+     * $lock, inside a transaction, keeps two tabs from recording it twice.
+     */
+    public static function waiting(\Illuminate\Http\Request $request, int $companyId, bool $in, bool $lock = false): ?self
+    {
+        $id = $request->integer('bank_line');
+
+        return $id && \App\Support\Team::can('bank.index')
+            ? self::where('company_id', $companyId)->where('status', 'unmatched')->where($in ? 'credit' : 'debit', '>', 0)
+                ->when($lock, fn ($q) => $q->lockForUpdate())->find($id)
+            : null;
+    }
+
+    /** As waiting(), locked; stops the save when the line was matched meanwhile. */
+    public static function claim(\Illuminate\Http\Request $request, int $companyId, bool $in): ?self
+    {
+        $line = self::waiting($request, $companyId, $in, true);
+        if (! $line && $request->filled('bank_line')) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bank_line' => 'This bank line is already matched, so nothing was saved. Open Bank reconciliation to see it.']);
+        }
+
+        return $line;
+    }
+
     public function isCredit(): bool
     {
         return (float) $this->credit > 0;

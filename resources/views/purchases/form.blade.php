@@ -16,7 +16,7 @@
             'vendorId' => (string) old('vendor_id', $bill->vendor_id ?? ''),
             'interstateOverride' => old('is_interstate', $bill->exists ? ($bill->is_interstate ? 1 : 0) : null),
             'reverseCharge' => (bool) old('reverse_charge', $bill->reverse_charge ?? false),
-            'paidNow' => (float) old('paid_now', 0),
+            'paidNow' => (float) old('paid_now', empty($bankLine) ? 0 : round((float) $bankLine->debit, 2)),
             // From the GSTR-2B match: a supplier not saved yet opens quick-add, filled in.
             'prefillVendor' => $prefillVendor ?? null,
             // Saved vendors for the picker: searched by name or GSTIN, shown with their state.
@@ -68,6 +68,14 @@
             <form method="POST" action="{{ $isEdit ? route('purchases.update', $bill) : route('purchases.store') }}" class="space-y-6">
                 @csrf
                 @if ($isEdit) @method('PUT') @endif
+                    @if (! empty($bankLine))
+                        <div class="rounded-lg bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900 break-words">
+                            <input type="hidden" name="bank_line" value="{{ $bankLine->id }}">
+                            Purchase invoice for <strong>₹{{ inr((float) $bankLine->debit) }}</strong> paid from the bank on {{ $bankLine->txn_date->format('d M Y') }}: {{ $bankLine->description }}.
+                            Enter the supplier, the invoice number and its date as printed. The first line is filled in at 18% GST, so change it to what the invoice says. The payment is filled in below, and the bank line is matched when you save.
+                        </div>
+                    @endif
+                @error('bank_line')<div class="p-3 bg-danger-50 border border-danger-200 text-danger-800 rounded-lg text-sm" role="alert">{{ $message }}</div>@enderror
 
                 @if (! empty($spoken) && ! $errors->any())
                     @include('invoices.partials.spoken-notice')
@@ -494,14 +502,14 @@
                                     <x-input-label for="payment_method" value="Method" />
                                     <select id="payment_method" name="payment_method" class="mt-1 {{ $field }}">
                                         @foreach ($methods as $key => $m)
-                                            <option value="{{ $key }}" @selected(old('payment_method', 'neft') === $key)>{{ $m['label'] }}</option>
+                                            <option value="{{ $key }}" @selected(old('payment_method', empty($bankLine) ? 'neft' : \App\Services\BankSettlement::method($bankLine->description . ' ' . $bankLine->reference)) === $key)>{{ $m['label'] }}</option>
                                         @endforeach
                                     </select>
                                     <x-input-error :messages="$errors->get('payment_method')" for="payment_method" class="mt-1" />
                                 </div>
                                 <div x-show="paidNow > 0" x-cloak>
                                     <x-input-label for="paid_on" value="Paid on" />
-                                    <input id="paid_on" name="paid_on" type="date" value="{{ old('paid_on', now()->toDateString()) }}"
+                                    <input id="paid_on" name="paid_on" type="date" value="{{ old('paid_on', empty($bankLine) ? now()->toDateString() : $bankLine->txn_date->toDateString()) }}"
                                            @error('paid_on') aria-invalid="true" aria-describedby="paid_on-error" @enderror
                                            class="mt-1 {{ $field }} min-w-0">
                                     <x-input-error :messages="$errors->get('paid_on')" for="paid_on" class="mt-1" />

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Company;
 use App\Models\CreditNote;
 use App\Models\GstItcReversal;
+use App\Models\OtherReceipt;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,10 +16,12 @@ use Illuminate\Support\Facades\DB;
  * credit notes as sales and blocked credit as claimable).
  *
  *  - Revenue: issued invoices in the period less credit notes dated in it (s.34).
+ *  - Other income: interest, incentives and the like (OtherReceipt). Capital,
+ *    loans and refunds are money in, not income.
  *  - Expense: every expense row; GST that cannot be claimed (s.17(5)) is cost.
  *  - Stock: purchases are expensed when booked, so the profit is corrected
  *    by the change in stock on hand at cost (opening stock sold is a cost,
- *    closing stock is not). Profit = sales - expenses + closing - opening.
+ *    closing stock is not). Profit = sales + other income - expenses + closing - opening.
  *  - Cash out: money actually paid - a purchase invoice counts by its
  *    payments in the period, not in full on the day it was entered.
  *  - Net GST: output tax plus reverse-charge tax on purchases, less input
@@ -70,7 +73,15 @@ class ProfitAndLoss
         $adv = app(CustomerAdvances::class)->gstr1Tables($company, $from, $to)['summary'];
         $gstOnAdvances = round((float) $adv['adv_igst'] + (float) $adv['adv_cgst'] + (float) $adv['adv_sgst'], 2);
 
+        $other = OtherReceipt::available() ? OtherReceipt::where('company_id', $company->id)
+            ->whereDate('received_on', '>=', $from->toDateString())->whereDate('received_on', '<=', $to->toDateString()) : null;
+        $otherIncome = $other ? round((float) (clone $other)->income()->sum('amount'), 2) : 0.0;
+        $otherCashIn = $other ? round((float) (clone $other)->newMoney()->sum('amount'), 2) : 0.0;
+
         $revenue = [
+            'other_income' => $otherIncome,
+            // Everything received that is not from customers, own transfers left out.
+            'other_cash_in' => $otherCashIn,
             'taxable' => round((float) (clone $invoices)->sum('subtotal') - $cnTaxable, 2),
             'gst_collected' => round((float) (clone $invoices)->sum('total_tax') - $cnTax, 2),
             'grand_total' => round((float) (clone $invoices)->sum('grand_total') - (float) (clone $notes)->sum('amount'), 2),
@@ -159,7 +170,7 @@ class ProfitAndLoss
         ];
         $stock['change'] = round($stock['closing'] - $stock['opening'] - $stock['added'], 2);
 
-        $netProfit = $revenue['taxable'] - $expense['taxable'] + $stock['change'];
+        $netProfit = $revenue['taxable'] + $otherIncome - $expense['taxable'] + $stock['change'];
 
         return [
             'revenue' => $revenue,
@@ -167,7 +178,7 @@ class ProfitAndLoss
             'stock' => $stock,
             'netProfit' => round($netProfit, 2),
             'margin' => $revenue['taxable'] > 0 ? round(($netProfit / $revenue['taxable']) * 100, 2) : 0,
-            'cashInHand' => round($receivedInBank - $expense['cash_out'], 2),
+            'cashInHand' => round($receivedInBank + $otherCashIn - $expense['cash_out'], 2),
             'gstPayable' => round($revenue['gst_collected'] + $gstOnAdvances + $rcmTax - $expense['gst_itc'] + $rule37Net + $reversedForExempt + $compositionTax, 2),
             'itcReversedRule37' => round($rule37Net, 2),
             'rcmTax' => round($rcmTax, 2),

@@ -152,7 +152,7 @@ Apna Invoice blog
                 <article class="group relative flex flex-col bg-white rounded-xl ring-1 ring-gray-200 shadow-sm overflow-hidden hover:ring-gray-300 hover:shadow-md transition">
                     @if ($post->featured_image_path)
                         <div class="aspect-[16/9] bg-gray-100 overflow-hidden border-b border-gray-200">
-                            <img src="{{ asset('storage/' . $post->featured_image_path) }}"
+                            <img src="{{ \App\Support\BlogImage::url($post->featured_image_path, 800) }}"
                                  @if ($set = \App\Support\BlogImage::srcset($post->featured_image_path)) srcset="{{ $set }}" sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" @endif
                                  alt="{{ $post->featured_image_alt ?: $post->title }}"
                                  class="w-full h-full object-cover"

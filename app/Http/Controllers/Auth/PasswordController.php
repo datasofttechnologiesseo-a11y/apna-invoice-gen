@@ -32,6 +32,7 @@ class PasswordController extends Controller
         $request->user()->tokens()->delete();
         // And every other browser; this one stays signed in.
         $request->user()->endOtherBrowserSessions($request->session()->getId());
+        \App\Mail\AccountSafetyMail::passwordChanged($request->user());
 
         return back()->with('status', 'password-updated');
     }

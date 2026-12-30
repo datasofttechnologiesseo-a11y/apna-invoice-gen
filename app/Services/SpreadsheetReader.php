@@ -27,6 +27,20 @@ class SpreadsheetReader
     /** The most a workbook may unpack to (100 MB). Real ones of 10 MB stay below it. */
     public const MAX_UNPACKED = 100 * 1024 * 1024;
 
+    /** The most text in a workbook's shared list of strings, which is held in memory (30 MB). */
+    private const SHARED_TEXT = 30 * 1024 * 1024;
+
+    /** Sheets in one workbook, and sheets times described columns: each pair is kept in memory. */
+    private const SHEETS = 1000;
+
+    private const SHEETS_BY_COLUMNS = 200000;
+
+    /**
+     * What the library loads as one piece, and the most parts (elements and
+     * attributes) one piece may have. A cell or a shared string has a few.
+     */
+    private const PIECES = ['si' => 20000, 'c' => 20000, 'table-cell' => 20000, 'covered-table-cell' => 20000, 'automatic-styles' => 200000];
+
     /**
      * @return array{headers: array<int, string>, rows: array<int, array{line: int, cells: array<int, string>}>}
      */
@@ -90,7 +104,10 @@ class SpreadsheetReader
      * sheet can have. OpenSpout reserves memory for whatever these attributes
      * say, so a tiny file could use up the server's memory
      * (GHSA-84qc-g7hh-cwgg; the fixed versions, 4.33.1 and later,
-     * need PHP 8.3). Every part of
+     * need PHP 8.3). The same goes for a workbook that lists one sheet
+     * thousands of times (GHSA-7g7f-p94m-g5hm) and for one with very long or
+     * very finely split strings (GHSA-pq3h-25qj-3r5g), which had no fixed
+     * version at the end of 2026. Every part of
      * the zip is checked, as the workbook itself says which one is a sheet.
      */
     public static function refuseOversized(string $path): void
@@ -119,16 +136,41 @@ class SpreadsheetReader
         }
 
         $errors = libxml_use_internal_errors(true);
+        $sheets = $describedColumns = $sharedText = 0;
+        $sheetIds = [];
         try {
             foreach ($parts as $part) {
                 $xml = new \XMLReader();
                 if (str_ends_with($part, '/') || ! @$xml->open('zip://' . $path . '#' . $part, null, LIBXML_NONET)) {
                     continue;
                 }
-                $columns = $spaces = 0;
+                $columns = $spaces = $cols = $inPiece = 0;
+                $piece = $pieceDepth = null;
                 while (@$xml->read()) {
+                    if ($piece !== null && $xml->depth <= $pieceDepth) {
+                        $piece = null;
+                    }
                     if ($xml->nodeType !== \XMLReader::ELEMENT) {
+                        if ($piece === 'si' && ($sharedText += strlen($xml->value)) > self::SHARED_TEXT) {
+                            $xml->close();
+                            throw new \InvalidArgumentException('This file is too large once opened. Copy only the rows you need into a new file and upload that.');
+                        }
                         continue;
+                    }
+                    if ($piece === null && isset(self::PIECES[$xml->localName]) && ! $xml->isEmptyElement) {
+                        [$piece, $pieceDepth, $inPiece] = [$xml->localName, $xml->depth, 0];
+                    }
+                    if ($piece !== null) {
+                        $inPiece += 1 + $xml->attributeCount;
+                    }
+                    if ($xml->localName === 'sheet') {
+                        $sheets++;
+                        $id = (string) $xml->getAttributeNs('id', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships');
+                        $repeated = $id !== '' && isset($sheetIds[$id]);
+                        $sheetIds[$id] = true;
+                    }
+                    if ($xml->localName === 'col') {
+                        $describedColumns = max($describedColumns, ++$cols);
                     }
                     if ($xml->localName === 'table-cell') {
                         $spaces = 0;
@@ -139,10 +181,12 @@ class SpreadsheetReader
                         'table-row' => ($columns = 0) || $number('table:number-rows-repeated') > self::SHEET_ROWS,
                         'table-cell' => ($columns += max(1, $number('table:number-columns-repeated'))) > self::SHEET_COLUMNS,
                         // The library repeats all three; 32,767 is the longest text a cell holds.
+                        'sheet' => $repeated || $sheets > self::SHEETS || $sheets * $describedColumns > self::SHEETS_BY_COLUMNS,
+                        'col' => $cols > self::SHEET_COLUMNS || $sheets * $describedColumns > self::SHEETS_BY_COLUMNS,
                         's', 'tab', 'line-break' => $number('text:c') < 0 || ($spaces += $number('text:c')) > 32767,
                         default => false,
                     };
-                    if ($tooBig) {
+                    if ($tooBig || ($piece !== null && $inPiece > self::PIECES[$piece])) {
                         $xml->close();
                         throw new \InvalidArgumentException('The sheet says it has more rows or columns than a spreadsheet can hold. Copy the data into a new file and upload that.');
                     }

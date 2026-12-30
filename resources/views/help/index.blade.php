@@ -223,7 +223,7 @@
                             'cta' => ['label' => 'Open bank reconciliation', 'href' => route('bank.index')],
                             'tips' => [
                                 '<strong>Any bank.</strong> HDFC, SBI, ICICI, Axis, Kotak and others are read as downloaded, including statements with a single Amount and Dr/Cr column.',
-                                '<strong>Unmatched lines</strong> show what is missing in your books, with buttons to record the receipt or expense straight from the bank line.',
+                                '<strong>Unmatched lines</strong> show what is missing in your books, with buttons to record it straight from the bank line. Money in can be linked to an invoice, made into a new invoice, or added as a customer advance or other income such as interest, owner\'s money or a loan.',
                                 '<strong>Bills update from the statement.</strong> Money in for an open invoice, or out for an open purchase invoice, shows that bill on the line. Press <em>Record receipt</em> or <em>Record payment</em>, or <em>Record payments on bills</em> for every line that pays one bill in full and names the party.',
                                 '<strong>Overlapping statements are fine.</strong> Lines uploaded before are skipped.',
                             ],

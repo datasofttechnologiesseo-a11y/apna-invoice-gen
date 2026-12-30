@@ -5,7 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\BankStatement;
 use App\Models\BankStatementLine;
-use App\Models\Expense;
+use App\Models\CustomerAdvance;
+use App\Models\OtherReceipt;
 use App\Models\Payment;
 use App\Models\PurchasePayment;
 use App\Services\BankReconciler;
@@ -24,8 +25,6 @@ use Illuminate\View\View;
  */
 class BankReconciliationController extends Controller
 {
-    private const MATCHABLE = [Payment::class, PurchasePayment::class, Expense::class];
-
     public function index(Request $request, BankReconciler $reconciler): View
     {
         return view('bank.index', $this->overview($request, $reconciler));
@@ -46,6 +45,7 @@ class BankReconciliationController extends Controller
             ->with(['matched' => fn (\Illuminate\Database\Eloquent\Relations\MorphTo $m) => $m->morphWith([
                 Payment::class => ['invoice.customer'],
                 PurchasePayment::class => ['purchaseBill.vendor'],
+                CustomerAdvance::class => ['customer'],
             ])])
             ->orderByDesc('txn_date')->orderByDesc('id')->paginate(50)->withQueryString();
 
@@ -100,6 +100,15 @@ class BankReconciliationController extends Controller
             'matchedOut' => $sum('matched', 'debit'),
             'maxMb' => self::maxUploadMb(),
             'categories' => config('expense_categories', []),
+            'receiptCategories' => OtherReceipt::available() ? config('receipt_categories', []) : [],
+            // Every open invoice, for "Link to an invoice" on money in.
+            'openInvoices' => $lines->contains(fn ($l) => $l->status === 'unmatched' && $l->isCredit())
+                ? $settlement->openInvoices($company)->map(fn ($d) => array_diff_key($d, ['model' => 1]))->values() : collect(),
+            'openPurchases' => $lines->contains(fn ($l) => $l->status === 'unmatched' && ! $l->isCredit())
+                ? $settlement->openInvoices($company, false)->map(fn ($d) => array_diff_key($d, ['model' => 1]))->values() : collect(),
+            // Drafts already made for a line on this page and not issued yet.
+            'draftFor' => OtherReceipt::available() ? \App\Models\Invoice::where('company_id', $company->id)->where('status', 'draft')
+                ->whereIn('bank_statement_line_id', $lines->pluck('id'))->get()->keyBy('bank_statement_line_id') : collect(),
             'bankChargeCategory' => array_key_exists('bank_charges', config('expense_categories', [])) ? 'bank_charges' : null,
         ];
     }
@@ -244,6 +253,9 @@ class BankReconciliationController extends Controller
             // Checks the lock itself, under the expense form.
             return $this->addExpense($request, $line, $reconciler);
         }
+        if ($data['candidate'] === 'new-income') {
+            return $this->addIncome($request, $line, $reconciler);
+        }
         if ($locked = $this->lockedMessage($request, $line, 'matched')) {
             return ['error', $locked];
         }
@@ -367,6 +379,11 @@ class BankReconciliationController extends Controller
         }
 
         $expense = DB::transaction(function () use ($company, $request, $line, $data, $reconciler) {
+            // The same line is added once, even on a double click.
+            $fresh = BankStatementLine::whereKey($line->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->status !== 'unmatched') {
+                return null;
+            }
             $expense = $company->expenses()->create([
                 'user_id' => $request->user()->id,
                 'entry_date' => $line->txn_date->toDateString(),
@@ -380,10 +397,13 @@ class BankReconciliationController extends Controller
                 'payment_method' => 'bank',
                 'reference_number' => mb_substr((string) $line->reference, 0, 50) ?: null,
             ]);
-            $reconciler->match($line, $expense);
+            $reconciler->match($fresh, $expense);
 
             return $expense;
         });
+        if (! $expense) {
+            return ['error', 'This bank line was matched a moment ago.'];
+        }
 
         AuditLog::record('expense.created',
             'Expense ₹' . inr($expense->amount) . ' · ' . ($expense->vendor_name ?: $expense->description) . ' (from a bank line)',
@@ -391,6 +411,40 @@ class BankReconciliationController extends Controller
         );
 
         return ['status', 'Expense of ₹' . inr($expense->amount) . ' added and matched.'];
+    }
+
+    /**
+     * "Other income" on a money-in line: interest, capital, a loan, a refund.
+     * Entered for the line's date and exact amount, and matched to it.
+     */
+    private function addIncome(Request $request, BankStatementLine $line, BankReconciler $reconciler): array
+    {
+        if ($line->status !== 'unmatched' || ! $line->isCredit() || ! OtherReceipt::available()) {
+            return ['error', 'Only a money-in line that is not matched yet can be added as other income.'];
+        }
+        $data = $request->validateWithBag('income', OtherReceiptController::detailRules(), OtherReceiptController::messages());
+        if ($locked = $this->lockedMessage($request, $line, 'added')) {
+            throw ValidationException::withMessages(['description' => $locked])->errorBag('income');
+        }
+
+        $row = DB::transaction(function () use ($request, $line, $data, $reconciler) {
+            // The same line is added once, even from two tabs.
+            $fresh = BankStatementLine::whereKey($line->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->status !== 'unmatched') {
+                return null;
+            }
+            $row = OtherReceiptController::add($request->user()->ensureCompany(), $request->user()->id, $data + [
+                'received_on' => $line->txn_date->toDateString(),
+                'amount' => round((float) $line->credit, 2),
+                'method' => 'bank',
+                'reference_number' => mb_substr((string) $line->reference, 0, 80) ?: BankSettlement::referenceIn((string) $line->description),
+            ]);
+            $reconciler->match($fresh, $row);
+
+            return $row;
+        });
+
+        return $row ? ['status', $row->categoryLabel() . ' of ₹' . inr($row->amount) . ' added and matched.'] : ['error', 'This bank line was matched a moment ago.'];
     }
 
     /**

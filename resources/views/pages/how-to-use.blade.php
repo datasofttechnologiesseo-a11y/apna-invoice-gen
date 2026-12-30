@@ -281,7 +281,8 @@
         <li>In net banking, open the account statement for the month and download it as PDF, Excel or CSV. Any bank works: HDFC, SBI, ICICI, Axis and others.</li>
         <li>Go to <strong>Bank reconciliation</strong>. Type the account name, for example "HDFC current account", choose the file and tap <strong>Upload and match</strong>. For a locked PDF, type the password that opens it. Lines uploaded before are skipped.</li>
         <li>Each line with a receipt, supplier payment or expense of the same amount is matched. Cash entries are never matched to the bank.</li>
-        <li>For a line left under <strong>To review</strong>, add the missing entry from the line itself, for example <strong>+ Add as expense</strong> for bank charges. Or tap <strong>Ignore line</strong>.</li>
+        <li>For a line left under <strong>To review</strong>, choose what the money is on the line itself. Money in can be linked to an invoice, made into a new invoice, or added as an advance or other income. Money out can be an expense, a purchase invoice or a cash memo. Or tap <strong>Ignore line</strong>.</li>
+        <li>To enter many at once, tap <strong>Add expenses and income</strong>. Bank charges, rent, salary, fuel and interest are recognised and ticked for you. Check the types and tap <strong>Record ticked lines</strong>.</li>
     </ol>
     <x-screen src="bank.webp" url="apnainvoice.com/bank" class="mt-6"
               alt="Bank reconciliation with seven lines matched and one bank charge of ₹236 left to review"

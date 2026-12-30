@@ -162,8 +162,8 @@ class BankReconciliationTest extends TestCase
     {
         $this->actingAs($this->user)->post(route('bank.upload'), ['account_name' => 'HDFC Current', 'file' => $this->hdfcXlsx()]);
         $this->actingAs($this->user)->get(route('bank.index'))->assertOk()
-            ->assertSee('+ Add as expense')
-            ->assertSee('Find the invoice and record the receipt');
+            ->assertSee('Add as expense')
+            ->assertSee('Link to an invoice')->assertSee('Create invoice')->assertSee('Other income');
 
         // The expense form opens filled in from the bank line.
         $this->actingAs($this->user)->get(route('finance.expenses.create', ['amount' => 17.70, 'entry_date' => '2026-09-20', 'description' => 'CHRG: SMS ALERT CHARGES']))

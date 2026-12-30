@@ -501,6 +501,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/bank', [\App\Http\Controllers\BankReconciliationController::class, 'index'])->name('bank.index');
     Route::post('/bank', [\App\Http\Controllers\BankReconciliationController::class, 'upload'])->middleware('throttle:20,1,web-bank')->name('bank.upload');
     Route::post('/bank/auto-match', [\App\Http\Controllers\BankReconciliationController::class, 'autoMatch'])->name('bank.auto-match');
+    Route::get('/bank/sort', [\App\Http\Controllers\BankSortController::class, 'index'])->name('bank.sort');
+    Route::post('/bank/sort', [\App\Http\Controllers\BankSortController::class, 'store'])->name('bank.sort.store');
     Route::post('/bank/settle', [\App\Http\Controllers\BankReconciliationController::class, 'settleSure'])->name('bank.settle-sure');
     Route::post('/bank/lines/{line}/match', [\App\Http\Controllers\BankReconciliationController::class, 'match'])->name('bank.lines.match');
     Route::post('/bank/lines/{line}/unmatch', [\App\Http\Controllers\BankReconciliationController::class, 'unmatch'])->name('bank.lines.unmatch');
@@ -517,6 +519,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/finance/gstr3b/rule42/remove', [\App\Http\Controllers\Rule42Controller::class, 'withdraw'])->middleware('throttle:30,1,web-rule42')->name('finance.gstr3b.rule42.remove');
     Route::post('/finance/gstr3b/rule43', [\App\Http\Controllers\Rule42Controller::class, 'acceptRule43'])->middleware('throttle:30,1,web-rule42')->name('finance.gstr3b.rule43.accept');
     Route::post('/finance/gstr3b/rule43/remove', [\App\Http\Controllers\Rule42Controller::class, 'withdrawRule43'])->middleware('throttle:30,1,web-rule42')->name('finance.gstr3b.rule43.remove');
+    Route::get('/finance/other-income', [\App\Http\Controllers\OtherReceiptController::class, 'index'])->name('finance.other-income.index');
+    Route::post('/finance/other-income', [\App\Http\Controllers\OtherReceiptController::class, 'store'])->name('finance.other-income.store');
+    Route::patch('/finance/other-income/{otherReceipt}', [\App\Http\Controllers\OtherReceiptController::class, 'update'])->name('finance.other-income.update');
+    Route::delete('/finance/other-income/{otherReceipt}', [\App\Http\Controllers\OtherReceiptController::class, 'destroy'])->name('finance.other-income.destroy');
     Route::get('/finance/expenses', [FinanceController::class, 'expenses'])->name('finance.expenses');
     Route::get('/finance/expenses/export/pdf', [FinanceController::class, 'expensesPdf'])->name('finance.expenses.export.pdf');
     Route::get('/finance/expenses/export/csv', [FinanceController::class, 'expensesCsv'])->name('finance.expenses.export.csv');

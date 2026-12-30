@@ -18,7 +18,7 @@ use Tests\TestCase;
  */
 class HarmfulSpreadsheetTest extends TestCase
 {
-    private function book(string $type, ?callable $change = null): UploadedFile
+    private function book(string $type, ?callable $change = null, ?string $inPart = null): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'xls') . ".{$type}";
         $writer = $type === 'ods' ? new OdsWriter() : new XlsxWriter();
@@ -27,7 +27,7 @@ class HarmfulSpreadsheetTest extends TestCase
         $writer->addRow(Row::fromValues(['Asha Traders', 'Pune']));
         $writer->close();
         if ($change) {
-            $part = $type === 'ods' ? 'content.xml' : 'xl/worksheets/sheet1.xml';
+            $part = $inPart ?? ($type === 'ods' ? 'content.xml' : 'xl/worksheets/sheet1.xml');
             $zip = new \ZipArchive();
             $zip->open($path);
             $before = $zip->getFromName($part);
@@ -66,13 +66,18 @@ class HarmfulSpreadsheetTest extends TestCase
             'columns in ods' => ['ods', fn ($x) => preg_replace('/<table:table-cell /', '<table:table-cell table:number-columns-repeated="900000000" ', $x, 1)],
             'columns in xlsx' => $span('1:900000000'),
             'negative columns' => $span('1:-9'),
+            'one sheet listed thousands of times' => ['xlsx', fn ($x) => preg_replace('/<sheet [^>]*\/>/', str_repeat('$0', 25000), $x), 'xl/workbook.xml'],
+            'thousands of sheets' => ['xlsx', fn ($x) => preg_replace('/<sheets>/', '<sheets>' . implode('', array_map(fn ($i) => "<sheet name=\"s{$i}\" sheetId=\"{$i}\" r:id=\"x{$i}\"/>", range(10, 25010))), $x), 'xl/workbook.xml'],
+            'thousands of described columns' => ['xlsx', fn ($x) => str_replace('<sheetData>', '<cols>' . str_repeat('<col min="1" max="1" width="9"/>', 20000) . '</cols><sheetData>', $x)],
+            'a cell in a million pieces' => ['xlsx', fn ($x) => preg_replace('/<is>.*?<\/is>/', '<is>' . str_repeat('<r><t>a</t></r>', 200000) . '</is>', $x, 1)],
+            'an ods cell in a million pieces' => $ods(str_repeat('<text:span>a</text:span>', 200000)),
         ];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('harmful')]
-    public function test_a_harmful_file_is_refused_before_it_is_read(string $type, callable $change): void
+    public function test_a_harmful_file_is_refused_before_it_is_read(string $type, callable $change, ?string $part = null): void
     {
-        $file = $this->book($type, $change);
+        $file = $this->book($type, $change, $part);
         memory_reset_peak_usage();
         $before = memory_get_usage();
         try {
@@ -82,6 +87,18 @@ class HarmfulSpreadsheetTest extends TestCase
             $this->assertStringContainsString('than a spreadsheet can hold', $e->getMessage());
         }
         $this->assertLessThan(20 * 1048576, memory_get_peak_usage() - $before);
+    }
+
+    /** Long strings that together would not fit in memory, in the list that Excel shares between sheets. */
+    public function test_very_long_shared_strings_are_refused(): void
+    {
+        $file = $this->book('xlsx', fn ($x) => str_replace('</sst>', str_repeat('<si><t>' . str_repeat('a', 32767) . '</t></si>', 1200) . '</sst>', $x), 'xl/sharedStrings.xml');
+        try {
+            app(SpreadsheetReader::class)->read($file, 100);
+            $this->fail('the file was read');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('too large once opened', $e->getMessage());
+        }
     }
 
     public function test_a_file_that_unpacks_to_a_huge_size_is_refused_by_every_reader(): void

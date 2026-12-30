@@ -333,6 +333,9 @@ class FinanceController extends Controller
             csv_put($out, []);
             csv_put($out, ['Particulars', 'Amount (Rs.)']);
             csv_put($out, ['Sales (taxable value, net of credit notes)', $m($d['revenue']['taxable'])]);
+            if ((float) $d['revenue']['other_income'] > 0) {
+                csv_put($out, ['Other income', $m($d['revenue']['other_income'])]);
+            }
             csv_put($out, ['Opening stock', $m($d['stock']['opening'])]);
             if ((float) $d['stock']['added'] > 0) {
                 csv_put($out, ['Stock added by a count', $m($d['stock']['added'])]);
@@ -359,6 +362,9 @@ class FinanceController extends Controller
             csv_put($out, ['Net GST (before set-off)', $m($d['gstPayable'])]);
             csv_put($out, []);
             csv_put($out, ['Money received (receipts, advances and old dues, after TDS)', $m($d['revenue']['cash_in'])]);
+            if ((float) $d['revenue']['other_cash_in'] > 0) {
+                csv_put($out, ['Other money received (income, capital, loans, refunds)', $m($d['revenue']['other_cash_in'])]);
+            }
             csv_put($out, ['Money paid out', $m($d['expense']['cash_out'])]);
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);

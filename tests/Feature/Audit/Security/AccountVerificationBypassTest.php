@@ -131,7 +131,7 @@ class AccountVerificationBypassTest extends TestCase
         $outsider = User::factory()->create(['email' => 'outsider@else.test']);
         Company::factory()->create(['user_id' => $outsider->id, 'state_id' => $state->id]);
         // Rename own email to the invitee's (not proven; the app only clears email_verified_at).
-        $this->actingAs($outsider->fresh())->patch(route('profile.update'), ['name' => 'Outsider', 'email' => 'ca@firm.test'])
+        $this->actingAs($outsider->fresh())->patch(route('profile.update'), ['name' => 'Outsider', 'email' => 'ca@firm.test', 'email_password' => 'password'])
             ->assertSessionHasNoErrors();
         $this->assertNull($outsider->fresh()->email_verified_at, 'fixture: the new email is unverified');
 

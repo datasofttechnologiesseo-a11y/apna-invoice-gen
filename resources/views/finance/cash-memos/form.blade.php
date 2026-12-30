@@ -31,6 +31,13 @@
                 <form method="POST" action="{{ ($isEdit ?? false) ? route('finance.cash-memos.update', $memo) : route('finance.cash-memos.store') }}" class="space-y-8">
                     @csrf
                     @if ($isEdit ?? false) @method('PUT') @endif
+                    @if (! empty($bankLine))
+                        <div class="rounded-lg bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900 break-words">
+                            <input type="hidden" name="bank_line" value="{{ $bankLine->id }}">
+                            Cash memo for <strong>₹{{ inr((float) $bankLine->debit) }}</strong> paid from the bank on {{ $bankLine->txn_date->format('d M Y') }}: {{ $bankLine->description }}.
+                            Enter the seller and what you bought. Keep the total the same and the bank line is matched when you save.
+                        </div>
+                    @endif
 
                     @if ($errors->any())
                         <div class="p-4 rounded-lg bg-danger-50 border border-danger-200 text-danger-800 text-sm">

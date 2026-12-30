@@ -97,6 +97,18 @@ final class OnePlace
         return null;
     }
 
+    /** Is this the browser that holds one of the account's places now? */
+    public static function holds(Request $request, User $user): bool
+    {
+        $parts = explode('|', (string) $request->cookie(self::COOKIE));
+        if (count($parts) !== 3 || $parts[0] !== (string) $user->getKey() || ! isset(self::COLUMN[$parts[1]])) {
+            return false;
+        }
+        $holder = $user->{self::COLUMN[$parts[1]]};
+
+        return $holder !== null && hash_equals((string) $holder, $parts[2]);
+    }
+
     private static function take(Request $request, User $user, string $slot): void
     {
         if (! self::ready($user)) {

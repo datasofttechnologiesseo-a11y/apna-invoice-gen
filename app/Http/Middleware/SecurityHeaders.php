@@ -31,7 +31,15 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        // Only decorate real documents. Leaving JSON, PDFs and file downloads
+        // On everything, downloads included: a browser must not guess that a
+        // file is something other than what it is sent as. And no visitor
+        // needs to know which PHP version answers.
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        if (! headers_sent()) {
+            header_remove('X-Powered-By');
+        }
+
+        // The rest only on real documents. Leaving JSON, PDFs and file downloads
         // alone keeps Content-Disposition and streaming behaviour intact.
         $type = (string) $response->headers->get('Content-Type');
         if ($type !== '' && ! str_contains($type, 'text/html')) {
@@ -40,7 +48,6 @@ class SecurityHeaders
 
         $embeddable = in_array(trim($request->path(), '/'), self::EMBEDDABLE, true);
 
-        $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         // The microphone is for "Speak the bill" only: this site's own pages,
         // for a signed-in user. Everywhere else, and for every embedded
@@ -55,6 +62,9 @@ class SecurityHeaders
             // X-Frame-Options for older browsers; frame-ancestors below is the
             // one modern browsers actually honour.
             $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+            // A page that opened this one cannot reach into its window; windows
+            // opened from here (WhatsApp, Google sign-in) go on working.
+            $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
         }
 
         // HSTS only in production and only over a real TLS connection. Sending

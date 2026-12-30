@@ -58,6 +58,14 @@ class PurchaseBillController extends Controller
             $bill->vendor_id = $company->vendors()->whereKey($request->integer('vendor_id'))->value('id');
         }
 
+        // Made for money that left the bank: the payment is filled in with it.
+        $bankLine = \App\Models\BankStatementLine::waiting($request, $company->id, false);
+        if ($bankLine) {
+            $bill->bill_date = $bankLine->txn_date->toDateString();
+            $bill->vendor_id ??= app(\App\Services\BankSettlement::class)->customerNamed($bankLine, $company->vendors()->get(['id', 'name']))?->id;
+            $bill->reference_number = mb_substr(trim((string) $bankLine->reference) ?: (string) \App\Services\BankSettlement::referenceIn((string) $bankLine->description), 0, 80);
+        }
+
         // "Speak the purchase": the supplier and items heard fill the form.
         $spoken = \App\Http\Controllers\SpokenBillController::draftFor($request, $company, 'purchase');
         $spokenItems = null;
@@ -81,6 +89,8 @@ class PurchaseBillController extends Controller
         $data = $this->formData($company, $bill, false);
         if ($spokenItems) {
             $data['items'] = $spokenItems;
+        } elseif ($bankLine) {
+            $data['items'] = [['description' => '', 'hsn_sac' => '', 'quantity' => 1, 'unit' => '', 'rate' => round((float) $bankLine->debit / 1.18, 2), 'discount' => 0, 'gst_rate' => 18]];
         }
 
         return view('purchases.form', $data + [
@@ -89,6 +99,7 @@ class PurchaseBillController extends Controller
                 'gstin' => $gstin ?: null,
             ])),
             'spoken' => $spoken,
+            'bankLine' => $bankLine,
         ]);
     }
 
@@ -96,9 +107,25 @@ class PurchaseBillController extends Controller
     {
         $user = $request->user();
         $company = $user->ensureCompany();
-        $bill = $this->book->create($company, $user, $this->book->validated($request, $company));
+        $data = $this->book->validated($request, $company);
+        $note = '';
+        $bill = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $company, $user, $data, &$note) {
+            $line = \App\Models\BankStatementLine::claim($request, $company->id, false);
+            $bill = $this->book->create($company, $user, $data);
+            if ($line) {
+                // The payment typed on the form is the bank line, when it is for that money.
+                $paid = $bill->payments()->first();
+                $same = $paid && abs((float) $paid->amount - (float) $line->debit) <= 1;
+                if ($same) {
+                    app(\App\Services\BankReconciler::class)->match($line, $paid);
+                }
+                $note = $same ? ' The bank line is matched.' : ' The bank line of ₹' . inr((float) $line->debit) . ' was not matched, because the amount paid is different.';
+            }
 
-        return redirect()->route('purchases.show', $bill)->with('status', $this->book->createdMessage($bill));
+            return $bill;
+        });
+
+        return redirect()->route('purchases.show', $bill)->with('status', $this->book->createdMessage($bill) . $note);
     }
 
     public function show(Request $request, PurchaseBill $purchaseBill): View

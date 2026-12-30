@@ -306,6 +306,25 @@ class InvoiceController extends Controller
             $spoken['token'] = $request->query('spoken');
         }
 
+        // Made for money that came into the bank: dated that day, for that
+        // amount. In a month already closed or filed, dated today instead.
+        $bankLine = \App\Models\BankStatementLine::waiting($request, $company->id, true);
+        if ($bankLine) {
+            $open = ! $company->isBooksLockedOn($bankLine->txn_date)
+                && app(\App\Services\CustomerAdvances::class)->filedProblem($company, $bankLine->txn_date) === null;
+            $picked = $customers->firstWhere('id', (int) $request->query('customer_id'))
+                ?? app(\App\Services\BankSettlement::class)->customerNamed($bankLine, $customers);
+            $day = $open ? $bankLine->txn_date->copy() : now();
+            $invoice->customer_id = $picked?->id;
+            $invoice->invoice_date = $day->toDateString();
+            $invoice->due_date = $day->copy()->addDays($company->creditDaysFor($picked))->toDateString();
+            $rate = $company->gstin && ! $company->composition_dealer ? 18 : 0;
+            $invoice->setRelation('items', collect([(new InvoiceItem([
+                'description' => '', 'quantity' => 1, 'gst_rate' => $rate,
+                'rate' => round((float) $bankLine->credit / (1 + $rate / 100), 2),
+            ]))->forceFill(['id' => null])]));
+        }
+
         return view('invoices.edit', [
             'invoice' => $invoice,
             'company' => $company,
@@ -314,6 +333,7 @@ class InvoiceController extends Controller
             'previewNumber' => $company->nextInvoiceNumber(),
             'templateLabel' => $template['label'] ?? null,
             'spoken' => $spoken,
+            'bankLine' => $bankLine,
         ]);
     }
 
@@ -399,7 +419,7 @@ class InvoiceController extends Controller
             : null;
         $alreadySaved = false;
 
-        $invoice = DB::transaction(function () use ($user, $company, $customer, $data, $calc, $isInterstate, $supplyType, $formKey, &$alreadySaved) {
+        $invoice = DB::transaction(function () use ($user, $company, $customer, $data, $calc, $isInterstate, $supplyType, $formKey, &$alreadySaved, $request) {
             if ($formKey) {
                 // One at a time per business: a retry can arrive while the
                 // first is still being saved.
@@ -455,6 +475,9 @@ class InvoiceController extends Controller
             ]);
 
             $invoice->items()->createMany($calc['items']);
+            if ($bankLine = \App\Models\BankStatementLine::waiting($request, $company->id, true)) {
+                $invoice->forceFill(['bank_statement_line_id' => $bankLine->id])->save();
+            }
             // A debit note on an issued invoice of the same customer.
             if (Invoice::documentTypesReady() && ($data['document_type'] ?? null) === 'debit_note' && ! empty($data['original_invoice_id'])) {
                 $original = $company->invoices()->whereKey($data['original_invoice_id'])->where('customer_id', $customer->id)
@@ -908,6 +931,16 @@ class InvoiceController extends Controller
             $invoice
         );
 
+        // Made from a bank line: the money is recorded and the line matched.
+        $fromBank = null;
+        if ($invoice->bank_statement_line_id && ! $invoice->isDebitNote()) {
+            try {
+                $fromBank = app(\App\Services\BankSettlement::class)->settleNew($invoice->fresh());
+            } catch (\Illuminate\Validation\ValidationException) {
+                // The invoice is issued; the line stays in the list to review.
+            }
+        }
+
         // Review invite, "alternate invoice" moment: after the user's 2nd, 4th,
         // 6th… issued invoice, until they have left the review. The invoice
         // page shows it a moment after loading, and it closes with one click
@@ -930,6 +963,8 @@ class InvoiceController extends Controller
 
         return redirect()->route('invoices.show', $invoice)
             ->with('status', ucfirst($invoice->docWord()) . ' ' . $invoice->fresh()->invoice_number . ' issued.'
+                . ($fromBank ? ' ₹' . inr($fromBank->amount) . " received in the bank is recorded on it (receipt {$fromBank->receipt_number}) and the bank line is matched."
+                    : ($invoice->bank_statement_line_id && ! $invoice->isDebitNote() ? ' The bank line was not matched. Open Bank reconciliation to match it.' : ''))
                 . ($splitUpdated ? ($invoice->fresh()->is_interstate
                     ? " The customer is now in another state, so IGST was charged."
                     : " The customer is now in your state, so CGST and SGST were charged.") : ''))

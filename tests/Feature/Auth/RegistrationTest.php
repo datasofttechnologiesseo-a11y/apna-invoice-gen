@@ -25,8 +25,8 @@ class RegistrationTest extends TestCase
             'name' => 'Test User',
             'phone' => '9876543210',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'asha-traders-26',
+            'password_confirmation' => 'asha-traders-26',
             'terms_accepted' => true,
         ]);
 
@@ -57,8 +57,8 @@ class RegistrationTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'nophone@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'asha-traders-26',
+            'password_confirmation' => 'asha-traders-26',
             'terms_accepted' => true,
         ]);
 
@@ -75,8 +75,8 @@ class RegistrationTest extends TestCase
             'name' => 'Test User',
             'phone' => '9876543210',
             'email' => 'stored@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'asha-traders-26',
+            'password_confirmation' => 'asha-traders-26',
             'terms_accepted' => true,
         ]);
 
@@ -98,8 +98,8 @@ class RegistrationTest extends TestCase
             'name' => 'Test User',
             'phone' => '12345',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'asha-traders-26',
+            'password_confirmation' => 'asha-traders-26',
             'terms_accepted' => true,
         ]);
 
@@ -113,8 +113,8 @@ class RegistrationTest extends TestCase
             'name' => 'Test User',
             'phone' => '9876543210',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'asha-traders-26',
+            'password_confirmation' => 'asha-traders-26',
             'terms_accepted' => true,
         ]);
 

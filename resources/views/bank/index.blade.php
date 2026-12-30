@@ -20,6 +20,7 @@
                     </form>
                 @endif
                 @if ($counts['unmatched'])
+                    <a href="{{ route('bank.sort', array_filter(['account' => $account])) }}" class="inline-flex items-center justify-center h-10 px-4 {{ $anySure ? 'bg-white ring-1 ring-inset ring-gray-300 text-gray-800 hover:bg-gray-50' : 'bg-brand-700 hover:bg-brand-800 text-white' }} text-sm font-semibold rounded-md whitespace-nowrap">Add expenses and income</a>
                     <form method="POST" action="{{ route('bank.auto-match') }}">
                         @csrf
                         <button class="inline-flex items-center justify-center h-10 px-4 bg-white ring-1 ring-inset ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">Match automatically</button>
@@ -38,7 +39,6 @@
         $cols = 'lg:grid-cols-[6.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.15fr)]';
         $btnSecondary = 'inline-flex items-center justify-center h-9 px-3 bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap';
         $isCharge = fn ($line) => (bool) preg_match('/\b(CHRG|CHGS|CHARGES?|FEES?|COMMISSION)\b|GST\s*ON\s*(CHRG|CHGS|CHARGES?)/i', (string) $line->description);
-        $expenseErrors = $errors->getBag('expense');
     @endphp
 
     <div class="py-6">
@@ -279,67 +279,14 @@
                                                     @endif
                                                 </form>
                                             @endif
+                                        @endif
                                         @if ($line->isCredit())
-                                            @if ($bills->isEmpty())
-                                                <div class="text-sm text-gray-600">No receipt or open invoice for this amount.</div>
-                                                <a href="{{ route('invoices.index', ['status' => 'outstanding']) }}" class="mt-1 inline-flex items-center min-h-[36px] text-sm text-brand-700 hover:underline font-semibold">Find the invoice and record the receipt</a>
-                                            @endif
+                                            @include('bank.partials.money-in', ['first' => $cands->isEmpty() && ($openBills[$line->id] ?? collect())->isEmpty(),
+                                                'draft' => $draftFor[$line->id] ?? null, 'alreadyEntered' => $alreadyEntered[$line->id] ?? null])
                                         @else
-                                            @php
-                                                $mine = (string) old('line_id') === (string) $line->id;
-                                                $defaultCategory = $isCharge($line) && $bankChargeCategory ? $bankChargeCategory : 'misc';
-                                            @endphp
-                                            @if ($bills->isEmpty())
-                                            <div class="text-sm text-gray-600">No payment or expense for this amount yet.</div>
-                                            @endif
-                                            {{-- Quick entry: saved for this date and amount, matched to this
-                                                 line, and the page stays here. --}}
-                                            <div x-data="{ open: {{ $mine ? 'true' : 'false' }} }" class="mt-1">
-                                                <button type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="add-expense-{{ $line->id }}"
-                                                        class="inline-flex items-center min-h-[36px] px-3 rounded-md bg-brand-50 text-brand-800 text-sm font-semibold hover:bg-brand-100">+ Add as expense</button>
-                                                <form id="add-expense-{{ $line->id }}" x-show="open" x-cloak method="POST" action="{{ route('bank.lines.match', $line) }}"
-                                                      class="mt-2 p-3 rounded-lg bg-gray-50 ring-1 ring-gray-200 space-y-3">
-                                                    @csrf
-                                                    <input type="hidden" name="candidate" value="new-expense">
-                                                    <input type="hidden" name="line_id" value="{{ $line->id }}">
-                                                    <p class="text-xs text-gray-600">{{ $money($line->debit) }} on {{ $line->txn_date->format('d M Y') }}, paid from the bank.</p>
-                                                    <div>
-                                                        <label for="exp-cat-{{ $line->id }}" class="block text-xs font-medium text-gray-700">Category *</label>
-                                                        <select id="exp-cat-{{ $line->id }}" name="category" required class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm"
-                                                                @if ($mine && $expenseErrors->has('category')) aria-invalid="true" aria-describedby="exp-cat-{{ $line->id }}-error" @endif>
-                                                            @foreach ($categories as $key => $cat)
-                                                                <option value="{{ $key }}" @selected(($mine ? old('category', $defaultCategory) : $defaultCategory) === $key)>{{ $cat['label'] }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                        @if ($mine)<x-input-error :messages="$expenseErrors->get('category')" :for="'exp-cat-' . $line->id" class="mt-1" />@endif
-                                                    </div>
-                                                    <div>
-                                                        <label for="exp-desc-{{ $line->id }}" class="block text-xs font-medium text-gray-700">Description *</label>
-                                                        <input id="exp-desc-{{ $line->id }}" name="description" required maxlength="255" value="{{ $mine ? old('description') : mb_substr((string) $line->description, 0, 255) }}"
-                                                               @if ($mine && $expenseErrors->has('description')) aria-invalid="true" aria-describedby="exp-desc-{{ $line->id }}-error" @endif
-                                                               class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm">
-                                                        @if ($mine)<x-input-error :messages="$expenseErrors->get('description')" :for="'exp-desc-' . $line->id" class="mt-1" />@endif
-                                                    </div>
-                                                    <div>
-                                                        <label for="exp-vendor-{{ $line->id }}" class="block text-xs font-medium text-gray-700">Paid to</label>
-                                                        <input id="exp-vendor-{{ $line->id }}" name="vendor_name" maxlength="120" value="{{ $mine ? old('vendor_name') : '' }}" placeholder="Optional"
-                                                               class="mt-1 block w-full h-10 border-gray-300 rounded-md shadow-sm text-sm">
-                                                        @if ($mine)<x-input-error :messages="$expenseErrors->get('vendor_name')" :for="'exp-vendor-' . $line->id" class="mt-1" />@endif
-                                                    </div>
-                                                    <div class="flex flex-wrap items-center gap-2">
-                                                        <button class="inline-flex items-center justify-center h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md">Save and match</button>
-                                                        <button type="button" @click="open = false" class="inline-flex items-center justify-center h-10 px-4 bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md">Cancel</button>
-                                                    </div>
-                                                    <p class="text-xs text-gray-500">GST to claim on it?
-                                                        <a href="{{ route('finance.expenses.create', ['amount' => $line->debit, 'entry_date' => $line->txn_date->toDateString(), 'description' => $line->description, 'reference' => $line->reference, 'category' => $defaultCategory]) }}" class="font-semibold text-brand-700 hover:underline">Use the full expense form</a>,
-                                                        then match it here.</p>
-                                                </form>
-                                            </div>
+                                            @include('bank.partials.money-out', ['first' => $cands->isEmpty() && ($openBills[$line->id] ?? collect())->isEmpty(),
+                                                'isCharge' => $isCharge($line), 'alreadyEntered' => $alreadyEntered[$line->id] ?? null])
                                         @endif
-                                        @endif
-                                        <form method="POST" action="{{ route('bank.lines.ignore', $line) }}" class="mt-1">@csrf
-                                            <button class="inline-flex items-center min-h-[36px] text-sm text-gray-600 hover:text-gray-900 hover:underline" title="For bank charges you do not book, transfers between your own accounts and cash withdrawals">Ignore line</button>
-                                        </form>
                                     @endif
                                 </div>
                             </li>
@@ -350,4 +297,19 @@
             </section>
         </div>
     </div>
+    <script>
+        window.bankLine = (o) => ({
+            ...o, find: '', picked: '',
+            toggle(p) { this.panel = this.panel === p ? '' : p; },
+            money: (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            get fits() { return window.bankOpen[this.list].filter(i => i.day <= this.day && i.balance >= this.amount - 0.005); },
+            get hits() {
+                const words = this.find.toLowerCase().replace(/[₹,]/g, '').split(/\s+/).filter(Boolean);
+                const found = this.fits.filter(i => { const t = (i.number + ' ' + i.party + ' ' + i.balance).toLowerCase(); return words.every(w => t.includes(w)); });
+                return found.sort((a, b) => (Math.abs(a.balance - this.amount) - Math.abs(b.balance - this.amount)) || (a.day < b.day ? 1 : -1));
+            },
+            get shown() { return this.hits.slice(0, 20); },
+        });
+        window.bankOpen = { in: @json($openInvoices), out: @json($openPurchases) };
+    </script>
 </x-app-layout>

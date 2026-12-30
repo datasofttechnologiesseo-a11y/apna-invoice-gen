@@ -67,6 +67,8 @@ trait SweepsRecordRoutes
             'customer' => str_contains($name, 'destroy') || $uri === 'api/customers/{customer}' ? $b['customerUnused']->id : $b['customer']->id,
             'product' => str_contains($name, 'destroy') ? $b['productUnused']->id : $b['product']->id,
             'expense' => $b['expense']->id,
+            'otherReceipt' => ($b['otherReceipt'] ??= \App\Models\OtherReceipt::firstOrCreate(['company_id' => $b['expense']->company_id, 'description' => 'Sweep'],
+                ['user_id' => $b['expense']->user_id, 'received_on' => '2026-10-01', 'category' => 'interest', 'amount' => 10, 'method' => 'bank']))->id,
             'cashMemo' => $b['cashMemo']->id,
             'purchaseBill' => str_contains($uri, '{supplierNote}') ? $b['notedBill']->id : $b['purchaseBill']->id,
             'supplierNote' => $b['supplierNote']->id,

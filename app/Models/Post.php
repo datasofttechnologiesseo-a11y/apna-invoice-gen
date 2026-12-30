@@ -203,6 +203,7 @@ class Post extends Model
         // Performance: body images lazy-load so they never block LCP; width
         // is bounded by CSS, decoding=async keeps paint off the main thread.
         $html = str_replace('<img ', '<img loading="lazy" decoding="async" ', $html);
+        $html = \App\Support\BlogImage::inBody($html);
 
         // SEO: stamp slug ids on h2/h3 server-side so the table of contents
         // and #fragment deep-links are crawlable without JavaScript. The h2

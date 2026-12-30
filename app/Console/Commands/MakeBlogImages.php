@@ -10,13 +10,15 @@ class MakeBlogImages extends Command
 {
     protected $signature = 'blog:images';
 
-    protected $description = 'Make lighter copies of article covers that do not have them yet';
+    protected $description = 'Make full HD and lighter WebP copies of article pictures that do not have them yet';
 
     public function handle(): int
     {
         $made = 0;
-        foreach (Post::whereNotNull('featured_image_path')->pluck('featured_image_path') as $path) {
-            $made += BlogImage::makeCopies($path);
+        foreach (Post::lazyById(50) as $post) {
+            foreach (BlogImage::paths($post) as $path) {
+                $made += BlogImage::makeCopies($path);
+            }
         }
         $this->info("{$made} copies made.");
 

@@ -67,7 +67,8 @@
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-brand-600">
                         <div class="text-sm font-medium text-gray-600">Revenue (taxable)</div>
                         <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['taxable']) }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Excl. GST · from issued invoices</div>
+                        <div class="mt-1 text-xs text-gray-500">Excl. GST, from issued invoices</div>
+                        @if ((float) $revenue['other_income'] > 0)<div class="mt-1 text-xs text-gray-700">Plus other income <a href="{{ route('finance.other-income.index') }}" class="font-semibold text-brand-700 hover:underline tabular-nums">₹{{ rupees($revenue['other_income']) }}</a></div>@endif
                     </div>
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-danger-500">
                         <div class="text-sm font-medium text-gray-600">Expenses (taxable)</div>
@@ -93,12 +94,12 @@
                         <span>{{ $stock['change'] >= 0 ? 'Added to profit' : 'Taken from profit' }} <strong class="tabular-nums">₹{{ rupees(abs($stock['change'])) }}</strong></span>
                         <a href="{{ route('reports.show', ['report' => 'stock-summary', 'to' => $periodEnd->toDateString()]) }}" class="ml-auto inline-flex items-center min-h-[40px] sm:min-h-0 font-semibold text-brand-700 hover:underline">Stock summary</a>
                     </div>
-                    <p class="-mt-2 text-xs text-gray-500">Net profit is revenue less expenses, plus closing stock, less opening stock and stock added by a count. Stock is valued at weighted average purchase cost.</p>
+                    <p class="-mt-2 text-xs text-gray-500">Net profit is revenue{{ (float) $revenue['other_income'] > 0 ? ' and other income' : '' }} less expenses, plus closing stock, less opening stock and stock added by a count. Stock is valued at weighted average purchase cost.</p>
                 @endif
                 {{-- Working-capital cue on the main P&L view too - profit on paper
                      means little if it's stuck in unpaid invoices. --}}
                 @if ((float) $revenue['outstanding'] > 0)
-                    <a href="{{ route('finance.aging') }}" class="flex items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
+                    <a href="{{ route('finance.aging') }}" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
                         <span><strong>Outstanding receivables:</strong> ₹{{ rupees($revenue['outstanding']) }} due from customers.</span>
                         <span class="font-semibold whitespace-nowrap">See pending payments</span>
                     </a>
@@ -107,8 +108,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-money-600">
                         <div class="text-sm font-medium text-gray-600">Cash received</div>
-                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['cash_in']) }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Receipts and advances, incl. GST{{ (float) $revenue['tds_deducted'] > 0 ? ', after ₹' . rupees($revenue['tds_deducted']) . ' TDS deducted by customers' : '' }}</div>
+                        <div class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ rupees($revenue['cash_in'] + $revenue['other_cash_in']) }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Receipts and advances, incl. GST{{ (float) $revenue['tds_deducted'] > 0 ? ', after ₹' . rupees($revenue['tds_deducted']) . ' TDS deducted by customers' : '' }}{{ (float) $revenue['other_cash_in'] > 0 ? ', with ₹' . rupees($revenue['other_cash_in']) . ' of other income, capital, loans and refunds' : '' }}</div>
                     </div>
                     <div class="p-5 bg-white rounded-xl border border-gray-200 border-l-[4px] border-l-danger-500">
                         <div class="text-sm font-medium text-gray-600">Cash spent</div>
@@ -121,7 +122,7 @@
                         <div class="mt-1 text-xs text-gray-500">Cash received less cash spent in the period. Not your bank balance.</div>
                     </div>
                 </div>
-                <a href="{{ route('finance.aging') }}" class="flex items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
+                <a href="{{ route('finance.aging') }}" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-4 bg-accent-50 border border-accent-200 text-accent-900 text-sm rounded-xl hover:bg-accent-100 transition">
                     <span><strong>Outstanding receivables:</strong> ₹{{ rupees($revenue['outstanding']) }} due from customers.</span>
                     <span class="font-semibold whitespace-nowrap">See pending payments</span>
                 </a>

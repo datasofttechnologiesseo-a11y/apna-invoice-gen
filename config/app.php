@@ -43,7 +43,10 @@ return [
     |
     */
 
-    'debug' => (bool) env('APP_DEBUG', false),
+    // Error details name files and settings, so they are shown only when the
+    // address is this computer or its own network. On a real address the
+    // setting is ignored, even if APP_DEBUG=true was left in its .env.
+    'debug' => (bool) env('APP_DEBUG', false) && \App\Support\ThisComputer::serves(env('APP_URL', 'http://localhost')),
 
     /*
     |--------------------------------------------------------------------------

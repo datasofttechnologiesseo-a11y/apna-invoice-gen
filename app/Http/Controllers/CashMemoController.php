@@ -205,6 +205,16 @@ class CashMemoController extends Controller
         $nextMemoNumber = $company->nextCashMemoNumber();
         $gstRate = 0;
 
+        // Made for money that left the bank: that day, that amount.
+        $bankLine = \App\Models\BankStatementLine::waiting($request, $company->id, false);
+        if ($bankLine) {
+            $text = $bankLine->description . ' ' . $bankLine->reference;
+            $memo->memo_date = $bankLine->txn_date->toDateString();
+            $memo->payment_mode = match (\App\Services\BankSettlement::method($text)) { 'upi' => 'upi', 'cheque' => 'cheque', default => 'bank' };
+            $memo->reference_number = mb_substr(trim((string) $bankLine->reference) ?: (string) \App\Services\BankSettlement::referenceIn((string) $bankLine->description), 0, 60);
+            $items[0]['rate'] = $items[0]['amount'] = round((float) $bankLine->debit, 2);
+        }
+
         // "Speak the cash memo": the seller, items and GST heard fill the form.
         // A memo carries one GST rate for all its lines.
         $spoken = SpokenBillController::draftFor($request, $company, 'cash_memo');
@@ -237,7 +247,7 @@ class CashMemoController extends Controller
             $spoken['picked_customer'] = null;
         }
 
-        return view('finance.cash-memos.form', compact('company', 'memo', 'items', 'states', 'nextMemoNumber', 'gstRate', 'spoken'));
+        return view('finance.cash-memos.form', compact('company', 'memo', 'items', 'states', 'nextMemoNumber', 'gstRate', 'spoken', 'bankLine'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -251,8 +261,9 @@ class CashMemoController extends Controller
                 ->with('error', "Books are locked up to {$company->books_locked_until->format('d M Y')}. Cannot create a cash memo dated on or before that.");
         }
 
-        return DB::transaction(function () use ($company, $user, $data) {
+        return DB::transaction(function () use ($company, $user, $data, $request) {
             $company = $company->lockForUpdate()->find($company->id);
+            $bankLine = \App\Models\BankStatementLine::claim($request, $company->id, false);
 
             // Compute money figures from line items + GST inputs
             $computed = $this->compute($data);
@@ -324,8 +335,18 @@ class CashMemoController extends Controller
                 $memo
             );
 
+            $note = '';
+            if ($bankLine) {
+                // Matched only when the memo is for the money that left the bank.
+                $same = abs((float) $memo->grand_total - (float) $bankLine->debit) <= 1;
+                if ($same) {
+                    app(\App\Services\BankReconciler::class)->match($bankLine, $expense);
+                }
+                $note = $same ? ' The bank line is matched.' : ' The bank line of ₹' . inr((float) $bankLine->debit) . ' was not matched, because the memo is for a different amount.';
+            }
+
             return redirect()->route('finance.cash-memos.show', $memo)
-                ->with('status', "Cash memo {$memoNumber} created and added to expenses.");
+                ->with('status', "Cash memo {$memoNumber} created and added to expenses." . $note);
         });
     }
 

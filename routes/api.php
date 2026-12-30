@@ -59,9 +59,9 @@ Route::middleware(['auth:sanctum', 'team', 'once'])->group(function () {
 
     // Profile / account
     Route::match(['put', 'patch'], 'profile', [ProfileController::class, 'update']);
-    Route::put('profile/password', [ProfileController::class, 'updatePassword']);
+    Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1,api-profile-password');
     Route::get('profile/activity', [ProfileController::class, 'activity']);
-    Route::delete('profile', [ProfileController::class, 'destroy']);
+    Route::delete('profile', [ProfileController::class, 'destroy'])->middleware('throttle:6,1,api-profile-delete');
 
     // Backups (download ZIP, email, toggle weekly auto-backup)
     Route::get('backup', [BackupController::class, 'index']);

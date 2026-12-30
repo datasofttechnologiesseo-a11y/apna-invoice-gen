@@ -55,6 +55,8 @@ class NewPasswordController extends Controller
                 $user->endOtherBrowserSessions();
 
                 event(new PasswordReset($user));
+                \App\Support\SignInLimit::newPassword($user->email);
+                \App\Mail\AccountSafetyMail::passwordChanged($user);
             }
         );
 

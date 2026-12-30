@@ -349,4 +349,4 @@ With `BILLING_UPI_ID` empty the plan is off and nobody is limited.
    every minute in cron).
 4. Match reported payments with the bank account under Admin, Plan payments.
 5. `php artisan blog:check-wording` lists blog posts to edit for the new price.
-   Then run `php artisan blog:images` once: it makes light copies of the article covers (the scheduler does new ones daily).
+   Then run `php artisan blog:images` once: it makes full HD and light WebP copies of every article picture and keeps the originals (the scheduler does new ones daily).

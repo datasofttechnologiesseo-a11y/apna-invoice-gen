@@ -6,6 +6,7 @@ use App\Models\AdvanceRefund;
 use App\Models\CreditNote;
 use App\Models\CustomerAdvance;
 use App\Models\OpeningBalancePayment;
+use App\Models\OtherReceipt;
 use App\Models\Payment;
 use App\Models\PurchasePayment;
 use App\Models\SupplierNote;
@@ -102,6 +103,12 @@ class DayBook extends Report
         if (CustomerAdvances::available()) {
             foreach ($this->between(CustomerAdvance::where('company_id', $this->company->id)->with('customer'), 'received_on')->orderBy('id')->lazy() as $a) {
                 $rows[] = $this->row($a->received_on, 'Advance received', $a->voucher_number, $a->customer?->name, $a->method, null, $a->amount, route('advances.index'));
+            }
+        }
+        if (OtherReceipt::available()) {
+            foreach ($this->between(OtherReceipt::where('company_id', $this->company->id), 'received_on')->orderBy('id')->lazy() as $o) {
+                $rows[] = $this->row($o->received_on, $o->categoryLabel(), $o->reference_number, $o->party_name ?: $o->description, $o->method, null, $o->amount,
+                    route('finance.other-income.index', ['edit' => $o->id]));
             }
         }
         if (Schema::hasTable('advance_refunds')) {

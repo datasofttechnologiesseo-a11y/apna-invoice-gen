@@ -96,7 +96,7 @@ class BankSettlementTest extends TestCase
         $this->assertStringContainsString('Payment for an invoice? Invoice ' . $this->s['patil']->invoice_number . ' · Patil Constructions', $page);
         $this->assertStringContainsString('Payment of a purchase invoice? Purchase invoice PP/101 · Pune Pipes', $page);
         $this->assertStringContainsString('part payment · named in the narration', $page);
-        $this->assertStringContainsString('No receipt or open invoice for this amount.', $page);
+        $this->assertStringContainsString('No receipt or invoice found for this amount.', $page);
     }
 
     public function test_one_click_records_the_receipt_and_ticks_the_line(): void

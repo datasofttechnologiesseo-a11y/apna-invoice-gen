@@ -9,7 +9,7 @@
     // LinkedIn either drop or crop to an unreadable strip, and which is too
     // small for the large-image Article treatment in Google.
     $ogImage = $post->effectiveOgImage()
-        ? $origin . '/storage/' . ltrim($post->effectiveOgImage(), '/')
+        ? \App\Support\BlogImage::url($post->effectiveOgImage(), 1280)
         : $origin . '/' . ltrim(config('seo.og_image', '/brand/og-card.png'), '/');
 
     $orgRef = [
@@ -103,7 +103,7 @@
     @php $coverSet = \App\Support\BlogImage::srcset($post->featured_image_path); @endphp
     @if ($post->featured_image_path)
         {{-- Preload the cover - it's the article LCP on posts that have one. --}}
-        <link rel="preload" as="image" href="{{ asset('storage/' . $post->featured_image_path) }}" @if ($coverSet) imagesrcset="{{ $coverSet }}" imagesizes="(min-width: 896px) 832px, 100vw" @endif fetchpriority="high">
+        <link rel="preload" as="image" href="{{ \App\Support\BlogImage::url($post->featured_image_path) }}" @if ($coverSet) imagesrcset="{{ $coverSet }}" imagesizes="(min-width: 896px) 832px, 100vw" @endif fetchpriority="high">
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
@@ -198,7 +198,7 @@
     <figure class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 md:mt-10">
         {{-- Above-the-fold cover = the article LCP. fetchpriority high +
              eager so the preload scanner starts it immediately. --}}
-        <img src="{{ asset('storage/' . $post->featured_image_path) }}"
+        <img src="{{ \App\Support\BlogImage::url($post->featured_image_path) }}"
              @if ($coverSet) srcset="{{ $coverSet }}" sizes="(min-width: 896px) 832px, 100vw" @endif
              alt="{{ $post->featured_image_alt ?: $post->title }}"
              class="w-full rounded-xl ring-1 ring-gray-200 aspect-[16/9] object-cover"
