@@ -14,10 +14,11 @@ class TutorialVideoTest extends TestCase
     public function test_the_guide_shows_the_video_and_describes_it_to_search_engines(): void
     {
         $page = $this->get('/how-to-use')->assertOk()
-            ->assertSee('youtube-nocookie.com/embed/vrNHPVDc0B4', false)
+            ->assertSee('youtube-nocookie.com/embed/bgDQhuXQCkc', false)
             ->assertSee('Open on YouTube')
             ->assertSee('"@type":"VideoObject"', false)
-            ->assertSee('PT10M54S', false)
+            ->assertSee('PT5M22S', false)
+            ->assertSee('Video tutorial in Hindi, 5 minutes')
             ->assertSee('Your first GST invoice in six steps');
 
         // The browser may load the player, and nothing else from YouTube.
@@ -27,6 +28,18 @@ class TutorialVideoTest extends TestCase
         $this->assertSame(1, substr_count($page->getContent(), '<h1'));
         // Until play is tapped the frame sits in a template and loads nothing.
         $this->assertMatchesRegularExpression('/<template x-if="on">\s*<iframe/', $page->getContent());
+    }
+
+    public function test_the_same_video_is_on_home_in_help_and_behind_the_app_link(): void
+    {
+        $this->get('/')->assertOk()->assertSee('5-minute video');
+        $this->get('/tutorial')->assertRedirect('https://www.youtube.com/watch?v=bgDQhuXQCkc');
+
+        $user = User::factory()->create();
+        $user->ensureCompany();
+        $this->actingAs($user)->get('/help')->assertOk()
+            ->assertSee('Watch the full tutorial')
+            ->assertSee('youtube-nocookie.com/embed/bgDQhuXQCkc', false);
     }
 
     public function test_the_calculator_leads_to_a_first_invoice(): void

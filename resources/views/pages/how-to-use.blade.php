@@ -32,7 +32,7 @@
     ];
 
     // The tutorial on YouTube, for the player and for video search results.
-    $video = ['id' => 'vrNHPVDc0B4', 'title' => $appName . ' full tutorial in Hindi'];
+    $video = config('tutorial');
     $videoSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'VideoObject',
@@ -40,8 +40,8 @@
         'name' => $video['title'],
         'description' => 'Video tutorial in Hindi for ' . $appName . ', GST billing software for Indian businesses.',
         'thumbnailUrl' => [rtrim(config('app.url'), '/') . '/brand/og/how-to-use.png'],
-        'uploadDate' => '2026-10-23T03:37:27-07:00',
-        'duration' => 'PT10M54S',
+        'uploadDate' => $video['uploaded'],
+        'duration' => vsprintf('PT%dM%dS', explode(':', $video['length'])),
         'embedUrl' => 'https://www.youtube-nocookie.com/embed/' . $video['id'],
         'inLanguage' => 'hi',
         'publisher' => \App\Support\BrandSchema::ref('organization'),
@@ -83,7 +83,7 @@
                     </div>
                     @guest<p class="mt-3 text-sm text-brand-50">No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.</p>@endguest
                 </div>
-                <x-tutorial-video :id="$video['id']" :title="$video['title']" length="10:54" class="lg:col-span-7" />
+                <x-tutorial-video class="lg:col-span-7" />
             </div>
         </section>
 

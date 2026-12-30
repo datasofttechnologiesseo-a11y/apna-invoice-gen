@@ -16,6 +16,15 @@
     <div class="py-8">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
+            {{-- The same video as on the public "How to use" page. --}}
+            <div class="grid items-center gap-5 rounded-2xl bg-brand-950 p-4 text-white sm:p-6 lg:grid-cols-12 lg:gap-8">
+                <div class="lg:col-span-5">
+                    <h2 class="font-display text-xl font-bold sm:text-2xl">Watch the full tutorial</h2>
+                    <p class="mt-2 text-sm leading-relaxed text-brand-50">See in Hindi how to set up your account, make a GST bill, share it on WhatsApp and track payments. The written steps are below.</p>
+                </div>
+                <x-tutorial-video class="lg:col-span-7" />
+            </div>
+
             {{-- Downloadable user guide deck, for users who prefer slides over a long page,
                  or want to share with their team / CA. --}}
             <div class="bg-white rounded-xl ring-1 ring-gray-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
