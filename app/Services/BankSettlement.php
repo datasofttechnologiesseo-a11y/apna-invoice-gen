@@ -35,7 +35,11 @@ use Illuminate\Validation\ValidationException;
  * receipt, advance or old-dues payment of the same amount entered nearby
  * that may already be this money.
  *
- * A bank line cannot make a new GST invoice: it has no items, HSN or GSTIN.
+ * Any other open invoice can be picked by hand (openAny()).
+ *
+ * A bank line cannot make a new GST invoice by itself: it has no items, HSN
+ * or GSTIN. The user makes it from the line, and issuing it records the
+ * receipt and matches the line (settleNew()).
  */
 class BankSettlement
 {
@@ -103,7 +107,7 @@ class BankSettlement
                 return $say('receipt', $p->received_at);
             }
             if (CustomerAdvances::available() && ($a = CustomerAdvance::where('company_id', $line->company_id)->whereBetween('received_on', [$from, $to])
-                ->whereRaw('ABS(amount - ?) < 0.005', [$amount])->first())) {
+                ->whereRaw('ABS(amount - ?) < 0.005', [$amount])->get()->first($notTaken))) {
                 return $say('customer advance', $a->received_on);
             }
         } else {
@@ -150,7 +154,9 @@ class BankSettlement
      */
     public function settle(BankStatementLine $line, string $key, User $user): Payment|PurchasePayment
     {
-        $bill = $this->openBills($line)->first(fn ($d) => $d['key'] === $key);
+        $bill = $this->openBills($line)->first(fn ($d) => $d['key'] === $key)
+            // Picked by hand from all open invoices: a part payment unless it is the whole balance.
+            ?? $this->openAny($line)->first(fn ($d) => $d['key'] === $key);
         if (! $bill) {
             throw ValidationException::withMessages(['candidate' => 'That bill is no longer open for this amount. Reload the page and try again.']);
         }
@@ -190,6 +196,84 @@ class BankSettlement
         unset($this->open[$line->company_id]);
 
         return $entry;
+    }
+
+    /** Every open bill this money could pay, whoever the narration names. */
+    public function openAny(BankStatementLine $line): Collection
+    {
+        $amount = round($line->amount(), 2);
+
+        return $this->openDocs($line->company_id, $line->isCredit())
+            ->filter(fn (array $d) => $d['day'] <= $line->txn_date->toDateString() && $d['balance'] >= $amount - 0.005)
+            ->map(fn (array $d) => $d + ['exact' => abs($d['balance'] - $amount) < 0.005, 'named' => false, 'tds' => null, 'tds_rate' => null, 'sure' => false])
+            ->values();
+    }
+
+    /** All open invoices of a business (or purchase invoices), for the picker on the bank screen. */
+    public function openInvoices(Company $company, bool $sales = true): Collection
+    {
+        return $this->openDocs($company->id, $sales);
+    }
+
+    /** The customer (or vendor) the narration names, if exactly one is named. */
+    public function customerNamed(BankStatementLine $line, Collection $customers): mixed
+    {
+        $tokens = self::tokens($line->description . ' ' . $line->reference);
+        $named = $customers->filter(fn ($c) => self::named((string) $c->name, $tokens, implode('', $tokens)));
+
+        return $named->count() === 1 ? $named->first() : null;
+    }
+
+    /**
+     * An invoice made from a bank line has been issued: record the money on
+     * it and match the line. Null when it cannot be (the line was matched
+     * meanwhile, the invoice is for less than the money, or books are locked):
+     * the line then stays in the list to review.
+     */
+    public function settleNew(Invoice $invoice): ?Payment
+    {
+        $line = $invoice->bank_statement_line_id
+            ? BankStatementLine::where('company_id', $invoice->company_id)->where('status', 'unmatched')->find($invoice->bank_statement_line_id) : null;
+        $amount = $line ? round($line->amount(), 2) : 0.0;
+        if (! $line || ! $line->isCredit()) {
+            return null;
+        }
+        // The money was also typed as "Paid amount" on the draft, so its receipt
+        // exists already: that receipt is this bank line.
+        $typed = $invoice->payments()->whereRaw('ABS(amount - ?) <= 1', [$amount])->first();
+        if ($typed) {
+            if ($typed->method === 'cash') {
+                $typed->update(['method' => self::method($line->description . ' ' . $line->reference), 'reference_number' => $typed->reference_number ?: mb_substr((string) $line->reference, 0, 80)]);
+            }
+            $this->reconciler->match($line, $typed);
+
+            return $typed;
+        }
+        if ((float) $invoice->balance < $amount - 1) {
+            return null;
+        }
+        // An invoice made from the amount can be a few paise short of it after rounding.
+        $amount = min($amount, round((float) $invoice->balance, 2));
+        // Money is not received on an invoice before the invoice exists.
+        $on = $line->txn_date->copy()->max($invoice->invoice_date)->toDateString();
+        if ($invoice->company->isBooksLockedOn($on) || $invoice->company->isBooksLockedOn($line->txn_date)) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($line, $invoice, $amount, $on) {
+            $fresh = BankStatementLine::whereKey($line->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->status !== 'unmatched') {
+                return null;
+            }
+            $entry = app(PaymentBook::class)->record($invoice, [
+                'amount' => $amount, 'method' => self::method($line->description . ' ' . $line->reference), 'received_at' => $on,
+                'reference_number' => mb_substr(trim((string) $line->reference), 0, 80) ?: self::referenceIn((string) $line->description),
+                'notes' => 'From the bank statement',
+            ]);
+            $this->reconciler->match($fresh, $entry);
+
+            return $entry;
+        });
     }
 
     /**

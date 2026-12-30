@@ -115,7 +115,7 @@ class TeamRolesTest extends TestCase
             ],
             'accountant' => [
                 ['invoices.*', 'quotations.*', 'customers.*', 'payments.*', 'credit-notes.*', 'purchases.*', 'vendors.*',
-                    'finance.expenses*', 'finance.cash-memos.*', 'finance.gstr*', 'finance.aging*', 'finance.index', 'bank.*', 'reports.*'],
+                    'finance.expenses*', 'finance.other-income.*', 'finance.cash-memos.*', 'finance.gstr*', 'finance.aging*', 'finance.index', 'bank.*', 'reports.*'],
                 [...$everyoneDenied, 'companies.edit', 'companies.update', 'companies.create', 'companies.store', 'companies.destroy',
                     'company.edit', 'company.update'],
             ],

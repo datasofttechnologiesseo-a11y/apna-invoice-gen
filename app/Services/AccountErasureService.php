@@ -10,6 +10,7 @@ use App\Models\CreditNote;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\Invoice;
+use App\Models\OtherReceipt;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\PurchaseBill;
@@ -150,6 +151,9 @@ class AccountErasureService
         Quotation::where('user_id', $user->id)->delete();    // → quotation items
         CashMemo::where('user_id', $user->id)->delete();     // → memo items
         Expense::where('user_id', $user->id)->delete();
+        if (OtherReceipt::available()) {
+            OtherReceipt::where('user_id', $user->id)->delete();
+        }
         PurchaseBill::where('user_id', $user->id)->delete(); // → items, payments
         Vendor::where('user_id', $user->id)->delete();       // bills restrict their vendor
         Product::where('user_id', $user->id)->delete();

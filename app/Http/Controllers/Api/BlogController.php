@@ -32,7 +32,7 @@ class BlogController extends Controller
                 'excerpt' => $p->excerpt,
                 'published_at' => optional($p->published_at)->toDateString(),
                 'reading_minutes' => $p->reading_minutes ?: $p->computeReadingMinutes(),
-                'featured_image_url' => $p->featured_image_path ? asset('storage/' . $p->featured_image_path) : null,
+                'featured_image_url' => \App\Support\BlogImage::url($p->featured_image_path, 800),
             ]),
             'meta' => [
                 'current_page' => $posts->currentPage(),
@@ -54,7 +54,7 @@ class BlogController extends Controller
             'published_at' => optional($post->published_at)->toDateString(),
             'reading_minutes' => $post->reading_minutes ?: $post->computeReadingMinutes(),
             'author' => $post->author?->name,
-            'featured_image_url' => $post->featured_image_path ? asset('storage/' . $post->featured_image_path) : null,
+            'featured_image_url' => \App\Support\BlogImage::url($post->featured_image_path, 1280),
             'body_html' => $post->renderedBody(),
         ]);
     }

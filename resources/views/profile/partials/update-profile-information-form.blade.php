@@ -13,7 +13,9 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    @php $asksPassword = $user->password !== null && blank($user->google_id); @endphp
+    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6"
+          x-data="{ email: @js((string) old('email', $user->email)), now: @js((string) $user->email) }">
         @csrf
         @method('patch')
 
@@ -25,7 +27,7 @@
 
         <div>
             <x-input-label for="email" :value="__('Email *')" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
+            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" x-model="email" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" for="email" />
 
             @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
@@ -46,6 +48,15 @@
                 </div>
             @endif
         </div>
+
+        @if ($asksPassword)
+            <div x-show="email.trim().toLowerCase() !== now.toLowerCase()" x-cloak>
+                <x-input-label for="email_password" :value="__('Current password *')" />
+                <x-password-input id="email_password" name="email_password" autocomplete="current-password" :required="false" />
+                <p class="mt-1 text-xs text-gray-500">{{ __('Needed to change the email you sign in with.') }}</p>
+                <x-input-error class="mt-2" :messages="$errors->get('email_password')" for="email_password" />
+            </div>
+        @endif
 
         <div>
             <x-input-label for="phone">{{ __('Mobile number') }} <span class="font-normal text-gray-500">({{ __('optional') }})</span></x-input-label>

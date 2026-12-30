@@ -7,7 +7,7 @@
         $m = fn ($v) => ((float) $v < 0 ? '-' : '') . inr_col(abs((float) $v));
         $hasStock = (float) $stock['opening'] > 0 || (float) $stock['closing'] > 0;
         $debitTotal = (float) $stock['opening'] + (float) $expense['taxable'] + max(0, (float) $netProfit);
-        $creditTotal = (float) $revenue['taxable'] + (float) $stock['closing'] + max(0, -(float) $netProfit);
+        $creditTotal = (float) $revenue['taxable'] + (float) $revenue['other_income'] + (float) $stock['closing'] + max(0, -(float) $netProfit);
     @endphp
     <style>
         @page { size: A4 portrait; margin: 14mm 12mm; }
@@ -44,6 +44,7 @@
         <thead><tr><th>Particulars</th><th class="r" style="width: 28%;">Amount</th></tr></thead>
         <tbody>
             <tr><td><strong>Sales</strong> (taxable value, net of credit notes)</td><td class="r mono">{{ $m($revenue['taxable']) }}</td></tr>
+            @if ((float) $revenue['other_income'] > 0)<tr><td>Add: other income (interest, incentives and similar)</td><td class="r mono">{{ $m($revenue['other_income']) }}</td></tr>@endif
             @if ($hasStock)
                 <tr><td>Add: closing stock</td><td class="r mono">{{ $m($stock['closing']) }}</td></tr>
                 <tr><td>Less: opening stock</td><td class="r mono">{{ $m($stock['opening']) }}</td></tr>
@@ -81,6 +82,7 @@
         <h3>Cash in the period</h3>
         <table class="ac">
             <tr><td>Money received from customers (receipts, advances and old dues, after TDS)</td><td class="r mono" style="width: 28%;">{{ $m($revenue['cash_in']) }}</td></tr>
+            @if ((float) $revenue['other_cash_in'] > 0)<tr><td>Other money received (income, capital, loans, refunds)</td><td class="r mono">{{ $m($revenue['other_cash_in']) }}</td></tr>@endif
             <tr><td>Money paid for purchases and expenses</td><td class="r mono">{{ $m($expense['cash_out']) }}</td></tr>
             <tr class="sum"><td>Net cash</td><td class="r mono">{{ $m($cashInHand) }}</td></tr>
         </table>

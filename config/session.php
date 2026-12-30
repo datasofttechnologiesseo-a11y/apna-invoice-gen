@@ -169,7 +169,8 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Not set: only over HTTPS whenever the site's own address is https.
+    'secure' => env('SESSION_SECURE_COOKIE') ?? (str_starts_with((string) env('APP_URL'), 'https://') ? true : null),
 
     /*
     |--------------------------------------------------------------------------

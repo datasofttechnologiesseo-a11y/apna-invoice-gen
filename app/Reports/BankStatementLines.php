@@ -54,6 +54,7 @@ class BankStatementLines extends Report
             ->with(['statement', 'matched' => fn (\Illuminate\Database\Eloquent\Relations\MorphTo $m) => $m->morphWith([
                 Payment::class => ['invoice.customer'],
                 PurchasePayment::class => ['purchaseBill.vendor'],
+                \App\Models\CustomerAdvance::class => ['customer'],
             ])])
             ->orderBy('txn_date')
             ->orderBy('id');

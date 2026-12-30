@@ -97,7 +97,7 @@ class OtpService
 
     private function shouldExposeCode(): bool
     {
-        return (bool) config('otp.expose_in_dev', false) && ! app()->isProduction();
+        return (bool) config('otp.expose_in_dev', false) && ! app()->isProduction() && \App\Support\ThisComputer::serves(config('app.url'));
     }
 
     /** Normalise a raw 10-digit Indian mobile to +91XXXXXXXXXX. */

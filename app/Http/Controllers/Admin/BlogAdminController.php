@@ -166,6 +166,7 @@ class BlogAdminController extends Controller
         // the article's LCP element. asset('storage/...') turns the stored path
         // into a public URL via the public-disk symlink.
         $path = $this->optimizeImage($data['image'], 'posts/inline');
+        BlogImage::makeCopies($path);
 
         return response()->json([
             'url' => asset('storage/' . $path),
@@ -231,15 +232,13 @@ class BlogAdminController extends Controller
             Storage::disk('public')->delete($existing);
         }
         $path = $this->optimizeImage($request->file($field), 'posts');
-        if ($field === 'featured_image') {
-            BlogImage::makeCopies($path);
-        }
+        BlogImage::makeCopies($path);
 
         return $path;
     }
 
     /**
-     * Downscale to a sane max width and re-encode to WebP (q80) before storing,
+     * Downscale to a sane max width and re-encode to WebP (q85) before storing,
      * so cover/inline images can't ship a multi-MB original as the article's
      * LCP element. GD is already part of the stack. On any failure (odd format,
      * animated GIF) we fall back to storing the file verbatim rather than
@@ -247,8 +246,8 @@ class BlogAdminController extends Controller
      */
     private function optimizeImage(UploadedFile $file, string $dir): string
     {
-        $maxWidth = 1600;
-        $quality = 80;
+        $maxWidth = 1920;
+        $quality = 85;
 
         try {
             $mime = $file->getMimeType();

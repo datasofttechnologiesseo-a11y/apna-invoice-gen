@@ -281,6 +281,13 @@
                 @unless ($invoice->exists)
                     <input type="hidden" name="form_key" value="{{ old('form_key', (string) \Illuminate\Support\Str::uuid()) }}">
                 @endunless
+                @if (! empty($bankLine))
+                    <input type="hidden" name="bank_line" value="{{ $bankLine->id }}">
+                    <div class="rounded-xl bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900 break-words">
+                        Invoice for <strong>₹{{ inr((float) $bankLine->credit) }}</strong> received in the bank on {{ $bankLine->txn_date->format('d M Y') }}: {{ $bankLine->description }}.
+                        The first item is filled in so that the total with GST comes to this amount. Enter what you sold. If you change the GST rate, change the price too so that the total stays the same. When you issue the invoice, the receipt is recorded and the bank line is matched, so leave Paid amount at 0.
+                    </div>
+                @endif
                 @if (! $invoice->exists && $invoice->isDebitNote())
                     <input type="hidden" name="document_type" value="debit_note">
                     <input type="hidden" name="original_invoice_id" value="{{ $invoice->original_invoice_id }}">

@@ -380,7 +380,7 @@
                             <input id="featured_image" name="featured_image" type="file" accept="image/jpeg,image/png,image/webp"
                                    @change="onFilePick($event, 'featured')"
                                    class="mt-1 block w-full text-sm text-gray-700 file:mr-3 file:py-1.5 max-sm:file:py-2.5 file:px-3 file:rounded-md file:border-0 file:bg-brand-700 file:text-white file:font-semibold hover:file:bg-brand-800">
-                            <p class="mt-1 text-[10px] text-gray-500">Recommended: 1200×675 (16:9), JPEG or WebP.</p>
+                            <p class="mt-1 text-[10px] text-gray-500">Best size 1920×1080 (16:9). Saved as WebP.</p>
                             <p x-show="featuredPreview" x-cloak class="mt-1 text-[10px] text-money-700 font-medium">✓ New image picked. Save the post to keep it.</p>
                         </div>
                         <div>

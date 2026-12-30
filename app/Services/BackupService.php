@@ -194,6 +194,17 @@ class BackupService
                 )
             );
 
+            // Other income and money received that is not from a sale
+            if (\App\Models\OtherReceipt::available()) {
+                $zip->addFromString("{$folder}/other_income.csv", $this->csv(
+                    ['received_on', 'category', 'adds_to_profit', 'party_name', 'description', 'amount', 'method', 'reference_number'],
+                    \App\Models\OtherReceipt::where('company_id', $company->id)->orderBy('received_on')->get()->map(fn ($o) => [
+                        $o->received_on?->toDateString(), $o->categoryLabel(), $o->isIncome() ? 1 : 0, $o->party_name,
+                        $o->description, $o->amount, $o->method, $o->reference_number,
+                    ])->all()
+                ));
+            }
+
             // Credit notes
             $notes = $company->creditNotes()->with('invoice:id,invoice_number')->get();
             $zip->addFromString(
@@ -442,6 +453,7 @@ class BackupService
         - credit_notes.csv    Credit notes against invoices
         - quotations.csv      Quotations
         - expenses.csv        Expense log (with GST input credit flags)
+        - other_income.csv    Interest, capital, loans, refunds and other money received
         - vendors.csv         Vendor master
         - purchase_invoices.csv       Purchase invoices
         - purchase_invoice_items.csv  Purchase lines (keyed by bill number)

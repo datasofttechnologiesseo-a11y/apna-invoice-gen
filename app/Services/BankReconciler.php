@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\BankStatementLine;
 use App\Models\Company;
+use App\Models\CustomerAdvance;
 use App\Models\Expense;
+use App\Models\OtherReceipt;
 use App\Models\Payment;
 use App\Models\PurchasePayment;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +16,8 @@ use Illuminate\Support\Collection;
 /**
  * Finds what a bank line is in the books.
  *
- *   money in  -> a receipt recorded against an invoice (Payment)
+ *   money in  -> a receipt recorded against an invoice (Payment), a customer's
+ *                advance, or other money received (interest, capital, a loan)
  *   money out -> a payment to a vendor (PurchasePayment) or an expense paid
  *                from the bank (not cash, not one mirrored from a bill)
  *
@@ -69,6 +72,21 @@ class BankReconciler
                 ->with('invoice.customer')->get();
             foreach ($payments as $p) {
                 $found->push(['model' => $p, 'date' => $p->received_at, 'ref' => $p->reference_number, 'label' => self::label($p)]);
+            }
+            if (CustomerAdvances::available()) {
+                $advances = CustomerAdvance::where('company_id', $company->id)->whereBetween('received_on', [$from, $to])
+                    ->where(fn ($q) => $q->whereNull('method')->orWhere('method', '!=', 'cash'))
+                    ->whereRaw('ABS(amount - ?) < 0.005', [round($amount, 2)])->with('customer')->get();
+                foreach ($advances as $a) {
+                    $found->push(['model' => $a, 'date' => $a->received_on, 'ref' => $a->reference_number, 'label' => self::label($a)]);
+                }
+            }
+            if (OtherReceipt::available()) {
+                $others = OtherReceipt::where('company_id', $company->id)->whereBetween('received_on', [$from, $to])
+                    ->where('method', '!=', 'cash')->whereRaw('ABS(amount - ?) < 0.005', [round($amount, 2)])->get();
+                foreach ($others as $o) {
+                    $found->push(['model' => $o, 'date' => $o->received_on, 'ref' => $o->reference_number, 'label' => self::label($o)]);
+                }
             }
         } else {
             // A refund paid to a customer (a negative receipt) leaves the bank.
@@ -156,8 +174,33 @@ class BankReconciler
                 'ref' => $model->reference_number,
                 'url' => route('finance.expenses.edit', $model),
             ],
+            $model instanceof CustomerAdvance => [
+                'kind' => 'Advance ' . $model->voucher_number,
+                'party' => $model->customer?->name,
+                'document' => $model->description ?: null,
+                'date' => $model->received_on?->format('d M Y'),
+                'amount' => (float) $model->amount,
+                'ref' => $model->reference_number,
+                'url' => route('advances.show', $model),
+            ],
+            $model instanceof OtherReceipt => [
+                'kind' => $model->categoryLabel(),
+                'party' => $model->party_name ?: null,
+                'document' => $model->description,
+                'date' => $model->received_on?->format('d M Y'),
+                'amount' => (float) $model->amount,
+                'ref' => $model->reference_number,
+                'url' => route('finance.other-income.index', ['edit' => $model->id]),
+            ],
             default => null,
         };
+    }
+
+    /** Every kind of entry a bank line can be matched to. */
+    public static function kinds(): array
+    {
+        return array_merge([Payment::class, PurchasePayment::class, Expense::class],
+            CustomerAdvances::available() ? [CustomerAdvance::class] : [], OtherReceipt::available() ? [OtherReceipt::class] : []);
     }
 
     /** One line for the "match to" list: kind, party, document, date, amount, reference. */
@@ -186,7 +229,7 @@ class BankReconciler
         unset($this->taken[$company->id]);
 
         return BankStatementLine::where('company_id', $company->id)->where('status', 'matched')
-            ->whereDoesntHaveMorph('matched', [Payment::class, PurchasePayment::class, Expense::class])
+            ->whereDoesntHaveMorph('matched', self::kinds())
             ->update(['status' => 'unmatched', 'matched_type' => null, 'matched_id' => null, 'matched_at' => null]);
     }
 
@@ -254,6 +297,16 @@ class BankReconciler
             $found['in' . self::paise((float) $p->amount - (float) $p->tds_amount)] = true;
             if ((float) $p->amount < 0) {
                 $found['out' . self::paise(-(float) $p->amount)] = true;
+            }
+        }
+        if (CustomerAdvances::available()) {
+            foreach (CustomerAdvance::where('company_id', $company->id)->whereBetween('received_on', $range)->toBase()->pluck('amount') as $a) {
+                $found['in' . self::paise($a)] = true;
+            }
+        }
+        if (OtherReceipt::available()) {
+            foreach (OtherReceipt::where('company_id', $company->id)->whereBetween('received_on', $range)->toBase()->pluck('amount') as $a) {
+                $found['in' . self::paise($a)] = true;
             }
         }
         foreach (PurchasePayment::where('company_id', $company->id)->whereBetween('paid_on', $range)->toBase()->pluck('amount') as $a) {

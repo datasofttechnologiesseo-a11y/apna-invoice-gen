@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AccountSafetyMail;
 use App\Models\AuditLog;
 use App\Services\AccountErasureService;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +28,7 @@ class ProfileController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
         ]);
 
+        $before = $user->email;
         $user->fill($data);
         // A new email is unproven until its owner opens the link we mail to
         // it (same as the web profile page).
@@ -42,6 +44,7 @@ class ProfileController extends Controller
             } catch (\Throwable $e) {
                 report($e); // a mail failure never undoes the save
             }
+            AccountSafetyMail::emailChanged($user, $before);
         }
 
         return response()->json([
@@ -59,7 +62,7 @@ class ProfileController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', 'min:8'],
+            'password' => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
         ]);
 
         $user = $request->user();
@@ -75,6 +78,7 @@ class ProfileController extends Controller
             ->delete();
         // And every browser, as the website does.
         $user->endOtherBrowserSessions();
+        AccountSafetyMail::passwordChanged($user);
 
         return response()->json(['message' => 'Password updated.']);
     }

@@ -19,8 +19,8 @@ class ApiRegistrationTest extends TestCase
         $this->postJson('/api/auth/register', [
             'name' => 'App User',
             'email' => 'app@example.com',
-            'password' => 'Password@123',
-            'password_confirmation' => 'Password@123',
+            'password' => 'Asha#Traders26',
+            'password_confirmation' => 'Asha#Traders26',
         ])->assertStatus(422)->assertJsonValidationErrors('phone');
 
         $this->assertDatabaseMissing('users', ['email' => 'app@example.com']);
@@ -32,8 +32,8 @@ class ApiRegistrationTest extends TestCase
             'name' => 'App User',
             'phone' => '12345',
             'email' => 'app@example.com',
-            'password' => 'Password@123',
-            'password_confirmation' => 'Password@123',
+            'password' => 'Asha#Traders26',
+            'password_confirmation' => 'Asha#Traders26',
         ])->assertStatus(422)->assertJsonValidationErrors('phone');
     }
 
@@ -43,8 +43,8 @@ class ApiRegistrationTest extends TestCase
             'name' => 'App User',
             'phone' => '98765 43210',
             'email' => 'app@example.com',
-            'password' => 'Password@123',
-            'password_confirmation' => 'Password@123',
+            'password' => 'Asha#Traders26',
+            'password_confirmation' => 'Asha#Traders26',
         ]);
 
         $resp->assertStatus(201)->assertJsonPath('user.phone', '+919876543210');
@@ -60,8 +60,8 @@ class ApiRegistrationTest extends TestCase
                 'name' => 'App User',
                 'phone' => $phone,
                 'email' => $email,
-                'password' => 'Password@123',
-                'password_confirmation' => 'Password@123',
+                'password' => 'Asha#Traders26',
+                'password_confirmation' => 'Asha#Traders26',
             ])->assertStatus(201);
 
             $this->assertSame('+919876543210', User::where('email', $email)->first()->phone);

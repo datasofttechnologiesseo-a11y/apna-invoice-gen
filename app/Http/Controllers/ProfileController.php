@@ -7,12 +7,23 @@ use App\Models\UserConsent;
 use App\Services\AccountErasureService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
-class ProfileController extends Controller
+class ProfileController extends Controller implements HasMiddleware
 {
+    /** Both ask for the password, so neither may be used to try many of them. */
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('throttle:10,1,web-profile-update', only: ['update']),
+            new Middleware('throttle:6,1,web-profile-delete', only: ['destroy']),
+        ];
+    }
+
     /**
      * Display the user's profile form.
      */
@@ -42,7 +53,8 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('email_password');
+        $before = $request->user()->email;
         // Store the mobile in the same +91-normalised form registration uses.
         if (filled($data['phone'] ?? null)) {
             $data['phone'] = '+91' . $data['phone'];
@@ -65,6 +77,7 @@ class ProfileController extends Controller
 
         if ($emailChanged) {
             $this->sendVerificationLink($request->user());
+            \App\Mail\AccountSafetyMail::emailChanged($request->user(), $before);
         }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');

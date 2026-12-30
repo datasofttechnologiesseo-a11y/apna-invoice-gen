@@ -31,6 +31,14 @@
                   }"
                   class="bg-white rounded-xl ring-1 ring-gray-200 p-4 sm:p-6 space-y-5">
                 @csrf
+                @if ($bankLine)
+                    @php $bankText = $bankLine->description . ' ' . $bankLine->reference; @endphp
+                    <input type="hidden" name="bank_line" value="{{ $bankLine->id }}">
+                    <div class="rounded-lg bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900 break-words">
+                        <strong>₹{{ inr((float) $bankLine->credit) }}</strong> received in the bank on {{ $bankLine->txn_date->format('d M Y') }}: {{ $bankLine->description }}.
+                        The bank line is matched when you save. You can then set the advance against one or more invoices.
+                    </div>
+                @endif
 
                 <div>
                     <label for="customer_id" class="{{ $label }}">Customer</label>
@@ -45,24 +53,24 @@
                 <div class="grid sm:grid-cols-2 gap-4">
                     <div>
                         <label for="received_on" class="{{ $label }}">Date received</label>
-                        <input type="date" id="received_on" name="received_on" value="{{ old('received_on', $today) }}" max="{{ $today }}" required class="{{ $field }}">
+                        <input type="date" id="received_on" name="received_on" value="{{ $bankLine ? $bankLine->txn_date->toDateString() : old('received_on', $today) }}" max="{{ $today }}" required @readonly($bankLine) class="{{ $field }}">
                     </div>
                     <div>
                         <label for="amount" class="{{ $label }}">Amount received (₹)</label>
-                        <input type="number" id="amount" name="amount" value="{{ old('amount') }}" step="0.01" min="1" required class="{{ $field }}">
+                        <input type="number" id="amount" name="amount" value="{{ $bankLine ? round((float) $bankLine->credit, 2) : old('amount') }}" step="0.01" min="1" required @readonly($bankLine) class="{{ $field }}">
                         <p class="{{ $hint }}">The full amount, GST included.</p>
                     </div>
                     <div>
                         <label for="method" class="{{ $label }}">Received by</label>
                         <select id="method" name="method" required class="{{ $field }}">
                             @foreach ($methods as $key => $m)
-                                <option value="{{ $key }}" @selected(old('method', 'upi') === $key)>{{ $m['label'] ?? ucfirst($key) }}</option>
+                                <option value="{{ $key }}" @selected(old('method', $bankLine ? \App\Services\BankSettlement::method($bankText) : 'upi') === $key)>{{ $m['label'] ?? ucfirst($key) }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
                         <label for="reference_number" class="{{ $label }}">Reference (optional)</label>
-                        <input type="text" id="reference_number" name="reference_number" value="{{ old('reference_number') }}" maxlength="80" class="{{ $field }}" placeholder="UTR, cheque no.">
+                        <input type="text" id="reference_number" name="reference_number" value="{{ old('reference_number', $bankLine ? (mb_substr(trim((string) $bankLine->reference), 0, 80) ?: \App\Services\BankSettlement::referenceIn((string) $bankLine->description)) : '') }}" maxlength="80" class="{{ $field }}" placeholder="UTR, cheque no.">
                     </div>
                 </div>
 
@@ -111,7 +119,7 @@
 
                 <div class="flex flex-wrap gap-2 pt-2">
                     <button type="submit" class="{{ $btnPrimary }}">Save and make voucher</button>
-                    <a href="{{ route('advances.index') }}" class="{{ $btnSecondary }}">Cancel</a>
+                    <a href="{{ $bankLine ? route('bank.index') : route('advances.index') }}" class="{{ $btnSecondary }}">Cancel</a>
                 </div>
             </form>
         </div>

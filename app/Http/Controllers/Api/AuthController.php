@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\SignInLimit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -93,13 +94,23 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $user = User::where('email', $data['email'])->first();
+        SignInLimit::check($request, $data['email']);
 
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        // A closed account answers like one that does not exist, and an unknown
+        // email takes as long as a known one: neither tells who has an account.
+        $user = User::where('email', $data['email'])->whereNull('erased_at')->first();
+        $right = $user?->password !== null
+            ? Hash::check($data['password'], $user->password)
+            : Hash::make($data['password']) === '';
+
+        if (! $right) {
+            SignInLimit::wrong($request, $data['email']);
             throw ValidationException::withMessages([
                 'email' => [__('auth.failed')],
             ]);
         }
+
+        SignInLimit::right($request, $data['email']);
 
         return $this->tokenResponse($user, $data['device_name'] ?? 'mobile');
     }

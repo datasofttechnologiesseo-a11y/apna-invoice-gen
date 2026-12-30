@@ -27,6 +27,6 @@ final class BusinessBooks
             }
         }
 
-        return false;
+        return \App\Models\OtherReceipt::available() && DB::table('other_receipts')->where('company_id', $company->id)->exists();
     }
 }

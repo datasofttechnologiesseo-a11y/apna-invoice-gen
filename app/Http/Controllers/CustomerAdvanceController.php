@@ -53,7 +53,9 @@ class CustomerAdvanceController extends Controller
             'states' => State::orderBy('name')->get(['id', 'name', 'gst_code']),
             'methods' => config('payment_methods.methods'),
             'rates' => config('gst.allowed_values'),
-            'customerId' => $request->integer('customer') ?: null,
+            'customerId' => $request->integer('customer')
+                ?: (($line = \App\Models\BankStatementLine::waiting($request, $company->id, true)) ? app(\App\Services\BankSettlement::class)->customerNamed($line, $company->customers()->get(['id', 'name']))?->id : null),
+            'bankLine' => $line ?? \App\Models\BankStatementLine::waiting($request, $company->id, true),
         ]);
     }
 
@@ -65,7 +67,25 @@ class CustomerAdvanceController extends Controller
         $data = $request->validate($this->advances->rules($company), [
             'gst_rate.required_if' => 'Choose the GST rate of the service. If it is not known yet, use 18%.',
         ]);
-        $advance = $this->advances->record($company, $request->user(), $data);
+        $line = null;
+        $advance = \Illuminate\Support\Facades\DB::transaction(function () use ($company, $request, $data, &$line) {
+            $line = \App\Models\BankStatementLine::claim($request, $company->id, true);
+            if ($line) {
+                // The money is what the bank says it is.
+                $data = ['amount' => round((float) $line->credit, 2), 'received_on' => $line->txn_date->toDateString()] + $data;
+            }
+            $advance = $this->advances->record($company, $request->user(), $data);
+            if ($line) {
+                app(\App\Services\BankReconciler::class)->match($line, $advance);
+            }
+
+            return $advance;
+        });
+        if ($line) {
+            return redirect()->route('bank.index')
+                ->with('status', "Advance {$advance->voucher_number} recorded and matched.")
+                ->with('status_action', ['label' => 'Download voucher', 'href' => route('advances.pdf', $advance)]);
+        }
 
         return redirect()->route('advances.show', $advance)
             ->with('status', "Advance recorded. Receipt voucher {$advance->voucher_number} is ready.")
