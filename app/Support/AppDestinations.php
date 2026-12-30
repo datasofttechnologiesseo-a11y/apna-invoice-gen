@@ -85,6 +85,7 @@ class AppDestinations
             ['Import items from Excel', 'Settings', 'imports.show', ['type' => 'products'], 'import excel csv upload items products stock opening', false],
             ['Download data for your CA', 'Reports', 'reports.index', [], 'ca accountant excel xml export vouchers tax data', false],
 
+            ['Watch the tutorial video', 'Help', 'help', ['#' => 'video'], 'tutorial video youtube hindi watch learn how to use demo sikhe training', false],
             ['How to make an invoice', 'Help', 'help', ['#' => 'invoice'], 'create invoice bill first banaye steps learn guide', false],
             ['How to edit, cancel or share an invoice', 'Help', 'help', ['#' => 'finalize'], 'edit cancel delete share whatsapp email print download pdf issue credit note', false],
             ['How to make an e-way bill', 'Help', 'help', ['#' => 'finalize'], 'e-way eway ewaybill bill transport vehicle json goods movement', false],

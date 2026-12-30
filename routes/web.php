@@ -245,6 +245,8 @@ Route::prefix('/')->name('pages.')->group(function () {
         return view('pages.feature', compact('slug', 'page'));
     })->name('feature');
     Route::view('/how-to-use', 'pages.how-to-use')->name('how-to-use');
+    // The phone app opens this, so a new video needs no app release.
+    Route::get('/tutorial', fn () => redirect()->away('https://www.youtube.com/watch?v=' . config('tutorial.id')))->name('tutorial');
     // Downloadable manuals. Public and unauthenticated so a prospect can read
     // the whole thing before signing up, and so crawlers can reach them.
     Route::get('/manuals/apna-invoice-handbook.pdf', [ManualController::class, 'handbook'])

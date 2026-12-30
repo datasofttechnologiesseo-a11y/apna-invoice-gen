@@ -76,7 +76,7 @@
         <li><strong>Pages and entries kept on your device</strong> (essential): so you can bill without internet. The pages are removed when you log out. Entries not sent yet stay until they are sent or you delete them.</li>
         <li><strong>Product analytics</strong> (optional): anonymous feature-usage metrics.</li>
         <li><strong>Marketing</strong> (optional): ad measurement pixels for campaigns.</li>
-        <li><strong>YouTube</strong> (only if you play it): the video tutorial on the How to use page loads from YouTube when you tap play, and YouTube may then store its own data in your browser.</li>
+        <li><strong>YouTube</strong> (only if you play it): the video tutorial loads from YouTube when you tap play, and YouTube may then store its own data in your browser.</li>
     </ul>
 
     <p>
