@@ -55,5 +55,5 @@ export const DESTINATIONS: Destination[] = [
   d('Refer a friend', 'Your code and friends', 'gift-outline', '/refer', 'refer referral code month reward invite', { area: 'team' }),
   d('Waiting to be sent', 'Entries made without internet', 'cloud-upload-outline', '/waiting', 'offline outbox waiting internet send later pending sync'),
   d('Profile and account', 'Your details, or delete the account', 'person-circle-outline', '/account', 'profile name mobile email account delete'),
-  d('Help and app updates', 'Support, version and log out', 'help-buoy-outline', '/more', 'logout log out sign help support contact whatsapp call customer care update version privacy terms'),
+  d('Help and app updates', 'Tutorial, support, version and log out', 'help-buoy-outline', '/more', 'tutorial video youtube hindi how to use learn sikhe logout log out sign help support contact whatsapp call customer care update version privacy terms'),
 ];
