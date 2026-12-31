@@ -61,9 +61,6 @@ class BroadcastSender
             }
             try {
                 Mail::to($user->email)->send(new BroadcastMail($broadcast, $user));
-                $r->forceFill(['status' => 'sent', 'note' => null, 'sent_at' => now()])->save();
-                $sent++;
-                $failed = 0;
             } catch (\Throwable $e) {
                 report($e);
                 $r->forceFill(['status' => 'failed', 'note' => 'The mail server did not accept it.'])->save();
@@ -71,7 +68,13 @@ class BroadcastSender
                     $broadcast->forceFill(['status' => 'paused'])->save();
                     break;
                 }
+
+                continue;
             }
+            // Outside the try: a slip in saving this must not count as "not sent" and send it again.
+            $r->forceFill(['status' => 'sent', 'note' => null, 'sent_at' => now()])->save();
+            $sent++;
+            $failed = 0;
         }
 
         return $sent;

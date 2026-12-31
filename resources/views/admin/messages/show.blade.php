@@ -39,6 +39,7 @@
                     <form method="POST" action="{{ route('admin.messages.send', $message) }}" class="mt-4"
                           onsubmit="return confirm(@js($message->isEmail() ? 'Send this email to ' . $people($total) . '? It cannot be taken back.' : 'Start sending to ' . $people($total) . ' on WhatsApp?'))">
                         @csrf
+                        <input type="hidden" name="people" value="{{ $total }}">
                         <button class="{{ $btn }} w-full bg-brand-700 text-white hover:bg-brand-800 sm:w-auto">{{ $message->isEmail() ? 'Send to ' . $people($total) : 'Start sending' }}</button>
                     </form>
                 @endif
@@ -93,7 +94,7 @@
         </div>
         <ul class="divide-y divide-gray-100">
             @forelse ($recipients as $r)
-                @php $link = ! $message->isEmail() && $message->status === 'sending' ? $message->whatsAppLink($r->user) : null; @endphp
+                @php $link = ! $message->isEmail() && $message->status === 'sending' && $agreed->contains($r->user_id) ? $message->whatsAppLink($r->user) : null; @endphp
                 <li class="flex flex-col gap-3 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5"
                     @if (! $message->isEmail()) x-data="{ as: @js($r->status), async mark(as) { const r = await fetch(@js(route('admin.messages.mark', [$message, $r])), { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ as }) }).catch(() => null); if (r?.ok) this.as = as === 'stop' ? (this.as === 'sent' ? 'sent' : 'skipped') : as; else alert('Not saved. Reload the page and try again.'); } }" @endif>
                     <div class="min-w-0">
@@ -111,7 +112,8 @@
                             @if ($link)
                                 <a x-show="as === 'waiting'" href="{{ $link }}" target="_blank" rel="noopener noreferrer" @click="mark('sent')" class="{{ $btn }} bg-brand-700 text-white hover:bg-brand-800">WhatsApp</a>
                             @elseif ($message->status === 'sending')
-                                <span class="text-gray-600">Number not usable</span>
+                                <span x-show="as === 'waiting'" class="text-gray-600">{{ $message->isOffer() ? 'No longer agrees to offers' : 'No usable number' }}</span>
+                                <button type="button" x-show="as === 'waiting'" @click="mark('skipped')" class="{{ $plain }}">Leave out</button>
                             @endif
                             <button type="button" x-show="as === 'sent'" x-cloak @click="mark('waiting')" class="{{ $plain }}">Not sent</button>
                             @if ($message->isOffer())<button type="button" x-show="as !== 'skipped'" @click="mark('stop')" class="{{ $plain }}">Said STOP</button>@endif

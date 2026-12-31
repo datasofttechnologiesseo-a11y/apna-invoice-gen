@@ -72,8 +72,12 @@ class MessageAudience
     public static function counts(array $a, string $channel, string $kind): array
     {
         $chosen = self::pick($a)->count();
-        $contact = self::reachable(self::pick($a), $channel, 'account')->count();
-        $reached = self::reachable(self::pick($a), $channel, $kind)->count();
+        // A number that is too short to be one cannot be opened in WhatsApp.
+        $count = fn (string $kind) => $channel === 'whatsapp'
+            ? self::reachable(self::pick($a), $channel, $kind)->pluck('users.phone')->filter(fn ($p) => Invoice::whatsAppNumber($p))->count()
+            : self::reachable(self::pick($a), $channel, $kind)->count();
+        $contact = $count('account');
+        $reached = $count($kind);
 
         return ['chosen' => $chosen, 'reached' => $reached, 'no_contact' => $chosen - $contact, 'not_agreed' => $contact - $reached];
     }

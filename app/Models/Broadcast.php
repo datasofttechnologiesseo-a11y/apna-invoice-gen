@@ -85,10 +85,10 @@ class Broadcast extends Model
         return DB::transaction(function () {
             $this->recipients()->delete();
             MessageAudience::reachable(MessageAudience::pick($this->audience), $this->channel, $this->kind)
-                ->select('users.id')->chunkById(500, function ($users) {
-                    BroadcastRecipient::insert($users->map(fn ($u) => [
+                ->select('users.id', 'users.phone')->chunkById(500, function ($users) {
+                    BroadcastRecipient::insert($users->filter(fn ($u) => $this->isEmail() || Invoice::whatsAppNumber($u->phone))->map(fn ($u) => [
                         'broadcast_id' => $this->id, 'user_id' => $u->id, 'status' => 'waiting', 'created_at' => now(), 'updated_at' => now(),
-                    ])->all());
+                    ])->values()->all());
                 }, 'users.id', 'id');
 
             return $this->recipients()->count();

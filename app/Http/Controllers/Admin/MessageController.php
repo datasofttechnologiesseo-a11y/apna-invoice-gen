@@ -16,6 +16,7 @@ use App\Support\MessageAudience;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -77,6 +78,10 @@ class MessageController extends Controller
     private function save(Request $request, Broadcast $message): RedirectResponse
     {
         $email = $request->input('channel') === 'email';
+        // Browsers send each new line as two letters; the page counts it as one.
+        if (is_string($request->input('body'))) {
+            $request->merge(['body' => str_replace(["\r\n", "\r"], "\n", $request->input('body'))]);
+        }
         $data = $request->validate([
             ...$this->audienceRules(),
             'subject' => [$email ? 'required' : 'nullable', 'string', 'max:120'],
@@ -101,8 +106,19 @@ class MessageController extends Controller
             'button_label' => $email ? ($data['button_label'] ?? null) : null,
             'button_url' => $email ? ($data['button_url'] ?? null) : null,
             'audience' => $this->audience($data),
-        ])->save();
-        $n = $message->fillRecipients();
+        ]);
+        // Sent from another tab in the meantime: leave it and its list alone.
+        $n = DB::transaction(function () use ($message) {
+            if ($message->exists && Broadcast::whereKey($message->id)->lockForUpdate()->value('status') !== 'draft') {
+                return null;
+            }
+            $message->save();
+
+            return $message->fillRecipients();
+        });
+        if ($n === null) {
+            return redirect()->route('admin.messages.show', $message)->with('error', 'This message has been sent, so it cannot be changed.');
+        }
 
         return redirect()->route('admin.messages.show', $message)
             ->with($n ? 'status' : 'error', $n ? 'Draft saved. Check it, then send.' : 'Draft saved, but nobody in this choice can get it. Change who it goes to.');
@@ -163,11 +179,13 @@ class MessageController extends Controller
         return view('admin.messages.show', [
             'message' => $message, 'recipients' => $recipients, 'status' => $status, 'totals' => $message->totals(), 'sample' => $sample,
             'preview' => $message->isEmail() ? (new BroadcastMail($message, $sample))->render() : null,
+            // Someone may have taken their yes back after a WhatsApp offer was started.
+            'agreed' => $message->isEmail() ? collect() : MessageAudience::reachable(User::query()->whereNull('users.erased_at')->whereIn('users.id', $recipients->pluck('user_id')), 'whatsapp', $message->kind)->pluck('users.id'),
             'counts' => $message->isDraft() ? MessageAudience::counts($message->audience, $message->channel, $message->kind) : null,
             'leftToday' => BroadcastSender::leftToday(),
             // The server's clock job sends the emails: say so when it does not run.
             'stuck' => $message->isEmail() && $message->status === 'sending' && BroadcastSender::leftToday() > 0
-                && $message->started_at?->lt(now()->subMinutes(5)) && ! $message->recipients()->where('sent_at', '>=', now()->subMinutes(5))->exists(),
+                && $message->started_at?->lt(now()->subMinutes(5)) && ! BroadcastRecipient::where('sent_at', '>=', now()->subMinutes(5))->whereHas('broadcast', fn ($q) => $q->where('channel', 'email'))->exists(),
         ]);
     }
 
@@ -185,14 +203,29 @@ class MessageController extends Controller
         return back()->with('status', 'Test sent to ' . $request->user()->email . '.');
     }
 
-    public function send(Broadcast $message): RedirectResponse
+    public function send(Request $request, Broadcast $message): RedirectResponse
     {
-        if (! $message->recipients()->exists()) {
+        $seen = $request->integer('people', -1);
+        // Locked, so pressing twice starts it once. The list is made again: a draft may be days old.
+        [$started, $n] = DB::transaction(function () use ($message, $seen) {
+            if (Broadcast::whereKey($message->id)->lockForUpdate()->value('status') !== 'draft') {
+                return [false, null];
+            }
+            $n = $message->fillRecipients();
+            if ($n === 0 || ($seen >= 0 && $seen !== $n)) {
+                return [false, $n];
+            }
+            Broadcast::whereKey($message->id)->update(['status' => 'sending', 'started_at' => now()]);
+
+            return [true, $n];
+        });
+        if ($n === 0) {
             return back()->with('error', 'Nobody in this choice can get it. Change who it goes to.');
         }
-        // Pressed twice: only the first one starts it.
-        if (Broadcast::whereKey($message->id)->where('status', 'draft')->update(['status' => 'sending', 'started_at' => now()])) {
-            $n = $message->recipients()->count();
+        if (! $started && $n !== null) {
+            return back()->with('error', "The list has changed since you opened this page. It now goes to {$n}. Check it and send again.");
+        }
+        if ($started) {
             AuditLog::record('admin.message.sent', Broadcast::CHANNELS[$message->channel] . " to {$n}: {$message->title()}", $message);
         }
 
@@ -235,7 +268,7 @@ class MessageController extends Controller
     public function mark(Request $request, Broadcast $message, BroadcastRecipient $recipient): JsonResponse|RedirectResponse
     {
         abort_unless($recipient->broadcast_id === $message->id && ! $message->isEmail() && ! $message->isDraft(), 404);
-        $as = $request->validate(['as' => ['required', Rule::in(['sent', 'waiting', 'stop'])]])['as'];
+        $as = $request->validate(['as' => ['required', Rule::in(['sent', 'waiting', 'skipped', 'stop'])]])['as'];
 
         if ($as === 'stop') {
             UserConsent::record($recipient->user_id, User::consentType('whatsapp'), false, 'whatsapp_reply', $request);
