@@ -10,7 +10,7 @@
 <section id="lp-final-cta" aria-labelledby="lp-final-title" class="relative overflow-hidden bg-brand-950 text-white">
     <div class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></div>
     <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand-500/30 blur-3xl" aria-hidden="true"></div>
-    <div class="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2 lg:gap-12 lg:px-8">
+    <div class="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-2 lg:gap-12 lg:px-8">
         <div>
             <p lang="hi" class="text-sm font-semibold text-accent-300">आज ही शुरू करें</p>
             <h2 id="lp-final-title" class="mt-2 font-display text-balance text-[2.1rem] font-extrabold leading-[1.12] tracking-tight sm:text-[3rem]">Start billing with Apna Invoice</h2>

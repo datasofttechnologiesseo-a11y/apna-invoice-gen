@@ -331,7 +331,7 @@ class DashboardChartsTest extends TestCase
 
         // x-cloak is display:none until Alpine boots, so exactly one bar chart
         // and one ring must be left uncloaked or a JS failure blanks the panel.
-        $this->assertStringContainsString('<div x-show="combo === \'sales-monthly\'">', $html);
-        $this->assertStringContainsString('<div x-show="view === \'sales\'">', $html);
+        $this->assertMatchesRegularExpression('/<div x-show="combo === \'sales-monthly\'"(?![^>]*x-cloak)[^>]*>/', $html);
+        $this->assertMatchesRegularExpression('/<div x-show="view === \'sales\'"(?![^>]*x-cloak)[^>]*>/', $html);
     }
 }

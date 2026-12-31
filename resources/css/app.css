@@ -7,6 +7,33 @@
 /* Screen-reader labels inside a wide table stay inside its scrolling box,
    instead of widening the page. */
 @layer components {
+    /* Card rows that always fill their width: when the last row is not full,
+       its cards widen instead of leaving a hole. fill-3 is three across,
+       fill-2 two across, both one across on phones. */
+    .fill-3, .fill-2 { display: grid; }
+    @media (min-width: 640px) {
+        .fill-3 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        .fill-3 > * { grid-column: span 3; }
+        .fill-3 > :last-child:nth-child(odd) { grid-column: span 6; }
+    }
+    @media (min-width: 1024px) {
+        .fill-3 > *, .fill-3 > :last-child:nth-child(odd) { grid-column: span 2; }
+        .fill-3 > :nth-child(3n+1):nth-last-child(4),
+        .fill-3 > :nth-child(3n+1):nth-last-child(4) ~ *,
+        .fill-3 > :nth-child(3n+1):nth-last-child(2),
+        .fill-3 > :nth-child(3n+1):nth-last-child(2) ~ * { grid-column: span 3; }
+        .fill-3 > :only-child { grid-column: span 6; }
+        .fill-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .fill-2 > :last-child:nth-child(odd) { grid-column: span 2; }
+        /* Two dashboard columns that end level: the rows share spare height. */
+        .fill-col { display: flex; flex-direction: column; gap: 1.5rem; }
+        .fill-col > section:has(> ul) { display: flex; flex-direction: column; flex: 1 1 auto; }
+        .fill-col > section > ul { display: flex; flex-direction: column; flex: 1 1 auto; }
+        .fill-col > section > ul > li { flex: 1 1 auto; }
+        .fill-col > section > ul > li:not(.flex) { display: flex; flex-direction: column; justify-content: center; }
+        .fill-col > section > ul > li:not(.flex) > a { flex: 1 1 auto; }
+    }
+
     .overflow-x-auto { position: relative; }
 }
 

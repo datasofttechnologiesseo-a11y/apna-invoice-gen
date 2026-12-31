@@ -12,7 +12,7 @@
 @endphp
 <section aria-labelledby="lp-india-title" class="relative isolate overflow-hidden bg-brand-950 text-white">
     <div class="stage-lines absolute inset-0 -z-10" aria-hidden="true"></div>
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-12 lg:px-8">
         <x-section-head id="lp-india-title" title="Made for how India bills" :dark="true" />
         <ul class="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4 lg:gap-x-0">
             @foreach ($facts as [$big, $title, $text])

@@ -94,7 +94,7 @@
             var len = {{ (int) config('otp.length', 6) }};
             input.addEventListener('input', function () {
                 input.value = input.value.replace(/\D/g, '').slice(0, len);
-                if (input.value.length === len) form.submit();
+                if (input.value.length === len && ! form.hasAttribute('data-submitting')) form.requestSubmit(); // not submit(): that skips the double-press guard
             });
 
             // Resend cooldown countdown, so the button explains itself instead

@@ -65,11 +65,36 @@
 
         {{-- Sign-up card (or the way back in, when signed in) --}}
         <div id="signup" data-has-errors="{{ $errors->any() ? '1' : '' }}" class="scroll-mt-24 min-[900px]:col-span-5 min-[900px]:col-start-8 min-[900px]:row-span-2 min-[900px]:row-start-1">
-            <div id="lp-hero-cta" class="relative rounded-2xl bg-white p-5 shadow-2xl shadow-brand-900/10 ring-1 ring-gray-900/10 sm:p-7">
+            <div id="lp-hero-cta" class="relative flex h-full flex-col rounded-2xl bg-white p-5 shadow-2xl shadow-brand-900/10 ring-1 ring-gray-900/10 sm:p-7">
                 @auth
+                    {{-- As tall as the points beside it: the shortcuts share the height. --}}
+                    @php
+                        $shortcuts = array_filter([
+                            ['New invoice', 'Type it or speak it', 'invoices.create', $icons['doc']],
+                            ['New quotation', 'Turn it into an invoice later', 'quotations.create', $icons['chat']],
+                            ['Invoices', 'Send, print and record payments', 'invoices.index', $icons['tax']],
+                            ['Customers', 'Balances and ledgers', 'customers.index', 'M17 20h5v-2a3 3 0 00-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 015.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 019.28 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
+                            ['GST returns', 'GSTR-1 file and GSTR-3B figures', 'finance.returns', $icons['upload']],
+                            ['Reports', 'Registers, aging and profit', 'reports.index', 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
+                        ], fn ($s) => \App\Support\Team::can($s[2]));
+                    @endphp
                     <h2 class="font-display text-xl font-bold text-gray-900">You are signed in</h2>
                     <p class="mt-1 text-sm text-gray-600">Your invoices, returns and reports are on the dashboard.</p>
                     <a href="{{ route('dashboard') }}" class="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-lg bg-brand-700 px-5 text-base font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Go to dashboard</a>
+                    <ul class="mt-5 grid flex-1 auto-rows-fr divide-y divide-gray-100 border-t border-gray-100" aria-label="Shortcuts">
+                        @foreach ($shortcuts as [$label, $hint, $route, $path])
+                            <li class="flex">
+                                <a href="{{ route($route) }}" class="group flex min-h-[60px] w-full items-center gap-3.5 rounded-lg px-1 py-2 transition hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition-colors group-hover:bg-brand-700 group-hover:text-white" aria-hidden="true"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $path }}"/></svg></span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block font-semibold leading-snug text-gray-900">{{ $label }}</span>
+                                        <span class="block text-sm text-gray-600">{{ $hint }}</span>
+                                    </span>
+                                    <svg class="h-4 w-4 shrink-0 text-gray-400 group-hover:text-brand-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
                 @else
                     {{-- No card, said where the decision is made. --}}
                     <div class="absolute -top-3.5 right-5 inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-1 text-sm font-bold text-accent-950 shadow-md">

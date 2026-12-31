@@ -261,7 +261,7 @@ return [
                     'Scan the QR code with any UPI app and pay.',
                     'Type the 12-digit UPI reference number from your UPI app and send it. You can go on billing while we check the payment.',
                 ]],
-                ['type' => 'note', 'label' => 'Good to know', 'text' => 'The plan does not renew by itself. If it ends, your drafts, old invoices, reports, returns and downloads stay open. Only new invoices and quotations wait. Accounts registered up to 31 December 2026 pay nothing and have no limit until 31 March 2027. They need the plan from 1 April 2027.'],
+                ['type' => 'note', 'label' => 'Good to know', 'text' => 'The plan does not renew by itself. If it ends, your drafts, old invoices, reports, returns and downloads stay open. Only new invoices and quotations wait. The Subscription page shows the date your account is covered until.'],
             ],
         ],
 

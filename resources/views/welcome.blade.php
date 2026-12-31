@@ -68,7 +68,7 @@
     $textLink = 'inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-800';
         $arrow = '<svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M5 12h13"/></svg>';
 
-    // Latest articles, listed beside the FAQ. Hidden on a fresh install.
+    // Latest articles, listed below the FAQ. Hidden on a fresh install.
     $featuredPosts = \App\Models\Post::published()
         ->orderByDesc('published_at')
         ->limit(3)
@@ -103,45 +103,34 @@
 @include('partials.landing.steps')
 
 {{-- FAQ, from config/faqs.php (the same list /faq marks up as FAQPage),
-     with the latest articles beside it. --}}
+     with the latest articles below it. --}}
 <section id="faq" class="scroll-mt-20 border-t border-gray-200 bg-gray-50">
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:grid-cols-12 lg:gap-12 lg:px-8">
-        <div class="lg:col-span-4">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:px-8 lg:py-16">
+        <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
             <x-section-head title="Frequently asked questions" lead="What business owners and CAs ask before they start." />
-            <a href="{{ route('pages.faq') }}" class="mt-4 {{ $textLink }} text-sm">All questions{!! $arrow !!}</a>
-
-            @if ($featuredPosts->isNotEmpty())
-                <div class="mt-10 border-t border-gray-200 pt-6">
-                    <h3 class="text-sm font-semibold text-gray-900">From the blog</h3>
-                    <ul class="mt-4 space-y-4">
-                        @foreach ($featuredPosts as $fp)
-                            <li>
-                                <a href="{{ route('blog.show', $fp->slug) }}" class="text-sm font-medium leading-snug text-gray-800 hover:text-brand-700">{{ $fp->title }}</a>
-                                <div class="mt-0.5 text-xs text-gray-500">
-                                    <time datetime="{{ $fp->published_at?->toIso8601String() }}">{{ $fp->published_at?->format('d M Y') }}</time>
-                                    @if ($fp->reading_minutes) · {{ $fp->reading_minutes }} min read @endif
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
-                    <a href="{{ route('blog.index') }}" class="mt-5 {{ $textLink }} text-sm">All articles{!! $arrow !!}</a>
-                </div>
-            @endif
+            <a href="{{ route('pages.faq') }}" class="{{ $textLink }} text-sm">All questions{!! $arrow !!}</a>
         </div>
+        <x-faq-columns :items="collect($faqs)->map(fn ($f) => [$f['q'], $f['a']])" :lines="true" class="mt-8" />
 
-        <div class="lg:col-span-8">
-            <div class="divide-y divide-gray-200 border-y border-gray-200">
-                @foreach ($faqs as $faq)
-                    <details class="group">
-                        <summary class="flex min-h-[44px] cursor-pointer list-none items-start justify-between gap-4 py-4 font-semibold text-gray-900 hover:text-brand-800 [&::-webkit-details-marker]:hidden">
-                            <span>{{ $faq['q'] }}</span>
-                            <svg class="mt-0.5 h-5 w-5 shrink-0 text-gray-500 transition group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                        </summary>
-                        <div class="max-w-3xl whitespace-pre-line pb-5 pr-8 leading-relaxed text-gray-600">{{ $faq['a'] }}</div>
-                    </details>
-                @endforeach
+        @if ($featuredPosts->isNotEmpty())
+            <div class="mt-12 flex items-center justify-between gap-4 border-t border-gray-200 pt-8">
+                <h3 class="font-display text-xl font-bold text-gray-900">From the blog</h3>
+                <a href="{{ route('blog.index') }}" class="{{ $textLink }} text-sm">All articles{!! $arrow !!}</a>
             </div>
-        </div>
+            <ul class="fill-3 mt-5 gap-4">
+                @foreach ($featuredPosts as $fp)
+                    <li>
+                        <a href="{{ route('blog.show', $fp->slug) }}" class="group flex h-full flex-col justify-between gap-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 transition hover:shadow-md hover:ring-brand-300">
+                            <span class="font-semibold leading-snug text-gray-900 group-hover:text-brand-700">{{ $fp->title }}</span>
+                            <span class="text-sm text-gray-500">
+                                <time datetime="{{ $fp->published_at?->toIso8601String() }}">{{ $fp->published_at?->format('d M Y') }}</time>
+                                @if ($fp->reading_minutes) · {{ $fp->reading_minutes }} min read @endif
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 </section>
 

@@ -17,7 +17,7 @@
             @if ($errors->any())<x-flash type="error" :message="$errors->all()[0]" :auto="false" />@endif
             @include('finance.partials.tabs')
 
-            <div class="grid lg:grid-cols-[22rem_minmax(0,1fr)] gap-6 items-start">
+            <div class="grid lg:grid-cols-[22rem_minmax(0,1fr)] gap-6">
                 <form method="POST" action="{{ $editing ? route('finance.other-income.update', $editing) : route('finance.other-income.store') }}"
                       x-data="{ kind: @js((string) $v('category')) }" class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm p-4 sm:p-5 space-y-4">
                     <h2 class="font-semibold text-gray-900">{{ $editing ? 'Change entry' : 'Add money received' }}</h2>
@@ -64,13 +64,13 @@
                     @if ($editing) @method('PATCH') @endif
                 </form>
 
-                <section class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm overflow-hidden min-w-0">
+                <section class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm overflow-hidden min-w-0 flex flex-col">
                     <div class="px-4 sm:px-5 py-3 border-b border-gray-100 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700">
                         <span>Income <strong class="tabular-nums text-gray-900">₹{{ inr($incomeTotal) }}</strong></span>
                         <span>Not income <strong class="tabular-nums text-gray-900">₹{{ inr($allTotal - $incomeTotal) }}</strong></span>
                     </div>
                     @if ($rows->isEmpty())
-                        <p class="px-5 py-10 text-center text-sm text-gray-500">No entries yet. Add one here, or pick Other income on a money-in line in <a href="{{ route('bank.index') }}" class="font-semibold text-brand-700 hover:underline">Bank reconciliation</a>.</p>
+                        <p class="my-auto px-5 py-10 text-center text-sm text-gray-500">No entries yet. Add one here, or pick Other income on a money-in line in <a href="{{ route('bank.index') }}" class="font-semibold text-brand-700 hover:underline">Bank reconciliation</a>.</p>
                     @else
                         <ul class="divide-y divide-gray-100">
                             @foreach ($rows as $r)

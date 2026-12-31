@@ -54,20 +54,6 @@ class PlanService
         return $user->created_at === null || $user->created_at->lt(self::day('early_before')) ? self::day('early_until') : null;
     }
 
-    /** The same day, for the public pages: only while registering still earns it. */
-    public static function earlyOfferUntil(): ?Carbon
-    {
-        return now()->lt(self::day('early_before')) ? self::day('early_until') : null;
-    }
-
-    /** "Register by 31 December 2026 and pay nothing until 31 March 2027. ...", or null once it is over. */
-    public static function earlyOffer(): ?string
-    {
-        $until = self::earlyOfferUntil();
-
-        return $until ? 'Register by ' . self::day('early_before')->subDay()->format('j F Y') . ' and pay nothing until ' . $until->format('j F Y') . '. Make as many invoices and quotations as you need until then.' : null;
-    }
-
     private static function day(string $key): Carbon
     {
         return Carbon::parse(config("billing.{$key}"), 'Asia/Kolkata');

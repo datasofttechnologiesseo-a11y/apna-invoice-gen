@@ -173,32 +173,24 @@
     @endif
 
     {{-- Questions --}}
-    <section aria-labelledby="faq-title" class="grid gap-8 pt-10 md:pt-14 lg:grid-cols-12">
-        <div class="lg:col-span-4">
-            <h2 id="faq-title" class="{{ $h2 }}">Common questions</h2>
-            <p class="mt-3 leading-relaxed text-gray-600">Something else on your mind? Ask our team in Hindi or English.</p>
+    <section aria-labelledby="faq-title" class="pt-10 md:pt-14">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h2 id="faq-title" class="{{ $h2 }}">Common questions</h2>
+                <p class="mt-3 leading-relaxed text-gray-600">Something else on your mind? Ask our team in Hindi or English.</p>
+            </div>
             @if ($wa)
                 <a href="{{ $wa }}?text={{ rawurlencode('Hello, I have a question about ' . $page['nav'] . ' in Apna Invoice.') }}" target="_blank" rel="noopener"
-                   class="mt-4 inline-flex min-h-[44px] items-center rounded-lg bg-[#0f7540] px-4 font-semibold text-white transition hover:bg-[#0c5f34]">Ask on WhatsApp</a>
+                   class="inline-flex min-h-[44px] items-center rounded-lg bg-[#0f7540] px-4 font-semibold text-white transition hover:bg-[#0c5f34]">Ask on WhatsApp</a>
             @endif
         </div>
-        <div class="divide-y divide-gray-200 border-y border-gray-200 lg:col-span-8">
-            @foreach ($page['faqs'] as [$q, $a])
-                <details class="group py-1" @if ($loop->first) open @endif>
-                    <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 rounded font-semibold text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&::-webkit-details-marker]:hidden">
-                        <h3 class="text-[1.05rem] leading-snug">{{ $q }}</h3>
-                        <svg class="h-5 w-5 shrink-0 text-brand-700 transition group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                    </summary>
-                    <p class="pb-4 pr-8 leading-relaxed text-gray-700">{{ $a }}</p>
-                </details>
-            @endforeach
-        </div>
+        <x-faq-columns :items="$page['faqs']" class="mt-7" />
     </section>
 
     {{-- Related --}}
     <nav aria-labelledby="related-title" class="pt-10 md:pt-14">
         <h2 id="related-title" class="{{ $h2 }}">Works well with</h2>
-        <ul class="mt-6 grid gap-4 md:grid-cols-3">
+        <ul class="fill-3 mt-6 gap-4">
             @foreach ($page['related'] as $slug)
                 <li><x-feature-card :slug="$slug" /></li>
             @endforeach

@@ -77,8 +77,8 @@
         @php [$src, $mobile, $addr, $alt] = $u['screen']; [$phoneSrc, $phoneAlt] = $u['phone']; $flip = $i % 2 === 1; @endphp
         <section id="{{ $u['id'] }}" aria-labelledby="{{ $u['id'] }}-title"
                  @class(['scroll-mt-20', 'border-y border-gray-200 bg-gray-50' => $flip, 'bg-white' => ! $flip])>
-            <div class="mx-auto grid max-w-6xl items-center gap-9 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-14 lg:py-24 lg:px-8">
-                <div @class(['min-w-0 lg:col-span-5', 'lg:order-2' => $flip])>
+            <div class="mx-auto grid max-w-6xl items-center gap-9 px-4 py-12 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-14 lg:py-16 lg:px-8">
+                <div @class(['min-w-0 lg:col-span-5 2xl:col-span-6', 'lg:order-2' => $flip])>
                     <h2 id="{{ $u['id'] }}-title" class="text-balance font-display text-[1.8rem] font-extrabold leading-[1.18] tracking-tight text-gray-900 sm:text-[2.35rem]">{{ $u['title'] }}</h2>
                     <p class="mt-4 text-base leading-relaxed text-gray-600 sm:text-lg">{{ $u['lead'] }}</p>
                     <ul class="mt-6 space-y-3.5 text-[15px] leading-relaxed text-gray-800">
@@ -107,7 +107,7 @@
                         </a>
                     @endguest
                 </div>
-                <div @class(['min-w-0 lg:col-span-7', 'lg:order-1' => $flip])>
+                <div @class(['min-w-0 lg:col-span-7 2xl:col-span-6', 'lg:order-1' => $flip])>
                     <x-stage :tone="$u['tone']" :chips="$u['chips']" class="p-4 sm:p-8">
                     @if ($mobile)
                         {{-- Two phone screens: making the bill, then the issued bill. --}}

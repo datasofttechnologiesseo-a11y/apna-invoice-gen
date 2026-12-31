@@ -13,7 +13,7 @@
     ];
 @endphp
 <section aria-labelledby="lp-compare-title" class="bg-white">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:py-16 lg:px-8">
         <x-section-head id="lp-compare-title" title="From the bill book and Excel to Apna Invoice" :center="true" />
 
         {{-- Desktop: a table. --}}
