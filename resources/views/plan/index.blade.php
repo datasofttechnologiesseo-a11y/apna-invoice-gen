@@ -193,6 +193,7 @@
                     </div>
 
                     <div class="p-5 sm:p-8 lg:col-span-2 bg-gray-50 border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col items-center justify-center text-center">
+                        <img src="{{ asset('brand/dst-logo.webp') }}" width="932" height="320" alt="{{ $payee }}" class="mb-5 h-auto w-44 rounded-lg bg-white px-3 py-2.5 ring-1 ring-gray-200">
                         @foreach ($options as $o)
                             <div x-show="months === {{ $o['months'] }}" @if ($o['months'] !== $chosen) x-cloak @endif>
                                 <img src="{{ $o['qr'] }}" width="240" height="240" alt="UPI QR code to pay ₹{{ inr($o['amount'], 0) }} to {{ $payee }}" class="mx-auto rounded-lg bg-white p-3 ring-1 ring-gray-200">
