@@ -123,9 +123,9 @@ function Body({ d }: { d: Dashboard }) {
       <Block i={2}>
         <View style={styles.tiles}>
           <Tile icon="trending-up" tint={colors.tealTint} fg={colors.teal} label="Sales this month" value={k.revenue_this_month} />
-          <Tile icon="wallet" tint={colors.greenTint} fg={colors.greenText} label="Collected this month" value={k.collected_this_month ?? 0} />
-          <Tile icon="cart" tint={colors.redTint} fg={colors.redText} label="Expenses this month" value={k.expenses_this_month ?? 0} />
-          <Tile icon="calendar" tint={colors.amberTint} fg={colors.amberText} label="Sales this FY" value={k.revenue_fy} />
+          <Tile icon="wallet" tint={colors.tealTint} fg={colors.teal} label="Collected this month" value={k.collected_this_month ?? 0} />
+          <Tile icon="cart" tint={colors.tealTint} fg={colors.teal} label="Expenses this month" value={k.expenses_this_month ?? 0} />
+          <Tile icon="calendar" tint={colors.tealTint} fg={colors.teal} label="Sales this FY" value={k.revenue_fy} />
         </View>
       </Block>
 

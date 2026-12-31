@@ -12,12 +12,12 @@ import { PressableScale } from './pressable-scale';
 type Quick = { label: string; name: string; icon: IconName; href: string; bg: string; fg: string };
 
 const QUICK: Quick[] = [
-  { label: 'Invoice', name: 'New invoice', icon: 'document-text', href: '/invoices/new', bg: colors.tealTint, fg: colors.teal },
-  { label: 'Speak', name: 'Speak the bill', icon: 'mic', href: '/invoices/speak', bg: colors.redTint, fg: colors.redText },
-  { label: 'Quote', name: 'New quotation', icon: 'chatbox-ellipses', href: '/quotations/new', bg: colors.amberTint, fg: colors.amberText },
-  { label: 'Payment', name: 'Receive a payment', icon: 'wallet', href: '/invoices?status=outstanding', bg: colors.greenTint, fg: colors.greenText },
+  { label: 'Invoice', name: 'New invoice', icon: 'document-text', href: '/invoices/new', bg: colors.teal, fg: colors.onDark },
+  { label: 'Speak', name: 'Speak the bill', icon: 'mic', href: '/invoices/speak', bg: colors.tealTint, fg: colors.teal },
+  { label: 'Quote', name: 'New quotation', icon: 'chatbox-ellipses', href: '/quotations/new', bg: colors.tealTint, fg: colors.teal },
+  { label: 'Payment', name: 'Receive a payment', icon: 'wallet', href: '/invoices?status=outstanding', bg: colors.tealTint, fg: colors.teal },
 ];
-const PURCHASE: Quick = { label: 'Purchase', name: 'New purchase bill', icon: 'cart', href: '/purchases/new', bg: colors.slateTint, fg: colors.navy };
+const PURCHASE: Quick = { label: 'Purchase', name: 'New purchase bill', icon: 'cart', href: '/purchases/new', bg: colors.tealTint, fg: colors.teal };
 
 /** What a business does all day, one tap from Home. Billing staff do not see purchases. */
 export function QuickActions() {

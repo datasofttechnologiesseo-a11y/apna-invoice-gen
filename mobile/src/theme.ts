@@ -37,7 +37,7 @@ export const colors = {
 } as const;
 
 export const gradient = {
-  hero: ['#167C88', '#13636C', '#0E2843'] as const,
+  hero: ['#13636C', '#114E55', '#0A2F33'] as const,
   heroLocations: [0, 0.5, 1] as const,
 };
 
