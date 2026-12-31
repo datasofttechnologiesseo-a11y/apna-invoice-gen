@@ -75,6 +75,8 @@ class MessagesTest extends TestCase
             $this->draft(['who' => 'group', 'group' => $group]);
         }
         $this->post(route('admin.messages.store'), ['channel' => 'email', 'kind' => 'account', 'who' => 'users', 'subject' => 'x', 'body' => 'x'])->assertSessionHasErrors('users');
+        // Saved empty: the page still gets text to count, not null.
+        $this->from(route('admin.messages.create'))->followingRedirects()->post(route('admin.messages.store'), ['channel' => 'email', 'kind' => 'account', 'who' => 'all', 'subject' => 'x', 'body' => ''])->assertOk()->assertDontSee('\u0022body\u0022:null', false);
         $this->getJson(route('admin.messages.people', ['search' => 'Bala Traders']))->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $b->id);
         foreach (['index', 'create'] as $page) {
             $this->get(route("admin.messages.{$page}"))->assertOk();
@@ -149,6 +151,7 @@ class MessagesTest extends TestCase
         $mail->assertSeeInHtml('Unsubscribe');
         $url = BroadcastMail::unsubscribeUrl($u);
         $this->assertSame("<{$url}>", $mail->headers()->text['List-Unsubscribe']);
+        $this->post(route('admin.messages.send', $m)); // started, then they unsubscribe
         auth()->logout();
 
         $this->get($url)->assertOk()->assertSee('Stop news and offers?')->assertDontSee($u->email);
@@ -157,7 +160,6 @@ class MessagesTest extends TestCase
         $this->post($url)->assertOk()->assertSee('You are unsubscribed');
         $this->assertFalse($u->agreedTo('email'));
 
-        $this->actingAs($this->admin)->post(route('admin.messages.send', $m));
         $this->artisan('messages:send');
         Mail::assertNothingSent();
         $this->assertSame(1, $m->totals()['skipped']);
@@ -188,6 +190,55 @@ class MessagesTest extends TestCase
         $this->assertTrue($b->agreedTo('email'));
         $this->postJson(route('admin.messages.mark', [$m, $first]), ['as' => 'waiting'])->assertOk();
         $this->assertSame('sending', $m->refresh()->status);
+    }
+
+    public function test_an_old_draft_goes_to_the_list_of_today_and_never_starts_twice(): void
+    {
+        $a = $this->user('Asha', true);
+        $m = $this->draft(['kind' => 'offer']);
+        $b = $this->user('Bala', true);
+        $this->post(route('admin.messages.send', $m), ['people' => 1])->assertSessionHas('error');
+        $this->assertTrue($m->refresh()->isDraft());
+        $this->post(route('admin.messages.send', $m), ['people' => 2])->assertSessionHas('status');
+        $this->artisan('messages:send');
+        // Sent again, or changed in another tab: the list and what was sent stay.
+        $this->post(route('admin.messages.send', $m), ['people' => 2]);
+        $this->put(route('admin.messages.update', $m), ['channel' => 'email', 'kind' => 'offer', 'who' => 'all', 'subject' => 'x', 'body' => 'x']);
+        $this->assertSame(2, $m->refresh()->totals()['sent']);
+        $this->assertNotSame('x', $m->subject);
+        Mail::assertSent(BroadcastMail::class, 2);
+        $this->assertSame(1, \App\Models\AuditLog::where('action', 'admin.message.sent')->count());
+    }
+
+    public function test_whatsapp_leaves_out_unusable_numbers_and_those_who_take_their_yes_back(): void
+    {
+        $a = $this->user('Asha', true);
+        $this->user('Bala', true, ['phone' => '12345']);
+        $m = $this->draft(['channel' => 'whatsapp', 'kind' => 'offer', 'body' => "Hello\r\n{name}"]);
+        $this->assertSame([$a->id], $m->recipients()->pluck('user_id')->all());
+        $this->assertSame("Hello\n{name}", $m->body);
+        $this->postJson(route('admin.messages.count'), ['channel' => 'whatsapp', 'kind' => 'offer', 'who' => 'all'])->assertJsonPath('reached', 1);
+        $this->post(route('admin.messages.send', $m));
+        UserConsent::record($a->id, 'marketing_whatsapp', false, 'privacy_center');
+        $this->get(route('admin.messages.show', $m))->assertOk()->assertDontSee('wa.me')->assertSee('No longer agrees');
+        $this->postJson(route('admin.messages.mark', [$m, $m->recipients()->first()]), ['as' => 'skipped'])->assertOk();
+        $this->assertSame('done', $m->refresh()->status);
+        // 1,000 letters with line breaks, as a browser sends them.
+        $this->draft(['channel' => 'whatsapp', 'body' => str_repeat("123456789\r\n", 99) . 'end']);
+    }
+
+    public function test_a_second_message_waiting_its_turn_is_not_called_stuck(): void
+    {
+        config(['broadcasts.per_minute' => 1]);
+        $this->user('Asha');
+        $first = $this->draft();
+        $second = $this->draft();
+        $this->post(route('admin.messages.send', $first));
+        $this->post(route('admin.messages.send', $second));
+        $this->travel(6)->minutes();
+        $this->get(route('admin.messages.show', $second))->assertSee('scheduler');
+        $this->artisan('messages:send');
+        $this->get(route('admin.messages.show', $second))->assertDontSee('scheduler');
     }
 
     public function test_only_an_admin_may_write_and_users_choose_whatsapp_themselves(): void

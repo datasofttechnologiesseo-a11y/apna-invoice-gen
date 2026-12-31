@@ -6,7 +6,7 @@
         'channel' => old('channel', $message->channel), 'kind' => old('kind', $message->kind),
         'who' => old('who', $a['who'] ?? 'all'), 'group' => (string) old('group', $a['group'] ?? ''), 'state' => (string) old('state', $a['state'] ?? ''),
         'chosen' => $chosen, 'peopleUrl' => route('admin.messages.people'), 'countUrl' => route('admin.messages.count'),
-        'body' => old('body', $message->body ?? ''),
+        'body' => (string) old('body', $message->body),
     ];
 @endphp
 <x-layouts.admin :title="$message->exists ? 'Change message' : 'New message'" subtitle="Nothing is sent until you have seen it on the next page">
@@ -103,7 +103,7 @@
                 <p class="font-display font-bold text-gray-900">3. The message</p>
                 <div class="mt-3" x-show="channel === 'email'">
                     <label for="subject" class="text-sm font-medium text-gray-700">Subject</label>
-                    <input id="subject" name="subject" value="{{ old('subject', $message->subject) }}" maxlength="120" class="{{ $field }} mt-1 min-h-[44px]">
+                    <input id="subject" name="subject" :disabled="channel !== 'email'" value="{{ old('subject', $message->subject) }}" maxlength="120" class="{{ $field }} mt-1 min-h-[44px]">
                 </div>
                 <div class="mt-4">
                     <div class="flex flex-wrap items-end justify-between gap-2">
@@ -120,11 +120,11 @@
                 <div class="mt-4 grid gap-3 sm:grid-cols-2" x-show="channel === 'email'">
                     <div>
                         <label for="button_label" class="text-sm font-medium text-gray-700">Button words, if you want a button</label>
-                        <input id="button_label" name="button_label" value="{{ old('button_label', $message->button_label) }}" maxlength="40" placeholder="Open Apna Invoice" class="{{ $field }} mt-1 min-h-[44px]">
+                        <input id="button_label" name="button_label" :disabled="channel !== 'email'" value="{{ old('button_label', $message->button_label) }}" maxlength="40" placeholder="Open Apna Invoice" class="{{ $field }} mt-1 min-h-[44px]">
                     </div>
                     <div>
                         <label for="button_url" class="text-sm font-medium text-gray-700">What it opens</label>
-                        <input id="button_url" name="button_url" type="url" value="{{ old('button_url', $message->button_url) }}" placeholder="https://apnainvoice.com/pricing" class="{{ $field }} mt-1 min-h-[44px]">
+                        <input id="button_url" name="button_url" :disabled="channel !== 'email'" type="url" value="{{ old('button_url', $message->button_url) }}" placeholder="https://apnainvoice.com/pricing" class="{{ $field }} mt-1 min-h-[44px]">
                     </div>
                 </div>
             </fieldset>
