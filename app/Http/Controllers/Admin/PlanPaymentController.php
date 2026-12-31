@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Mail\PlanMail;
 use App\Models\AuditLog;
 use App\Models\PlanPayment;
-use App\Models\User;
 use App\Services\PlanService;
+use App\Support\SubscriptionList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -16,23 +16,20 @@ use Illuminate\View\View;
 /** Plan payments customers reported, to be matched with the bank account. */
 class PlanPaymentController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
-        $status = in_array($request->query('status'), ['approved', 'rejected', 'renewals'], true) ? $request->query('status') : 'pending';
-        $today = now()->toDateString();
-        // Ending within a week, or ended in the last month and not renewed.
-        $renewals = fn () => User::query()->whereNull('erased_at')->whereNull('lifetime_free_at')
-            ->whereBetween('plan_ends_on', [now()->subDays(30)->toDateString(), now()->addDays(7)->toDateString()]);
+        // Renewals moved to the subscriptions list; old links still work.
+        if ($request->query('status') === 'renewals') {
+            return redirect()->route('admin.subscriptions.index', ['group' => 'ending']);
+        }
+        $status = in_array($request->query('status'), ['approved', 'rejected'], true) ? $request->query('status') : 'pending';
 
         return view('admin.plan-payments.index', [
             'status' => $status,
             'counts' => PlanPayment::selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status'),
             'payments' => PlanPayment::with('user:id,name,email,phone,plan_ends_on')->where('status', $status)
                 ->orderBy('id', $status === 'pending' ? 'asc' : 'desc')->paginate(30)->withQueryString(),
-            'active' => User::whereNull('erased_at')->whereDate('plan_ends_on', '>=', $today)->count(),
-            'renewalCount' => $renewals()->count(),
-            'renewals' => $status === 'renewals' ? $renewals()->orderBy('plan_ends_on')->paginate(30, ['id', 'name', 'email', 'phone', 'plan_ends_on'])->withQueryString() : null,
-            'collected' => (float) PlanPayment::where('status', 'approved')->where('reviewed_at', '>=', now()->startOfMonth())->sum('amount'),
+            'figures' => SubscriptionList::figures(),
         ]);
     }
 
@@ -51,7 +48,7 @@ class PlanPaymentController extends Controller
             foreach ($rows as $p) {
                 $b = $p->billing;
                 fputcsv($out, [$p->invoice_number, $p->invoice_date->format('d-m-Y'), $text($b['buyer']['name']), $text($b['buyer']['gstin']), $b['buyer']['state_code'] . '-' . $b['buyer']['state'],
-                    $b['sac'], $b['tax']['rate'], ...array_map(fn ($k) => number_format($b['tax'][$k], 2, '.', ''), ['taxable', 'igst', 'cgst', 'sgst']), $p->amount, $text($p->upi_reference)], escape: '');
+                    $b['sac'], $b['tax']['rate'], ...array_map(fn ($k) => number_format($b['tax'][$k], 2, '.', ''), ['taxable', 'igst', 'cgst', 'sgst']), $p->amount, $text($p->upi_reference ?? $p->paidWith())], escape: '');
             }
             fclose($out);
         }, 'Apna-Invoice-GST-invoices-' . $month->format('Y-m') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

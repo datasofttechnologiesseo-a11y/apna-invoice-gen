@@ -78,7 +78,7 @@
         <td style="width: 54%; padding-right: 20px;">
             <div class="muted">Amount in words</div>
             <div>{{ \App\Support\NumberToWords::indianRupees((float) $payment->amount, 'INR') }}</div>
-            <div class="muted" style="margin-top: 10px;">Paid by UPI, reference {{ $payment->upi_reference }}</div>
+            <div class="muted" style="margin-top: 10px;">{{ $payment->upi_reference ? 'Paid by UPI, reference ' . $payment->upi_reference : 'Paid by ' . strtolower($payment->paidWith()) }}</div>
         </td>
         <td>
             <table class="sum">

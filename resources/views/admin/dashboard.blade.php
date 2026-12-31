@@ -39,6 +39,14 @@
             @endforeach
         </div>
 
+        <section>
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="font-display font-bold text-gray-900">Subscriptions</h2>
+                <a href="{{ route('admin.subscriptions.index') }}" class="inline-flex items-center min-h-[40px] text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">View all →</a>
+            </div>
+            @include('admin.partials.subscription-figures')
+        </section>
+
         {{-- Blog: content overview + one-click authoring. Sits high up so writing
              a post is never more than one click away from the admin home. --}}
         <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -183,9 +191,9 @@
                         <li class="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50">
                             <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
                             <div class="flex-1 min-w-0">
-                                <div class="font-medium text-gray-900 flex items-center gap-1.5 min-w-0">
-                                    <a href="{{ route('admin.users.show', $u) }}" class="hover:underline truncate py-2 -my-2">{{ $u->name }}</a>
-                                    @if ($u->isSuperAdmin())<span class="shrink-0 text-xs px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
+                                <div class="font-medium text-gray-900 flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
+                                    <a href="{{ route('admin.users.show', $u) }}" class="hover:underline max-w-full truncate py-2 -my-2">{{ $u->name }}</a>
+                                    @if ($u->isSuperAdmin())<span class="text-xs px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
                                 </div>
                                 <div class="text-xs text-gray-500 truncate">{{ $u->email }}</div>
                                 <div class="text-xs text-gray-700 truncate">{{ $u->mainCompany()?->place() ?? 'Location not filled yet' }}</div>

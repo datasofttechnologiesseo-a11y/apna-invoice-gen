@@ -1,12 +1,12 @@
 @php
-    $rows = [
+    $rows = array_filter([
         'Plan' => 'Apna Invoice monthly subscription, ' . $payment->periodLabel(),
         'Period' => $payment->starts_on->format('d M Y') . ' to ' . $payment->ends_on->format('d M Y'),
-        'Paid by' => 'UPI',
+        'Paid by' => $payment->upi_reference ? 'UPI' : $payment->paidWith(),
         'UPI reference number' => $payment->upi_reference,
-        'Reported on' => $payment->created_at->format('d M Y'),
+        'Reported on' => $payment->upi_reference ? $payment->created_at->format('d M Y') : null,
         'Confirmed on' => $payment->reviewed_at?->format('d M Y'),
-    ];
+    ]);
 @endphp
 <!DOCTYPE html>
 <html lang="en">

@@ -108,7 +108,7 @@ class DashboardController extends Controller
             ->limit(12)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'trend', 'topUsers', 'recentUsers', 'recentInvoices', 'gstRateUsage', 'recentPosts'));
+        return view('admin.dashboard', compact('stats', 'trend', 'topUsers', 'recentUsers', 'recentInvoices', 'gstRateUsage', 'recentPosts') + ['figures' => \App\Support\SubscriptionList::figures()]);
     }
 
     public function users(Request $request): View
@@ -186,7 +186,9 @@ class DashboardController extends Controller
                 ->sum('grand_total'),
         ];
 
-        return view('admin.user-detail', compact('user', 'recentInvoices', 'totals', 'timeline', 'signup'));
+        $account = \App\Support\SubscriptionList::find($user);
+
+        return view('admin.user-detail', compact('user', 'recentInvoices', 'totals', 'timeline', 'signup', 'account'));
     }
 
     public function invoices(Request $request): View

@@ -130,8 +130,8 @@ class SearchAndFiltersTest extends TestCase
         ]);
         Invoice::factory()->recycle($user)->recycle($company)->recycle($customer)->finalized()->create([
             'invoice_number' => 'LAST/MONTH',
-            'invoice_date' => now()->subMonth()->startOfMonth()->addDay()->toDateString(),
-            'finalized_at' => now()->subMonth()->startOfMonth()->addDay(),
+            'invoice_date' => now()->startOfMonth()->subMonth()->addDay()->toDateString(),
+            'finalized_at' => now()->startOfMonth()->subMonth()->addDay(),
         ]);
 
         $this->actingAs($user)->get(route('invoices.index', [

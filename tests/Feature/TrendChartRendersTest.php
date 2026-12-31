@@ -36,7 +36,7 @@ class TrendChartRendersTest extends TestCase
 
         // Two months, the older one at half the revenue of the newer.
         foreach ([['back' => 0, 'rev' => 20000, 'exp' => 5000], ['back' => 1, 'rev' => 10000, 'exp' => 2500]] as $m) {
-            $date = now()->subMonths($m['back'])->startOfMonth()->addDays(3)->toDateString();
+            $date = now()->startOfMonth()->subMonths($m['back'])->addDays(3)->toDateString();
             Invoice::factory()->recycle($user)->recycle($company)->recycle($customer)->finalized()
                 ->create(['invoice_date' => $date, 'subtotal' => $m['rev'], 'grand_total' => $m['rev'] * 1.18]);
             Expense::factory()->recycle($user)->recycle($company)

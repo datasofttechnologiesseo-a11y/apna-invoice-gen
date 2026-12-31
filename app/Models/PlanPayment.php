@@ -20,6 +20,15 @@ class PlanPayment extends Model
         'billing' => 'array',
     ];
 
+    /** How months added by an admin were paid for. */
+    public const PAID_BY = ['cash' => 'Cash', 'bank' => 'Bank transfer', 'none' => 'No charge'];
+
+    /** "UPI reference 123456789012", "Cash", "Month earned by referring friends". */
+    public function paidWith(): string
+    {
+        return $this->upi_reference ? 'UPI reference ' . $this->upi_reference : (self::PAID_BY[$this->paid_by] ?? 'Month earned by referring friends');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

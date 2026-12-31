@@ -289,6 +289,30 @@ class PlanService
         });
     }
 
+    /**
+     * Months added by an admin, for cash or a bank transfer, or at no charge.
+     * $endsOn is the end date the admin saw: if it has moved since, the same
+     * form was sent twice or someone else was quicker, and nothing is added.
+     */
+    public function addByHand(User $user, int $months, string $paidBy, ?string $note, ?string $endsOn, User $admin): ?PlanPayment
+    {
+        return DB::transaction(function () use ($user, $months, $paidBy, $note, $endsOn, $admin) {
+            $user = User::whereKey($user->id)->lockForUpdate()->first();
+            if (! $user || $user->erased_at || $user->hasLifetimeFreeAccess() || $user->plan_ends_on?->toDateString() !== $endsOn
+                || PlanPayment::where('user_id', $user->id)->where('status', 'pending')->exists()) {
+                return null;
+            }
+            [$start, $end] = self::nextPeriod($user, $months);
+            $payment = (new PlanPayment)->forceFill(['user_id' => $user->id, 'months' => $months, 'upi_reference' => null,
+                'amount' => $paidBy === 'none' ? 0 : $months * (int) config('billing.price'), 'paid_by' => $paidBy, 'admin_note' => $note,
+                'status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
+            $payment->forceFill(PlanInvoice::issue($payment, $user))->save();
+            $user->forceFill(['plan_ends_on' => $end])->save();
+
+            return $payment;
+        }, 3);
+    }
+
     /** @return array{Carbon, Carbon} the first and last day of the months added next */
     public static function nextPeriod(User $user, int $months): array
     {

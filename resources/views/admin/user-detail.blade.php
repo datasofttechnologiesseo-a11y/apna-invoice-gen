@@ -82,6 +82,8 @@
             </section>
         </div>
 
+        @includeWhen($account, 'admin.partials.subscription', ['u' => $account])
+
         @php
             $phones = $user->companies->filter(fn ($c) => filled($c->phone));
             $waDigits = preg_replace('/\D/', '', (string) $user->phone);

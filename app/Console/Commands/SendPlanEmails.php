@@ -2,12 +2,11 @@
 
 namespace App\Console\Commands;
 
-use App\Mail\PlanMail;
 use App\Models\PlanPayment;
+use App\Models\PlanReminder;
 use App\Models\User;
 use App\Services\PlanService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Mail;
 
 /**
  * Daily: a renewal reminder a few days before a plan ends, on the day before,
@@ -36,7 +35,7 @@ class SendPlanEmails extends Command
             return self::SUCCESS;
         }
 
-        $query = User::query()->whereNull('erased_at')->whereNotNull('email_verified_at')->whereNull('lifetime_free_at');
+        $query = User::query()->ownAccounts()->whereNull('erased_at')->whereNotNull('email_verified_at')->whereNull('lifetime_free_at');
         $this->option('notice')
             ? $query->whereNull('plan_notice_sent_at')->where('created_at', '<', config('billing.early_before'))
             : $query->where(function ($q) {
@@ -62,19 +61,16 @@ class SendPlanEmails extends Command
                 if (! $this->option('notice') && ! $user->plan_ends_on && PlanPayment::where('user_id', $user->id)->where('status', 'pending')->exists()) {
                     continue;
                 }
-                try {
-                    Mail::to($user->email)->send(match (true) {
-                        (bool) $this->option('notice') => PlanMail::introduced($user),
-                        ! $user->plan_ends_on => now()->toDateString() > config('billing.early_until') ? PlanMail::earlyOver($user) : PlanMail::earlyEnding($user),
-                        $user->plan_ends_on->lt(now()->startOfDay()) => PlanMail::ended($user),
-                        default => PlanMail::endingSoon($user),
-                    });
-                    if ($this->option('notice')) {
+                $kind = $this->option('notice') ? 'notice' : PlanReminder::kindFor($user);
+                // Sent today already, by hand or by an earlier run.
+                if ($kind !== 'notice' && $user->planReminders()->where('sent', true)->where('kind', $kind)->where('created_at', '>=', now()->startOfDay())->exists()) {
+                    continue;
+                }
+                if (PlanReminder::deliver($user, $kind)) {
+                    if ($kind === 'notice') {
                         $user->forceFill(['plan_notice_sent_at' => now()])->save();
                     }
                     $sent++;
-                } catch (\Throwable $e) {
-                    report($e);
                 }
             }
         });

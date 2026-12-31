@@ -47,8 +47,13 @@ class PlanMail extends Mailable
     {
         return new self('Your Apna Invoice subscription is active', [
             "Hello {$p->user->name},",
-            "We received your payment of ₹{$p->amount} (UPI reference {$p->upi_reference}).",
-            "Your subscription runs from {$p->starts_on->format('d M Y')} to {$p->ends_on->format('d M Y')}. Your {$p->documentLabel()} is attached.",
+            match ($p->paid_by) {
+                'none' => "We have added {$p->periodLabel()} to your subscription at no charge.",
+                'cash' => "We received your cash payment of ₹{$p->amount}.",
+                'bank' => "We received your payment of ₹{$p->amount} by bank transfer.",
+                default => "We received your payment of ₹{$p->amount} (UPI reference {$p->upi_reference}).",
+            },
+            "This period runs from {$p->starts_on->format('d M Y')} to {$p->ends_on->format('d M Y')}." . ((float) $p->amount > 0 ? " Your {$p->documentLabel()} is attached." : ''),
         ], 'Open your subscription', route('plan.index'), $p);
     }
 
@@ -129,6 +134,17 @@ class PlanMail extends Mailable
         return new self('Subscribe to continue invoicing', [
             "Hello {$user->name},",
             PlanService::earlyOverMessage(PlanService::earlyUntil($user)) . ' A subscription is now needed to issue new invoices and make new quotations.',
+            'It is ₹' . config('billing.price') . ' a month, GST included. Pay by UPI, enter the reference number, and you can go on at once.',
+            'You can still save drafts, and your old invoices, reports, returns and downloads stay open.',
+        ], 'Subscribe', route('plan.index'));
+    }
+
+    /** Sent by an admin, to an account that has used what came with it. */
+    public static function usedUp(User $user): self
+    {
+        return new self('Subscribe to continue invoicing', [
+            "Hello {$user->name},",
+            'You have issued the ' . config('billing.included_invoices') . ' invoices that come with your Apna Invoice account. A subscription is needed to issue more.',
             'It is ₹' . config('billing.price') . ' a month, GST included. Pay by UPI, enter the reference number, and you can go on at once.',
             'You can still save drafts, and your old invoices, reports, returns and downloads stay open.',
         ], 'Subscribe', route('plan.index'));

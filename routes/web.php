@@ -615,6 +615,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/companies', [\App\Http\Controllers\Admin\DashboardController::class, 'companies'])->name('companies');
         Route::get('/customers', [\App\Http\Controllers\Admin\DashboardController::class, 'customers'])->name('customers');
 
+        // Every account's subscription: dates, status, reminders.
+        Route::get('/subscriptions', [\App\Http\Controllers\Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
+        Route::get('/subscriptions/export', [\App\Http\Controllers\Admin\SubscriptionController::class, 'export'])->name('subscriptions.export');
+        Route::post('/subscriptions/{user}/remind', [\App\Http\Controllers\Admin\SubscriptionController::class, 'remind'])->middleware('throttle:60,1,admin-remind')->name('subscriptions.remind');
+        Route::post('/subscriptions/{user}/months', [\App\Http\Controllers\Admin\SubscriptionController::class, 'addMonths'])->middleware('throttle:60,1,admin-add-months')->name('subscriptions.months');
+
         // Plan payments reported by customers, to confirm against the bank.
         Route::get('/plan-payments', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'index'])->name('plan-payments.index');
         Route::get('/plan-payments/export', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'export'])->name('plan-payments.export');

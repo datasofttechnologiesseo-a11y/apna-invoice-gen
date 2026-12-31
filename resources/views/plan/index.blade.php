@@ -225,7 +225,7 @@
                             <li class="px-5 sm:px-6 py-3.5 flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
                                 <div class="min-w-0">
                                     <p class="font-semibold text-gray-900 tabular-nums">₹{{ inr($p->amount, 0) }} <span class="font-normal text-gray-600">for {{ $p->periodLabel() }}</span></p>
-                                    <p class="text-gray-600 tabular-nums">{{ $p->upi_reference ? "Reference {$p->upi_reference}, sent" : 'For referring friends, started' }} {{ $p->created_at->format('d M Y') }}</p>
+                                    <p class="text-gray-600 tabular-nums">{{ $p->upi_reference ? "Reference {$p->upi_reference}, sent" : ($p->paid_by ? $p->paidWith() . ', added' : 'For referring friends, started') }} {{ $p->created_at->format('d M Y') }}</p>
                                     @if ($p->status === 'rejected')
                                         <p class="mt-1 text-danger-700">{{ $p->note ?: 'We could not find this payment.' }} If the amount left your account, write to <a class="underline" href="mailto:{{ $email }}">{{ $email }}</a>.</p>
                                     @endif
