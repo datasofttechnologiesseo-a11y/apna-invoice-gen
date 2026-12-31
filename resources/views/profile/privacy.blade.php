@@ -18,20 +18,23 @@
                     news and offers) are optional. You can withdraw consent at any time.
                 </p>
 
-                <form method="POST" action="{{ route('profile.privacy.marketing') }}" class="mt-4 flex items-center justify-between gap-4">
-                    @csrf
-                    <div class="text-sm">
-                        <span class="font-medium text-gray-900">Marketing emails</span>
-                        <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $marketingConsent ? 'bg-money-100 text-money-800' : 'bg-gray-100 text-gray-600' }}">
-                            {{ $marketingConsent ? 'Opted in' : 'Opted out' }}
-                        </span>
-                    </div>
-                    <input type="hidden" name="marketing_opt_in" value="{{ $marketingConsent ? 0 : 1 }}">
-                    <button type="submit"
-                        class="px-4 py-2 rounded-lg text-sm font-semibold {{ $marketingConsent ? 'bg-gray-100 text-gray-800 hover:bg-gray-200' : 'bg-brand-700 text-white hover:bg-brand-700' }} transition">
-                        {{ $marketingConsent ? 'Withdraw consent' : 'Opt in' }}
-                    </button>
-                </form>
+                @foreach (['email' => ['Marketing emails', $marketingConsent], 'whatsapp' => ['News and offers on WhatsApp', $whatsappConsent]] as $channel => [$what, $given])
+                    <form method="POST" action="{{ route('profile.privacy.marketing') }}" class="mt-4 flex items-center justify-between gap-4">
+                        @csrf
+                        <input type="hidden" name="channel" value="{{ $channel }}">
+                        <div class="text-sm">
+                            <span class="mr-2 font-medium text-gray-900">{{ $what }}</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $given ? 'bg-money-100 text-money-800' : 'bg-gray-100 text-gray-600' }}">
+                                {{ $given ? 'Opted in' : 'Opted out' }}
+                            </span>
+                        </div>
+                        <input type="hidden" name="marketing_opt_in" value="{{ $given ? 0 : 1 }}">
+                        <button type="submit"
+                            class="shrink-0 min-h-[40px] px-4 py-2 rounded-lg text-sm font-semibold {{ $given ? 'bg-gray-100 text-gray-800 hover:bg-gray-200' : 'bg-brand-700 text-white hover:bg-brand-800' }} transition">
+                            {{ $given ? 'Withdraw consent' : 'Opt in' }}
+                        </button>
+                    </form>
+                @endforeach
             </section>
 
             {{-- Right to access --}}

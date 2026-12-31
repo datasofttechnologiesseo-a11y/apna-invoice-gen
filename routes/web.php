@@ -141,6 +141,7 @@ Route::get('/robots.txt', function () {
         'Disallow: /payments',
         'Disallow: /plan',
         'Disallow: /subscribe',
+        'Disallow: /email/',
         'Disallow: /credit-notes',
         'Disallow: /refer',
         'Disallow: /backup',
@@ -219,6 +220,13 @@ Route::get('/blog/{slug}', [BlogController::class, 'show'])
 
 // Subscribe on any public page: an account first, then the payment page.
 Route::get('/subscribe', [\App\Http\Controllers\PlanController::class, 'subscribe'])->name('subscribe');
+
+// The link in an offer email. Mail apps press it themselves (one-click), so there is no form key.
+Route::middleware(['signed:relative', 'throttle:30,1,unsubscribe'])->group(function () {
+    Route::get('/email/unsubscribe/{user}', [\App\Http\Controllers\UnsubscribeController::class, 'show'])->name('email.unsubscribe');
+    Route::post('/email/unsubscribe/{user}', [\App\Http\Controllers\UnsubscribeController::class, 'store'])
+        ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+});
 
 Route::prefix('/')->name('pages.')->group(function () {
     // Indexable tools / guides — high-intent organic landing pages.
@@ -641,6 +649,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/plan-payments/{payment}/reject', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'reject'])->name('plan-payments.reject');
         Route::post('/plan-payments/{payment}/refund', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'refund'])->name('plan-payments.refund');
         Route::get('/plan-payments/{payment}/document', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'document'])->name('plan-payments.document');
+
+        // Messages to users, by email or WhatsApp.
+        Route::controller(\App\Http\Controllers\Admin\MessageController::class)->prefix('messages')->name('messages.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/new', 'create')->name('create');
+            Route::get('/people', 'people')->middleware('throttle:120,1,admin-people')->name('people');
+            Route::post('/count', 'count')->middleware('throttle:120,1,admin-count')->name('count');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{message}', 'show')->whereNumber('message')->name('show');
+            Route::get('/{message}/edit', 'edit')->name('edit');
+            Route::put('/{message}', 'update')->name('update');
+            Route::delete('/{message}', 'destroy')->name('destroy');
+            Route::post('/{message}/test', 'test')->middleware('throttle:10,1,admin-test')->name('test');
+            Route::post('/{message}/send', 'send')->middleware('throttle:10,1,admin-send')->name('send');
+            Route::post('/{message}/stop', 'stop')->name('stop');
+            Route::post('/{message}/resume', 'resume')->name('resume');
+            Route::post('/{message}/people/{recipient}', 'mark')->name('mark');
+        });
 
         // Personal-data breach register (DPDP §8(6)).
         Route::get('/breaches', [\App\Http\Controllers\Admin\BreachController::class, 'index'])->name('breaches.index');

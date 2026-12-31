@@ -104,8 +104,18 @@ trait SweepsRecordRoutes
             'hash' => sha1($b['owner']->email),
             'post' => Post::first()->id,
             'breach' => DataBreach::first()->id,
+            'message' => $this->sweptMessage($b['owner'])->id,
+            'recipient' => $this->sweptMessage($b['owner'])->recipients()->first()->id,
             default => null,
         };
+    }
+
+    /** A message an admin wrote, with one person on its list. */
+    private function sweptMessage(\App\Models\User $to): \App\Models\Broadcast
+    {
+        return \App\Models\Broadcast::first() ?? tap(\App\Models\Broadcast::create([
+            'channel' => 'email', 'kind' => 'account', 'subject' => 'Swept', 'body' => 'Swept', 'audience' => ['who' => 'users', 'users' => [$to->id]], 'created_by' => $to->id,
+        ]), fn ($m) => $m->recipients()->create(['user_id' => $to->id, 'status' => 'waiting']));
     }
 
     /**

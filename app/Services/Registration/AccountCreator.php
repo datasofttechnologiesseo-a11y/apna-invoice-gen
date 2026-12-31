@@ -73,6 +73,7 @@ class AccountCreator
             UserConsent::record($user->id, 'terms', true, 'signup', $request);
             UserConsent::record($user->id, 'privacy', true, 'signup', $request);
             UserConsent::record($user->id, 'marketing', (bool) ($reg['marketing_opt_in'] ?? false), 'signup', $request);
+            UserConsent::record($user->id, 'marketing_whatsapp', (bool) ($reg['whatsapp_opt_in'] ?? false), 'signup', $request);
 
             if ($referrer) {
                 self::recordReferral($user, $referrer, $reg['referral_code']);

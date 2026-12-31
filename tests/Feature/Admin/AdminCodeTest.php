@@ -47,7 +47,7 @@ class AdminCodeTest extends TestCase
 
     public function test_no_admin_page_opens_before_the_code(): void
     {
-        foreach (['dashboard', 'users', 'invoices', 'companies', 'customers', 'activity', 'subscriptions.index', 'plan-payments.index', 'breaches.index', 'blog.index', 'users.export', 'subscriptions.export', 'plan-payments.export'] as $name) {
+        foreach (['dashboard', 'users', 'invoices', 'companies', 'customers', 'activity', 'messages.index', 'messages.create', 'messages.people', 'subscriptions.index', 'plan-payments.index', 'breaches.index', 'blog.index', 'users.export', 'subscriptions.export', 'plan-payments.export'] as $name) {
             $this->get(route("admin.{$name}"))->assertRedirect(route('admin.confirm'));
         }
         $someone = User::factory()->create();

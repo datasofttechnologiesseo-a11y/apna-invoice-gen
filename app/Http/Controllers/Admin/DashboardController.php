@@ -298,6 +298,7 @@ class DashboardController extends Controller
             'access' => ['Opening the panel', ['admin.opened', 'admin.locked', 'admin.code_wrong']],
             'accounts' => ['Customer accounts', ['admin.impersonate.start', 'admin.impersonate.stop', 'admin.user.password_reset']],
             'money' => ['Subscriptions', ['plan.payment_approved', 'plan.payment_rejected', 'plan.payment_refunded', 'plan.months_added', 'plan.reminder_sent']],
+            'messages' => ['Messages', ['admin.message.sent', 'admin.message.stopped']],
             'downloads' => ['Downloads', ['admin.users.exported', 'admin.subscriptions.exported']],
             'blog' => ['Blog', ['blog.post.created', 'blog.post.updated', 'blog.post.deleted', 'blog.post.toggled']],
             'breaches' => ['Data breaches', ['admin.breach.logged', 'admin.breach.updated', 'admin.breach.notified']],

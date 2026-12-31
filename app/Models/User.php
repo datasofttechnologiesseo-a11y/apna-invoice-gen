@@ -52,10 +52,19 @@ class User extends Authenticatable
      */
     public function marketingConsentGiven(): bool
     {
-        return (bool) $this->consents()
-            ->where('consent_type', 'marketing')
-            ->latest('id')
-            ->value('given');
+        return $this->agreedTo('email');
+    }
+
+    /** What a yes to news and offers is recorded as, by email or on WhatsApp. */
+    public static function consentType(string $channel): string
+    {
+        return $channel === 'whatsapp' ? 'marketing_whatsapp' : 'marketing';
+    }
+
+    /** The latest answer to news and offers by email or on WhatsApp. */
+    public function agreedTo(string $channel): bool
+    {
+        return (bool) $this->consents()->where('consent_type', self::consentType($channel))->latest('id')->value('given');
     }
 
     public function isErased(): bool

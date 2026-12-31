@@ -169,7 +169,7 @@ class NewBusinessJourneyTest extends TestCase
             $row = UserConsent::where('user_id', $user->id)->where('consent_type', $type)->latest('id')->firstOrFail();
             $this->assertTrue((bool) $row->given, "{$type} consent given at sign-up");
             $this->assertSame('signup', $row->context);
-            $this->assertSame('2026-04-24', $row->policy_version);
+            $this->assertSame($type === 'terms' ? '2026-04-24' : '2026-12-31', $row->policy_version);
         }
         $this->assertTrue($user->marketingConsentGiven());
 

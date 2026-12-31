@@ -63,6 +63,13 @@ Schedule::command('plan:emails')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Messages an admin has started (Admin, Messages): a few emails each minute.
+Schedule::command('messages:send')
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->onOneServer();
+
 // DPDP erasure completion. Daily sweep that hard-deletes depersonalised
 // accounts once their retained GST records have aged past the retention window,
 // so personal data is never kept longer than the law requires.
