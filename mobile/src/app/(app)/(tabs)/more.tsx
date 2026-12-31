@@ -38,16 +38,16 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Items & stock',
         sub: 'Products, services',
         href: '/items' as Href,
-        bg: colors.greenTint,
-        fg: colors.greenText,
+        bg: colors.tealTint,
+        fg: colors.teal,
       },
       {
         icon: 'chatbox-ellipses',
         label: 'Quotations',
         sub: 'Estimates',
         href: '/quotations',
-        bg: colors.amberTint,
-        fg: colors.amberText,
+        bg: colors.tealTint,
+        fg: colors.teal,
       },
       {
         icon: 'repeat',
@@ -63,8 +63,8 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Advances',
         sub: 'Before the bill',
         href: '/advances' as Href,
-        bg: colors.slateTint,
-        fg: colors.navy,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'advances',
       },
     ],
@@ -86,8 +86,8 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Vendors',
         sub: 'Suppliers',
         href: '/vendors' as Href,
-        bg: colors.slateTint,
-        fg: colors.navy,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'vendors',
       },
       {
@@ -95,8 +95,8 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Expenses',
         sub: 'Rent, salary, fuel',
         href: '/expenses' as Href,
-        bg: colors.redTint,
-        fg: colors.redText,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'expenses',
       },
       {
@@ -104,8 +104,8 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Cash memos',
         sub: 'Small purchases',
         href: '/cash-memos' as Href,
-        bg: colors.amberTint,
-        fg: colors.amberText,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'cash_memos',
       },
     ],
@@ -119,7 +119,7 @@ const HUB: { title: string; items: HubItem[] }[] = [
         sub: 'GSTR-1, 2B, 3B',
         href: '/gst' as Href,
         bg: colors.tealTint,
-        fg: colors.tealDark,
+        fg: colors.teal,
         area: 'gst',
       },
       {
@@ -127,8 +127,8 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Bank matching',
         sub: 'Match statement',
         href: '/bank' as Href,
-        bg: colors.slateTint,
-        fg: colors.navy,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'bank',
       },
       {
@@ -136,8 +136,8 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Reports',
         sub: 'P&L, ageing, registers',
         href: '/reports' as Href,
-        bg: colors.greenTint,
-        fg: colors.greenText,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'reports',
       },
     ],
@@ -150,8 +150,8 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Company',
         sub: 'Profile, bank, logo',
         href: '/settings' as Href,
-        bg: colors.slateTint,
-        fg: colors.navy,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'company_settings',
       },
       {
@@ -168,8 +168,8 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Invoice settings',
         sub: 'Numbering, terms',
         href: '/settings/invoice' as Href,
-        bg: colors.amberTint,
-        fg: colors.amberText,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'company_settings',
       },
       {
@@ -177,16 +177,16 @@ const HUB: { title: string; items: HubItem[] }[] = [
         label: 'Notifications',
         sub: 'Alerts & reminders',
         href: '/notifications' as Href,
-        bg: colors.redTint,
-        fg: colors.redText,
+        bg: colors.tealTint,
+        fg: colors.teal,
       },
       {
         icon: 'gift',
         label: 'Refer a friend',
         sub: 'Your code & friends',
         href: '/refer' as Href,
-        bg: colors.greenTint,
-        fg: colors.greenText,
+        bg: colors.tealTint,
+        fg: colors.teal,
         area: 'team',
       },
     ],
@@ -209,9 +209,9 @@ function Group({ title, items }: { title: string; items: Item[] }) {
         {items.map((it, i) => {
           const tone =
             it.tone === 'amber'
-              ? [colors.amberTint, colors.amberText]
+              ? [colors.tealTint, colors.teal]
               : it.tone === 'slate'
-                ? [colors.slateTint, colors.navy]
+                ? [colors.tealTint, colors.teal]
                 : it.tone === 'red'
                   ? [colors.redTint, colors.redText]
                   : [colors.tealTint, colors.teal];
