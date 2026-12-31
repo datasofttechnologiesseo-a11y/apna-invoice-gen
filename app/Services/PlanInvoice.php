@@ -50,14 +50,9 @@ class PlanInvoice
         $buyer['state_code'] ??= $home?->gst_code ?? substr($gstin, 0, 2);
         $buyer['state'] ??= $home?->name;
 
-        $today = now();
-        [$from, $to] = Company::financialYearFor($today);
-        $series = sprintf('AI/%02d-%02d/', $from % 100, $to % 100);
-        $last = PlanPayment::where('invoice_number', 'like', $series . '%')->lockForUpdate()->max('invoice_number');
-
         return [
-            'invoice_number' => $series . str_pad((string) ((int) substr((string) $last, strlen($series)) + 1), 5, '0', STR_PAD_LEFT),
-            'invoice_date' => $today->toDateString(),
+            'invoice_number' => self::nextNumber('AI', 'invoice_number'),
+            'invoice_date' => now()->toDateString(),
             'billing' => [
                 'buyer' => $buyer,
                 'seller' => ['name' => config('billing.payee'), 'gstin' => $gstin, 'address' => config('billing.address'), 'state' => $home?->name, 'state_code' => substr($gstin, 0, 2)],
@@ -65,6 +60,22 @@ class PlanInvoice
                 'tax' => self::tax((float) $payment->amount, $buyer['state_code'] !== substr($gstin, 0, 2)),
             ],
         ];
+    }
+
+    /** The credit note for a refunded payment, where it had a GST invoice. Call inside a transaction. */
+    public static function creditNoteNumber(PlanPayment $payment): ?string
+    {
+        return $payment->invoice_number ? self::nextNumber('AC', 'credit_note_number') : null;
+    }
+
+    /** "AI/26-27/00001": the numbers start again each financial year. */
+    private static function nextNumber(string $prefix, string $column): string
+    {
+        [$from, $to] = Company::financialYearFor(now());
+        $series = sprintf('%s/%02d-%02d/', $prefix, $from % 100, $to % 100);
+        $last = PlanPayment::where($column, 'like', $series . '%')->lockForUpdate()->max($column);
+
+        return $series . str_pad((string) ((int) substr((string) $last, strlen($series)) + 1), 5, '0', STR_PAD_LEFT);
     }
 
     /** Taxable value and tax always add up to the amount paid. */

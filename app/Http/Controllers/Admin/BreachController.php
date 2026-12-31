@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\DataBreach;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class BreachController extends Controller
         $data['logged_by'] = $request->user()->id;
 
         $breach = DataBreach::create($data);
+        AuditLog::record('admin.breach.logged', $breach->title, $breach);
 
         return redirect()
             ->route('admin.breaches.show', $breach)
@@ -52,6 +54,7 @@ class BreachController extends Controller
     {
         $data = $this->validateBreach($request);
         $breach->update($data);
+        AuditLog::record('admin.breach.updated', $breach->title, $breach);
 
         return back()->with('status', 'Breach record updated.');
     }
@@ -80,6 +83,7 @@ class BreachController extends Controller
         }
 
         $breach->save();
+        AuditLog::record('admin.breach.notified', "{$breach->title}: " . ($data['target'] === 'board' ? 'Board' : 'affected users'), $breach);
 
         return back()->with('status', $message);
     }

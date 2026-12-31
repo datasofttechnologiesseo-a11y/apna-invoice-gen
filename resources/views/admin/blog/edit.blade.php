@@ -1,20 +1,12 @@
-<x-app-layout title="Edit post">
-    <x-slot name="header">
-        <x-breadcrumbs :items="[
-            ['label' => 'Blog posts', 'href' => route('admin.blog.index')],
-            ['label' => $post->exists ? $post->title : 'New post'],
-        ]" />
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">
-                {{ $post->exists ? 'Edit post' : 'New post' }}
-            </h1>
-            @if ($post->exists && $post->isPublished())
-                <a href="{{ route('blog.show', $post->slug) }}" target="_blank" class="self-start sm:self-auto inline-flex items-center gap-1.5 min-h-[40px] text-sm font-semibold text-brand-700 hover:text-brand-800">
-                    Preview live
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                </a>
-            @endif
-        </div>
+<x-layouts.admin :title="$post->exists ? 'Edit post' : 'New post'" :subtitle="$post->exists ? $post->title : 'A new article for the blog'">
+    <x-slot name="action">
+        @if ($post->exists && $post->isPublished())
+            <a href="{{ route('blog.show', $post->slug) }}" target="_blank" class="inline-flex items-center gap-1.5 min-h-[40px] px-1 text-sm font-semibold text-brand-700 hover:text-brand-800">
+                Preview live
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+        @endif
+        <a href="{{ route('admin.blog.index') }}" class="inline-flex items-center min-h-[40px] px-1 text-sm text-gray-600 hover:text-gray-900">← All posts</a>
     </x-slot>
 
     @php
@@ -30,7 +22,7 @@
         $altVal = old('featured_image_alt', $post->featured_image_alt);
     @endphp
 
-    <div class="py-8" x-data="postEditor({
+    <div x-data="postEditor({
         initialTitle: @js($titleVal ?? ''),
         initialSlug: @js($slugVal ?? ''),
         initialBody: @js($bodyVal ?? ''),
@@ -39,8 +31,7 @@
         initialKeywords: @js($metaKeywordsVal ?? ''),
         slugLocked: @js((bool) ($post->slug ?? null)),
     })">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <x-flash />
+        <div class="space-y-6">
 
             @if ($errors->any())
                 <div class="p-4 bg-danger-50 border border-danger-200 text-danger-800 rounded-lg">
@@ -59,7 +50,7 @@
                 <div class="space-y-6">
 
                     {{-- Title + auto-slug --}}
-                    <div class="bg-white shadow sm:rounded-lg p-5 sm:p-6 space-y-4">
+                    <div class="rounded-xl border border-gray-200 bg-white shadow-sm p-5 sm:p-6 space-y-4">
                         <div>
                             <x-input-label for="title" value="Title *" />
                             <input id="title" name="title" type="text" required maxlength="200"
@@ -103,7 +94,7 @@
                     {{-- Body editor: toolbar + textarea + AJAX preview modal.
                          The toolbar inserts markdown around the user's selection
                          instead of forcing them to memorise the syntax. --}}
-                    <div class="bg-white shadow sm:rounded-lg overflow-hidden">
+                    <div class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
                         <div class="px-5 sm:px-6 py-3 border-b flex items-center justify-between gap-3 flex-wrap">
                             <div>
                                 <h2 class="font-medium text-gray-900">Body</h2>
@@ -246,7 +237,7 @@
                 <aside class="space-y-6">
 
                     {{-- Publish controls --}}
-                    <div class="bg-white shadow sm:rounded-lg p-5 space-y-4">
+                    <div class="rounded-xl border border-gray-200 bg-white shadow-sm p-5 space-y-4">
                         <h2 class="font-display font-bold text-gray-900">Publish</h2>
                         <div>
                             <x-input-label for="status" value="Status" />
@@ -283,7 +274,7 @@
                     </div>
 
                     {{-- SEO panel: title, description, keywords and the live checklist --}}
-                    <div class="bg-white shadow sm:rounded-lg p-5 space-y-4">
+                    <div class="rounded-xl border border-gray-200 bg-white shadow-sm p-5 space-y-4">
                         <div class="flex items-center justify-between gap-3">
                             <h2 class="font-display font-bold text-gray-900">SEO</h2>
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
@@ -363,7 +354,7 @@
                     {{-- Featured image, with instant preview the moment a file is
                          picked (not waiting until form submit). URL.createObjectURL
                          is revoked on the next pick to avoid memory leaks. --}}
-                    <div class="bg-white shadow sm:rounded-lg p-5 space-y-3">
+                    <div class="rounded-xl border border-gray-200 bg-white shadow-sm p-5 space-y-3">
                         <h2 class="font-display font-bold text-gray-900">Featured image</h2>
                         {{-- Preview: shows the picked-but-not-saved file first; falls back
                              to whatever's saved on the server. --}}
@@ -393,7 +384,7 @@
                     </div>
 
                     {{-- Social card override, same instant-preview pattern. --}}
-                    <div class="bg-white shadow sm:rounded-lg p-5 space-y-3">
+                    <div class="rounded-xl border border-gray-200 bg-white shadow-sm p-5 space-y-3">
                         <h2 class="font-display font-bold text-gray-900">Social card image</h2>
                         <template x-if="ogPreview">
                             <img :src="ogPreview || false" alt="New social card image preview"
@@ -843,4 +834,4 @@
         }
     </script>
     @endpush
-</x-app-layout>
+</x-layouts.admin>

@@ -4,7 +4,7 @@
             <form method="POST" action="{{ route('admin.users.impersonate', $user) }}"
                   onsubmit="return confirm(@js('Log in as ' . $user->name . '? You can return to your own account anytime.'))">
                 @csrf
-                <button class="inline-flex items-center min-h-[40px] px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold rounded shadow-sm">Impersonate</button>
+                <button class="inline-flex items-center min-h-[40px] px-4 py-2 bg-accent-400 hover:bg-accent-500 text-accent-950 text-sm font-semibold rounded shadow-sm">Impersonate</button>
             </form>
         @endif
         <a href="{{ route('admin.users') }}" class="inline-flex items-center min-h-[40px] px-1 text-sm text-gray-500 hover:text-gray-900">← All users</a>
@@ -14,7 +14,7 @@
 
         <div class="flex flex-wrap items-center gap-2">
             @if ($user->isSuperAdmin())
-                <span class="px-2.5 py-1 rounded bg-danger-100 text-danger-700 text-xs font-semibold">Super admin</span>
+                <span class="px-2.5 py-1 rounded bg-brand-100 text-brand-800 text-xs font-semibold">Super admin</span>
             @endif
             @if ($user->email_verified_at)
                 <span class="px-2.5 py-1 rounded bg-money-100 text-money-700 text-xs font-semibold">Email verified</span>
@@ -26,23 +26,22 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             @php
                 $tiles = [
-                    ['label' => 'Companies', 'value' => $totals['companies'], 'color' => 'brand'],
-                    ['label' => 'Customers', 'value' => $totals['customers'], 'color' => 'money'],
-                    ['label' => 'Invoices',  'value' => $totals['invoices'], 'color' => 'accent'],
-                    ['label' => 'Revenue',   'value' => '₹' . rupees($totals['revenue']), 'color' => 'brand'],
+                    ['label' => 'Companies', 'value' => $totals['companies']],
+                    ['label' => 'Customers', 'value' => $totals['customers']],
+                    ['label' => 'Invoices',  'value' => $totals['invoices']],
+                    ['label' => 'Revenue',   'value' => '₹' . rupees($totals['revenue'])],
                 ];
-                $bgColors = ['brand' => 'bg-brand-50 text-brand-700', 'money' => 'bg-money-50 text-money-700', 'accent' => 'bg-accent-50 text-accent-700', 'danger' => 'bg-danger-50 text-danger-700'];
             @endphp
             @foreach ($tiles as $t)
-                <div class="p-4 sm:p-5 bg-white rounded-xl border border-gray-200 min-w-0">
-                    <div class="text-xs font-semibold {{ $bgColors[$t['color']] ?? 'bg-gray-100 text-gray-700' }} inline-block px-2 py-0.5 rounded">{{ $t['label'] }}</div>
+                <div class="p-4 sm:p-5 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0">
+                    <div class="text-sm font-semibold text-gray-600">{{ $t['label'] }}</div>
                     <div class="mt-2 font-display text-xl sm:text-2xl font-extrabold text-gray-900 tabular-nums break-all">{{ $t['value'] }}</div>
                 </div>
             @endforeach
         </div>
 
         <div class="grid gap-4 lg:grid-cols-2">
-            <section class="bg-white rounded-xl border border-gray-200">
+            <section class="bg-white rounded-xl border border-gray-200 shadow-sm">
                 <h2 class="px-4 sm:px-5 py-4 border-b border-gray-200 font-display font-bold text-gray-900">Activity</h2>
                 <ol class="px-4 sm:px-5 py-4">
                     @foreach ($timeline as [$label, $at, $note])
@@ -58,7 +57,7 @@
                 </ol>
             </section>
 
-            <section class="bg-white rounded-xl border border-gray-200">
+            <section class="bg-white rounded-xl border border-gray-200 shadow-sm">
                 <h2 class="px-4 sm:px-5 py-4 border-b border-gray-200 font-display font-bold text-gray-900">Location</h2>
                 <ul class="divide-y divide-gray-100 text-sm">
                     @foreach ($user->companies as $co)
@@ -88,7 +87,7 @@
             $phones = $user->companies->filter(fn ($c) => filled($c->phone));
             $waDigits = preg_replace('/\D/', '', (string) $user->phone);
         @endphp
-        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-4 sm:px-5 py-4 border-b border-gray-200"><h2 class="font-display font-bold text-gray-900">Phone numbers</h2></div>
             <ul class="divide-y divide-gray-100">
                 {{-- The personal mobile captured at signup (users.phone): the
@@ -122,7 +121,7 @@
         </div>
 
         @if (! $user->isSuperAdmin() && $user->id !== auth()->id())
-            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                 <div class="px-4 sm:px-5 py-4 border-b border-gray-200">
                     <h2 class="font-display font-bold text-gray-900">Reset password</h2>
                     <p class="text-xs text-gray-500 mt-0.5">Set a new password for this user. Share it privately and ask them to change it after they log in.</p>
@@ -146,7 +145,7 @@
             </div>
         @endif
 
-        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-4 sm:px-5 py-4 border-b border-gray-200"><h2 class="font-display font-bold text-gray-900">Companies ({{ $user->companies->count() }})</h2></div>
             @if ($user->companies->isEmpty())
                 <div class="px-5 py-10 text-center text-gray-500">No companies.</div>
@@ -175,7 +174,7 @@
             @endif
         </div>
 
-        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-4 sm:px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3">
                 <h2 class="font-display font-bold text-gray-900">Recent invoices</h2>
                 <a href="{{ route('admin.invoices', ['search' => $user->email]) }}" class="inline-flex items-center min-h-[40px] sm:min-h-0 text-xs font-semibold text-brand-700 hover:underline whitespace-nowrap">View all →</a>

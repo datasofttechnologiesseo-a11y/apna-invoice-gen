@@ -21,7 +21,7 @@
         ];
     @endphp
 
-    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         {{-- Phones: one card per incident --}}
         <ul class="sm:hidden divide-y divide-gray-100">
             @forelse ($breaches as $b)

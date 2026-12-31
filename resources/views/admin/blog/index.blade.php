@@ -1,19 +1,12 @@
-<x-app-layout title="Blog admin">
-    <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Blog posts</h1>
-            <a href="{{ route('admin.blog.create') }}" class="self-start sm:self-auto inline-flex items-center gap-1 min-h-[40px] px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-md shadow-sm transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                New post
-            </a>
-        </div>
+<x-layouts.admin title="Blog posts" subtitle="Articles on the public website">
+    <x-slot name="action">
+        <a href="{{ route('admin.blog.create') }}" class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            New post
+        </a>
     </x-slot>
 
-    <div class="py-10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <x-flash />
-
-            <div class="bg-white shadow sm:rounded-lg">
+            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                 <form method="GET" class="p-4 border-b flex flex-wrap gap-3 items-center">
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by title or slug" class="min-h-[40px] border-gray-300 rounded-md shadow-sm w-full sm:w-80" aria-label="Search by title or slug">
                     <select name="status" class="min-h-[40px] border-gray-300 rounded-md shadow-sm" onchange="this.form.submit()" aria-label="Status">
@@ -127,6 +120,4 @@
                     <div class="p-4 max-sm:[&_a]:min-h-[40px] max-sm:[&_span]:min-h-[40px]">{{ $posts->links() }}</div>
                 @endif
             </div>
-        </div>
-    </div>
-</x-app-layout>
+</x-layouts.admin>

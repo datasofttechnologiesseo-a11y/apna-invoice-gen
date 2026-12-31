@@ -214,12 +214,12 @@
         </div>
     @endif
 
-    {{-- Accounts still on the included invoices and quotations see how many are used. --}}
-    @if (\App\Support\Team::can('plan.index') && in_array(($plan = app(\App\Services\PlanService::class)->forPage(auth()->user()))['state'], ['included', 'needed'], true))
+    {{-- Until there is a subscription: how the account stands, and Subscribe. --}}
+    @if (\App\Support\Team::can('plan.index') && in_array(($plan = app(\App\Services\PlanService::class)->forPage(auth()->user()))['state'], ['notice', 'included', 'needed'], true))
         <a href="{{ route('plan.index') }}" x-show="!collapsed || drawer" data-plan-meter
            class="mx-3 mb-3 mt-2 block shrink-0 rounded-xl bg-white/10 p-3 ring-1 ring-white/10 transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
             @if ($plan['early'] || $plan['ends_on'])
-                <p class="text-xs font-medium leading-relaxed text-gray-200">{{ $plan['ends_on'] ? 'Your subscription ended on ' . $plan['ends_on']->format('d M Y') . '.' : \App\Services\PlanService::earlyOverMessage($plan['notice_until']) }}</p>
+                <p class="text-xs font-medium leading-relaxed text-gray-200">{{ $plan['ends_on'] ? 'Your subscription ended on ' . $plan['ends_on']->format('d M Y') . '.' : ($plan['state'] === 'notice' ? 'Full access until ' . $plan['notice_until']->format('d M Y') . '.' : \App\Services\PlanService::earlyOverMessage($plan['notice_until'])) }}</p>
             @else
                 <x-plan-meter :plan="$plan" dark />
             @endif

@@ -19,6 +19,9 @@
             <x-brand-logo class="h-11 w-auto block" />
         </a>
         <div class="flex items-center gap-4 text-sm">
+            @if (\App\Support\Team::can('plan.index') && in_array(app(\App\Services\PlanService::class)->forPage(auth()->user())['state'], ['notice', 'included', 'needed'], true))
+                <a href="{{ route('plan.index') }}" data-subscribe class="inline-flex min-h-[40px] items-center rounded-md bg-accent-400 px-3 font-bold text-accent-950 hover:bg-accent-300">Subscribe</a>
+            @endif
             <span class="hidden md:inline text-gray-500">Signed in as {{ auth()->user()->name }}</span>
             <form method="POST" action="{{ route('logout') }}" class="inline">
                 @csrf

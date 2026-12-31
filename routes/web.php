@@ -140,6 +140,7 @@ Route::get('/robots.txt', function () {
         'Disallow: /finance',
         'Disallow: /payments',
         'Disallow: /plan',
+        'Disallow: /subscribe',
         'Disallow: /credit-notes',
         'Disallow: /refer',
         'Disallow: /backup',
@@ -215,6 +216,9 @@ Route::get('/blog/{slug}', [BlogController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->middleware('throttle:60,1,web-blog-slug')
     ->name('blog.show');
+
+// Subscribe on any public page: an account first, then the payment page.
+Route::get('/subscribe', [\App\Http\Controllers\PlanController::class, 'subscribe'])->name('subscribe');
 
 Route::prefix('/')->name('pages.')->group(function () {
     // Indexable tools / guides — high-intent organic landing pages.
@@ -602,15 +606,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/admin/impersonation/stop', [\App\Http\Controllers\Admin\DashboardController::class, 'stopImpersonate'])
         ->name('admin.impersonation.stop');
 
-    // Super-admin analytics panel
+    // The emailed code in front of the panel (App\Support\AdminAccess).
     Route::middleware('super-admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/confirm', [\App\Http\Controllers\Admin\ConfirmController::class, 'show'])->name('confirm');
+        Route::post('/confirm', [\App\Http\Controllers\Admin\ConfirmController::class, 'store'])->middleware('throttle:20,1,admin-confirm')->name('confirm.store');
+        Route::post('/confirm/resend', [\App\Http\Controllers\Admin\ConfirmController::class, 'resend'])->middleware('throttle:10,1,admin-resend')->name('confirm.resend');
+        Route::post('/lock', [\App\Http\Controllers\Admin\ConfirmController::class, 'lock'])->name('lock');
+    });
+
+    // Super-admin analytics panel
+    Route::middleware(['super-admin', 'admin-code'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
         Route::get('/users', [\App\Http\Controllers\Admin\DashboardController::class, 'users'])->name('users');
         // Before /users/{user}, or "export" would be read as a user id.
         Route::get('/users/export', [\App\Http\Controllers\Admin\DashboardController::class, 'exportUsers'])->name('users.export');
         Route::get('/users/{user}', [\App\Http\Controllers\Admin\DashboardController::class, 'userDetail'])->name('users.show');
-        Route::post('/users/{user}/impersonate', [\App\Http\Controllers\Admin\DashboardController::class, 'impersonate'])->name('users.impersonate');
-        Route::post('/users/{user}/reset-password', [\App\Http\Controllers\Admin\DashboardController::class, 'resetPassword'])->name('users.reset-password');
+        Route::post('/users/{user}/impersonate', [\App\Http\Controllers\Admin\DashboardController::class, 'impersonate'])->middleware('throttle:30,1,admin-impersonate')->name('users.impersonate');
+        Route::post('/users/{user}/reset-password', [\App\Http\Controllers\Admin\DashboardController::class, 'resetPassword'])->middleware('throttle:10,1,admin-password')->name('users.reset-password');
+        Route::get('/activity', [\App\Http\Controllers\Admin\DashboardController::class, 'activity'])->name('activity');
         Route::get('/invoices', [\App\Http\Controllers\Admin\DashboardController::class, 'invoices'])->name('invoices');
         Route::get('/companies', [\App\Http\Controllers\Admin\DashboardController::class, 'companies'])->name('companies');
         Route::get('/customers', [\App\Http\Controllers\Admin\DashboardController::class, 'customers'])->name('customers');
@@ -626,6 +639,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/plan-payments/export', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'export'])->name('plan-payments.export');
         Route::post('/plan-payments/{payment}/approve', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'approve'])->name('plan-payments.approve');
         Route::post('/plan-payments/{payment}/reject', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'reject'])->name('plan-payments.reject');
+        Route::post('/plan-payments/{payment}/refund', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'refund'])->name('plan-payments.refund');
+        Route::get('/plan-payments/{payment}/document', [\App\Http\Controllers\Admin\PlanPaymentController::class, 'document'])->name('plan-payments.document');
 
         // Personal-data breach register (DPDP §8(6)).
         Route::get('/breaches', [\App\Http\Controllers\Admin\BreachController::class, 'index'])->name('breaches.index');

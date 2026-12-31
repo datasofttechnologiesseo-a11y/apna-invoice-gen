@@ -172,15 +172,15 @@ class FirstInvoiceFlowTest extends TestCase
 
     // ── Sign-up ──────────────────────────────────────────────────────────
 
-    public function test_sign_up_has_one_password_box(): void
+    public function test_sign_up_asks_for_the_password_twice(): void
     {
         $this->get(route('register'))->assertOk()
-            ->assertDontSee('name="password_confirmation"', false)
-            ->assertDontSee('Confirm password');
+            ->assertSee('name="password_confirmation"', false)
+            ->assertSee('Confirm password');
 
         $this->post(route('register'), [
             'name' => 'Meera Joshi', 'phone' => '9876543210', 'email' => 'meera@example.in',
-            'password' => 'Str0ng-pass-123', 'terms_accepted' => true,
+            'password' => 'Str0ng-pass-123', 'password_confirmation' => 'Str0ng-pass-123', 'terms_accepted' => true,
         ])->assertSessionHasNoErrors()->assertRedirect(route('register.verify'));
     }
 }

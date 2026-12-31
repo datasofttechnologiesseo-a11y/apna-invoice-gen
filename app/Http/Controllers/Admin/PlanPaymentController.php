@@ -11,6 +11,7 @@ use App\Support\SubscriptionList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Plan payments customers reported, to be matched with the bank account. */
@@ -22,7 +23,7 @@ class PlanPaymentController extends Controller
         if ($request->query('status') === 'renewals') {
             return redirect()->route('admin.subscriptions.index', ['group' => 'ending']);
         }
-        $status = in_array($request->query('status'), ['approved', 'rejected'], true) ? $request->query('status') : 'pending';
+        $status = in_array($request->query('status'), ['approved', 'rejected', 'refunded'], true) ? $request->query('status') : 'pending';
 
         return view('admin.plan-payments.index', [
             'status' => $status,
@@ -33,22 +34,26 @@ class PlanPaymentController extends Controller
         ]);
     }
 
-    /** Our own GST invoices of a month, for filing. */
+    /** Our own GST invoices and credit notes of a month, for filing. Credit notes are taken off, so their amounts are minus. */
     public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $month = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $request->validate(['month' => ['required', 'date_format:Y-m']])['month']);
-        $rows = PlanPayment::whereNotNull('invoice_number')->whereBetween('invoice_date', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])->orderBy('invoice_number')->get();
+        $between = [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()];
+        $invoices = PlanPayment::whereNotNull('invoice_number')->whereBetween('invoice_date', $between)->orderBy('invoice_number')->get();
+        $credits = PlanPayment::whereNotNull('credit_note_number')->whereBetween('refunded_on', $between)->orderBy('credit_note_number')->get();
         // A name typed by a customer must not run as a formula in Excel.
         $text = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v;
 
-        return response()->streamDownload(function () use ($rows, $text) {
+        return response()->streamDownload(function () use ($invoices, $credits, $text) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Invoice number', 'Invoice date', 'Customer', 'GSTIN', 'Place of supply', 'SAC', 'Rate %', 'Taxable value', 'IGST', 'CGST', 'SGST', 'Invoice value', 'UPI reference'], escape: '');
-            foreach ($rows as $p) {
+            fputcsv($out, ['Invoice number', 'Invoice date', 'Customer', 'GSTIN', 'Place of supply', 'SAC', 'Rate %', 'Taxable value', 'IGST', 'CGST', 'SGST', 'Invoice value', 'UPI reference', 'Document', 'Against invoice'], escape: '');
+            foreach ([...$invoices->map(fn ($p) => [$p, false]), ...$credits->map(fn ($p) => [$p, true])] as [$p, $credit]) {
                 $b = $p->billing;
-                fputcsv($out, [$p->invoice_number, $p->invoice_date->format('d-m-Y'), $text($b['buyer']['name']), $text($b['buyer']['gstin']), $b['buyer']['state_code'] . '-' . $b['buyer']['state'],
-                    $b['sac'], $b['tax']['rate'], ...array_map(fn ($k) => number_format($b['tax'][$k], 2, '.', ''), ['taxable', 'igst', 'cgst', 'sgst']), $p->amount, $text($p->upi_reference ?? $p->paidWith())], escape: '');
+                $sign = $credit ? -1 : 1;
+                fputcsv($out, [$credit ? $p->credit_note_number : $p->invoice_number, ($credit ? $p->refunded_on : $p->invoice_date)->format('d-m-Y'), $text($b['buyer']['name']), $text($b['buyer']['gstin']), $b['buyer']['state_code'] . '-' . $b['buyer']['state'],
+                    $b['sac'], $b['tax']['rate'], ...array_map(fn ($k) => number_format($sign * $b['tax'][$k], 2, '.', ''), ['taxable', 'igst', 'cgst', 'sgst']), number_format($sign * $p->amount, 2, '.', ''), $text($p->upi_reference ?? $p->paidWith()),
+                    $credit ? 'Credit note' : 'Tax invoice', $credit ? $p->invoice_number : ''], escape: '');
             }
             fclose($out);
         }, 'Apna-Invoice-GST-invoices-' . $month->format('Y-m') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -56,13 +61,42 @@ class PlanPaymentController extends Controller
 
     public function approve(Request $request, PlanPayment $payment, PlanService $plans): RedirectResponse
     {
-        if (! $plans->approve($payment, $request->user())) {
-            return back()->with('error', 'This payment was already confirmed, or its account no longer exists.');
+        // The money that came in may cover fewer or more months than were chosen.
+        $data = $request->validate(['months' => ['nullable', 'integer', Rule::in(config('billing.months'))]]);
+        if (! $plans->approve($payment, $request->user(), isset($data['months']) ? (int) $data['months'] : null)) {
+            return back()->with('error', 'This payment was already confirmed or refunded, or its account no longer exists.');
         }
         AuditLog::record('plan.payment_approved', "Plan payment {$payment->upi_reference} confirmed for user #{$payment->user_id}");
         rescue(fn () => Mail::to($payment->user->email)->send(PlanMail::confirmed($payment)));
 
         return back()->with('status', "Confirmed. The plan runs to {$payment->ends_on->format('d M Y')}.");
+    }
+
+    /** The money was sent back from our bank or UPI app. Nothing is paid from here. */
+    public function refund(Request $request, PlanPayment $payment, PlanService $plans): RedirectResponse
+    {
+        $data = $request->validate([
+            // The refund policy: a mistake is always put right, a change of mind only on a longer period.
+            'refund_for' => ['required', $payment->refundableUntil() ? 'in:mistake,policy' : 'in:mistake'],
+            'refund_reason' => ['required', 'string', 'max:120'],
+            'refund_reference' => ['nullable', 'string', 'max:40'],
+        ], ['refund_for.required' => 'Choose why it is refunded.', 'refund_for.in' => 'A 1 month subscription is refunded only when the money was paid by mistake.', 'refund_reason.required' => 'Write the reason for the refund. It is printed on the credit note.']);
+        if (! $plans->refund($payment, $request->user(), $data['refund_reason'], $data['refund_reference'] ?? null)) {
+            return back()->with('error', 'Only the latest confirmed payment of an account can be refunded.');
+        }
+        AuditLog::record('plan.payment_refunded', "{$payment->periodLabel()}, ₹{$payment->amount}, taken back from user #{$payment->user_id}" . ($payment->credit_note_number ? ", credit note {$payment->credit_note_number}" : ''));
+        $user = $payment->user()->first();
+        if ($user) {
+            rescue(fn () => Mail::to($user->email)->send(PlanMail::refunded($payment->setRelation('user', $user))));
+        }
+
+        return back()->with('status', 'Recorded. ' . ($user?->plan_ends_on ? "The subscription now ends on {$user->plan_ends_on->format('d M Y')}." : 'The account has no subscription now.'));
+    }
+
+    /** The customer's invoice, receipt or credit note. */
+    public function document(Request $request, PlanPayment $payment): \Illuminate\Http\Response
+    {
+        return \App\Http\Controllers\PlanController::document($payment, $request->boolean('credit_note'));
     }
 
     public function reject(Request $request, PlanPayment $payment, PlanService $plans): RedirectResponse

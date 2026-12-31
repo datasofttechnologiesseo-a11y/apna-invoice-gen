@@ -277,6 +277,7 @@
                             @else
                                 <a href="{{ route('register') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-accent-500 hover:bg-accent-400 text-accent-950 font-bold transition-colors">Create account</a>
                             @endauth
+                            <x-subscribe-link class="mt-2.5 flex min-h-[44px] items-center justify-center rounded-lg font-semibold text-white ring-1 ring-white/30 transition-colors hover:bg-white/10" />
                             <div class="mt-4 pt-4 border-t border-white/15 text-sm text-brand-50">
                                 Questions? Call or WhatsApp
                                 <a href="tel:{{ config('seo.contact.phone_e164') }}" class="block mt-0.5 text-base font-bold text-white hover:text-accent-300 tabular-nums">{{ config('seo.contact.phone_display') }}</a>

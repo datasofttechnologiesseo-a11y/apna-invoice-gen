@@ -200,7 +200,7 @@ class ReferralJourneyTest extends TestCase
         // A wrong code typed at sign-up is said at once, not dropped in silence.
         $this->get('/register')->assertSee('Have a referral code?');
         $this->from('/register')->post('/register', ['name' => 'Sunita Rao', 'email' => 'sunita@raoprints.example', 'phone' => '9988776655',
-            'password' => 'Friend#2026-pass', 'terms_accepted' => '1', 'referral_code' => 'ai-k7q3'])->assertSessionHasErrors('referral_code');
+            'password' => 'Friend#2026-pass', 'password_confirmation' => 'Friend#2026-pass', 'terms_accepted' => '1', 'referral_code' => 'ai-k7q3'])->assertSessionHasErrors('referral_code');
         $this->get('/register')->assertSee('We do not know this referral code')->assertSee('value="AI-K7Q3"', false);
         $b = $this->signUp('Sunita Rao', 'sunita@raoprints.example', '9988776655', ['referral_code' => '']);
         $this->assertNull($b->referred_by_user_id);

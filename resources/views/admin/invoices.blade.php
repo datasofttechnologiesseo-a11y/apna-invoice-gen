@@ -16,7 +16,7 @@
         ];
     @endphp
 
-    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
       {{-- Phones, tablets and small laptops: cards (two a row from 768px). --}}
       <ul class="xl:hidden grid md:grid-cols-2 gap-px bg-gray-100">
           @forelse ($invoices as $inv)

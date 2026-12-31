@@ -81,6 +81,7 @@
                         ['href' => route('pages.features'), 'label' => 'All features'],
                         ['href' => route('pages.how-to-use'), 'label' => 'How to use'],
                         ['href' => route('pages.pricing'), 'label' => 'Pricing'],
+                        ...(\App\Services\PlanService::offerTo(auth()->user()) ? [['href' => route('subscribe'), 'label' => 'Subscribe']] : []),
                         ['href' => route('register'), 'label' => 'Sign up'],
                         ['href' => route('login'), 'label' => 'Log in'],
                     ]],

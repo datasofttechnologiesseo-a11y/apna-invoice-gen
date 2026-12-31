@@ -14,6 +14,12 @@ class EnsureSuperAdmin
             abort(403, 'Super admin access only.');
         }
 
-        return $next($request);
+        $response = $next($request);
+        // Customers' details: not kept by the browser, so the Back button shows
+        // nothing after logging out, and never in a search engine.
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        return $response;
     }
 }

@@ -58,7 +58,7 @@
         </div>
 
         {{-- Details --}}
-        <div class="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6">
             <dl class="grid grid-cols-2 gap-4 text-sm">
                 <div><dt class="text-xs font-semibold text-gray-600">Severity</dt><dd class="mt-1 font-semibold text-gray-900 capitalize">{{ $breach->severity }}</dd></div>
                 <div><dt class="text-xs font-semibold text-gray-600">Status</dt><dd class="mt-1 font-semibold text-gray-900 capitalize">{{ $breach->status }}</dd></div>
@@ -91,7 +91,7 @@
         </div>
 
         {{-- Quick status update --}}
-        <form method="POST" action="{{ route('admin.breaches.update', $breach) }}" class="bg-white rounded-xl border border-gray-200 p-4 sm:p-6">
+        <form method="POST" action="{{ route('admin.breaches.update', $breach) }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6">
             @csrf
             @method('PATCH')
             <h2 class="font-semibold text-gray-900 mb-3">Update record</h2>

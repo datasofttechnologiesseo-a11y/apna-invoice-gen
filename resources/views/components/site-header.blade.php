@@ -63,24 +63,27 @@
                 @php $active = request()->routeIs($link['match']); @endphp
                 <a href="{{ route($link['route']) }}"
                    @if ($active) aria-current="page" @endif
-                   class="px-3 py-2 rounded-md text-[15px] font-medium transition-colors {{ $active ? 'text-brand-800 bg-brand-50' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50' }}">{{ $link['label'] }}</a>
+                   class="whitespace-nowrap px-3 py-2 rounded-md text-[15px] font-medium transition-colors {{ $active ? 'text-brand-800 bg-brand-50' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-50' }}">{{ $link['label'] }}</a>
             @endforeach
         </nav>
 
         <div class="flex items-center gap-0.5 sm:gap-2">
             {{-- Search over the whole site. A link, so it also works without JavaScript. --}}
             <a href="{{ route('pages.search') }}" @click.prevent="search()" aria-haspopup="dialog" :aria-expanded="find.toString()"
-               class="inline-flex h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg text-[15px] text-gray-700 transition-colors hover:bg-gray-100 xl:w-44 xl:justify-start xl:bg-gray-100 xl:px-3.5 xl:hover:bg-gray-200">
+               class="inline-flex h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg text-[15px] text-gray-700 transition-colors hover:bg-gray-100">
                 <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
-                <span class="sr-only xl:not-sr-only">Search</span>
+                <span class="sr-only">Search</span>
             </a>
+            {{-- On a phone there is room for one button: on the pricing page it is Subscribe. --}}
+            @php $payHere = request()->routeIs('pages.pricing') && ! auth()->check(); @endphp
+            <x-subscribe-link class="{{ $payHere ? 'inline-flex' : 'hidden md:inline-flex' }} min-h-[44px] items-center whitespace-nowrap rounded-lg bg-accent-400 px-3 text-sm max-[359px]:px-2 sm:px-4 sm:text-[15px] font-bold text-accent-950 transition-colors hover:bg-accent-300" />
             @auth
                 <a href="{{ route('dashboard') }}" class="inline-flex items-center min-h-[44px] px-3 max-[359px]:px-2.5 max-[319px]:px-1.5 sm:px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm sm:text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">
                     <span class="sm:hidden">Dashboard</span><span class="hidden sm:inline">Go to dashboard</span>
                 </a>
             @else
-                <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center min-h-[44px] px-3 text-[15px] font-semibold text-gray-800 hover:text-brand-700 transition-colors">Log in</a>
-                <a href="{{ route('register') }}" class="inline-flex items-center min-h-[44px] px-3 max-[359px]:px-2.5 max-[319px]:px-1.5 sm:px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm sm:text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">Sign up<span class="max-[374px]:sr-only">&nbsp;for free</span></a>
+                <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center whitespace-nowrap min-h-[44px] px-3 text-[15px] font-semibold text-gray-800 hover:text-brand-700 transition-colors">Log in</a>
+                <a href="{{ route('register') }}" class="{{ $payHere ? 'hidden md:inline-flex' : 'inline-flex' }} whitespace-nowrap items-center min-h-[44px] px-3 max-[359px]:px-2.5 max-[319px]:px-1.5 sm:px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm sm:text-[15px] font-semibold shadow-sm transition-colors whitespace-nowrap">Sign up<span class="max-[374px]:sr-only">&nbsp;for free</span></a>
             @endauth
             <button type="button"
                     class="lg:hidden inline-flex items-center justify-center w-[44px] h-[44px] -mr-2 rounded-lg text-gray-700 hover:bg-gray-100"
@@ -118,6 +121,9 @@
                            class="flex items-center min-h-[48px] text-base font-medium {{ $active ? 'text-brand-800' : 'text-gray-800 hover:text-brand-700' }}">{{ $link['label'] }}</a>
                     </li>
                 @endforeach
+                <li class="py-3 md:hidden">
+                    <x-subscribe-link class="flex min-h-[48px] items-center justify-center rounded-lg bg-accent-400 text-base font-bold text-accent-950 hover:bg-accent-300">Subscribe for ₹{{ config('billing.price') }} a month</x-subscribe-link>
+                </li>
                 @guest
                     <li class="sm:hidden">
                         <a href="{{ route('login') }}" class="flex items-center min-h-[48px] text-base font-medium text-gray-800 hover:text-brand-700">Log in</a>

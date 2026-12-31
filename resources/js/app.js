@@ -471,3 +471,30 @@ if ('serviceWorker' in navigator) {
         start();
     }
 })();
+
+/* ------------------------------------------------------------------ *
+ * Sign-up and login pages left open for long, or brought back with the Back
+ * button, hold a key the server no longer knows. Get a new one while they are
+ * open, so the form works when it is sent. If this fails the server brings the
+ * filled form back (App\Support\StaleForm).
+ * ---------------------------------------------------------------- */
+(() => {
+    const forms = () => [...document.querySelectorAll('form')].filter((f) => f.querySelector('input[name="_token"]') && f.querySelector('input[type="password"], input[name="code"]'));
+    if (document.querySelector('.app-shell') || ! forms().length) return;
+    const EVERY = 30 * 60 * 1000;
+    let last = Date.now();
+    const renew = async () => {
+        last = Date.now();
+        try {
+            const res = await fetch('/form-key', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
+            if (! res.ok || res.redirected) return;
+            const { key } = await res.json();
+            if (! key) return;
+            document.querySelectorAll('input[name="_token"]').forEach((i) => { i.value = key; });
+            document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', key);
+        } catch (e) { /* no connection: the server deals with an old key */ }
+    };
+    setInterval(renew, EVERY);
+    document.addEventListener('visibilitychange', () => { if (! document.hidden && Date.now() - last > EVERY) renew(); });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) renew(); });
+})();

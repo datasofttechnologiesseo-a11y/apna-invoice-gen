@@ -144,6 +144,32 @@ class PlanService
         }
     }
 
+    /** Whether to show Subscribe to this person, or to a visitor (null). */
+    public static function offerTo(?User $user): bool
+    {
+        $plans = app(self::class);
+        if (! $plans->enabled() || ! $user) {
+            return $plans->enabled();
+        }
+        // Working in someone else's business: it is the owner's subscription that
+        // counts, and only some roles may pay for it. The public pages do not run
+        // ActAsTeamMember, so it is looked up here.
+        $company = $user->active_company_id ? \App\Models\Company::find($user->active_company_id) : null;
+        if ($company && (int) $company->user_id !== (int) $user->id) {
+            $member = \App\Models\CompanyMember::where('company_id', $company->id)->where('user_id', $user->id)->whereNotNull('accepted_at')->first();
+            if (! $member || ! ($owner = User::find($company->user_id)) || ! \App\Models\CompanyMember::allows($member->role, 'plan.index')) {
+                return false;
+            }
+            $plan = $plans->status($owner);
+        } elseif (! \App\Support\Team::can('plan.index')) {
+            return false;
+        } else {
+            $plan = $plans->forPage($user);
+        }
+
+        return in_array($plan['state'], ['notice', 'included', 'needed'], true) || $plan['ending_soon'];
+    }
+
     /**
      * The same answer for the notices drawn around a page (menu, strip, popup),
      * counted once per page. Never use it to decide whether to issue.
@@ -234,14 +260,18 @@ class PlanService
     /**
      * The money is in the account: the plan runs on from its current end, or from
      * today. Months an early account pays for ahead start when its open period is over.
+     * $months is what the money received covers, when it is not what was chosen.
      */
-    public function approve(PlanPayment $payment, User $admin): bool
+    public function approve(PlanPayment $payment, User $admin, ?int $months = null): bool
     {
-        return DB::transaction(function () use ($payment, $admin) {
+        return DB::transaction(function () use ($payment, $admin, $months) {
             $user = User::whereKey($payment->user_id)->lockForUpdate()->first();
             $row = PlanPayment::whereKey($payment->id)->lockForUpdate()->first();
-            if (! $user || ! $row || $row->status === 'approved') {
+            if (! $user || ! $row || in_array($row->status, ['approved', 'refunded'], true)) {
                 return false;
+            }
+            if ($months && $months !== $row->months) {
+                $row->forceFill(['months' => $months, 'amount' => $months * (int) config('billing.price')]);
             }
 
             [$start, $end] = self::nextPeriod($user, $row->months);
@@ -315,6 +345,27 @@ class PlanService
         }
 
         return [$start, $end];
+    }
+
+    /**
+     * The whole amount was returned to the customer: the months are taken back
+     * and an issued GST invoice gets a credit note. The invoice itself stays.
+     */
+    public function refund(PlanPayment $payment, User $admin, string $reason, ?string $reference): bool
+    {
+        return DB::transaction(function () use ($payment, $admin, $reason, $reference) {
+            $user = $payment->user_id ? User::whereKey($payment->user_id)->lockForUpdate()->first() : null;
+            $row = PlanPayment::whereKey($payment->id)->lockForUpdate()->first();
+            if (! $row || ! $row->setRelation('user', $user)->canRefund()) {
+                return false;
+            }
+            $row->forceFill(['status' => 'refunded', 'refunded_on' => now()->toDateString(), 'refund_reason' => $reason, 'refund_reference' => $reference,
+                'credit_note_number' => PlanInvoice::creditNoteNumber($row), 'reviewed_by' => $admin->id])->save();
+            $user?->forceFill(['plan_ends_on' => PlanPayment::where('user_id', $user->id)->where('status', 'approved')->max('ends_on')])->save();
+            $payment->setRawAttributes($row->getAttributes(), true);
+
+            return true;
+        }, 3);
     }
 
     public function reject(PlanPayment $payment, User $admin, ?string $note): bool

@@ -1,4 +1,5 @@
 @php
+    $credit ??= false;
     $b = $payment->billing;
     [$seller, $buyer, $tax] = [$b['seller'], $b['buyer'], $b['tax']];
     $money = fn ($n) => number_format((float) $n, 2);
@@ -13,7 +14,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Tax invoice {{ $payment->invoice_number }}</title>
+<title>{{ $credit ? 'Credit note ' . $payment->credit_note_number : 'Tax invoice ' . $payment->invoice_number }}</title>
 <style>
     @page { size: A4; margin: 15mm; }
     body { font-family: DejaVu Sans, sans-serif; color: #111; font-size: 11px; line-height: 1.5; margin: 0; }
@@ -38,10 +39,11 @@
             <div class="muted">{{ config('billing.email') }}</div>
         </td>
         <td class="right">
-            <div style="font-size: 17px; font-weight: bold; color: #167c88;">Tax invoice</div>
+            <div style="font-size: 17px; font-weight: bold; color: #167c88;">{{ $credit ? 'Credit note' : 'Tax invoice' }}</div>
             <div class="muted">Original for recipient</div>
-            <div>No. <strong>{{ $payment->invoice_number }}</strong></div>
-            <div>Date <strong>{{ $payment->invoice_date->format('d M Y') }}</strong></div>
+            <div>No. <strong>{{ $credit ? $payment->credit_note_number : $payment->invoice_number }}</strong></div>
+            <div>Date <strong>{{ ($credit ? $payment->refunded_on : $payment->invoice_date)->format('d M Y') }}</strong></div>
+            @if ($credit)<div class="muted">Against tax invoice {{ $payment->invoice_number }}<br>dated {{ $payment->invoice_date->format('d M Y') }}</div>@endif
         </td>
     </tr>
 </table>
@@ -79,6 +81,7 @@
             <div class="muted">Amount in words</div>
             <div>{{ \App\Support\NumberToWords::indianRupees((float) $payment->amount, 'INR') }}</div>
             <div class="muted" style="margin-top: 10px;">{{ $payment->upi_reference ? 'Paid by UPI, reference ' . $payment->upi_reference : 'Paid by ' . strtolower($payment->paidWith()) }}</div>
+            @if ($credit)<div style="margin-top: 10px;">Reason: {{ $payment->refund_reason }}</div>@if ($payment->refund_reference)<div class="muted">Refund reference {{ $payment->refund_reference }}</div>@endif @endif
         </td>
         <td>
             <table class="sum">
@@ -86,7 +89,7 @@
                     <tr><td class="muted">{{ $k }}</td><td class="right">{{ $money($v) }}</td></tr>
                 @endforeach
                 <tr>
-                    <td style="border-top: 2px solid #167c88; font-size: 14px; font-weight: bold;">Total paid</td>
+                    <td style="border-top: 2px solid #167c88; font-size: 14px; font-weight: bold;">{{ $credit ? 'Total refunded' : 'Total paid' }}</td>
                     <td class="right" style="border-top: 2px solid #167c88; font-size: 14px; font-weight: bold; white-space: nowrap;">&#8377; {{ $money($payment->amount) }}</td>
                 </tr>
             </table>
@@ -94,6 +97,6 @@
     </tr>
 </table>
 
-<p class="muted" style="margin-top: 26px; border-top: 1px solid #ccc; padding-top: 10px;">This invoice is made by computer and needs no signature.</p>
+<p class="muted" style="margin-top: 26px; border-top: 1px solid #ccc; padding-top: 10px;">This {{ $credit ? 'credit note' : 'invoice' }} is made by computer and needs no signature.</p>
 </body>
 </html>

@@ -28,7 +28,7 @@
         'sort' => ['Sort by', \App\Support\AdminList::SORTS],
     ]" />
 
-    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
       {{-- Phones, tablets and small laptops: cards (two a row from 768px). --}}
       <ul class="xl:hidden grid md:grid-cols-2 gap-px bg-gray-100">
           @forelse ($users as $u)
@@ -38,7 +38,7 @@
                       <div class="min-w-0 flex-1">
                           <div class="font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
                               <span class="break-words">{{ $u->name }}</span>
-                              @if ($u->isSuperAdmin())<span class="text-xs px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
+                              @if ($u->isSuperAdmin())<span class="text-xs px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 font-semibold">Super admin</span>@endif
                               @if ($u->email_verified_at)<span class="text-xs px-1.5 py-0.5 rounded bg-money-100 text-money-700 font-semibold">✓ Verified</span>@endif
                           </div>
                           <div class="text-xs text-gray-500 break-all">{{ $u->email }}</div>
@@ -111,7 +111,7 @@
                                 <div class="min-w-0">
                                     <div class="font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
                                         {{ $u->name }}
-                                        @if ($u->isSuperAdmin())<span class="text-xs px-1.5 py-0.5 rounded bg-danger-100 text-danger-700 font-semibold">Super admin</span>@endif
+                                        @if ($u->isSuperAdmin())<span class="text-xs px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 font-semibold">Super admin</span>@endif
                                         @if ($u->email_verified_at)<span class="text-xs px-1.5 py-0.5 rounded bg-money-100 text-money-700 font-semibold">✓ Verified</span>@endif
                                     </div>
                                     <div class="text-xs text-gray-500 truncate">{{ $u->email }}</div>

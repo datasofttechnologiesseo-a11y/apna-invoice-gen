@@ -341,6 +341,13 @@ if ! grep -qE 'schedule:(run|work)|laravel-schedule' <<< "$CRON_LINES"; then
     warn "and add:  * * * * * cd $DEPLOY_DIR && $PHP_BIN artisan schedule:run >> /dev/null 2>&1"
 fi
 
+# ---- Subscriptions -----------------------------------------------------------
+# Without the UPI ID customers see no Subscribe button and nobody can pay.
+if ! grep -qE '^BILLING_UPI_ID=["'"'"']?[^"'"'"'[:space:]]+' .env; then
+    warn "BILLING_UPI_ID is not set in .env, so the Subscribe option is HIDDEN from customers."
+    warn "Add it to $DEPLOY_DIR/.env and run:  $PHP_BIN artisan config:cache"
+fi
+
 # ---- Restart services -------------------------------------------------------
 log "Restarting $PHP_FPM_SERVICE..."
 sudo systemctl restart "$PHP_FPM_SERVICE" || error "Failed to restart $PHP_FPM_SERVICE"
