@@ -1,10 +1,11 @@
 import { forwardRef, ReactNode, useCallback, useRef, useState } from 'react';
-import { StyleSheet, TextInput, TextInputInstance, TextInputProps, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, TextInputInstance, TextInputProps, View } from 'react-native';
 
 import { useDelayedFocus } from '@/hooks/use-delayed-focus';
 import { colors, fonts, radius } from '@/theme';
 
 import { AppText } from './app-text';
+import { Icon } from './icon';
 
 export type TextFieldProps = TextInputProps & {
   label: string;
@@ -16,10 +17,11 @@ export type TextFieldProps = TextInputProps & {
 
 /** Labelled input with the server's 422 message shown underneath. */
 export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField(
-  { label, error, hint, prefix, suffix, style, onFocus, onBlur, autoFocus, ...rest },
+  { label, error, hint, prefix, suffix, style, onFocus, onBlur, autoFocus, secureTextEntry, ...rest },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
   // autoFocus is applied after the screen has opened (see useDelayedFocus).
   const inner = useRef<TextInputInstance | null>(null);
   useDelayedFocus(inner, autoFocus);
@@ -57,8 +59,13 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
           }}
           maxFontSizeMultiplier={1.4}
           {...rest}
+          secureTextEntry={secureTextEntry && !shown}
         />
-        {suffix}
+        {suffix ?? (secureTextEntry ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`} onPress={() => setShown((v) => !v)} hitSlop={12}>
+            <Icon name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textMuted} />
+          </Pressable>
+        ) : null)}
       </View>
       {error ? (
         <AppText variant="small" color={colors.redText} accessibilityLiveRegion="polite">

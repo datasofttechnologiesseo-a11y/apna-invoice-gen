@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, router } from 'expo-router';
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import type { Dashboard } from '@/api/types';
+import { planApi } from '@/api/workspace';
 import { useAuth } from '@/auth/auth-context';
 import { AppText } from '@/components/app-text';
 import { Avatar, Card, ErrorState, IconTile, Loading, Row, SectionTitle, Segmented } from '@/components/blocks';
@@ -17,9 +19,11 @@ import { QuickActions } from '@/components/quick-actions';
 import { BarAction, Screen } from '@/components/screen';
 import { SearchEntry } from '@/components/search-entry';
 import { useDashboard } from '@/hooks/queries';
+import { useCan } from '@/hooks/role';
 import { hrefFor } from '@/navigation/targets';
 import { colors, fonts, gradient, shadow } from '@/theme';
 import { date, daysFromToday, greeting, money, moneyShort } from '@/utils/format';
+import { planLines } from '@/utils/plan';
 
 const STATUS: Record<string, { label: string; color: string; filter: string }> = {
   paid: { label: 'Paid', color: colors.green, filter: 'paid' },
@@ -68,6 +72,29 @@ export default function Home() {
         <Body d={d} />
       ) : null}
     </Screen>
+  );
+}
+
+/** How the subscription stands, for the owner of the account. */
+function PlanRow() {
+  const can = useCan();
+  const { data } = useQuery({ queryKey: ['plan'], queryFn: planApi.status, retry: false, enabled: can.team });
+  const plan = can.team ? planLines(data) : null;
+  if (!plan) return null;
+  return (
+    <Block i={2}>
+      <Card style={{ paddingVertical: 4 }}>
+        <Row
+          title="Subscription"
+          subtitle={plan.title}
+          subtitleLines={2}
+          divider={false}
+          leading={<IconTile icon="ribbon" bg={plan.stop ? colors.amberTint : colors.tealTint} fg={plan.stop ? colors.amberText : colors.teal} />}
+          trailing={<Icon name="chevron-forward" size={18} color={colors.textMuted} />}
+          onPress={() => router.push('/subscription' as Href)}
+        />
+      </Card>
+    </Block>
   );
 }
 
@@ -128,6 +155,8 @@ function Body({ d }: { d: Dashboard }) {
           <Tile icon="calendar" tint={colors.tealTint} fg={colors.teal} label="Sales this FY" value={k.revenue_fy} />
         </View>
       </Block>
+
+      <PlanRow />
 
       {d.action_items?.length ? (
         <Block i={2}>

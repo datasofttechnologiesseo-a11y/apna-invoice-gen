@@ -1,40 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { authApi } from '@/api/endpoints';
-import { planApi, type PlanStatus } from '@/api/workspace';
+import { planApi } from '@/api/workspace';
 import { useAuth } from '@/auth/auth-context';
 import { AppText } from '@/components/app-text';
-import { Card, KeyValue } from '@/components/blocks';
+import { Card, KeyValue, Row } from '@/components/blocks';
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { date } from '@/utils/format';
+import { planLines } from '@/utils/plan';
 import { forgetEntries } from '@/offline/outbox';
 import { colors, gradient, radius } from '@/theme';
-
-/** The plan in one or two lines, or null when there is nothing to say. */
-function planLines(p?: PlanStatus): { title: string; detail: string } | null {
-  switch (p?.state) {
-    case 'lifetime':
-      return { title: 'Lifetime access', detail: 'You earned this by referring a friend.' };
-    case 'paid':
-      return { title: p.ends_on ? `Active until ${date(p.ends_on)}` : 'Active', detail: 'Make as many invoices and quotations as you need.' };
-    case 'checking':
-      return { title: 'Payment being checked', detail: 'You can issue invoices and make quotations meanwhile.' };
-    case 'notice':
-      return { title: p.notice_until ? `Full access until ${date(p.notice_until)}` : 'Full access', detail: 'Make as many invoices and quotations as you need. After that a plan is needed for new ones.' };
-    case 'included':
-      return { title: `${p.left} of ${p.included} invoices and ${p.quotes_left} of ${p.quotes_included} quotations left`, detail: 'A plan is needed for more. Plans are not sold in the app.' };
-    case 'needed':
-      return { title: 'Plan needed to issue invoices', detail: (p.early && p.notice_until && !p.ends_on ? `Your early access ended on ${date(p.notice_until)}. ` : '') + 'Drafts, old invoices, payments and reports stay open. Plans are not sold in the app.' };
-    default:
-      return null;
-  }
-}
 
 /**
  * Profile + in-app account deletion. Apple (5.1.1(v)) and Google Play both
@@ -110,14 +92,8 @@ export default function Account() {
       </AppText>
 
       {plan ? (
-        <Card style={{ marginTop: 12, borderLeftWidth: 4, borderLeftColor: colors.teal }}>
-          <AppText variant="small" color={colors.textMuted}>
-            Subscription
-          </AppText>
-          <AppText variant="h3">{plan.title}</AppText>
-          <AppText variant="small" color={colors.textBody} style={{ fontSize: 14, lineHeight: 20 }}>
-            {plan.detail}
-          </AppText>
+        <Card style={{ marginTop: 12, paddingVertical: 4 }}>
+          <Row title="Subscription" subtitle={plan.title} divider={false} trailing={<Icon name="chevron-forward" size={18} color={colors.textMuted} />} onPress={() => router.push('/subscription' as Href)} />
         </Card>
       ) : null}
 

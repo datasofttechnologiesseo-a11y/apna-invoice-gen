@@ -52,6 +52,7 @@ export const DESTINATIONS: Destination[] = [
   d('Invoice number and terms', 'Prefix, terms, LUT and design', 'options-outline', '/settings/invoice', 'invoice settings number numbering prefix series terms lut template design colour color due days', { area: 'company_settings' }),
   d('Team', 'Staff, accountant and roles', 'people', '/settings/team', 'team staff accountant ca users invite access role', { area: 'team' }),
   d('Notifications', 'Alerts and reminders', 'notifications-outline', '/notifications', 'alerts reminders bell notification'),
+  d('Subscription', 'Status, usage and what it covers', 'ribbon-outline', '/subscription', 'subscription subscribe plan renew billing invoices left limit', { area: 'team' }),
   d('Refer a friend', 'Your code and friends', 'gift-outline', '/refer', 'refer referral code month reward invite', { area: 'team' }),
   d('Waiting to be sent', 'Entries made without internet', 'cloud-upload-outline', '/waiting', 'offline outbox waiting internet send later pending sync'),
   d('Profile and account', 'Your details, or delete the account', 'person-circle-outline', '/account', 'profile name mobile email account delete'),

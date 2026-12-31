@@ -26,7 +26,7 @@ function Check({ on, onToggle, children, label }: { on: boolean; onToggle: () =>
 /** Same fields as the web sign-up (components/signup-form.blade.php). */
 export default function SignUp() {
   const { signUp } = useAuth();
-  const [f, setF] = useState({ name: '', email: '', phone: '', password: '', referral_code: '' });
+  const [f, setF] = useState({ name: '', email: '', phone: '', password: '', confirm: '', referral_code: '' });
   const [terms, setTerms] = useState(false);
   const [showReferral, setShowReferral] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,6 +34,7 @@ export default function SignUp() {
   const emailRef = useRef<TextInputInstance>(null);
   const phoneRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
+  const confirmRef = useRef<TextInputInstance>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
 
   const submit = async () => {
@@ -42,6 +43,7 @@ export default function SignUp() {
     if (!f.email.trim()) local.email = 'Enter your email.';
     if (!/^[6-9]\d{9}$/.test(f.phone.replace(/\D/g, '').slice(-10))) local.phone = 'Enter a 10-digit Indian mobile number.';
     if (f.password.length < 8) local.password = 'Use at least 8 characters.';
+    else if (f.confirm !== f.password) local.confirm = 'The two passwords do not match.';
     if (!terms) local.terms = 'Please accept the Terms and Privacy policy.';
     setErrors(local);
     if (Object.keys(local).length) return;
@@ -52,7 +54,7 @@ export default function SignUp() {
         email: f.email.trim().toLowerCase(),
         phone: f.phone.replace(/\D/g, '').slice(-10),
         password: f.password,
-        password_confirmation: f.password,
+        password_confirmation: f.confirm,
         referral_code: f.referral_code.trim() || undefined,
         // Ticked above: the server keeps a record of the consent.
         terms_accepted: true,
@@ -84,7 +86,8 @@ export default function SignUp() {
         returnKeyType="next"
         onSubmitEditing={() => passwordRef.current?.focus()}
       />
-      <TextField ref={passwordRef} label="Password" value={f.password} onChangeText={set('password')} error={errors.password} secureTextEntry autoComplete="new-password" textContentType="newPassword" hint="At least 8 characters." returnKeyType="done" />
+      <TextField ref={passwordRef} label="Password" value={f.password} onChangeText={set('password')} error={errors.password} secureTextEntry autoComplete="new-password" textContentType="newPassword" hint="At least 8 characters." returnKeyType="next" onSubmitEditing={() => confirmRef.current?.focus()} />
+      <TextField ref={confirmRef} label="Confirm password" value={f.confirm} onChangeText={set('confirm')} error={errors.confirm} secureTextEntry autoComplete="new-password" textContentType="newPassword" returnKeyType="done" />
       {showReferral ? (
         <TextField label="Referral code (optional)" value={f.referral_code} onChangeText={set('referral_code')} autoCapitalize="characters" error={errors.referral_code} />
       ) : (

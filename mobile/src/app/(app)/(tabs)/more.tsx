@@ -181,6 +181,15 @@ const HUB: { title: string; items: HubItem[] }[] = [
         fg: colors.teal,
       },
       {
+        icon: 'ribbon',
+        label: 'Subscription',
+        sub: 'Status & usage',
+        href: '/subscription' as Href,
+        bg: colors.tealTint,
+        fg: colors.teal,
+        area: 'team',
+      },
+      {
         icon: 'gift',
         label: 'Refer a friend',
         sub: 'Your code & friends',
