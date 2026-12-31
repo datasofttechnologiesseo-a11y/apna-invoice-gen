@@ -42,7 +42,7 @@
     }
 @endphp
 
-<div class="bg-white rounded-xl ring-1 ring-gray-200 p-5 sm:p-6">
+<div class="flex h-full flex-col bg-white rounded-xl ring-1 ring-gray-200 p-5 sm:p-6">
     <div class="flex items-start justify-between gap-4">
         <div>
             <div class="text-sm font-semibold text-gray-900">{{ $title }}</div>
@@ -58,7 +58,7 @@
     @if ($total <= 0)
         <div class="mt-6 py-8 text-center text-sm text-gray-500">{{ $empty }}</div>
     @else
-        <div class="mt-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6">
+        <div class="mt-5 lg:my-auto lg:pt-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6">
             <div class="relative shrink-0 w-36 h-36">
                 <svg viewBox="0 0 42 42" class="w-full h-full -rotate-90" role="img"
                      aria-label="{{ $title }}: {{ $rows->map(fn ($r) => $r['label'] . ' ' . round($r['amount']))->join(', ') }}">

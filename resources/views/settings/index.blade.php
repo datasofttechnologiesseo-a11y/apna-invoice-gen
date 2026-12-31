@@ -147,7 +147,7 @@
             @foreach ($sections as $section)
                 <section>
                     <h2 class="text-sm font-semibold text-gray-700 mb-3 px-1">{{ $section['group'] }}</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="fill-3 gap-4">
                         @foreach ($section['cards'] as $card)
                             @php $t = $tones[$card['tone']] ?? $tones['brand']; @endphp
                             <a href="{{ $card['href'] }}"

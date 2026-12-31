@@ -27,7 +27,7 @@
     ];
 @endphp
 <section id="lp-devices" aria-labelledby="lp-devices-title" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:py-16 lg:px-8">
         <x-section-head id="lp-devices-title" title="One account, on your computer and your phone" lead="Bill at the counter on your phone. Do purchases, GST returns and reports on the office computer. Both show the same books." :center="true" />
 
         <div class="mt-10 grid gap-6 lg:grid-cols-5">

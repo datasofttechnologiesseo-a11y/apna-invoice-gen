@@ -173,7 +173,7 @@
             {{-- Pinned: a copy of each favourite row, shown only once pinned. --}}
             <section x-show="favShown()" x-cloak aria-labelledby="group-favourites">
                 <h2 id="group-favourites" class="text-sm font-semibold text-gray-700 mb-2">Favourites</h2>
-                <ul class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <ul class="fill-2 gap-3">
                     @foreach ($all as $row)
                         <template x-if="isFav('{{ $row['id'] }}') && matches('{{ $row['id'] }}')">
                             @include('reports.partials.hub-row', ['row' => $row, 'suffix' => 'fav'])
@@ -186,7 +186,7 @@
                 @php $slug = \Illuminate\Support\Str::slug($group); @endphp
                 <section aria-labelledby="group-{{ $slug }}" x-show="groupShown('{{ $group }}')">
                     <h2 id="group-{{ $slug }}" class="text-sm font-semibold text-gray-700 mb-2">{{ $group }}</h2>
-                    <ul class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    <ul class="fill-2 gap-3">
                         @foreach ($rows as $row)
                             @include('reports.partials.hub-row', ['row' => $row, 'suffix' => null])
                         @endforeach

@@ -1,4 +1,4 @@
-@php $effective = '25 December 2026'; @endphp
+@php $effective = '31 December 2026'; @endphp
 <x-layouts.marketing
     title="Terms of service"
     eyebrow="Legal"
@@ -60,9 +60,9 @@
         payment, both are paused until it is settled.
     </p>
     <p>
-        Accounts registered up to 11:59 pm on 31 December 2026 (Indian time) may use the Service without the plan, and
-        without a limit on invoices and quotations, until 31 March 2027. From 1 April 2027 they need the plan to issue new invoices
-        and make new quotations; the invoices and quotations included with later accounts do not apply to them. We will
+        If your account was given a period without the plan when you registered, it keeps that period in full. The date it
+        ends is shown under Subscription. From the next day the account needs the plan to issue new invoices and make new
+        quotations, and the included invoices and quotations do not apply to it. We will
         give at least 30 days' notice before raising the price. Refunds follow our
         <a href="{{ route('pages.refund') }}">refund policy</a>.
     </p>

@@ -34,7 +34,7 @@
     ];
 @endphp
 <section id="everything" aria-labelledby="lp-all-title" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:py-16 lg:px-8">
         <x-section-head id="lp-all-title" title="Billing, GST, stock and money, in one app" lead="Works in the browser on a phone or a computer. Add it to your home screen and it opens like an app." :center="true" />
         {{-- One panel ruled like a register, rather than twelve loose cards. --}}
         <ul class="mt-10 grid gap-px overflow-hidden rounded-[1.75rem] bg-gray-200 shadow-xl shadow-brand-950/10 ring-1 ring-gray-200 sm:grid-cols-2 lg:grid-cols-4">
@@ -71,6 +71,12 @@
                             </a>
                         </li>
                     @endforeach
+                    <li>
+                        <a href="{{ route('pages.features') }}" class="group flex min-h-[48px] items-center gap-3 rounded-lg font-semibold text-accent-300 transition hover:text-accent-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-accent-950" aria-hidden="true"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M5 12h13"/></svg></span>
+                            <span class="group-hover:underline underline-offset-4">All features</span>
+                        </a>
+                    </li>
                 </ul>
             </div>
         @endif

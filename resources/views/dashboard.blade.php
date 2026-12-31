@@ -313,11 +313,11 @@
             <x-subscription-card />
 
             @if (! $isFirstRun || count($actionItems) > 0 || $setupComplete)
-            <div class="grid grid-cols-1 lg:grid-cols-3 lg:items-start gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {{-- Needs attention: one list, most urgent first. It only says
                      "nothing" when nothing is overdue, due or low. --}}
                 @php $hasSideColumn = $gstCalendar || $whoOwes->isNotEmpty(); @endphp
-                <div class="{{ $hasSideColumn ? 'lg:col-span-2' : 'lg:col-span-3' }} min-w-0 space-y-6">
+                <div class="{{ $hasSideColumn ? 'lg:col-span-2' : 'lg:col-span-3' }} fill-col min-w-0 space-y-6 lg:space-y-0">
                 <section class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden" aria-labelledby="attention-title">
                     <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-3">
                         <h2 id="attention-title" class="font-semibold text-gray-900">Needs attention</h2>
@@ -407,7 +407,7 @@
                 </div>
 
                 @if ($hasSideColumn)
-                <div class="min-w-0 space-y-6">
+                <div class="fill-col min-w-0 space-y-6 lg:space-y-0">
                 @if ($gstCalendar)
                     {{-- Last month's GST returns in filing order. Dates from ReturnPeriod. --}}
                     @php
@@ -556,7 +556,7 @@
 
                     <div class="grid lg:grid-cols-5 gap-6">
                         <div class="lg:col-span-2 min-w-0">
-                            <div x-show="view === 'sales'">
+                            <div x-show="view === 'sales'" class="h-full">
                                 <x-donut-chart
                                     title="Collection status"
                                     subtitle="Issued invoices net of credit notes, as of today"
@@ -589,7 +589,7 @@
                                     ]" />
                             </div>
 
-                            <div x-show="view === 'purchases'" x-cloak>
+                            <div x-show="view === 'purchases'" x-cloak class="h-full">
                                 <x-donut-chart
                                     title="Spend by category"
                                     subtitle="Last 12 months · including GST"

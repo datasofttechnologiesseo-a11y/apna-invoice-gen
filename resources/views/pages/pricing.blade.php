@@ -69,7 +69,7 @@
         ['Can one login be used on two computers or two phones?', 'Not at the same time. One email works on one computer and one phone. Signing in on another one signs out the earlier one. Add your staff and CA under Team, at no extra charge, so each has their own login.'],
         ['Is there a limit with the plan?', 'No. Make as many invoices and quotations as you need while the plan is active.'],
         ['What if I stop paying?', 'Your data stays yours. You can sign in, see and download every invoice, report and backup. Only new invoices and quotations wait until you renew.'],
-        ['I already use ' . $appName . '. What changes for me?', "If you registered by 31 December 2026, you pay nothing until 31 March 2027 and can make as many invoices and quotations as you need. From 1 April 2027 the plan is needed to make new ones. If you already earned lifetime access by referring a friend, you keep it and never pay."],
+        ['I already use ' . $appName . '. What changes for me?', "Nothing you were promised changes. Open Subscription in your account to see the date you are covered until. After that date the plan is needed to make new invoices and quotations. If you already earned lifetime access by referring a friend, you keep it and never pay."],
         ['Can I get a refund?', 'Double payments and wrong charges are returned in full. A first 12 month payment can be returned within 14 days. The refund policy has the details.'],
     ];
 
@@ -140,7 +140,6 @@
             <div class="flex flex-col justify-center bg-gradient-to-br from-brand-800 to-brand-950 p-7 text-white sm:p-10 lg:col-span-2">
                 <p class="font-display text-3xl font-extrabold leading-tight tracking-tight">First {{ $included }} invoices and {{ $quotes }} quotations included</p>
                 <p class="mt-3 leading-relaxed text-brand-50">Register, bill your own customers, and see if it suits your business before you pay.</p>
-                <x-early-offer class="mt-5" />
                 @auth
                     <a href="{{ route('plan.index') }}" class="{{ $cta }} mt-7 bg-accent-500 text-accent-950 hover:bg-accent-400 focus-visible:ring-accent-200">See your plan</a>
                 @else
@@ -165,16 +164,21 @@
 
         <section aria-labelledby="included-title">
             <h2 id="included-title" class="{{ $h2 }}">What you get</h2>
-            <p class="mt-3 max-w-2xl leading-relaxed text-gray-700">The same features before and after you pay. See each one with screens on the <a href="{{ route('pages.features') }}" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800">features page</a>.</p>
+            <p class="mt-3 leading-relaxed text-gray-700">The same features before and after you pay. See each one with screens on the <a href="{{ route('pages.features') }}" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800">features page</a>.</p>
+            {{-- Two stacks, a long list with a short one, so both end level. --}}
             <div class="mt-7 grid gap-5 sm:grid-cols-2">
-                @foreach ($groups as $group => $items)
-                    <div class="rounded-2xl bg-white p-6 shadow-card ring-1 ring-gray-200 sm:p-7">
-                        <h3 class="border-b border-gray-200 pb-2.5 font-display text-lg font-bold text-gray-900">{{ $group }}</h3>
-                        <ul class="mt-4 space-y-3 text-[15px] text-gray-700">
-                            @foreach ($items as $item)
-                                <li class="flex items-start gap-2.5 leading-snug"><svg class="h-5 w-5 shrink-0 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $tick }}"/></svg><span>{{ $item }}</span></li>
-                            @endforeach
-                        </ul>
+                @foreach ([0, 1] as $side)
+                    <div class="flex flex-col gap-5">
+                        @foreach (collect($groups)->filter(fn ($v, $k) => array_search($k, array_keys($groups), true) % 2 === $side) as $group => $items)
+                            <div class="flex-auto rounded-2xl bg-white p-6 shadow-card ring-1 ring-gray-200 sm:p-7">
+                                <h3 class="border-b border-gray-200 pb-2.5 font-display text-lg font-bold text-gray-900">{{ $group }}</h3>
+                                <ul class="mt-4 space-y-3 text-[15px] text-gray-700">
+                                    @foreach ($items as $item)
+                                        <li class="flex items-start gap-2.5 leading-snug"><svg class="h-5 w-5 shrink-0 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $tick }}"/></svg><span>{{ $item }}</span></li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endforeach
                     </div>
                 @endforeach
             </div>
@@ -182,7 +186,7 @@
 
         <section aria-labelledby="refer-title" class="rounded-2xl bg-gradient-to-r from-accent-100 to-accent-50 p-7 ring-1 ring-accent-200 sm:p-8">
             <h2 id="refer-title" class="font-display text-xl font-bold text-gray-900">Refer {{ config('billing.referral_friends') }} friends and get 1 month at no charge</h2>
-            <p class="mt-2 max-w-3xl leading-relaxed text-gray-800">Share your referral code from your account. {{ \App\Services\ReferralRewards::offer() }} You choose when the month starts, and the next {{ config('billing.referral_friends') }} friends give you another.</p>
+            <p class="mt-2 leading-relaxed text-gray-800">Share your referral code from your account. {{ \App\Services\ReferralRewards::offer() }} You choose when the month starts, and the next {{ config('billing.referral_friends') }} friends give you another.</p>
         </section>
 
         <section aria-labelledby="compare-title">
@@ -209,27 +213,15 @@
             </div>
         </section>
 
-        <section aria-labelledby="faq-title" class="lg:grid lg:grid-cols-3 lg:gap-12">
-            <div>
-                <h2 id="faq-title" class="{{ $h2 }}">Questions about the price</h2>
-                <p class="mt-3 leading-relaxed text-gray-700">
-                    Anything else? Call or WhatsApp
-                    <a href="tel:{{ config('seo.contact.phone_e164') }}" class="font-semibold text-gray-900 whitespace-nowrap hover:text-brand-700 tabular-nums">{{ config('seo.contact.phone_display') }}</a>,
-                    or read the <a href="{{ route('pages.refund') }}" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800">refund policy</a>
-                    and the <a href="{{ route('pages.terms') }}" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800">terms</a>.
-                </p>
-            </div>
-            <div class="mt-6 divide-y divide-gray-200 border-y border-gray-200 lg:col-span-2 lg:mt-0">
-                @foreach ($faqs as $i => [$q, $a])
-                    <details class="group" @if ($i === 0) open @endif>
-                        <summary class="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-[17px] font-semibold text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&::-webkit-details-marker]:hidden">
-                            {{ $q }}
-                            <svg class="h-5 w-5 shrink-0 text-brand-700 transition group-open:rotate-45" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/></svg>
-                        </summary>
-                        <p class="max-w-2xl pb-5 leading-relaxed text-gray-700">{{ $a }}</p>
-                    </details>
-                @endforeach
-            </div>
+        <section aria-labelledby="faq-title">
+            <h2 id="faq-title" class="{{ $h2 }}">Questions about the price</h2>
+            <p class="mt-3 leading-relaxed text-gray-700">
+                Anything else? Call or WhatsApp
+                <a href="tel:{{ config('seo.contact.phone_e164') }}" class="font-semibold text-gray-900 whitespace-nowrap hover:text-brand-700 tabular-nums">{{ config('seo.contact.phone_display') }}</a>,
+                or read the <a href="{{ route('pages.refund') }}" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800">refund policy</a>
+                and the <a href="{{ route('pages.terms') }}" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800">terms</a>.
+            </p>
+            <x-faq-columns :items="$faqs" class="mt-7" />
         </section>
 
         <x-signup-band />

@@ -15,20 +15,8 @@
     ];
 @endphp
 <section id="questions" aria-labelledby="lp-faq-title" class="scroll-mt-20 border-t border-gray-200 bg-gray-50">
-    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:grid-cols-12 lg:px-8">
-        <div class="lg:col-span-4">
-            <x-section-head id="lp-faq-title" title="Before you sign up" />
-        </div>
-        <div class="space-y-3 lg:col-span-8">
-            @foreach ($faqs as $i => [$q, $a])
-                <details class="group rounded-xl bg-white shadow-sm ring-1 ring-gray-200 open:ring-brand-200" @if ($i === 0) open @endif>
-                    <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-semibold text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&::-webkit-details-marker]:hidden">
-                        {{ $q }}
-                        <svg class="h-5 w-5 shrink-0 text-brand-700 transition group-open:rotate-45" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/></svg>
-                    </summary>
-                    <p class="px-5 pb-5 text-[15px] leading-relaxed text-gray-600">{{ $a }}</p>
-                </details>
-            @endforeach
-        </div>
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:px-8 lg:py-16">
+        <x-section-head id="lp-faq-title" title="Before you sign up" />
+        <x-faq-columns :items="$faqs" class="mt-8" />
     </div>
 </section>

@@ -15,7 +15,7 @@
     ];
 @endphp
 <section id="pricing" aria-labelledby="lp-included-title" class="scroll-mt-20 bg-gradient-to-b from-brand-50 to-white">
-    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:grid-cols-12 lg:gap-12 lg:px-8">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:py-14 lg:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8">
         {{-- The price --}}
         <div class="lg:col-span-4">
             <div class="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-brand-800 to-brand-950 p-7 text-white shadow-2xl shadow-brand-950/25 sm:p-8">
@@ -26,7 +26,6 @@
                     <span class="mt-1 block text-brand-50">per month, GST included</span>
                 </p>
                 <p class="relative mt-3 text-sm leading-relaxed text-brand-50">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account. No card required.</p>
-                <x-early-offer class="relative mt-4" />
                 @guest
                     <a href="#signup" data-lp-signup class="relative mt-6 flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 font-semibold text-brand-800 shadow-sm transition hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
                 @endguest

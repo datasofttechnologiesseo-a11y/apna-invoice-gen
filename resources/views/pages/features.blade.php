@@ -35,8 +35,9 @@
         ],
         [
             'more' => ['whatsapp-invoice'],
-            'id' => 'payments', 'title' => 'Share and get paid', 'screen' => 'm-invoice-view.webp', 'mobile' => true,
-            'alt' => 'An issued invoice on a phone, with share and payment buttons',
+            'id' => 'payments', 'title' => 'Share and get paid', 'screen' => 'invoices.webp', 'url' => 'apnainvoice.com/invoices',
+            'alt' => 'The invoice list with what is paid, not yet due and overdue',
+            'phone' => ['m-invoice-view.webp', 'An issued invoice on a phone, with share and payment buttons'],
             'intro' => 'Send the bill the way your customer prefers, and keep track of what has come in.',
             'features' => [
                 ['WhatsApp, email or a link', 'WhatsApp opens with the message ready. Email goes with the PDF. A link stays valid for 30 days.'],
@@ -218,7 +219,7 @@
         <h2 id="directory-title" class="text-balance font-display text-[1.7rem] md:text-[2.2rem] font-extrabold leading-tight tracking-tight text-gray-900">Find what you need</h2>
         @foreach (config('feature_pages.groups') as $group => $groupTitle)
             <h3 class="mt-8 font-semibold text-gray-600">{{ $groupTitle }}</h3>
-            <ul class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul class="fill-3 mt-3 gap-4">
                 @foreach (array_keys(array_filter(config('feature_pages.pages'), fn ($f) => $f['group'] === $group)) as $slug)
                     <li><x-feature-card :slug="$slug" /></li>
                 @endforeach
@@ -230,7 +231,7 @@
     {{-- Who it is for --}}
     <section aria-labelledby="who-title" class="mt-10 md:mt-12">
         <h2 id="who-title" class="text-balance font-display text-[1.7rem] md:text-[2.2rem] font-extrabold leading-tight tracking-tight text-gray-900">Made for your kind of business</h2>
-        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 sm:max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-5">
             @foreach ($businesses as [$who, $what])
                 <div class="rounded-2xl bg-white shadow-card ring-1 ring-gray-200 p-5">
                     <h3 class="font-semibold text-gray-900 leading-snug">{{ $who }}</h3>
@@ -251,36 +252,57 @@
         </ul>
     </nav>
 
-    {{-- Each area: the real screen beside the details, alternating sides. --}}
+    {{-- Each area: the title and its first three points beside the real screen,
+         alternating sides, then the rest across the full width. --}}
     @foreach ($sections as $i => $s)
         <section id="{{ $s['id'] }}" class="scroll-mt-20 pt-10 md:pt-14" aria-labelledby="{{ $s['id'] }}-title">
-            <div class="grid items-start gap-6 lg:gap-8 {{ ! empty($s['mobile']) ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : ($i % 2 === 1 ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]') }}">
-                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-2' : '' }}">
+            <div class="grid items-center gap-6 lg:grid-cols-12 lg:gap-10">
+                <div class="min-w-0 lg:col-span-6 {{ $i % 2 === 1 ? 'lg:order-2' : '' }}">
                     <h2 id="{{ $s['id'] }}-title" class="text-balance font-display text-[1.7rem] md:text-[2.2rem] font-extrabold leading-tight tracking-tight text-gray-900">{{ $s['title'] }}</h2>
-                    <p class="mt-2 text-gray-600 text-[1.0625rem] leading-relaxed">{{ $s['intro'] }}</p>
-                    <dl class="mt-6 grid gap-3 sm:grid-cols-2">
-                        @foreach ($s['features'] as [$name, $body])
-                            <div class="sm:odd:last:col-span-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 transition hover:shadow-md hover:ring-brand-300">
-                                <dt class="flex items-start gap-2.5 font-semibold leading-snug text-gray-900">
-                                    <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700" aria-hidden="true"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
-                                    {{ $name }}
-                                </dt>
-                                <dd class="mt-1.5 text-sm text-gray-600 leading-relaxed">{{ $body }}</dd>
+                    <p class="mt-3 text-gray-600 text-lg leading-relaxed">{{ $s['intro'] }}</p>
+                    <dl class="mt-5 space-y-4">
+                        @foreach (array_slice($s['features'], 0, 3) as [$name, $body])
+                            <div class="flex items-start gap-3">
+                                <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand-600 text-white" aria-hidden="true"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                                <div class="min-w-0">
+                                    <dt class="font-semibold leading-snug text-gray-900">{{ $name }}</dt>
+                                    <dd class="mt-0.5 leading-relaxed text-gray-600">{{ $body }}</dd>
+                                </div>
                             </div>
                         @endforeach
                     </dl>
                     @if ($s['more'])
-                        <ul class="mt-6 flex flex-wrap gap-2" aria-label="More about {{ $s['title'] }}">
+                        <ul class="mt-5 flex flex-wrap gap-2" aria-label="More about {{ $s['title'] }}">
                             @foreach ($s['more'] as $slug)
                                 <li><a href="{{ route('pages.feature', $slug) }}" class="inline-flex min-h-[40px] items-center rounded-full bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 transition hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">{{ config("feature_pages.pages.$slug.nav") }}</a></li>
                             @endforeach
                         </ul>
                     @endif
                 </div>
-                <div class="min-w-0 {{ $i % 2 === 1 && empty($s['mobile']) ? 'lg:order-1' : '' }} lg:sticky lg:top-24">
-                    <x-stage :tone="['teal', 'amber', 'green', 'blue'][$i % 4]" class="p-4 sm:p-7"><x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url'] ?? null" :mobile="! empty($s['mobile'])" /></x-stage>
+                <div class="min-w-0 lg:col-span-6">
+                    <x-stage :tone="['teal', 'amber', 'green', 'blue'][$i % 4]" class="p-4 sm:p-7">
+                        @if (! empty($s['phone']))
+                            <div class="relative pb-[8%] pr-[8%]">
+                                <x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url']" />
+                                <x-screen :src="$s['phone'][0]" :alt="$s['phone'][1]" :mobile="true" sizes="(min-width: 640px) 150px, 25vw" class="absolute bottom-0 right-0 !w-[24%] !max-w-[150px]" />
+                            </div>
+                        @else
+                            <x-screen :src="$s['screen']" :alt="$s['alt']" :url="$s['url'] ?? null" />
+                        @endif
+                    </x-stage>
                 </div>
             </div>
+            <dl class="fill-3 mt-6 gap-3 md:mt-8 md:gap-4">
+                @foreach (array_slice($s['features'], 3) as [$name, $body])
+                    <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 transition hover:shadow-md hover:ring-brand-300 sm:p-5">
+                        <dt class="flex items-start gap-2.5 font-semibold leading-snug text-gray-900">
+                            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700" aria-hidden="true"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                            {{ $name }}
+                        </dt>
+                        <dd class="mt-1.5 text-sm text-gray-600 leading-relaxed">{{ $body }}</dd>
+                    </div>
+                @endforeach
+            </dl>
         </section>
     @endforeach
 

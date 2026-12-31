@@ -443,11 +443,6 @@
                             </select>
                             <x-input-error :messages="$errors->get('expense_category')" for="expense_category" class="mt-1" />
                         </div>
-                        <div>
-                            <x-input-label for="notes" value="Notes" />
-                            <textarea id="notes" name="notes" rows="2" maxlength="1000" class="mt-1 {{ $field }}">{{ old('notes', $bill->notes) }}</textarea>
-                            <x-input-error :messages="$errors->get('notes')" for="notes" class="mt-1" />
-                        </div>
                     </div>
 
                     <div class="bg-white p-4 sm:p-6 rounded-xl ring-1 ring-gray-200 shadow-sm">
@@ -523,6 +518,11 @@
                             @if ($isEdit)
                                 <p class="mt-2 text-xs text-gray-500">Manage recorded payments on the purchase invoice page.</p>
                             @endif
+                        </div>
+                        <div class="mt-5 border-t border-gray-100 pt-4">
+                            <x-input-label for="notes" value="Notes" />
+                            <textarea id="notes" name="notes" rows="2" maxlength="1000" class="mt-1 {{ $field }}">{{ old('notes', $bill->notes) }}</textarea>
+                            <x-input-error :messages="$errors->get('notes')" for="notes" class="mt-1" />
                         </div>
                     </div>
                 </div>

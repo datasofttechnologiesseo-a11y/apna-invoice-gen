@@ -345,19 +345,20 @@ class MonthlyPlanTest extends TestCase
         $this->actingAs($staff->fresh())->get(route('quotations.create'))->assertRedirect(route('quotations.index'))->assertSessionHas('error');
     }
 
-    public function test_the_public_offer_shows_until_the_end_of_2026_only(): void
+    /** The owner withdrew the "register by 31 December 2026" offer; accounts that already have it keep it. */
+    public function test_no_public_page_mentions_the_withdrawn_offer(): void
     {
         auth()->logout();
-        $line = 'Register by 31 December 2026 and pay nothing until 31 March 2027.';
-        $this->travelTo('2026-12-31 23:59:00');
-        foreach (['/', '/pricing', '/register'] as $url) {
-            $this->get($url)->assertOk()->assertSee($line);
-        }
-        $this->travelTo('2027-01-01 00:00:00');
-        foreach (['/', '/pricing', '/register'] as $url) {
-            $this->get($url)->assertOk()->assertDontSee('data-early-offer', false);
+        foreach (['2026-12-31 20:00:00', '2027-01-05 10:00:00'] as $now) {
+            $this->travelTo($now);
+            foreach (['/', '/start', '/pricing', '/register', '/faq', '/terms', '/how-to-use', '/features'] as $url) {
+                $html = html_entity_decode(strip_tags($this->get($url)->assertOk()->content()));
+                $this->assertDoesNotMatchRegularExpression('/register(ed)? (by|up to|before)|pay nothing until|31 March 2027|1 April 2027/i', $html, $url);
+            }
         }
         $this->get('/pricing')->assertSee('First 5 invoices and 5 quotations included');
+        // The handbook on the website and its PDF are both made from this file.
+        $this->assertDoesNotMatchRegularExpression('/31 March 2027|1 April 2027|31 December 2026/', file_get_contents(config_path('handbook.php')));
     }
 
     public function test_all_businesses_of_an_owner_count_together_and_staff_are_told_to_ask(): void

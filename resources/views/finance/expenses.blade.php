@@ -8,7 +8,7 @@
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div class="max-sm:-order-2 max-sm:flex-1 min-w-0">
                 <h1 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight">Expenses</h1>
-                <p class="text-sm text-gray-500 mt-1">{{ $expenses->total() }} entries · {{ $periodLabel }}</p>
+                <p class="text-sm text-gray-500 mt-1">{{ $expenses->total() }} {{ Str::plural('entry', $expenses->total()) }} · {{ $periodLabel }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 max-sm:contents">
                 <a href="{{ route('finance.cash-memos.index') }}" class="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-white ring-1 ring-gray-300 text-gray-800 hover:bg-gray-50 text-sm font-semibold rounded-md whitespace-nowrap">
@@ -173,7 +173,7 @@
                 <div class="w-[42%] sm:w-auto">
                     <label for="exp-category" class="{{ $fieldLabel }}">Category</label>
                     <select id="exp-category" name="category" onchange="this.form.submit()" class="w-full sm:w-auto h-10 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600">
-                        <option value="">All categories</option>
+                        <option value="">All</option>
                         @foreach (config('expense_categories') as $key => $cfg)
                             <option value="{{ $key }}" @selected(request('category') === $key)>{{ $cfg['label'] }}</option>
                         @endforeach
@@ -338,7 +338,7 @@
                         @if ($summary['count'] > 0)
                             <tfoot class="bg-gray-50 print:bg-white">
                                 <tr class="font-bold border-t-2 border-gray-300">
-                                    <td colspan="3" class="stack-head px-3 py-3 text-right text-sm text-gray-700">Total ({{ \App\Support\IndianNumber::format($summary['count'], 0) }} entries)</td>
+                                    <td colspan="3" class="stack-head px-3 py-3 text-right text-sm text-gray-700">Total ({{ \App\Support\IndianNumber::format($summary['count'], 0) }} {{ Str::plural('entry', $summary['count']) }})</td>
                                     <td data-label="Amount" class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees($summary['taxable']) }}</td>
                                     <td data-label="GST" class="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">₹{{ rupees($summary['gst']) }}</td>
                                     <td class="stack-head px-3 py-3" colspan="2"><span class="text-xs font-normal text-gray-500">Including GST</span> <span class="font-mono tabular-nums text-gray-900 whitespace-nowrap">₹{{ rupees($summary['cash_out']) }}</span></td>

@@ -12,6 +12,12 @@ export default {
 
     theme: {
         extend: {
+            // Page widths grow on Full HD and larger screens instead of
+            // leaving wide empty sides. Unchanged below about 1,600 px.
+            maxWidth: {
+                '6xl': 'clamp(72rem, 71vw, 86rem)',
+                '7xl': 'clamp(80rem, 78vw, 96rem)',
+            },
             // The smallest text anyone reads: 12px on a desktop (15px root),
             // 12.8px on a phone (16px root). Tailwind's 0.75rem gave 11.25px.
             fontSize: {

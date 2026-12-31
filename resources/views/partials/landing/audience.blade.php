@@ -70,7 +70,7 @@
     ];
 @endphp
 <section aria-labelledby="lp-who-title" class="bg-white" x-data="{ tab: @js($first) }">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:py-16 lg:px-8">
         <x-section-head id="lp-who-title" title="For every kind of Indian business" lead="One person or a team, goods or services, one state or many. The same account fits how you bill." :center="true" />
 
         {{-- One large card per kind of business, all in view on every screen. --}}
