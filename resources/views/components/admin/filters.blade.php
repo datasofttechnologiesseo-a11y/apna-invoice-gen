@@ -4,7 +4,7 @@
 <form method="GET" action="{{ route($route) }}" class="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-gray-200 bg-white p-3 sm:flex sm:flex-wrap sm:items-center">
     <input type="search" name="search" value="{{ request('search') }}" placeholder="{{ $placeholder }}" aria-label="{{ $placeholder }}" class="{{ $field }} col-span-2 sm:w-72">
     @foreach ($selects as $name => [$label, $choices])
-        <select name="{{ $name }}" aria-label="{{ $label }}" onchange="this.form.submit()" class="{{ $field }} sm:w-auto">
+        <select name="{{ $name }}" aria-label="{{ $label }}" onchange="this.form.submit()" class="{{ $field }} max-[359px]:col-span-2 sm:w-auto">
             <option value="">{{ $label }}</option>
             @foreach ($choices as $value => $text)
                 <option value="{{ $value }}" @selected((string) request($name) === (string) $value)>{{ $text }}</option>

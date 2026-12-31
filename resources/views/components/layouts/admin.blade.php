@@ -25,7 +25,7 @@
         ['label' => 'Invoices',  'href' => route('admin.invoices'),  'active' => request()->routeIs('admin.invoices'),         'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
         ['label' => 'Companies', 'href' => route('admin.companies'), 'active' => request()->routeIs('admin.companies'),        'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'],
         ['label' => 'Customers', 'href' => route('admin.customers'), 'active' => request()->routeIs('admin.customers'),        'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
-        ['label' => 'Subscriptions', 'href' => route('admin.plan-payments.index'), 'active' => request()->routeIs('admin.plan-payments*'), 'icon' => 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'],
+        ['label' => 'Subscriptions', 'href' => route('admin.subscriptions.index'), 'active' => request()->routeIs('admin.subscriptions*', 'admin.plan-payments*'), 'count' => \App\Models\PlanPayment::where('status', 'pending')->count(), 'icon' => 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'],
         ['label' => 'Breaches',  'href' => route('admin.breaches.index'), 'active' => request()->routeIs('admin.breaches*'),  'icon' => 'M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.48 0L3.16 16.25A2 2 0 005 19z'],
     ];
 @endphp
@@ -83,6 +83,9 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}"/>
                     </svg>
                     <span>{{ $item['label'] }}</span>
+                    @if (! empty($item['count']))
+                        <span class="ml-auto min-w-[1.5rem] rounded-full bg-accent-500 px-1.5 py-0.5 text-center text-xs font-bold text-accent-950 tabular-nums" title="Payments to check">{{ $item['count'] }}<span class="sr-only"> payments to check</span></span>
+                    @endif
                 </a>
             @endforeach
 
@@ -160,6 +163,9 @@
         {{-- Session status --}}
         @if (session('status'))
             <div class="mx-4 sm:mx-6 lg:mx-8 mt-4 p-3 bg-money-50 border border-money-200 text-money-800 rounded text-sm" role="status">{{ session('status') }}</div>
+        @endif
+        @if (session('error') && ! request()->routeIs('admin.blog.*'))
+            <div class="mx-4 sm:mx-6 lg:mx-8 mt-4 p-3 bg-danger-50 border border-danger-200 text-danger-800 rounded text-sm" role="alert">{{ session('error') }}</div>
         @endif
 
         {{-- Page content --}}

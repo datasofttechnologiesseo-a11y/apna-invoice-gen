@@ -6,7 +6,7 @@
     cover opens the video on YouTube.
 --}}
 @php
-    ['id' => $id, 'title' => $title, 'length' => $length] = config('tutorial');
+    ['id' => $id, 'title' => $title, 'length' => $length, 'minutes' => $minutes] = config('tutorial');
 @endphp
 <div id="video" {{ $attributes->merge(['class' => 'min-w-0 scroll-mt-6']) }}
      x-data="{ on: false, away: false, closed: false }"
@@ -45,7 +45,7 @@
         </div>
     </div>
     <p class="mt-3 flex flex-wrap items-center justify-between gap-x-4 text-sm text-brand-50">
-        <span>Video tutorial in Hindi, {{ (int) $length }} minutes</span>
+        <span>Video tutorial in Hindi, {{ $minutes }} minutes</span>
         <a href="https://www.youtube.com/watch?v={{ $id }}" target="_blank" rel="noopener" class="inline-flex min-h-[44px] items-center font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">Open on YouTube</a>
     </p>
 </div>

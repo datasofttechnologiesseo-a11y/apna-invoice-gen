@@ -122,7 +122,7 @@
                 <span class="min-w-0">
                     <span lang="hi" class="block text-sm font-semibold text-brand-700">पूरा ट्यूटोरियल हिंदी में</span>
                     <span class="mt-0.5 block font-display text-[1.0625rem] font-bold leading-snug text-gray-900 group-hover:text-brand-700">See how it works before you sign up</span>
-                    <span class="mt-0.5 block text-sm text-gray-600">{{ (int) config('tutorial.length') }}-minute video</span>
+                    <span class="mt-0.5 block text-sm text-gray-600">{{ config('tutorial.minutes') }}-minute video</span>
                 </span>
             </a>
         </div>

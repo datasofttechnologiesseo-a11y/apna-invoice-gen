@@ -612,8 +612,9 @@ class MonthlyPlanTest extends TestCase
             '2027-02-11' => 'Your Apna Invoice subscription ended on 10 Feb 2027',
         ], $sent);
 
-        $this->actingAs($this->admin())->get(route('admin.plan-payments.index', ['status' => 'renewals']))->assertOk()
-            ->assertSee($this->user->email)->assertSee('Ended 10 Feb 2027');
+        $this->actingAs($this->admin())->get(route('admin.plan-payments.index', ['status' => 'renewals']))->assertRedirect(route('admin.subscriptions.index', ['group' => 'ending']));
+        $this->get(route('admin.subscriptions.index', ['group' => 'ended']))->assertOk()
+            ->assertSee($this->user->email)->assertSee('10 Feb 2027');
         $this->actingAs($this->user->fresh());
         app()->forgetScopedInstances();
         $this->issue(5);

@@ -204,6 +204,22 @@ class User extends Authenticatable
             || in_array(strtolower((string) $this->email), $allow, true);
     }
 
+    public function planPayments(): HasMany
+    {
+        return $this->hasMany(PlanPayment::class);
+    }
+
+    public function planReminders(): HasMany
+    {
+        return $this->hasMany(PlanReminder::class);
+    }
+
+    /** Leaves out team members: they work in someone else's business and have no subscription of their own. */
+    public function scopeOwnAccounts(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->where(fn ($q) => $q->has('companies')->orWhereDoesntHave('memberships'));
+    }
+
     public function referralsMade(): HasMany
     {
         return $this->hasMany(Referral::class, 'referrer_user_id');
