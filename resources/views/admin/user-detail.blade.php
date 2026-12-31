@@ -1,5 +1,6 @@
 <x-layouts.admin title="{{ $user->name }}" subtitle="{{ $user->email }} · Registered {{ $user->created_at->format('d M Y, h:i A') }}">
     <x-slot:action>
+        <a href="{{ route('admin.messages.create', ['user' => $user->id]) }}" class="inline-flex items-center min-h-[40px] px-4 py-2 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-800 shadow-sm hover:border-brand-400 hover:text-brand-800">Send message</a>
         @if (! $user->isSuperAdmin() && $user->id !== auth()->id())
             <form method="POST" action="{{ route('admin.users.impersonate', $user) }}"
                   onsubmit="return confirm(@js('Log in as ' . $user->name . '? You can return to your own account anytime.'))">

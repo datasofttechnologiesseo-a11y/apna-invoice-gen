@@ -66,6 +66,7 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'terms_accepted' => ['accepted'],
             'marketing_opt_in' => ['nullable', 'boolean'],
+            'whatsapp_opt_in' => ['nullable', 'boolean'],
             'referral_code' => AccountCreator::codeRules(),
             'cf-turnstile-response' => ['nullable', 'string', new TurnstileValid($request->ip())],
         ], [
@@ -90,6 +91,7 @@ class RegisteredUserController extends Controller
             'phone' => $phone,
             'password' => Hash::make($request->password),
             'marketing_opt_in' => $request->boolean('marketing_opt_in'),
+            'whatsapp_opt_in' => $request->boolean('whatsapp_opt_in'),
             'referral_code' => $referralCode,
             'otp_hash' => Hash::make($code),
             'expires_at' => now()->addMinutes((int) config('otp.ttl_minutes', 10))->timestamp,
@@ -164,6 +166,7 @@ class RegisteredUserController extends Controller
             // continuing with Google" alone is not a clear affirmative act.
             'terms_accepted' => ['accepted'],
             'marketing_opt_in' => ['nullable', 'boolean'],
+            'whatsapp_opt_in' => ['nullable', 'boolean'],
         ], [
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
@@ -173,6 +176,7 @@ class RegisteredUserController extends Controller
 
         $reg['phone'] = $otp->normalizeIndianMobile($request->phone);
         $reg['marketing_opt_in'] = $request->boolean('marketing_opt_in');
+        $reg['whatsapp_opt_in'] = $request->boolean('whatsapp_opt_in');
 
         // This path is only reached after Google OAuth, where the email is
         // already verified — so no OTP is needed. Create the account now with

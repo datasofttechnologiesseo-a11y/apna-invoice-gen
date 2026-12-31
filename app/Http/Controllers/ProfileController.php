@@ -105,6 +105,7 @@ class ProfileController extends Controller implements HasMiddleware
         return view('profile.privacy', [
             'user' => $user,
             'marketingConsent' => $user->marketingConsentGiven(),
+            'whatsappConsent' => $user->agreedTo('whatsapp'),
             'consents' => $user->consents()->orderByDesc('id')->limit(50)->get(),
         ]);
     }
@@ -118,15 +119,21 @@ class ProfileController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'marketing_opt_in' => ['required', 'boolean'],
+            'channel' => ['nullable', 'in:email,whatsapp'],
         ]);
+        $channel = $data['channel'] ?? 'email';
 
         UserConsent::record(
             $request->user()->id,
-            'marketing',
+            \App\Models\User::consentType($channel),
             (bool) $data['marketing_opt_in'],
             'privacy_center',
             $request,
         );
+
+        if ($channel === 'whatsapp') {
+            return back()->with('status', $data['marketing_opt_in'] ? 'You will get news and offers on WhatsApp.' : 'No more news and offers on WhatsApp.');
+        }
 
         return back()->with('status', $data['marketing_opt_in']
             ? 'Subscribed to product and offer emails.'

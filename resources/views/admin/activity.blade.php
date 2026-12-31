@@ -3,8 +3,9 @@
         $names = [
             'admin.opened' => 'Panel opened', 'admin.locked' => 'Panel locked', 'admin.code_wrong' => 'Wrong code',
             'admin.impersonate.start' => 'Opened a customer account', 'admin.impersonate.stop' => 'Left a customer account', 'admin.user.password_reset' => 'Password reset',
-            'plan.payment_approved' => 'Payment confirmed', 'plan.payment_rejected' => 'Payment not found', 'plan.months_added' => 'Months added', 'plan.reminder_sent' => 'Reminder sent',
+            'plan.payment_approved' => 'Payment confirmed', 'plan.payment_rejected' => 'Payment not found', 'plan.payment_refunded' => 'Refund recorded', 'plan.months_added' => 'Months added', 'plan.reminder_sent' => 'Reminder sent',
             'admin.users.exported' => 'Users downloaded', 'admin.subscriptions.exported' => 'Subscriptions downloaded',
+            'admin.message.sent' => 'Message sent', 'admin.message.stopped' => 'Message stopped',
             'blog.post.created' => 'Post created', 'blog.post.updated' => 'Post changed', 'blog.post.deleted' => 'Post deleted', 'blog.post.toggled' => 'Post published or hidden',
             'admin.breach.logged' => 'Data breach logged', 'admin.breach.updated' => 'Data breach updated', 'admin.breach.notified' => 'Data breach notice recorded',
         ];

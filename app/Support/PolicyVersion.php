@@ -13,7 +13,7 @@ class PolicyVersion
 {
     public const TERMS = '2026-04-24';
 
-    public const PRIVACY = '2026-04-24';
+    public const PRIVACY = '2026-12-31';
 
     public const COOKIES = '2026-04-24';
 
@@ -23,7 +23,7 @@ class PolicyVersion
         return match ($consentType) {
             'terms' => self::TERMS,
             'privacy' => self::PRIVACY,
-            'marketing' => self::PRIVACY,
+            'marketing', 'marketing_whatsapp' => self::PRIVACY,
             'cookies_analytics', 'cookies_marketing' => self::COOKIES,
             default => 'unversioned',
         };

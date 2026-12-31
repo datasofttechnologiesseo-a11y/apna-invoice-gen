@@ -117,7 +117,7 @@ class AccountPrivacyJourneyTest extends TestCase
         $this->assertSame('marketing', $withdrawal->consent_type);
         $this->assertFalse((bool) $withdrawal->given);
         $this->assertSame('privacy_center', $withdrawal->context);
-        $this->assertSame('2026-04-24', $withdrawal->policy_version);
+        $this->assertSame('2026-12-31', $withdrawal->policy_version);
         $this->assertSame('127.0.0.1', $withdrawal->ip_address);
         $this->assertSame('2026-10-12 11:00:00', $withdrawal->created_at->format('Y-m-d H:i:s'));
         // The sign-up decision is still on record, unchanged.

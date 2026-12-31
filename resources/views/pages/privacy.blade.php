@@ -1,4 +1,4 @@
-@php $effective = '25 December 2026'; @endphp
+@php $effective = '31 December 2026'; @endphp
 <x-layouts.marketing
     title="Privacy policy under the DPDP Act, 2023"
     eyebrow="Legal"
@@ -30,6 +30,7 @@
     <ul>
         <li>To operate, secure, and improve the Service.</li>
         <li>To communicate about your account, updates, and security notices.</li>
+        <li>To send product news and offers by email or WhatsApp, only if you agreed to it. Every such email has an unsubscribe link, and on WhatsApp you can reply STOP.</li>
         <li>To meet legal and tax obligations.</li>
         <li>For product analytics (aggregated, never sold).</li>
     </ul>
