@@ -274,16 +274,41 @@ class DashboardController extends Controller
         abort_if($user->isSuperAdmin(), 403, 'Cannot reset another super admin\'s password.');
 
         $data = $request->validate([
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
         ]);
 
-        $user->forceFill(['password' => Hash::make($data['password'])])->save();
+        $user->forceFill(['password' => Hash::make($data['password']), 'remember_token' => \Illuminate\Support\Str::random(60)])->save();
+        // Whoever used the old password is out everywhere, and the owner is told.
+        $user->tokens()->delete();
+        $user->endOtherBrowserSessions();
+        \App\Support\SignInLimit::newPassword($user->email);
+        \App\Mail\AccountSafetyMail::passwordChanged($user);
 
         AuditLog::record('admin.user.password_reset',
             "{$request->user()->name} reset the password for {$user->name} (#{$user->id})", $user);
 
         return redirect()->route('admin.users.show', $user)
             ->with('status', "Password reset for {$user->name}.");
+    }
+
+    /** Who did what in the panel, and from where. */
+    public function activity(Request $request): View
+    {
+        $kinds = [
+            'access' => ['Opening the panel', ['admin.opened', 'admin.locked', 'admin.code_wrong']],
+            'accounts' => ['Customer accounts', ['admin.impersonate.start', 'admin.impersonate.stop', 'admin.user.password_reset']],
+            'money' => ['Subscriptions', ['plan.payment_approved', 'plan.payment_rejected', 'plan.payment_refunded', 'plan.months_added', 'plan.reminder_sent']],
+            'downloads' => ['Downloads', ['admin.users.exported', 'admin.subscriptions.exported']],
+            'blog' => ['Blog', ['blog.post.created', 'blog.post.updated', 'blog.post.deleted', 'blog.post.toggled']],
+            'breaches' => ['Data breaches', ['admin.breach.logged', 'admin.breach.updated', 'admin.breach.notified']],
+        ];
+        $kind = isset($kinds[$request->query('kind')]) ? $request->query('kind') : null;
+        $entries = AuditLog::with('user:id,name,email')
+            ->whereIn('action', $kind ? $kinds[$kind][1] : array_merge(...array_column($kinds, 1)))
+            ->when((string) $request->query('search'), fn ($q, $s) => $q->where(fn ($w) => $w->whereLiteralLike('summary', $s)->orWhereLiteralLike('ip_address', $s)))
+            ->orderByDesc('id')->simplePaginate(40)->withQueryString();
+
+        return view('admin.activity', compact('entries', 'kinds', 'kind'));
     }
 
     public function stopImpersonate(Request $request): RedirectResponse

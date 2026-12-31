@@ -7,12 +7,14 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * www.apnainvoice.com answers with the same pages as apnainvoice.com, which
- * splits what Google knows about the site between two addresses. Public pages
- * asked for on www go to the address in APP_URL instead.
+ * www.apnainvoice.com answers with the same pages as apnainvoice.com. A page
+ * asked for on www goes to the address in APP_URL instead.
  *
- * Deliberately narrow, so no customer is affected:
- *  - only the home page, the marketing pages and the blog;
+ * Every page, sign-up and login above all: every form is sent to the address
+ * in APP_URL (AppServiceProvider), and a visitor's session belongs to the
+ * address the page was opened on. A form opened on www was always refused with
+ * "Session expired", so nobody could register or log in there.
+ *
  *  - never someone signed in on www (their session belongs to that host);
  *  - never a signed link: a shared invoice is signed together with its host.
  * The redirect is not kept by the browser, so a person who signs in on www
@@ -29,7 +31,6 @@ class CanonicalHost
             && ($request->isMethod('GET') || $request->isMethod('HEAD'))
             && $request->getHost() === 'www.' . $host
             && ! $request->has('signature')
-            && ($request->path() === '/' || $request->routeIs('pages.*', 'blog.*'))
             && $request->user() === null) {
             $to = rtrim((string) config('app.url'), '/') . $request->getRequestUri();
 

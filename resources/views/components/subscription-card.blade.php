@@ -12,7 +12,7 @@
     $card = match ($plan['state']) {
         'notice' => ['Full access', 'Nothing to pay until ' . $day($plan['notice_until']),
             'Make as many invoices and quotations as you like. From ' . $day($plan['notice_until']->copy()->addDay()) . " a subscription is ₹{$price} a month, GST included.",
-            $daysTo($plan['notice_until']) <= (int) config('billing.notice_days') ? 'Subscribe' : 'See the subscription', $plan['notice_until']],
+            'Subscribe', $plan['notice_until']],
         'included' => ['Included', "{$plan['left']} of {$plan['included']} invoices and {$plan['quotes_left']} of {$plan['quotes_included']} quotations left",
             "They come with your account. After them a subscription is ₹{$price} a month, GST included.", 'Subscribe', null],
         'paid' => [$soon ? 'Ends soon' : 'Active', 'Subscription active until ' . $day($plan['ends_on']),
@@ -48,7 +48,7 @@
             <p class="mt-3 shrink-0 sm:mt-0 sm:text-center"><span class="font-display text-2xl font-extrabold tabular-nums text-gray-900">{{ $left }}</span> <span class="text-sm text-gray-600 sm:block">{{ \Illuminate\Support\Str::plural('day', $left) }} left</span></p>
         @endif
         <a href="{{ route('plan.index') }}" @class(['mt-4 inline-flex min-h-[44px] w-full shrink-0 items-center justify-center rounded-lg px-5 text-sm font-semibold sm:mt-0 sm:w-auto',
-            'bg-brand-700 text-white hover:bg-brand-800' => $urgent || $plan['state'] === 'included',
-            'bg-white text-brand-800 ring-1 ring-gray-300 hover:bg-gray-50' => ! $urgent && $plan['state'] !== 'included'])>{{ $button }}</a>
+            'bg-brand-700 text-white hover:bg-brand-800' => $urgent || in_array($plan['state'], ['included', 'notice'], true),
+            'bg-white text-brand-800 ring-1 ring-gray-300 hover:bg-gray-50' => ! $urgent && ! in_array($plan['state'], ['included', 'notice'], true)])>{{ $button }}</a>
     </section>
 @endif

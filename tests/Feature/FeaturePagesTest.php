@@ -92,9 +92,15 @@ class FeaturePagesTest extends TestCase
             ->assertStatus(301)->assertHeader('Location', 'https://apnainvoice.com/features/gstr-1?gclid=abc');
         $this->get('https://www.apnainvoice.com/')->assertStatus(301);
 
-        // The main address, sign-in and sign-up, and signed links stay put.
+        // Every form is sent to the main address, so a form opened on www was
+        // always refused with "Session expired".
+        foreach (['register', 'login', 'forgot-password', 'register?ref=AI-ABCD'] as $page) {
+            $this->get('https://www.apnainvoice.com/' . $page)->assertStatus(301)->assertHeader('Location', 'https://apnainvoice.com/' . $page);
+        }
+
+        // The main address and signed links stay put.
         $this->get('https://apnainvoice.com/features')->assertOk();
-        $this->get('https://www.apnainvoice.com/login')->assertOk();
+        $this->get('https://apnainvoice.com/register')->assertOk();
         $this->get('https://www.apnainvoice.com/pricing?signature=abc')->assertOk();
 
         // Someone signed in on www keeps their session.

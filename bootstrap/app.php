@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'super-admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
+            'admin-code' => \App\Http\Middleware\ConfirmAdmin::class,
             'team' => \App\Http\Middleware\ActAsTeamMember::class,
             'once' => \App\Http\Middleware\ReplayRepeatedRequest::class,
         ]);
@@ -65,4 +66,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // The password of a locked bank statement never goes into the session.
         $exceptions->dontFlash(['statement_password']);
+        // A sign-up or login page left open too long comes back filled in, to
+        // be sent again, instead of a dead end that says "Session expired".
+        $exceptions->render(fn (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request)
+            => $e->getStatusCode() === 419 ? \App\Support\StaleForm::back($request) : null);
     })->create();

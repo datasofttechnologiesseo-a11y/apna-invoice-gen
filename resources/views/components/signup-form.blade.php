@@ -66,9 +66,16 @@
 
         <div class="{{ $compact ? 'mt-4' : 'mt-5' }}">
             <x-input-label :for="$id('password')" :value="__('Password *')" class="font-semibold text-gray-800" />
-            <x-password-input :id="$id('password')" name="password" autocomplete="new-password" minlength="8" :aria-describedby="$id('password-hint')" class="min-h-[44px] !rounded-lg" />
+            <x-password-input :id="$id('password')" name="password" autocomplete="new-password" minlength="8" :aria-describedby="$id('password-hint')" class="min-h-[44px] !rounded-lg" oninput="this.form.password_confirmation.oninput()" />
             <p id="{{ $id('password-hint') }}" class="{{ $hint }}">At least 8 characters.{{ $compact ? '' : ' A mix of letters, numbers and symbols is stronger.' }}</p>
             <x-input-error :messages="$errors->get('password')" :for="$id('password')" class="mt-2" />
+        </div>
+
+        <div class="{{ $compact ? 'mt-4' : 'mt-5' }}">
+            <x-input-label :for="$id('password_confirmation')" :value="__('Confirm password *')" class="font-semibold text-gray-800" />
+            {{-- Said before sending, so neither password has to be typed again. --}}
+            <x-password-input :id="$id('password_confirmation')" name="password_confirmation" autocomplete="new-password" class="min-h-[44px] !rounded-lg"
+                oninput="this.setCustomValidity(this.value === '' || this.value === this.form.password.value ? '' : 'The two passwords do not match.')" />
         </div>
 
         @if (empty($referralCode))

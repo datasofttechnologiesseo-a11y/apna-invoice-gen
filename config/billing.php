@@ -24,6 +24,11 @@ return [
     // Months that can be paid for at once, all at the monthly price.
     'months' => [1, 3, 6, 12],
 
+    // The refund policy: 1 month is not refunded; longer periods are, in full,
+    // when asked for within so many days of paying.
+    'refund_from_months' => 3,
+    'refund_days' => 7,
+
     // Refer a friend: every so many friends who have issued a first invoice
     // give one month of the plan.
     'referral_friends' => 10,

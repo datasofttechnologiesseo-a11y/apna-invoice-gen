@@ -42,6 +42,17 @@
                       :value="request()->routeIs($search[0]) ? (string) request('search') : ''" />
 
     <div class="ml-auto flex items-center gap-1.5">
+        {{-- Subscribing is one press away on every page until it is done. --}}
+        @php
+            $plan = \App\Support\Team::can('plan.index') ? app(\App\Services\PlanService::class)->forPage(auth()->user()) : null;
+            $subscribe = ! request()->routeIs('plan.*') && \App\Services\PlanService::offerTo(auth()->user());
+        @endphp
+        @if ($subscribe)
+            <a href="{{ route('plan.index') }}" data-subscribe class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md bg-accent-400 px-2.5 text-sm font-bold text-accent-950 transition hover:bg-accent-300 sm:h-9 sm:px-3">
+                <svg class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 4h14"/></svg>
+                {{ $plan['ends_on'] ? 'Renew' : 'Subscribe' }}
+            </a>
+        @endif
         {{-- Active firm --}}
         <x-dropdown align="right" width="w-64">
             <x-slot name="trigger">
@@ -125,7 +136,7 @@
             @php $helpAnchor = \App\Support\AppDestinations::helpAnchor(); @endphp
             <a href="{{ route('help') }}{{ $helpAnchor ? '#' . $helpAnchor : '' }}" data-tour="help"
                title="Help with this page" aria-label="Help with this page"
-               class="inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-md border border-gray-300 text-gray-600 hover:bg-gray-50 hover:text-brand-700 transition">
+               class="{{ $subscribe ? 'hidden min-[420px]:inline-flex' : 'inline-flex' }} items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-md border border-gray-300 text-gray-600 hover:bg-gray-50 hover:text-brand-700 transition">
                 <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093M12 17h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </a>
         @endif

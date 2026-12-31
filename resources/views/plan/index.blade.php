@@ -28,8 +28,7 @@
     $badgeTone = ['money' => 'bg-money-100 text-money-900', 'brand' => 'bg-brand-100 text-brand-900', 'accent' => 'bg-accent-300 text-accent-950'][$tone];
     $verb = $status['ends_on'] ? 'Renew' : 'Subscribe';
     $waiting = $payments->firstWhere('status', 'pending');
-    $folded = ! $errors->any() && ($waiting || ($status['state'] === 'paid' && ! $status['ending_soon'])
-        || ($status['state'] === 'notice' && now()->diffInDays($status['notice_until']) > (int) config('billing.notice_days')));
+    $folded = ! $errors->any() && ($waiting || ($status['state'] === 'paid' && ! $status['ending_soon']));
     $chosen = (int) old('months', 1);
     $showPay = $options !== [] && $status['state'] !== 'lifetime';
 @endphp
@@ -118,13 +117,14 @@
             @if ($showPay)
                 {{-- Folded while a payment is being checked, so nobody pays the same month twice, and while there is nothing to renew yet. --}}
                 <div x-data="{ pay: @js(! $folded) }">
-                <button type="button" x-show="!pay" x-cloak @click="pay = true" class="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-white px-5 text-sm font-semibold text-brand-800 ring-1 ring-gray-200 hover:bg-brand-50">{{ $status['state'] === 'notice' && ! $waiting ? 'Subscribe now, starting ' . $day($status['notice_until']->copy()->addDay()) : 'Pay for more months' }}</button>
+                <button type="button" x-show="!pay" x-cloak @click="pay = true" class="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-white px-5 text-sm font-semibold text-brand-800 ring-1 ring-gray-200 hover:bg-brand-50">Pay for more months</button>
                 <form method="POST" action="{{ route('plan.store') }}" x-data="{ months: {{ $chosen }}, copied: false }" x-show="pay" @if ($folded) x-cloak @endif
                       class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden lg:grid lg:grid-cols-5">
                     @csrf
                     @if ($draft)<input type="hidden" name="invoice" value="{{ $draft->id }}">@endif
                     <div class="border-b border-gray-200 px-5 py-4 sm:px-8 lg:col-span-5">
                         <h2 class="font-display text-lg font-extrabold text-gray-900">{{ match (true) { (bool) $waiting => 'Pay for more months', $status['state'] === 'paid' => 'Add more months', default => $verb . ' in 3 steps' } }}</h2>
+                        @if ($status['state'] === 'notice' && ! $waiting)<p class="mt-1 text-sm text-gray-600">Pay now and your months start on {{ $day($status['notice_until']->copy()->addDay()) }}, after the days you already have.</p>@endif
                     </div>
 
                     <div class="p-5 sm:p-8 lg:col-span-3 space-y-7">
@@ -143,6 +143,7 @@
                             </div>
                             <x-input-error :messages="$errors->get('months')" class="mt-2" />
                             <p class="mt-2 text-sm text-gray-600">₹{{ $price }} a month, GST included. One plan covers all your businesses and your team.</p>
+                            <p class="mt-1 text-sm text-gray-600"><span x-show="months < {{ config('billing.refund_from_months') }}">1 month is not refundable.</span><span x-show="months >= {{ config('billing.refund_from_months') }}" x-cloak>You can ask for a full refund within {{ config('billing.refund_days') }} days of paying.</span> <a href="{{ route('pages.refund') }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 hover:underline">Refund policy</a></p>
                         </fieldset>
 
                         @if ($billTo)
@@ -229,11 +230,15 @@
                                     @if ($p->status === 'rejected')
                                         <p class="mt-1 text-danger-700">{{ $p->note ?: 'We could not find this payment.' }} If the amount left your account, write to <a class="underline" href="mailto:{{ $email }}">{{ $email }}</a>.</p>
                                     @endif
+                                    @if ($p->status === 'refunded')
+                                        <p class="mt-1 text-gray-700">{{ $p->statusLabel() }} on {{ $day($p->refunded_on) }}{{ $p->refund_reference ? ', reference ' . $p->refund_reference : '' }}. {{ $p->refund_reason }}</p>
+                                    @endif
                                 </div>
                                 <div class="sm:text-right">
                                     <p class="font-semibold {{ ['approved' => 'text-money-700', 'rejected' => 'text-danger-700'][$p->status] ?? 'text-gray-700' }}">{{ $p->statusLabel() }}</p>
-                                    @if ($p->starts_on)<p class="text-gray-600">{{ $day($p->starts_on) }} to {{ $day($p->ends_on) }}</p>@endif
-                                    @if ($p->status === 'approved' && (float) $p->amount > 0 && ! \App\Support\Team::isMember())<a href="{{ route('plan.receipt', $p) }}" class="inline-flex min-h-[32px] items-center font-semibold text-brand-700 hover:underline">Download {{ $p->documentLabel() }}</a>@endif
+                                    @if ($p->starts_on && $p->status === 'approved')<p class="text-gray-600">{{ $day($p->starts_on) }} to {{ $day($p->ends_on) }}</p>@endif
+                                    @if (($p->status === 'approved' || $p->invoice_number) && (float) $p->amount > 0 && ! \App\Support\Team::isMember())<a href="{{ route('plan.receipt', $p) }}" class="inline-flex min-h-[32px] items-center font-semibold text-brand-700 hover:underline">Download {{ $p->documentLabel() }}</a>@endif
+                                    @if ($p->credit_note_number && ! \App\Support\Team::isMember())<br><a href="{{ route('plan.receipt', [$p, 'credit_note' => 1]) }}" class="inline-flex min-h-[32px] items-center font-semibold text-brand-700 hover:underline">Download GST credit note</a>@endif
                                 </div>
                             </li>
                         @endforeach

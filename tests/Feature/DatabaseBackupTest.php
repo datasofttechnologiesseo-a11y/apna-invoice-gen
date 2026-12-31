@@ -86,6 +86,7 @@ class DatabaseBackupTest extends TestCase
 
     public function test_the_admin_is_told_when_the_last_backup_is_late(): void
     {
+        config(['billing.upi_id' => 'shop@okbank']);
         $view = fn () => preg_replace('/\s+/', ' ', view('admin.partials.backup-status')->render());
         $this->assertStringContainsString('none has been made yet', $view());
         $this->artisan('backup:database')->assertExitCode(0);

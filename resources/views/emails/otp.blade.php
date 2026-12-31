@@ -9,16 +9,16 @@
                 <tr>
                     <td style="padding: 24px 32px; background: #167c88; color: #fff;">
                         <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.85;">Apna Invoice</div>
-                        <div style="font-size: 20px; font-weight: 800; margin-top: 6px;">Your verification code</div>
+                        <div style="font-size: 20px; font-weight: 800; margin-top: 6px;">{{ $heading ?? 'Your verification code' }}</div>
                     </td>
                 </tr>
                 <tr>
                     <td style="padding: 28px 32px; font-size: 15px; line-height: 1.6; color: #333;">
-                        <p style="margin-top: 0;">Enter this code to complete your sign-up:</p>
+                        <p style="margin-top: 0;">{{ $intro ?? 'Enter this code to complete your sign-up:' }}</p>
                         <div style="text-align: center; margin: 24px 0;">
                             <div style="display: inline-block; padding: 14px 28px; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #167c88; font-family: monospace;">{{ $code }}</div>
                         </div>
-                        <p style="color: #6b7280; font-size: 13px; text-align: center;">The code expires in {{ $ttl }} minutes. If you did not request it, ignore this email.</p>
+                        <p style="color: #6b7280; font-size: 13px; text-align: center;">The code expires in {{ $ttl }} minutes. {{ $warning ?? 'If you did not request it, ignore this email.' }}</p>
                     </td>
                 </tr>
                 <tr>

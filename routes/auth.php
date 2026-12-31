@@ -13,6 +13,10 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
+    // A fresh key for a sign-up or login page that has been open for long
+    // (resources/js/app.js), so sending it does not fail.
+    Route::get('form-key', fn () => response()->json(['key' => csrf_token()])->header('Cache-Control', 'no-store'))->name('form-key');
+
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 

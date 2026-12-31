@@ -1,10 +1,14 @@
-@php $effective = '25 December 2026'; @endphp
+@php
+    $effective = '31 December 2026';
+    // "3, 6 or 12": every length that can be refunded.
+    $long = collect(config('billing.months'))->filter(fn ($m) => $m >= config('billing.refund_from_months'))->join(', ', ' or ');
+@endphp
 <x-layouts.marketing
-    title="Refund policy for the monthly plan"
+    title="Subscription refund policy"
     eyebrow="Legal"
-    lead="How stopping the plan and getting money back works."
-    description="Refund policy for Apna Invoice. How to stop the monthly plan, when a payment is returned, and how to ask for it."
-    keywords="Apna Invoice refund policy, SaaS refund India, invoice software money-back, GST credit note, Datasoft Technologies billing"
+    lead="Which subscriptions can be refunded, and how to ask."
+    description="Refund policy for Apna Invoice. Which subscriptions can be refunded, until when, and how to ask for it."
+    keywords="Apna Invoice refund policy, SaaS refund India, subscription refund, GST credit note, Datasoft Technologies billing"
     type="article"
     :legal="true">
 
@@ -16,27 +20,30 @@
         whether Apna Invoice suits your business.
     </p>
 
-    <h2>The monthly plan</h2>
+    <h2>How the subscription works</h2>
     <p>
-        The plan is ₹{{ config('billing.price') }} a month including GST, paid in advance by UPI for the number of months you choose. It does not renew by itself and no
+        The subscription is ₹{{ config('billing.price') }} a month including GST, paid in advance by UPI for the number of months you choose. It does not renew by itself and no
         money is taken automatically, so there is nothing to cancel: if you do not pay again, it ends on the date shown
         under Subscription.
     </p>
+    <h2>1 month subscription</h2>
     <p>
-        We do not return part of a month that has begun. You can issue invoices and make quotations until the period you paid for ends, and
+        A subscription bought for 1 month is not refundable. You can issue invoices and make quotations until the month ends, and
         your data stays open after that.
     </p>
 
-    <h2>If you paid for 12 months</h2>
+    <h2>{{ $long }} month subscriptions</h2>
     <p>
-        You can change your mind within <strong>14 days of your first 12 month payment</strong>. Email
-        <a href="mailto:{{ config('billing.email') }}">{{ config('billing.email') }}</a> and we return it in full.
+        If you paid for {{ $long }} months at once, you can ask for your money back
+        <strong>within {{ config('billing.refund_days') }} days of paying</strong>. Email
+        <a href="mailto:{{ config('billing.email') }}">{{ config('billing.email') }}</a> in that time and we return the full amount, and the subscription ends.
+        After {{ config('billing.refund_days') }} days there is no refund, and the subscription runs to the end of the period you paid for.
     </p>
 
-    <h2>Duplicate or erroneous charges</h2>
+    <h2>If you were charged by mistake</h2>
     <p>
-        Accidental duplicate charges and demonstrable billing errors are refunded in full. Write to us within
-        60 days of the payment.
+        If the same payment was made twice, or we charged a wrong amount, the extra money is returned in full, whatever the
+        length of the subscription. Write to us within 60 days of the payment.
     </p>
 
     <h2>GST</h2>

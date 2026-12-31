@@ -1,6 +1,6 @@
 <x-layouts.admin title="Log a data breach" subtitle="Record the incident, then track notifications">
 
-    <form method="POST" action="{{ route('admin.breaches.store') }}" class="max-w-2xl bg-white rounded-xl border border-gray-200 p-4 sm:p-6 space-y-5">
+    <form method="POST" action="{{ route('admin.breaches.store') }}" class="max-w-2xl bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6 space-y-5">
         @csrf
 
         @if ($errors->any())

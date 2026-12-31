@@ -346,6 +346,30 @@ class MonthlyPlanTest extends TestCase
     }
 
     /** The owner withdrew the "register by 31 December 2026" offer; accounts that already have it keep it. */
+    public function test_subscribe_is_on_every_page_until_the_account_is_paid_up(): void
+    {
+        $pages = ['dashboard', 'customers.index', 'invoices.index', 'settings.index'];
+        foreach (['2026-12-31 10:00', '2027-01-05 10:00'] as $registered) {
+            $user = User::factory()->create();
+            $user->forceFill(['created_at' => $registered])->save();
+            Company::factory()->recycle($user)->create();
+            $this->travelTo('2027-01-06 10:00');
+            foreach ($pages as $page) {
+                $this->actingAs($user->fresh())->get(route($page))->assertOk()->assertSee('data-subscribe', false);
+            }
+            // The way to pay is open at once, not behind another button.
+            $this->get(route('plan.index'))->assertOk()->assertSee('Subscribe in 3 steps')->assertSee('pay: true', false)->assertDontSee('data-subscribe', false);
+
+            $user->forceFill(['plan_ends_on' => '2027-12-31'])->save();
+            $this->actingAs($user->fresh())->get(route('dashboard'))->assertOk()->assertDontSee('data-subscribe', false);
+        }
+        // No way to pay is set up: customers are not asked, and the admin is told why.
+        config(['billing.upi_id' => '']);
+        $user->forceFill(['plan_ends_on' => null, 'is_super_admin' => true])->save();
+        $this->actingAs($user->fresh())->get(route('dashboard'))->assertDontSee('data-subscribe', false);
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Subscriptions are switched off');
+    }
+
     public function test_no_public_page_mentions_the_withdrawn_offer(): void
     {
         auth()->logout();
@@ -447,7 +471,8 @@ class MonthlyPlanTest extends TestCase
         $this->registeredEarly('2026-12-31 23:59:59');
         $this->issue(7);
         $this->get(route('dashboard'))->assertOk()->assertSee('data-subscription-card', false)
-            ->assertSee('Nothing to pay until 31 Mar 2027')->assertSee('From 01 Apr 2027')->assertDontSee('data-plan-stop', false)->assertDontSee('data-plan-meter', false);
+            ->assertSee('Nothing to pay until 31 Mar 2027')->assertSee('From 01 Apr 2027')->assertDontSee('data-plan-stop', false)
+            ->assertSee('data-subscribe', false)->assertSee('Subscribe for ₹199 a month')->assertDontSee('of 5 used');
         $this->get(route('plan.index'))->assertOk()->assertSee('Subscribe from')->assertSee('01 Apr 2027')->assertDontSee('of 5 used');
         $this->travelTo('2027-03-31 23:59:00');
         $this->issue();

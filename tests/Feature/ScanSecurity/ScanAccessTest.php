@@ -46,7 +46,7 @@ class ScanAccessTest extends MoneyAuditBase
     public function test_wrong_codes_do_not_use_up_the_resend_limit(): void
     {
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5']);
-        $this->post('/register', ['name' => 'A', 'phone' => '9876543210', 'email' => 'a@b.in', 'password' => 'Str0ng!pass99', 'terms_accepted' => 1])->assertSessionHasNoErrors();
+        $this->post('/register', ['name' => 'A', 'phone' => '9876543210', 'email' => 'a@b.in', 'password' => 'Str0ng!pass99', 'password_confirmation' => 'Str0ng!pass99', 'terms_accepted' => 1])->assertSessionHasNoErrors();
         for ($i = 0; $i < 4; $i++) $this->post('/register/verify', ['code' => '000000'])->assertRedirect();
         $this->travel(35)->seconds();
         $this->post('/register/resend')->assertRedirect();

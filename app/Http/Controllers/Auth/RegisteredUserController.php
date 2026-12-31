@@ -62,9 +62,8 @@ class RegisteredUserController extends Controller
             // never comes" drop-off.
             'phone' => ['required', 'string', 'regex:/^[6-9]\d{9}$/'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            // No confirmation box on the form (the field has show/hide). The
-            // app's API keeps its own rule (Api\AuthController).
-            'password' => ['required', Rules\Password::defaults()],
+            // Typed twice, as in the app (Api\AuthController).
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'terms_accepted' => ['accepted'],
             'marketing_opt_in' => ['nullable', 'boolean'],
             'referral_code' => AccountCreator::codeRules(),

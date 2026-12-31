@@ -25,7 +25,7 @@ class GoogleTagTest extends TestCase
     {
         $res = $this->post(route('register'), [
             'name' => 'Meera Joshi', 'phone' => '9876543210', 'email' => $email,
-            'password' => 'Str0ng-pass-123', 'terms_accepted' => true,
+            'password' => 'Str0ng-pass-123', 'password_confirmation' => 'Str0ng-pass-123', 'terms_accepted' => true,
         ])->assertRedirect(route('register.verify'));
 
         return $this->post(route('register.verify.store'), ['code' => $res->getSession()->get('otp_dev_code')]);

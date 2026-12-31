@@ -19,8 +19,27 @@ use Illuminate\View\View;
 
 class PlanController extends Controller
 {
+    /**
+     * The Subscribe button of the public pages. Signed in: the payment page.
+     * Otherwise an account comes first; once the business name is filled in, or
+     * after logging in, they land on the payment page.
+     */
+    public function subscribe(Request $request): RedirectResponse
+    {
+        if ($request->user()) {
+            return redirect()->route('plan.index');
+        }
+        if (! PlanService::offerTo(null)) {
+            return redirect()->route('register');
+        }
+        $request->session()->put(['wants_plan' => true, 'url.intended' => route('plan.index')]);
+
+        return redirect()->route('register');
+    }
+
     public function index(Request $request, PlanService $plans): View
     {
+        $request->session()->forget('wants_plan');
         $user = $request->user();
         $price = (int) config('billing.price');
         $upi = (string) config('billing.upi_id');
@@ -57,9 +76,27 @@ class PlanController extends Controller
         // The owner's own paper: it can name another of their businesses, which a team member may not see.
         abort_if(\App\Support\Team::isMember(), 403, 'Only the owner of the business can download this.');
         $payment = $planPayment;
-        abort_unless($payment->user_id === $request->user()->id && $payment->status === 'approved' && (float) $payment->amount > 0, 404);
+        abort_unless($payment->user_id === $request->user()->id, 404);
+
+        return self::document($payment, $request->boolean('credit_note'));
+    }
+
+    /** The invoice or receipt as given, or the credit note of a refunded payment. */
+    public static function document(PlanPayment $payment, bool $creditNote): Response
+    {
+        if ($creditNote) {
+            abort_unless($payment->credit_note_number !== null, 404);
+
+            return self::creditNotePdf($payment)->download($payment->creditNoteFile());
+        }
+        abort_unless((float) $payment->amount > 0 && ($payment->status === 'approved' || $payment->invoice_number), 404);
 
         return self::receiptPdf($payment)->download($payment->documentFile());
+    }
+
+    public static function creditNotePdf(PlanPayment $payment)
+    {
+        return Pdf::loadView('plan.tax-invoice', ['payment' => $payment, 'credit' => true])->setPaper('A4');
     }
 
     public static function receiptPdf(PlanPayment $payment)

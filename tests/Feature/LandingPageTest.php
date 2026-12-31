@@ -74,7 +74,7 @@ class LandingPageTest extends TestCase
         $this->get('/start?gclid=Cj0abc&utm_campaign=gst-pune');
         $this->from('/start')->post(route('register'), [
             'name' => 'Ravi Kumar', 'phone' => '9876543210', 'email' => 'ravi@example.in',
-            'password' => 'Str0ng-pass-123', 'terms_accepted' => true,
+            'password' => 'Str0ng-pass-123', 'password_confirmation' => 'Str0ng-pass-123', 'terms_accepted' => true,
         ])->assertSessionHasNoErrors()->assertRedirect(route('register.verify'));
     }
 
@@ -83,7 +83,7 @@ class LandingPageTest extends TestCase
         config(['captcha.secret_key' => 'test-secret', 'captcha.site_key' => 'test-site-key']);
         $this->from('/start')->post(route('register'), [
             'name' => 'Bot', 'phone' => '9876543210', 'email' => 'bot@example.in',
-            'password' => 'Str0ng-pass-123', 'terms_accepted' => true,
+            'password' => 'Str0ng-pass-123', 'password_confirmation' => 'Str0ng-pass-123', 'terms_accepted' => true,
         ])->assertRedirect('/start')->assertSessionHasErrors('cf-turnstile-response');
         $this->assertDatabaseMissing('users', ['email' => 'bot@example.in']);
     }
@@ -120,7 +120,7 @@ class LandingPageTest extends TestCase
 
         $this->from('/start')->post(route('register'), [
             'name' => 'Ravi Kumar', 'phone' => '9876543210', 'email' => 'ravi.nokeys@example.in',
-            'password' => 'Str0ng-pass-123', 'terms_accepted' => true,
+            'password' => 'Str0ng-pass-123', 'password_confirmation' => 'Str0ng-pass-123', 'terms_accepted' => true,
         ])->assertSessionHasNoErrors()->assertRedirect(route('register.verify'));
     }
 

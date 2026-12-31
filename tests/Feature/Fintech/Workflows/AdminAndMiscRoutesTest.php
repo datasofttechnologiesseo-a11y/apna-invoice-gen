@@ -216,8 +216,9 @@ class AdminAndMiscRoutesTest extends TestCase
         $this->assertTrue(Hash::check('Fresh-Start-2026', $this->user->fresh()->password));
         $entry = AuditLog::where('action', 'admin.user.password_reset')->firstOrFail();
         $this->assertStringContainsString('Operator Admin reset the password for Normal Owner', $entry->summary);
-        // The new password is set directly; no reset email goes out.
-        Mail::assertNothingSent();
+        // Set directly, with no reset link; the owner is told it was changed.
+        Mail::assertSentCount(1);
+        Mail::assertSent(\App\Mail\AccountSafetyMail::class, fn ($m) => $m->hasTo('owner@sharmatraders.example'));
 
         // The new password signs the user in.
         $this->app['auth']->forgetGuards();

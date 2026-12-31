@@ -6,7 +6,7 @@
 
     <div class="my-4 flex flex-wrap items-center justify-between gap-3">
         <nav class="flex flex-wrap gap-2" aria-label="Payment status">
-            @foreach (['pending' => 'To check', 'approved' => 'Confirmed', 'rejected' => 'Not found'] as $key => $label)
+            @foreach (['pending' => 'To check', 'approved' => 'Confirmed', 'rejected' => 'Not found', 'refunded' => 'Refunded'] as $key => $label)
                 <a href="{{ route('admin.plan-payments.index', ['status' => $key]) }}" @if ($status === $key) aria-current="page" @endif
                    class="inline-flex items-center min-h-[40px] px-4 rounded-lg text-sm font-semibold {{ $status === $key ? 'bg-gray-900 text-white' : 'bg-white ring-1 ring-gray-300 text-gray-700 hover:bg-gray-50' }}">{{ $label }} ({{ $counts[$key] ?? 0 }})</a>
             @endforeach
@@ -28,7 +28,7 @@
         <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">Customers get a plain receipt until BILLING_GSTIN and BILLING_ADDRESS are set in the server's .env file. Once set, payments confirmed before get their GST invoice by email the next morning.</p>
     @endif
 
-    <ul class="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+    <ul class="bg-white rounded-xl border border-gray-200 shadow-sm divide-y divide-gray-100">
         @forelse ($payments as $p)
             <li class="p-4 sm:px-5 lg:flex lg:items-center lg:justify-between lg:gap-6">
                 <div class="min-w-0 text-sm">
@@ -46,13 +46,48 @@
                         @if ($p->note). Note: {{ $p->note }}@endif
                         @if ($p->admin_note). Your note: {{ $p->admin_note }}@endif
                         @if ($p->invoice_number)<br>GST invoice {{ $p->invoice_number }}, {{ $p->invoice_date->format('d M Y') }}@endif
+                        @if ($p->refunded_on)<br>{{ $p->statusLabel() }} {{ $p->refunded_on->format('d M Y') }}{{ $p->refund_reference ? ', reference ' . $p->refund_reference : '' }}. Reason: {{ $p->refund_reason }}@endif
                     </p>
                 </div>
-                @if ($p->status !== 'approved' && $p->user)
+                @if (in_array($p->status, ['approved', 'refunded'], true))
+                    <div class="mt-3 flex shrink-0 flex-wrap items-start gap-x-4 gap-y-2 text-sm lg:mt-0 lg:max-w-md lg:justify-end">
+                        @if ((float) $p->amount > 0 && ($p->status === 'approved' || $p->invoice_number))<a href="{{ route('admin.plan-payments.document', $p) }}" class="inline-flex min-h-[40px] items-center font-semibold text-brand-700 hover:underline">{{ ucfirst($p->documentLabel()) }}</a>@endif
+                        @if ($p->credit_note_number)<a href="{{ route('admin.plan-payments.document', [$p, 'credit_note' => 1]) }}" class="inline-flex min-h-[40px] items-center font-semibold text-brand-700 hover:underline">Credit note {{ $p->credit_note_number }}</a>@endif
+                        @if ($p->canRefund())
+                            <details class="w-full sm:w-auto">
+                                <summary class="inline-flex min-h-[40px] cursor-pointer items-center font-semibold text-gray-700 hover:underline">{{ (float) $p->amount > 0 ? 'Refund' : 'Take back' }}</summary>
+                                <form method="POST" action="{{ route('admin.plan-payments.refund', $p) }}" class="mt-2 grid gap-2 rounded-lg bg-gray-50 p-3 ring-1 ring-gray-200" x-data="{ busy: false }"
+                                      @submit="if (busy || ! confirm(@js('Record this and email the customer? Their subscription becomes shorter by ' . $p->periodLabel() . '. This cannot be undone.'))) { $event.preventDefault() } else { busy = true }">
+                                    @csrf
+                                    <p class="text-gray-700">{{ (float) $p->amount > 0 ? 'First send ₹' . inr($p->amount, 0) . ' back from your UPI app or bank. This only records it' . ($p->invoice_number ? ' and makes the GST credit note.' : '.') : 'Takes these months off the subscription.' }}</p>
+                                    @if ((float) $p->amount > 0)
+                                        <select name="refund_for" required aria-label="Why it is refunded" class="h-10 rounded-lg border-gray-300 text-sm">
+                                            <option value="">Why is it refunded?</option>
+                                            @if ($until = $p->refundableUntil())<option value="policy">Asked within {{ config('billing.refund_days') }} days, by {{ $until->format('d M Y') }}</option>@endif
+                                            <option value="mistake">Paid twice or charged by mistake</option>
+                                        </select>
+                                        <p class="text-xs text-gray-600">{{ $until ? 'The customer had to ask by ' . $until->format('d M Y') . '. After that there is no refund.' : 'Refund policy: 1 month is not refundable, unless it was paid by mistake.' }}</p>
+                                    @else
+                                        <input type="hidden" name="refund_for" value="mistake">
+                                    @endif
+                                    <input name="refund_reason" required maxlength="120" aria-label="Reason, shown to the customer" placeholder="Reason, shown to the customer" class="h-10 rounded-lg border-gray-300 text-sm">
+                                    @if ((float) $p->amount > 0)<input name="refund_reference" maxlength="40" aria-label="Refund reference number" placeholder="Refund reference number" class="h-10 rounded-lg border-gray-300 text-sm">@endif
+                                    <button :disabled="busy" class="min-h-[40px] rounded-lg bg-danger-700 px-4 font-semibold text-white hover:bg-danger-800 disabled:opacity-60">{{ (float) $p->amount > 0 ? 'Record refund' : 'Take back months' }}</button>
+                                </form>
+                            </details>
+                        @elseif ($p->status === 'approved' && (float) $p->amount > 0)
+                            <span class="inline-flex min-h-[40px] items-center text-gray-500">To refund, take back the later period first</span>
+                        @endif
+                    </div>
+                @endif
+                @if (in_array($p->status, ['pending', 'rejected'], true) && $p->user)
                     <div class="mt-3 lg:mt-0 flex flex-wrap items-center gap-2 shrink-0">
-                        <form method="POST" action="{{ route('admin.plan-payments.approve', $p) }}">
+                        <form method="POST" action="{{ route('admin.plan-payments.approve', $p) }}" class="flex flex-wrap items-center gap-2" x-data="{ busy: false }" @submit="if (busy || ! confirm(@js('Is the money from ' . $p->user->name . ' in the bank? The subscription starts and the customer is emailed.'))) { $event.preventDefault() } else { busy = true }">
                             @csrf
-                            <button class="inline-flex items-center min-h-[40px] px-4 rounded-lg bg-money-700 hover:bg-money-800 text-white text-sm font-semibold">Money received</button>
+                            <select name="months" aria-label="Months the money received covers" class="h-10 rounded-lg border-gray-300 text-sm">
+                                @foreach (config('billing.months') as $m)<option value="{{ $m }}" @selected($m === $p->months)>₹{{ inr($m * config('billing.price'), 0) }}, {{ $m }} {{ \Illuminate\Support\Str::plural('month', $m) }}</option>@endforeach
+                            </select>
+                            <button :disabled="busy" class="inline-flex items-center min-h-[40px] px-4 rounded-lg bg-money-700 hover:bg-money-800 text-white text-sm font-semibold">Money received</button>
                         </form>
                         @if ($p->status === 'pending')
                             <form method="POST" action="{{ route('admin.plan-payments.reject', $p) }}" class="flex flex-wrap items-center gap-2">

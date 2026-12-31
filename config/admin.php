@@ -25,4 +25,22 @@ return [
         explode(',', (string) env('SUPER_ADMIN_EMAILS', 'brijesh@datasofttechnologies.com'))
     ))),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Second step: a code by email
+    |--------------------------------------------------------------------------
+    |
+    | A password alone does not open /admin. A 6-digit code goes to the
+    | admin's own email, and the panel then stays open for 'hours' at most,
+    | or until nobody has used it for 'idle_minutes'.
+    |
+    | If email ever stops working on the server, set ADMIN_EMAIL_CODE=false in
+    | .env (and run config:clear) to get in, then switch it back on.
+    |
+    */
+
+    'email_code' => (bool) env('ADMIN_EMAIL_CODE', true),
+    'hours' => 12,
+    'idle_minutes' => 60,
+
 ];

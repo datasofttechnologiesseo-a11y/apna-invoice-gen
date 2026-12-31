@@ -121,6 +121,11 @@ class OnboardingController extends Controller
             $company->update(['invoice_number_format' => $format]);
         }
 
+        // They came to subscribe: the name and state for the GST invoice are known now.
+        if ($request->session()->pull('wants_plan') && \App\Support\Team::can('plan.index')) {
+            return redirect()->route('plan.index')->with('status', 'Business details saved. Choose how long to subscribe for.');
+        }
+
         return redirect()->route('onboarding.customer')->with('status', 'Business details saved.');
     }
 

@@ -70,7 +70,7 @@
         ['Is there a limit with the plan?', 'No. Make as many invoices and quotations as you need while the plan is active.'],
         ['What if I stop paying?', 'Your data stays yours. You can sign in, see and download every invoice, report and backup. Only new invoices and quotations wait until you renew.'],
         ['I already use ' . $appName . '. What changes for me?', "Nothing you were promised changes. Open Subscription in your account to see the date you are covered until. After that date the plan is needed to make new invoices and quotations. If you already earned lifetime access by referring a friend, you keep it and never pay."],
-        ['Can I get a refund?', 'Double payments and wrong charges are returned in full. A first 12 month payment can be returned within 14 days. The refund policy has the details.'],
+        ['Can I get a refund?', '1 month is not refundable. If you pay for 3, 6 or 12 months, you can ask for a full refund within ' . config('billing.refund_days') . ' days of paying. Money paid twice by mistake is always returned.'],
     ];
 
     $origin = rtrim(config('app.url'), '/');
@@ -140,10 +140,11 @@
             <div class="flex flex-col justify-center bg-gradient-to-br from-brand-800 to-brand-950 p-7 text-white sm:p-10 lg:col-span-2">
                 <p class="font-display text-3xl font-extrabold leading-tight tracking-tight">First {{ $included }} invoices and {{ $quotes }} quotations included</p>
                 <p class="mt-3 leading-relaxed text-brand-50">Register, bill your own customers, and see if it suits your business before you pay.</p>
+                <x-subscribe-link class="{{ $cta }} mt-7 bg-accent-500 text-accent-950 hover:bg-accent-400 focus-visible:ring-accent-200">Subscribe for ₹{{ $price }} a month</x-subscribe-link>
                 @auth
-                    <a href="{{ route('plan.index') }}" class="{{ $cta }} mt-7 bg-accent-500 text-accent-950 hover:bg-accent-400 focus-visible:ring-accent-200">See your plan</a>
+                    <a href="{{ route('plan.index') }}" class="{{ $cta }} mt-3 text-white ring-1 ring-white/30 hover:bg-white/10 focus-visible:ring-white">See your subscription</a>
                 @else
-                    <a href="{{ route('register') }}" class="{{ $cta }} mt-7 bg-accent-500 text-accent-950 hover:bg-accent-400 focus-visible:ring-accent-200">Create account</a>
+                    <a href="{{ route('register') }}" class="{{ $cta }} mt-3 text-white ring-1 ring-white/30 hover:bg-white/10 focus-visible:ring-white">Create account and try it first</a>
                 @endauth
                 <p class="mt-3 text-center text-sm text-brand-50">Nothing to pay to register. No card required.</p>
             </div>
@@ -160,6 +161,7 @@
                     </li>
                 @endforeach
             </ol>
+            <x-subscribe-link class="mt-7 inline-flex min-h-[48px] items-center rounded-lg bg-brand-700 px-6 font-semibold text-white transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Subscribe now</x-subscribe-link>
         </section>
 
         <section aria-labelledby="included-title">

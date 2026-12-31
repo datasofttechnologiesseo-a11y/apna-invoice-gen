@@ -17,6 +17,7 @@ class PlanPayment extends Model
         'ends_on' => 'date',
         'reviewed_at' => 'datetime',
         'invoice_date' => 'date',
+        'refunded_on' => 'date',
         'billing' => 'array',
     ];
 
@@ -51,9 +52,30 @@ class PlanPayment extends Model
         return 'Apna-Invoice-' . ($this->invoice_number ? 'GST-invoice-' . str_replace('/', '-', $this->invoice_number) : 'receipt-' . $this->receiptNumber()) . '.pdf';
     }
 
+    public function creditNoteFile(): string
+    {
+        return 'Apna-Invoice-GST-credit-note-' . str_replace('/', '-', (string) $this->credit_note_number) . '.pdf';
+    }
+
+    /**
+     * Only the last period can be taken back, so the ones after it never move.
+     * Months earned by referring friends were not paid for.
+     */
+    public function canRefund(): bool
+    {
+        return $this->status === 'approved' && ((float) $this->amount > 0 || $this->paid_by !== null)
+            && (! $this->user || $this->user->plan_ends_on?->toDateString() === $this->ends_on?->toDateString());
+    }
+
+    /** The last day the customer may change their mind. Null for a length that is not refunded. */
+    public function refundableUntil(): ?\Illuminate\Support\Carbon
+    {
+        return $this->months >= config('billing.refund_from_months') ? $this->created_at->copy()->addDays((int) config('billing.refund_days'))->endOfDay() : null;
+    }
+
     public function statusLabel(): string
     {
-        return ['pending' => 'Being checked', 'approved' => 'Confirmed', 'rejected' => 'Not found'][$this->status] ?? $this->status;
+        return ['pending' => 'Being checked', 'approved' => 'Confirmed', 'rejected' => 'Not found', 'refunded' => (float) $this->amount > 0 ? 'Refunded' : 'Cancelled'][$this->status] ?? $this->status;
     }
 
     public function periodLabel(): string

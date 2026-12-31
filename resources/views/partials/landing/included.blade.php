@@ -26,8 +26,9 @@
                     <span class="mt-1 block text-brand-50">per month, GST included</span>
                 </p>
                 <p class="relative mt-3 text-sm leading-relaxed text-brand-50">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account. No card required.</p>
+                <x-subscribe-link class="relative mt-6 flex min-h-[48px] items-center justify-center rounded-lg bg-accent-400 px-5 font-bold text-accent-950 shadow-sm transition hover:bg-accent-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-200">Subscribe</x-subscribe-link>
                 @guest
-                    <a href="#signup" data-lp-signup class="relative mt-6 flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 font-semibold text-brand-800 shadow-sm transition hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
+                    <a href="#signup" data-lp-signup class="relative mt-3 flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 font-semibold text-brand-800 shadow-sm transition hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
                 @endguest
             </div>
             <div class="mt-4 flex gap-3 rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200">

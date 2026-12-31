@@ -67,6 +67,25 @@ class PlanMail extends Mailable
         ], 'Open your subscription', route('plan.index'), $p);
     }
 
+    public static function refunded(PlanPayment $p): self
+    {
+        $end = $p->user->plan_ends_on;
+
+        return new self((float) $p->amount > 0 ? "Your refund of ₹{$p->amount}" : 'A change to your Apna Invoice subscription', array_values(array_filter([
+            "Hello {$p->user->name},",
+            (float) $p->amount > 0
+                ? "We have returned ₹{$p->amount} for {$p->periodLabel()} of Apna Invoice" . ($p->refund_reference ? ", reference {$p->refund_reference}" : '') . '. Your bank may take a few days to show it.'
+                : "We have taken back {$p->periodLabel()} that were added to your subscription.",
+            "Reason: {$p->refund_reason}",
+            $p->credit_note_number ? "The GST credit note {$p->credit_note_number} is attached." : null,
+            match (true) {
+                $end === null => 'Your account has no subscription now. Old invoices, reports and downloads stay open.',
+                $end->gte(now()->startOfDay()) => 'Your subscription now runs until ' . $end->format('d M Y') . '.',
+                default => 'Your subscription ended on ' . $end->format('d M Y') . '. Old invoices, reports and downloads stay open.',
+            },
+        ])), 'Open your subscription', route('plan.index'), $p);
+    }
+
     public static function notFound(PlanPayment $p): self
     {
         return new self('We could not find your plan payment', array_values(array_filter([
@@ -168,6 +187,11 @@ class PlanMail extends Mailable
     public function attachments(): array
     {
         $p = $this->receiptFor;
+        if ($p?->status === 'refunded') {
+            return $p->credit_note_number
+                ? [Attachment::fromData(fn () => PlanController::creditNotePdf($p)->output(), $p->creditNoteFile())->withMime('application/pdf')]
+                : [];
+        }
 
         return $p && (float) $p->amount > 0
             ? [Attachment::fromData(fn () => PlanController::receiptPdf($p)->output(), $p->documentFile())->withMime('application/pdf')]
