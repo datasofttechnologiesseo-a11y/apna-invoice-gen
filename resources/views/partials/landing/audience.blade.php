@@ -45,11 +45,11 @@
     ];
     // [icon colours, what it is in a few words]
     $look = [
-        'traders' => ['from-accent-400 to-accent-600', 'Purchases, stock and GSTR-2B'],
-        'wholesale' => ['from-violet-500 to-violet-700', 'IGST, e-way bills and dues'],
-        'services' => ['from-sky-500 to-sky-700', 'SAC codes, quotations and TDS'],
-        'shop' => ['from-rose-500 to-rose-700', 'Counter bills, UPI QR and stock'],
-        'ca' => ['from-emerald-500 to-emerald-700', 'Client books, returns and Excel'],
+        'traders' => ['from-brand-600 to-brand-800', 'Purchases, stock and GSTR-2B'],
+        'wholesale' => ['from-brand-600 to-brand-800', 'IGST, e-way bills and dues'],
+        'services' => ['from-brand-600 to-brand-800', 'SAC codes, quotations and TDS'],
+        'shop' => ['from-brand-600 to-brand-800', 'Counter bills, UPI QR and stock'],
+        'ca' => ['from-brand-600 to-brand-800', 'Client books, returns and Excel'],
     ];
     $first = array_key_exists((string) $activeAudience, $audiences) ? $activeAudience : 'traders';
 
@@ -70,14 +70,11 @@
     ];
 @endphp
 <section aria-labelledby="lp-who-title" class="bg-white" x-data="{ tab: @js($first) }">
-    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
-        <div class="max-w-2xl">
-            <h2 id="lp-who-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">For every kind of Indian business</h2>
-            <p class="mt-3 text-base leading-relaxed text-gray-700">One person or a team, goods or services, one state or many. The same account fits how you bill.</p>
-        </div>
+    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:px-8">
+        <x-section-head id="lp-who-title" title="For every kind of Indian business" lead="One person or a team, goods or services, one state or many. The same account fits how you bill." :center="true" />
 
         {{-- One large card per kind of business, all in view on every screen. --}}
-        <div class="mt-7 grid grid-cols-1 min-[340px]:grid-cols-2 gap-3 sm:grid-cols-6 lg:grid-cols-5 lg:gap-4" role="tablist" aria-label="Kind of business" x-cloak>
+        <div class="mt-10 grid grid-cols-1 min-[340px]:grid-cols-2 gap-3 sm:grid-cols-6 lg:grid-cols-5 lg:gap-4" role="tablist" aria-label="Kind of business" x-cloak>
             @foreach ($audiences as $key => [$label, $icon])
                 @php [$tint, $sub] = $look[$key]; @endphp
                 <button type="button" role="tab" id="lp-tab-{{ $key }}" aria-controls="lp-panel-{{ $key }}"
@@ -91,7 +88,7 @@
                             'min-[340px]:col-span-2 sm:col-span-6' => $loop->first,
                             'sm:col-span-3' => ! $loop->first,
                         ])>
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg shadow-gray-900/15 lg:h-14 lg:w-14 {{ $tint }}" aria-hidden="true">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg shadow-gray-900/15 lg:h-14 lg:w-14 {{ $tint }}" :class="tab === @js($key) &amp;&amp; '!from-accent-300 !to-accent-500 !text-brand-950'" aria-hidden="true">
                         <svg class="h-6 w-6 lg:h-7 lg:w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                     </span>
                     <span class="min-w-0">
@@ -110,25 +107,25 @@
             @endphp
             <div id="lp-panel-{{ $key }}" role="tabpanel" aria-labelledby="lp-tab-{{ $key }}"
                  x-show="tab === @js($key)" @if ($key !== $first) x-cloak @endif
-                 class="mt-6 grid overflow-hidden rounded-2xl bg-gradient-to-br from-brand-50 to-white ring-1 ring-brand-100 lg:grid-cols-12">
+                 class="mt-6 grid overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-brand-950/10 ring-1 ring-gray-200 lg:grid-cols-12">
                 @if ($photo)
-                    <div class="relative lg:col-span-5">
+                    <div class="relative lg:col-span-6">
                         <img src="{{ $photo }}"
                              alt="{{ $photoAlt }}" width="1440" height="956" loading="lazy" decoding="async"
-                             class="block h-56 w-full object-cover sm:h-72 lg:absolute lg:inset-0 lg:h-full">
+                             class="block h-60 w-full object-cover sm:h-80 lg:absolute lg:inset-0 lg:h-full">
                     </div>
                 @endif
-                <div @class(['p-6 sm:p-8', 'lg:col-span-7' => $photo, 'lg:col-span-12' => ! $photo])>
+                <div @class(['p-6 sm:p-8 lg:p-10', 'lg:col-span-6' => $photo, 'lg:col-span-12' => ! $photo])>
                     <div class="flex items-center gap-4">
                         <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg shadow-gray-900/15 {{ $look[$key][0] }}" aria-hidden="true">
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                         </span>
-                        <h3 class="font-display text-xl font-bold text-gray-900">{{ $heading }}</h3>
+                        <h3 class="font-display text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">{{ $heading }}</h3>
                     </div>
-                    <ul class="mt-5 grid gap-3">
+                    <ul class="mt-6 divide-y divide-gray-200 border-y border-gray-200">
                         @foreach ($points as $point)
-                            <li class="flex gap-3 rounded-xl bg-white p-4 text-[15px] leading-relaxed text-gray-800 shadow-sm ring-1 ring-gray-200">
-                                <svg class="mt-0.5 h-5 w-5 shrink-0 text-money-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            <li class="flex gap-3 py-4 text-base leading-relaxed text-gray-800">
+                                <svg class="mt-0.5 h-5 w-5 shrink-0 text-brand-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                 <span>{{ $point }}</span>
                             </li>
                         @endforeach
@@ -143,10 +140,10 @@
             </div>
         @endforeach
 
-        <h3 class="mt-10 font-display text-lg font-bold text-gray-900">What each trade uses</h3>
-        <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($trades as $n => [$trade, $uses])
-                <li class="rounded-xl bg-gradient-to-br {{ ['from-brand-50', 'from-accent-50', 'from-money-50', 'from-indigo-50'][$n % 4] }} to-white p-4 ring-1 ring-gray-200">
+        <h3 class="mt-14 font-display text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">What each trade uses</h3>
+        <ul class="mt-5 grid gap-x-5 min-[360px]:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
+            @foreach ($trades as [$trade, $uses])
+                <li class="border-t border-gray-200 py-3 sm:py-4">
                     <p class="font-semibold text-gray-900">{{ $trade }}</p>
                     <p class="mt-0.5 text-sm text-gray-600">{{ $uses }}</p>
                 </li>

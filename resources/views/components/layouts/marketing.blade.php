@@ -205,7 +205,7 @@
 @else
 <section class="relative overflow-hidden {{ $legal ? 'bg-gray-50 border-b border-gray-200' : 'bg-brand-950' }}">
     @unless ($legal)
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(30,169,184,0.16)_0,transparent_45%)]" aria-hidden="true"></div><div class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></div>
     @endunless
     <div @class(['relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-9 md:py-11', 'lg:grid lg:grid-cols-12 lg:items-center lg:gap-10' => $art])>
         <div @class(['max-w-3xl', 'lg:col-span-7' => $art])>

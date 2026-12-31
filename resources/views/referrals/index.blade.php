@@ -48,7 +48,7 @@
             @endunless
 
             {{-- Code and sharing --}}
-            <div class="rounded-2xl bg-brand-950 bg-[radial-gradient(at_90%_0%,rgba(30,169,184,0.55)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(245,158,11,0.28)_0,transparent_45%)] p-5 text-white shadow-lg sm:p-8">
+            <div class="rounded-2xl bg-brand-950 bg-[radial-gradient(at_90%_0%,rgba(30,169,184,0.55)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(30,169,184,0.16)_0,transparent_45%)] p-5 text-white shadow-lg sm:p-8">
                 <div class="text-sm font-medium text-brand-50">Your referral code</div>
                 <div class="mt-2 inline-block rounded-xl border-2 border-dashed border-accent-300/70 bg-white/10 px-5 py-2.5 font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-white tabular-nums">{{ $code }}</div>
                 <p class="mt-4 text-white max-w-2xl">

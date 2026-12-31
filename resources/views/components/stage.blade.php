@@ -3,22 +3,22 @@
     'chips' => [],      // [[icon path, line 1, line 2], …] facts from the sample business
 ])
 {{--
-    A coloured backdrop for product screens. The screens are mostly white, so
-    on a white page they need a strong colour behind them to stand out.
+    A deep backdrop for product screens. The screens are mostly white, so on a
+    white page they need a strong colour behind them. The tones are shades of
+    one family, so a page with several still reads as one set.
     The chips repeat what the screens show, so screen readers skip them.
 --}}
 @php
     [$bg, $glow, $iconTint] = [
-        'teal' => ['from-brand-600 via-brand-800 to-brand-950', 'bg-accent-400/30', 'bg-brand-100 text-brand-800'],
-        'amber' => ['from-accent-400 via-accent-500 to-accent-700', 'bg-white/30', 'bg-accent-100 text-accent-800'],
-        'green' => ['from-money-600 via-money-800 to-brand-950', 'bg-accent-300/30', 'bg-money-100 text-money-800'],
-        'blue' => ['from-sky-500 via-sky-700 to-indigo-900', 'bg-brand-300/40', 'bg-sky-100 text-sky-800'],
+        'teal' => ['from-brand-700 via-brand-900 to-brand-950', 'bg-brand-300/25', 'bg-brand-100 text-brand-800'],
+        'amber' => ['from-brand-800 via-brand-950 to-[#0b1f2a]', 'bg-accent-400/30', 'bg-brand-100 text-brand-800'],
+        'green' => ['from-[#0f5f57] via-[#0b4442] to-brand-950', 'bg-money-300/25', 'bg-brand-100 text-brand-800'],
+        'blue' => ['from-[#12506a] via-[#0d3548] to-[#0a2230]', 'bg-sky-300/25', 'bg-brand-100 text-brand-800'],
     ][$tone];
 @endphp
-<div {{ $attributes->merge(['class' => 'relative isolate overflow-hidden rounded-3xl bg-gradient-to-br shadow-xl shadow-brand-900/15 ' . $bg]) }}>
+<div {{ $attributes->merge(['class' => 'relative isolate overflow-hidden rounded-[1.75rem] bg-gradient-to-br shadow-2xl shadow-brand-950/20 ring-1 ring-brand-950/10 ' . $bg]) }}>
     <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-        <span class="absolute -right-[12%] -top-[22%] aspect-square w-[58%] rounded-full bg-white/10"></span>
-        <span class="absolute -bottom-[30%] -left-[14%] aspect-square w-[52%] rounded-full bg-white/10"></span>
+        <span class="stage-lines absolute inset-0"></span>
         <span class="absolute left-[28%] top-[24%] aspect-square w-[46%] rounded-full blur-3xl {{ $glow }}"></span>
     </div>
     @if ($chips)

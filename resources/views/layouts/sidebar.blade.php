@@ -133,13 +133,6 @@
     // Groups open before a person has chosen: the daily ones, and the one
     // holding the page on screen.
     $openByDefault = ['sales', 'purchases', 'parties'];
-    // Each section's icons have their own colour, so the eye finds a
-    // section before reading its name.
-    $iconTint = [
-        'sales' => 'text-accent-300', 'purchases' => 'text-sky-300', 'parties' => 'text-violet-300',
-        'inventory' => 'text-emerald-300', 'banking' => 'text-cyan-300', 'gst-returns' => 'text-rose-300',
-        'reports' => 'text-indigo-300', 'settings' => 'text-slate-300', 'admin' => 'text-orange-300',
-    ];
     // The open page's own icon and section, shown again beside its title
     // (layouts/app).
     foreach ($groups as [$heading, $items]) {
@@ -200,7 +193,7 @@
                                'nav-active text-white' => $active,
                                'text-gray-300 hover:bg-white/10 hover:text-white' => ! $active,
                            ])>
-                            <svg class="w-[18px] h-[18px] shrink-0 {{ $active ? 'text-white' : ($iconTint[$slug] ?? 'text-brand-300') }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+                            <svg class="w-[18px] h-[18px] shrink-0 {{ $active ? 'text-white' : 'text-brand-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                             <span x-show="!collapsed || drawer" class="truncate">{{ $label }}</span>
                         </a>
                     @endforeach

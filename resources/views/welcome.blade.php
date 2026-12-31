@@ -66,8 +66,7 @@
     $btnPrimary = 'inline-flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-brand-800';
     $btnSecondary = 'inline-flex items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-gray-800 ring-1 ring-gray-300 transition hover:bg-gray-50 hover:ring-gray-400';
     $textLink = 'inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-800';
-    $h2 = 'font-display text-2xl md:text-3xl font-extrabold tracking-tight text-gray-900';
-    $arrow = '<svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M5 12h13"/></svg>';
+        $arrow = '<svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M5 12h13"/></svg>';
 
     // Latest articles, listed beside the FAQ. Hidden on a fresh install.
     $featuredPosts = \App\Models\Post::published()
@@ -105,11 +104,10 @@
 
 {{-- FAQ, from config/faqs.php (the same list /faq marks up as FAQPage),
      with the latest articles beside it. --}}
-<section id="faq" class="scroll-mt-20 bg-white">
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
+<section id="faq" class="scroll-mt-20 border-t border-gray-200 bg-gray-50">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:grid-cols-12 lg:gap-12 lg:px-8">
         <div class="lg:col-span-4">
-            <h2 class="{{ $h2 }}">Frequently asked questions</h2>
-            <p class="mt-3 text-gray-600">What business owners and CAs ask before they start.</p>
+            <x-section-head title="Frequently asked questions" lead="What business owners and CAs ask before they start." />
             <a href="{{ route('pages.faq') }}" class="mt-4 {{ $textLink }} text-sm">All questions{!! $arrow !!}</a>
 
             @if ($featuredPosts->isNotEmpty())

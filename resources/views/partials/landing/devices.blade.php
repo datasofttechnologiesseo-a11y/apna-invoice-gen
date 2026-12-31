@@ -27,17 +27,14 @@
     ];
 @endphp
 <section id="lp-devices" aria-labelledby="lp-devices-title" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
-    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
-        <div class="max-w-2xl">
-            <h2 id="lp-devices-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">One account, on your computer and your phone</h2>
-            <p class="mt-3 leading-relaxed text-gray-600">Bill at the counter on your phone. Do purchases, GST returns and reports on the office computer. Both show the same books.</p>
-        </div>
+    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:px-8">
+        <x-section-head id="lp-devices-title" title="One account, on your computer and your phone" lead="Bill at the counter on your phone. Do purchases, GST returns and reports on the office computer. Both show the same books." :center="true" />
 
-        <div class="mt-7 grid gap-6 lg:grid-cols-2">
+        <div class="mt-10 grid gap-6 lg:grid-cols-5">
             {{-- Computer --}}
-            <article class="flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
-                <div class="flex flex-1 items-center bg-gradient-to-br from-brand-500 via-brand-800 to-brand-950 px-3 pb-8 pt-8 sm:px-5">
-                    <x-screen src="invoices.webp" frame="laptop" sizes="(min-width: 1024px) 460px, 85vw"
+            <article class="lg:col-span-3 flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-brand-950/10 ring-1 ring-gray-200">
+                <div class="flex flex-1 items-center bg-gradient-to-br from-brand-700 via-brand-900 to-brand-950 px-3 py-9 sm:px-8 sm:py-12">
+                    <x-screen src="invoices.webp" frame="laptop" sizes="(min-width: 1024px) 600px, 85vw"
                               alt="The list of invoices on a laptop with what is paid, not yet due and overdue" />
                 </div>
                 <div class="p-6 sm:p-7">
@@ -54,8 +51,8 @@
             </article>
 
             {{-- Phone: three screens of one bill, from entry to payment. --}}
-            <article class="flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-200">
-                <div class="flex flex-1 items-end justify-center bg-gradient-to-br from-accent-300 via-accent-500 to-accent-700 px-5 pt-8 sm:px-9">
+            <article class="lg:col-span-2 flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-xl shadow-brand-950/10 ring-1 ring-gray-200">
+                <div class="flex flex-1 items-end justify-center bg-gradient-to-br from-accent-50 via-accent-100 to-accent-200 px-5 pt-10 sm:px-6">
                     <x-screen src="m-invoice-form.webp" :mobile="true" sizes="(min-width: 640px) 150px, 26vw"
                               alt="New invoice on a phone with three items and the total"
                               class="!mx-0 -mr-[3%] !w-[29%] origin-bottom -rotate-[5deg] translate-y-[14%]" />
@@ -80,12 +77,12 @@
             </article>
         </div>
 
-        <ul class="mt-6 grid gap-4 sm:grid-cols-3">
+        <ul class="mt-10 grid gap-6 border-t border-gray-300 pt-8 sm:grid-cols-3">
             @foreach ($facts as [$figure, $title, $text])
-                <li class="flex items-start gap-3.5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+                <li class="flex items-start gap-3.5">
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-700 font-display text-sm font-extrabold text-white" aria-hidden="true">{{ $figure }}</span>
                     <span>
-                        <span class="block font-semibold text-gray-900">{{ $title }}</span>
+                        <span class="block text-lg font-semibold text-gray-900">{{ $title }}</span>
                         <span class="mt-0.5 block text-sm leading-relaxed text-gray-600">{{ $text }}</span>
                     </span>
                 </li>
@@ -93,7 +90,7 @@
         </ul>
 
         @guest
-            <div class="mt-8">
+            <div class="mt-10 text-center">
                 <a href="#signup" data-lp-signup class="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-brand-700 px-6 font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
             </div>
         @endguest

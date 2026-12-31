@@ -10,6 +10,17 @@
     .overflow-x-auto { position: relative; }
 }
 
+/* Fine ruled lines on the deep teal panels, like the paper of a ledger,
+   strongest at the top right and gone by the far corner. */
+.stage-lines {
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+    background-size: 40px 40px;
+    -webkit-mask-image: radial-gradient(120% 120% at 100% 0, #000, transparent 72%);
+    mask-image: radial-gradient(120% 120% at 100% 0, #000, transparent 72%);
+}
+
 /* A hidden element stays hidden whatever layout class it carries. */
 [hidden] {
     display: none !important;
@@ -650,8 +661,7 @@ body:has(.wa-float) .app-shell {
 @media screen {
     .app-shell {
         background:
-            radial-gradient(60rem 22rem at 100% 0, rgba(30, 169, 184, 0.13), transparent 70%),
-            radial-gradient(40rem 18rem at 0 0, rgba(245, 158, 11, 0.07), transparent 70%),
+            radial-gradient(60rem 22rem at 100% 0, rgba(30, 169, 184, 0.10), transparent 70%),
             #f5f8fa;
     }
     .app-shell main .rounded-xl.bg-white.ring-1 {
@@ -706,18 +716,11 @@ body:has(.wa-float) .app-shell {
         text-transform: none;
     }
 
-    /* Figure cards (class "kpis" on their grid): each its own colour along
-       the top and a soft tint in the corner. */
-    .kpis > * { --k: 24, 146, 160; }
-    .kpis > :nth-child(4n + 2) { --k: 217, 119, 6; }
-    .kpis > :nth-child(4n + 3) { --k: 124, 58, 237; }
-    .kpis > :nth-child(4n + 4) { --k: 22, 163, 74; }
-    .kpis > .bg-white,
-    .bg-white[style*="--k"] {
-        background-image:
-            linear-gradient(rgb(var(--k)), rgb(var(--k))),
-            radial-gradient(circle at 100% 0, rgba(var(--k), 0.15), transparent 60%);
-        background-size: 100% 3px, 100% 100%;
+    /* Figure cards (class "kpis" on their grid): one teal edge on the left.
+       Colour is kept for meaning: red is late, green is paid. */
+    .kpis > .bg-white {
+        background-image: linear-gradient(#167c88, #167c88);
+        background-size: 3px 100%;
         background-repeat: no-repeat;
     }
 }

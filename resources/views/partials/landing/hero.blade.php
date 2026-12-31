@@ -23,10 +23,10 @@
     $formPrefix = $formPrefix ?? 'hero-';
     // [icon, tile colour, title, text]
     $points = [
-        ['tax', 'from-brand-500 to-brand-800', 'GST worked out for you', 'CGST and SGST, or IGST, picked from the customer\'s state.'],
-        ['doc', 'from-accent-500 to-accent-700', 'Bills with your logo', 'HSN/SAC on every line and five PDF styles to choose from.'],
-        ['chat', 'from-money-500 to-money-800', 'Send it, get paid by UPI', 'Share on WhatsApp or email, with a UPI QR on the bill.'],
-        ['upload', 'from-sky-500 to-sky-800', 'GST returns made easier', 'GSTR-1 file, GSTR-2B match and GSTR-3B figures.'],
+        ['tax', 'from-brand-600 to-brand-800', 'GST worked out for you', 'CGST and SGST, or IGST, picked from the customer\'s state.'],
+        ['doc', 'from-brand-600 to-brand-800', 'Bills with your logo', 'HSN/SAC on every line and five PDF styles to choose from.'],
+        ['chat', 'from-brand-600 to-brand-800', 'Send it, get paid by UPI', 'Share on WhatsApp or email, with a UPI QR on the bill.'],
+        ['upload', 'from-brand-600 to-brand-800', 'GST returns made easier', 'GSTR-1 file, GSTR-2B match and GSTR-3B figures.'],
     ];
     // What a new user is told before signing up. [icon path or 'flag', title, text]
     $promises = [
@@ -59,7 +59,7 @@
                 </span>
                 <span lang="hi">आपका अपना GST बिलिंग साथी</span>
             </p>
-            <h1 class="mt-4 font-display text-[2.1rem] font-extrabold leading-[1.1] tracking-tight text-gray-900 sm:text-[2.75rem] lg:text-[3.25rem]">{{ $h1End ? substr($h1, 0, -strlen($h1End)) : $h1 }}@if ($h1End)<span class="relative inline-block text-brand-700">{{ $h1End }}<svg class="absolute -bottom-2.5 left-0 h-2.5 w-full text-accent-500 sm:-bottom-3 sm:h-3" viewBox="0 0 320 12" fill="none" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C70 2 210 1 317 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></span>@endif</h1>
+            <h1 class="mt-4 font-display text-[2.1rem] font-extrabold leading-[1.1] tracking-tight text-gray-900 sm:text-[2.75rem] lg:text-[3.6rem]">{{ $h1End ? substr($h1, 0, -strlen($h1End)) : $h1 }}@if ($h1End)<span class="relative inline-block text-brand-700">{{ $h1End }}<svg class="absolute -bottom-2.5 left-0 h-2.5 w-full text-accent-500 sm:-bottom-3 sm:h-3" viewBox="0 0 320 12" fill="none" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C70 2 210 1 317 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></span>@endif</h1>
             <p class="mt-7 max-w-xl text-[1.05rem] leading-relaxed text-gray-700 sm:text-xl sm:leading-relaxed">{{ $sub }}</p>
         </div>
 

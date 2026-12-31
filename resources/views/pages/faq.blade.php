@@ -18,12 +18,12 @@
     $supportEmail = config('contacts.email');
     // [icon, tile colours] of each group.
     $look = [
-        'getting-started' => ['M13 10V3L4 14h7v7l9-11h-7z', 'from-brand-500 to-brand-800'],
-        'invoices-and-gst' => ['M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.6l6.4 6.4V19a2 2 0 01-2 2z', 'from-accent-500 to-accent-700'],
-        'payments-and-sharing' => ['M6 4h12M6 8h12M6 12h3a4 4 0 000-8M6 12l8 8', 'from-money-500 to-money-800'],
-        'purchases-stock-bank' => ['M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', 'from-sky-500 to-sky-800'],
-        'gst-returns' => ['M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12', 'from-violet-500 to-violet-800'],
-        'account-data-support' => ['M12 11c1.7 0 3-1.3 3-3S13.700 5 12 5 9 6.300 9 8s1.300 3 3 3zm0 2c-3.300 0-6 1.800-6 4v2h12v-2c0-2.200-2.700-4-6-4z', 'from-rose-500 to-rose-800'],
+        'getting-started' => ['M13 10V3L4 14h7v7l9-11h-7z', 'from-brand-600 to-brand-800'],
+        'invoices-and-gst' => ['M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.6l6.4 6.4V19a2 2 0 01-2 2z', 'from-brand-600 to-brand-800'],
+        'payments-and-sharing' => ['M6 4h12M6 8h12M6 12h3a4 4 0 000-8M6 12l8 8', 'from-brand-600 to-brand-800'],
+        'purchases-stock-bank' => ['M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', 'from-brand-600 to-brand-800'],
+        'gst-returns' => ['M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12', 'from-brand-600 to-brand-800'],
+        'account-data-support' => ['M12 11c1.7 0 3-1.3 3-3S13.700 5 12 5 9 6.300 9 8s1.300 3 3 3zm0 2c-3.300 0-6 1.800-6 4v2h12v-2c0-2.200-2.700-4-6-4z', 'from-brand-600 to-brand-800'],
     ];
 @endphp
 
@@ -41,7 +41,7 @@
          It tells the list below what to show through a "faq-search" event. --}}
     <x-slot:hero>
         <section class="relative overflow-hidden bg-brand-950 text-white">
-            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_0%,rgba(30,169,184,0.55)_0,transparent_50%),radial-gradient(at_5%_100%,rgba(245,158,11,0.30)_0,transparent_45%)]" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_0%,rgba(30,169,184,0.55)_0,transparent_50%),radial-gradient(at_5%_100%,rgba(30,169,184,0.16)_0,transparent_45%)]" aria-hidden="true"></div><div class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></div>
             <span class="pointer-events-none absolute -right-6 -top-24 select-none font-display text-[22rem] font-extrabold leading-none text-white/[0.06]" aria-hidden="true">?</span>
             <div class="relative mx-auto max-w-3xl px-4 pb-24 pt-10 text-center sm:px-6 md:pb-28 md:pt-14">
                 <p lang="hi" class="text-sm font-semibold text-accent-300">आपके सवाल, सीधे जवाब</p>

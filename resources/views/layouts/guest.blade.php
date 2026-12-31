@@ -38,7 +38,7 @@
             @endphp
             {{-- The colour runs the full height, also beside a form longer than the screen. --}}
             <div class="hidden lg:block bg-brand-950">
-            <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto gap-10 p-10 xl:p-14 bg-brand-950 bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.50)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(245,158,11,0.28)_0,transparent_45%)] text-white">
+            <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto gap-10 p-10 xl:p-14 bg-brand-950 bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.50)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(30,169,184,0.16)_0,transparent_45%)] text-white">
                 <a href="{{ url('/') }}" aria-label="Apna Invoice home" class="inline-flex self-start bg-white rounded-lg px-3 py-2">
                     <x-brand-logo class="h-11 w-auto block" />
                 </a>
@@ -93,7 +93,7 @@
 
             {{-- Form panel --}}
             <main id="main-content" tabindex="-1" class="flex flex-col min-h-screen focus:outline-none">
-                <div class="max-lg:bg-brand-950 max-lg:bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.50)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(245,158,11,0.28)_0,transparent_45%)] max-lg:pb-14 px-5 sm:px-10 pt-5">
+                <div class="max-lg:bg-brand-950 max-lg:bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.50)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(30,169,184,0.16)_0,transparent_45%)] max-lg:pb-14 px-5 sm:px-10 pt-5">
                 <div class="flex items-center justify-between gap-4">
                     <a href="{{ url('/') }}" class="lg:hidden inline-flex rounded-lg bg-white px-2.5 py-1.5" aria-label="Apna Invoice home">
                         <x-brand-logo class="h-9 w-auto block" />

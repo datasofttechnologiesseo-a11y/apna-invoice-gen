@@ -24,7 +24,7 @@
             'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]],
         ], $page['faqs']),
     ];
-    $h2 = 'font-display text-2xl md:text-3xl font-extrabold leading-tight tracking-tight text-gray-900';
+    $h2 = 'text-balance font-display text-[1.7rem] md:text-[2.2rem] font-extrabold leading-tight tracking-tight text-gray-900';
 @endphp
 
 <x-layouts.marketing
@@ -38,7 +38,7 @@
 
     <x-slot:hero>
         <section class="relative overflow-hidden bg-brand-950 text-white">
-            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(30,169,184,0.16)_0,transparent_45%)]" aria-hidden="true"></div><div class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></div>
             <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-24 pt-8 sm:px-6 md:pt-12 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:pb-28">
                 <div class="lg:col-span-5">
                     <nav aria-label="Breadcrumb" class="text-sm text-brand-50">
