@@ -14,21 +14,19 @@
     ];
 @endphp
 <section id="how-it-works" aria-labelledby="lp-steps-title" class="scroll-mt-20 bg-white">
-    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
-        <div class="max-w-2xl">
-            <h2 id="lp-steps-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Your first invoice in three steps</h2>
-        </div>
-        <ol class="relative mt-7 grid gap-8 md:grid-cols-3 md:gap-8">
+    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:px-8">
+        <x-section-head id="lp-steps-title" title="Your first invoice in three steps" :center="true" />
+        <ol class="relative mt-12 grid gap-8 md:grid-cols-3 md:gap-8">
             {{-- The line joining the steps, behind the numbers (desktop). --}}
-            <span class="pointer-events-none absolute left-[16%] right-[16%] top-7 hidden h-0.5 bg-gradient-to-r from-brand-200 via-brand-400 to-brand-200 md:block" aria-hidden="true"></span>
+            <span class="pointer-events-none absolute left-[16%] right-[16%] top-8 hidden h-0.5 bg-gradient-to-r from-brand-200 via-brand-400 to-brand-200 md:block" aria-hidden="true"></span>
             @foreach ($steps as $i => [$icon, $title, $text])
                 <li class="relative flex gap-4 md:block md:text-center">
-                    <span class="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-brand md:mx-auto" aria-hidden="true">
+                    <span class="relative flex h-14 w-14 md:h-16 md:w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-brand md:mx-auto" aria-hidden="true">
                         <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                         <span class="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-accent-500 font-display text-xs font-bold text-accent-950 ring-2 ring-white">{{ $i + 1 }}</span>
                     </span>
                     <div class="md:mt-5">
-                        <h3 class="font-display text-lg font-bold text-gray-900"><span class="sr-only">Step {{ $i + 1 }}: </span>{{ $title }}</h3>
+                        <h3 class="font-display text-xl font-bold text-gray-900"><span class="sr-only">Step {{ $i + 1 }}: </span>{{ $title }}</h3>
                         <p class="mt-1.5 text-[15px] leading-relaxed text-gray-600 md:mx-auto md:max-w-xs">{{ $text }}</p>
                     </div>
                 </li>

@@ -94,7 +94,7 @@
 @endphp
 <main id="main-content" tabindex="-1" class="focus:outline-none">
 <section class="relative overflow-hidden bg-brand-950">
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(245,158,11,0.20)_0,transparent_45%)]" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_85%_10%,rgba(30,169,184,0.45)_0,transparent_50%),radial-gradient(at_10%_100%,rgba(30,169,184,0.16)_0,transparent_45%)]" aria-hidden="true"></div><div class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></div>
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-12">
         <div class="max-w-3xl">
             <p class="flex items-center gap-2.5 text-sm font-semibold text-accent-300">

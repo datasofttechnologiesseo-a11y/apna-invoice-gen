@@ -186,15 +186,10 @@
                 @isset($header)
                     @php
                         $pageIcon = view()->shared('pageIcon');
-                        $pageTint = [
-                            'sales' => 'from-accent-400 to-accent-600', 'purchases' => 'from-sky-500 to-sky-700', 'parties' => 'from-violet-500 to-violet-700',
-                            'inventory' => 'from-emerald-500 to-emerald-700', 'banking' => 'from-cyan-500 to-cyan-700', 'gst-returns' => 'from-rose-500 to-rose-700',
-                            'reports' => 'from-indigo-500 to-indigo-700', 'settings' => 'from-slate-500 to-slate-700', 'admin' => 'from-orange-500 to-orange-700',
-                        ][$pageIcon[1] ?? ''] ?? 'from-brand-500 to-brand-700';
                     @endphp
                     <div class="max-w-7xl mx-auto w-full pt-6 px-4 sm:px-6 lg:px-8 {{ $pageIcon ? 'md:flex md:items-center md:gap-4' : '' }}">
                         @if ($pageIcon)
-                            <span class="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg shadow-gray-900/10 md:flex print:hidden {{ $pageTint }}" aria-hidden="true"><svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $pageIcon[0] }}"/></svg></span>
+                            <span class="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg shadow-gray-900/10 from-brand-700 to-brand-950 md:flex print:hidden" aria-hidden="true"><svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $pageIcon[0] }}"/></svg></span>
                         @endif
                         <div class="min-w-0 md:flex-1">{{ $header }}</div>
                     </div>

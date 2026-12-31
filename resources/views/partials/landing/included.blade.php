@@ -15,16 +15,15 @@
     ];
 @endphp
 <section id="pricing" aria-labelledby="lp-included-title" class="scroll-mt-20 bg-gradient-to-b from-brand-50 to-white">
-    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 md:py-20 lg:py-24 lg:grid-cols-12 lg:gap-12 lg:px-8">
         {{-- The price --}}
         <div class="lg:col-span-4">
-            <div class="relative overflow-hidden rounded-2xl bg-brand-800 p-7 text-white shadow-brand">
-                <div class="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10" aria-hidden="true"></div>
-                <div class="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-accent-400/15" aria-hidden="true"></div>
+            <div class="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-brand-800 to-brand-950 p-7 text-white shadow-2xl shadow-brand-950/25 sm:p-8">
+                <div class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></div>
                 <p class="relative text-sm font-semibold text-brand-50">Monthly plan</p>
-                <p class="relative mt-2 flex items-baseline gap-2">
-                    <span class="font-display text-5xl font-extrabold tracking-tight tabular-nums">₹{{ config('billing.price') }}</span>
-                    <span class="text-brand-50">per month, GST included</span>
+                <p class="relative mt-2">
+                    <span class="font-display text-6xl font-extrabold tracking-tight tabular-nums">₹{{ config('billing.price') }}</span>
+                    <span class="mt-1 block text-brand-50">per month, GST included</span>
                 </p>
                 <p class="relative mt-3 text-sm leading-relaxed text-brand-50">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account. No card required.</p>
                 <x-early-offer class="relative mt-4" />
@@ -42,12 +41,11 @@
 
         {{-- What is in it --}}
         <div class="lg:col-span-8">
-            <h2 id="lp-included-title" class="font-display text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">Included in your account</h2>
-            <p class="mt-3 max-w-2xl leading-relaxed text-gray-700">Every feature here is in your account from the first day.</p>
-            <ul class="mt-7 grid gap-3 sm:grid-cols-2">
+            <x-section-head id="lp-included-title" title="Included in your account" lead="Every feature here is in your account from the first day." />
+            <ul class="mt-8 grid gap-x-10 sm:grid-cols-2">
                 @foreach ($included as [$what, $detail])
-                    <li class="flex gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-money-100 text-money-700" aria-hidden="true">
+                    <li class="flex gap-3.5 border-t border-brand-200 py-4">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white" aria-hidden="true">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                         </span>
                         <div>

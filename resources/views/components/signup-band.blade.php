@@ -1,6 +1,6 @@
 {{-- Closing call to action for the inner public pages: brand teal, one button. --}}
 <section {{ $attributes->merge(['class' => 'relative overflow-hidden rounded-2xl bg-brand-900 text-white']) }} aria-labelledby="signup-band-title">
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_90%_0%,rgba(30,169,184,0.5)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(245,158,11,0.22)_0,transparent_45%)]" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_90%_0%,rgba(30,169,184,0.5)_0,transparent_55%),radial-gradient(at_0%_100%,rgba(30,169,184,0.16)_0,transparent_45%)]" aria-hidden="true"></div><div class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></div>
     <div class="relative p-7 sm:p-10 md:flex md:items-center md:justify-between md:gap-10">
         <div class="max-w-xl">
             <p lang="hi" class="text-sm font-semibold text-accent-300">आज ही शुरू करें</p>

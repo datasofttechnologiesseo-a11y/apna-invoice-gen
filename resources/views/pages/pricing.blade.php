@@ -106,7 +106,7 @@
         ], $faqs),
     ];
     $tick = 'M5 13l4 4L19 7';
-    $h2 = 'font-display text-2xl md:text-3xl font-extrabold leading-tight tracking-tight text-gray-900';
+    $h2 = 'text-balance font-display text-[1.7rem] md:text-[2.2rem] font-extrabold leading-tight tracking-tight text-gray-900';
     $cta = 'flex items-center justify-center min-h-[48px] px-5 rounded-lg font-semibold transition focus:outline-none focus-visible:ring-4';
 @endphp
 
@@ -155,7 +155,7 @@
             <ol class="mt-7 grid gap-6 md:grid-cols-3 md:gap-8">
                 @foreach ($steps as $i => [$what, $detail])
                     <li class="rounded-2xl bg-white p-6 shadow-card ring-1 ring-gray-200">
-                        <p class="flex items-center gap-3 text-sm font-semibold text-gray-600"><span class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br font-display text-lg font-extrabold text-white shadow-md {{ ['from-brand-500 to-brand-800', 'from-accent-500 to-accent-700', 'from-money-500 to-money-800'][$i % 3] }}" aria-hidden="true">{{ $i + 1 }}</span>Step {{ $i + 1 }}</p>
+                        <p class="flex items-center gap-3 text-sm font-semibold text-gray-600"><span class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br font-display text-lg font-extrabold text-white shadow-md from-brand-600 to-brand-800" aria-hidden="true">{{ $i + 1 }}</span>Step {{ $i + 1 }}</p>
                         <p class="mt-4 text-lg font-semibold text-gray-900">{{ $what }}</p>
                         <p class="mt-1.5 leading-relaxed text-gray-700">{{ $detail }}</p>
                     </li>
@@ -168,7 +168,7 @@
             <p class="mt-3 max-w-2xl leading-relaxed text-gray-700">The same features before and after you pay. See each one with screens on the <a href="{{ route('pages.features') }}" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800">features page</a>.</p>
             <div class="mt-7 grid gap-5 sm:grid-cols-2">
                 @foreach ($groups as $group => $items)
-                    <div class="rounded-2xl border-t-4 bg-white p-6 shadow-card ring-1 ring-gray-200 {{ ['border-brand-600', 'border-money-600', 'border-accent-500', 'border-sky-600'][$loop->index % 4] }}">
+                    <div class="rounded-2xl bg-white p-6 shadow-card ring-1 ring-gray-200 sm:p-7">
                         <h3 class="border-b border-gray-200 pb-2.5 font-display text-lg font-bold text-gray-900">{{ $group }}</h3>
                         <ul class="mt-4 space-y-3 text-[15px] text-gray-700">
                             @foreach ($items as $item)

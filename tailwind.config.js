@@ -104,7 +104,7 @@ export default {
                 card: '0 1px 2px 0 rgba(0,0,0,0.04), 0 4px 20px -4px rgba(19, 78, 74, 0.10)',
             },
             backgroundImage: {
-                'hero-mesh': 'radial-gradient(at 30% 20%, rgba(245, 158, 11, 0.18) 0, transparent 40%), radial-gradient(at 80% 0%, rgba(15, 118, 110, 0.28) 0, transparent 50%), radial-gradient(at 70% 80%, rgba(34, 197, 94, 0.14) 0, transparent 45%), radial-gradient(at 10% 90%, rgba(245, 158, 11, 0.15) 0, transparent 40%)',
+                'hero-mesh': 'radial-gradient(at 85% 0%, rgba(24, 146, 160, 0.20) 0, transparent 50%), radial-gradient(at 0% 100%, rgba(24, 146, 160, 0.10) 0, transparent 45%)',
                 'grid-soft': 'linear-gradient(to right, rgba(19,78,74,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(19,78,74,0.07) 1px, transparent 1px)',
             },
             backgroundSize: {

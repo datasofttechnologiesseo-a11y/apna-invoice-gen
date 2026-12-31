@@ -228,9 +228,8 @@
                         $billedSoFar = (float) $receivables['collected'] + (float) $receivables['due'] + (float) $receivables['overdue'];
                         $collectedShare = $billedSoFar > 0 ? min((float) $receivables['due'] + (float) $receivables['overdue'] > 0 ? 99 : 100, (int) round((float) $receivables['collected'] / $billedSoFar * 100)) : null;
                     @endphp
-                    <div class="col-span-2 lg:col-span-6 xl:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-[#0e2843] p-5 sm:p-6 text-white shadow-lg shadow-brand-900/20">
-                        <span class="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full bg-white/[0.07]" aria-hidden="true"></span>
-                        <span class="pointer-events-none absolute -bottom-24 right-24 h-44 w-44 rounded-full bg-white/[0.05]" aria-hidden="true"></span>
+                    <div class="col-span-2 lg:col-span-6 xl:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-brand-950 p-5 sm:p-6 text-white shadow-lg shadow-brand-900/20">
+                        <span class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></span>
                         <div class="relative flex h-full flex-col">
                             <a href="{{ route('finance.aging') }}" class="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-white" title="Receivables aging">
                                 <div class="text-sm font-medium text-brand-50">Outstanding receivables</div>
@@ -256,8 +255,8 @@
                         </div>
                     </div>
                     @php $netSales = (float) $stats['invoiced_this_month'] - (float) $stats['credited_this_month']; @endphp
-                    <a href="{{ route('invoices.index', $monthRange) }}" class="{{ $tile }}" style="--k: 24, 146, 160" title="View {{ $month }}'s invoices">
-                        <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md shadow-brand-700/25" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></span>
+                    <a href="{{ route('invoices.index', $monthRange) }}" class="{{ $tile }}" title="View {{ $month }}'s invoices">
+                        <span class="mb-2.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></span>
                         <div class="{{ $tileLabel }}">Sales this month</div>
                         <div class="{{ $tileValue((float) $netSales) }}" title="₹{{ rupees($netSales) }}">₹{{ rupees($netSales) }}</div>
                         <div class="mt-1 text-xs text-gray-500">
@@ -278,8 +277,8 @@
                             @endif
                         </div>
                     </a>
-                    <a href="{{ route('reports.show', ['report' => 'receipts'] + $monthRange) }}" class="{{ $tile }}" style="--k: 22, 163, 74" title="Payments received in {{ $month }}">
-                        <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-money-500 to-money-700 text-white shadow-md shadow-money-700/25" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
+                    <a href="{{ route('reports.show', ['report' => 'receipts'] + $monthRange) }}" class="{{ $tile }}" title="Payments received in {{ $month }}">
+                        <span class="mb-2.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
                         <div class="{{ $tileLabel }}">Received this month</div>
                         <div class="{{ $tileValue((float) $stats['received_this_month']) }}">₹{{ rupees($stats['received_this_month']) }}</div>
                         <div class="mt-1 text-xs text-gray-500">
@@ -292,8 +291,8 @@
                             {{ $stats['received_count_this_month'] }} {{ \Illuminate\Support\Str::plural('payment', $stats['received_count_this_month']) }} in {{ $month }}
                         </div>
                     </a>
-                    <a href="{{ route('reports.show', ['report' => 'payables-aging']) }}" class="{{ $tile }} col-span-2" style="--k: 217, 119, 6" title="Payables aging">
-                        <span class="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-accent-500 to-accent-700 text-white shadow-md shadow-accent-700/25" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
+                    <a href="{{ route('reports.show', ['report' => 'payables-aging']) }}" class="{{ $tile }} col-span-2" title="Payables aging">
+                        <span class="mb-2.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
                         <div class="{{ $tileLabel }}">Payables</div>
                         <div class="{{ $tileValue((float) $stats['payables']) }}">₹{{ rupees($stats['payables']) }}</div>
                         <div class="mt-1 text-xs {{ $stats['payables_overdue'] > 0 ? 'text-danger-700 font-medium' : 'text-gray-500' }}">

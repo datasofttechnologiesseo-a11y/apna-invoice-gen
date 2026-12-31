@@ -25,7 +25,7 @@
     @endphp
     <footer class="site-footer relative overflow-hidden bg-brand-950 text-brand-50">
         <div class="h-1 bg-gradient-to-r from-accent-400 via-brand-400 to-money-400" aria-hidden="true"></div>
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.28)_0,transparent_45%)]" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(at_100%_0%,rgba(30,169,184,0.28)_0,transparent_45%)]" aria-hidden="true"></div><div class="stage-lines pointer-events-none absolute inset-0" aria-hidden="true"></div>
         <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
             <div class="grid grid-cols-2 md:grid-cols-12 gap-x-8 gap-y-8">
                 {{-- Brand and contact --}}
