@@ -51,7 +51,7 @@ export default function Items() {
                 divider={false}
                 onPress={() => router.push(`/items/${p.id}` as Href)}
                 accessibilityLabel={`${p.name}, ${money(p.rate)}, GST ${p.gst_rate} percent`}
-                leading={<IconTile icon={p.kind === 'service' ? 'construct-outline' : 'cube-outline'} bg={p.kind === 'service' ? colors.slateTint : colors.greenTint} fg={p.kind === 'service' ? colors.slateText : colors.greenText} />}
+                leading={<IconTile icon={p.kind === 'service' ? 'construct-outline' : 'cube-outline'} bg={colors.tealTint} fg={colors.teal} />}
                 title={p.name}
                 subtitle={[p.stock !== null ? `${p.stock} ${p.unit} in stock` : p.unit, `GST ${p.gst_rate}%`, p.hsn_sac ? `HSN ${p.hsn_sac}` : null].filter(Boolean).join(' · ')}
                 trailing={

@@ -16,19 +16,19 @@ const SECTIONS: { title: string; items: Report[] }[] = [
   {
     title: 'Business',
     items: [
-      { icon: 'trending-up', title: 'Profit & loss', sub: 'Revenue, expenses and profit for a period', href: '/reports/pnl' as Href, bg: colors.greenTint, fg: colors.greenText },
-      { icon: 'hourglass-outline', title: 'Receivables ageing', sub: 'Pending payments, by age', href: '/reports/aging' as Href, bg: colors.amberTint, fg: colors.amberText },
-      { icon: 'wallet-outline', title: 'Expenses', sub: 'By category and month, CSV/PDF', href: '/expenses' as Href, bg: colors.redTint, fg: colors.redText },
+      { icon: 'trending-up', title: 'Profit & loss', sub: 'Revenue, expenses and profit for a period', href: '/reports/pnl' as Href, bg: colors.tealTint, fg: colors.teal },
+      { icon: 'hourglass-outline', title: 'Receivables ageing', sub: 'Pending payments, by age', href: '/reports/aging' as Href, bg: colors.tealTint, fg: colors.teal },
+      { icon: 'wallet-outline', title: 'Expenses', sub: 'By category and month, CSV/PDF', href: '/expenses' as Href, bg: colors.tealTint, fg: colors.teal },
     ],
   },
   {
     title: 'GST',
-    items: [{ icon: 'document-attach-outline', title: 'GST returns', sub: 'GSTR-1, GSTR-3B, GSTR-2B, HSN', href: '/gst' as Href, bg: colors.tealTint, fg: colors.tealDark }],
+    items: [{ icon: 'document-attach-outline', title: 'GST returns', sub: 'GSTR-1, GSTR-3B, GSTR-2B, HSN', href: '/gst' as Href, bg: colors.tealTint, fg: colors.teal }],
   },
 ];
 
 const REGISTER_LOOK: Report[] = [
-  { icon: 'albums-outline', title: '', sub: '', bg: colors.slateTint, fg: colors.slateText },
+  { icon: 'albums-outline', title: '', sub: '', bg: colors.tealTint, fg: colors.teal },
   { icon: 'list-outline', title: '', sub: '', bg: colors.tealTint, fg: colors.teal },
 ];
 
