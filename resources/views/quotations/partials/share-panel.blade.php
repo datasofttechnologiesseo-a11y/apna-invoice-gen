@@ -36,7 +36,7 @@
                 <a href="{{ route('customers.edit', $quotation->customer_id) }}" class="{{ $btn }} text-gray-600" title="Add the customer's mobile number to share on WhatsApp">Add mobile</a>
             @endif
 
-            <x-sms-premium class="{{ $btn }}" />
+            <x-sms-link :phone="$cust?->phone" :text="$defaultBody" class="{{ $btn }}" />
 
             <button type="button" x-data="{ copied: false }"
                     @click="copyText(@js($publicUrl)).then(ok => { if (ok) { copied = true; setTimeout(() => copied = false, 2000) } })"

@@ -59,7 +59,7 @@
                 <span x-text="copied ? 'Copied' : 'More…'">More…</span>
             </button>
 
-            <x-sms-premium class="col-span-2 {{ $btn }}" />
+            <x-sms-link :phone="$cust?->phone" :text="$defaultBody" class="col-span-2 {{ $btn }}" />
         </div>
     </div>
 

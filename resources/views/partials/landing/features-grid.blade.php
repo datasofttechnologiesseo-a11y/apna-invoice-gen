@@ -37,29 +37,29 @@
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:py-16 lg:px-8">
         <x-section-head id="lp-all-title" title="Billing, GST, stock and money, in one app" lead="Works in the browser on a phone or a computer. Add it to your home screen and it opens like an app." :center="true" />
         {{-- One panel ruled like a register, rather than twelve loose cards. --}}
-        <ul class="mt-10 grid gap-px overflow-hidden rounded-[1.75rem] bg-gray-200 shadow-xl shadow-brand-950/10 ring-1 ring-gray-200 sm:grid-cols-2 lg:grid-cols-4">
+        <ul class="mt-10 grid gap-px overflow-hidden rounded-[1.75rem] bg-gray-200 shadow-xl shadow-brand-950/10 ring-1 ring-gray-200 max-sm:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($tiles as $tile)
                 @php [$icon, $title, $text] = $tile; $page = $linked ? ($tile[3] ?? null) : null; @endphp
-                <li class="group relative flex gap-4 bg-white p-4 transition-colors sm:block sm:p-7 {{ $page ? 'hover:bg-brand-50' : '' }}">
-                    <span class="flex h-11 w-11 shrink-0 items-center sm:h-12 sm:w-12 justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition-colors {{ $page ? 'group-hover:bg-brand-700 group-hover:text-white' : '' }}" aria-hidden="true">
+                <li class="group relative flex items-center gap-3 bg-white p-3.5 transition-colors sm:block sm:p-7 {{ $page ? 'hover:bg-brand-50' : '' }}">
+                    <span class="flex h-10 w-10 shrink-0 items-center sm:h-12 sm:w-12 justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition-colors {{ $page ? 'group-hover:bg-brand-700 group-hover:text-white' : '' }}" aria-hidden="true">
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
                     </span>
                     <div class="min-w-0">
-                    <h3 class="font-display text-base font-bold sm:mt-5 sm:text-lg text-gray-900">
+                    <h3 class="font-display text-sm font-bold leading-snug sm:mt-5 sm:text-lg text-gray-900">
                         @if ($page)
                             <a href="{{ route('pages.feature', $page) }}" class="after:absolute after:inset-0 group-hover:text-brand-800 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand-500">{{ $title }}</a>
                         @else
                             {{ $title }}
                         @endif
                     </h3>
-                    <p class="mt-0.5 text-sm leading-relaxed text-gray-600 sm:mt-1.5">{{ $text }}</p>
+                    <p class="hidden text-sm leading-relaxed text-gray-600 sm:mt-1.5 sm:block">{{ $text }}</p>
                     </div>
                 </li>
             @endforeach
         </ul>
         @if ($linked)
-            {{-- The features people search for by name. --}}
-            <div class="relative isolate mt-8 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-brand-800 to-brand-950 p-6 text-white shadow-xl shadow-brand-950/20 sm:p-10">
+            {{-- The features people search for by name. On phones the menu and the footer list them. --}}
+            <div class="relative isolate mt-8 overflow-hidden max-sm:hidden rounded-[1.75rem] bg-gradient-to-br from-brand-800 to-brand-950 p-6 text-white shadow-xl shadow-brand-950/20 sm:p-10">
                 <span class="stage-lines absolute inset-0 -z-10" aria-hidden="true"></span>
                 <h3 class="font-display text-2xl font-extrabold tracking-tight">Look closer at what you need</h3>
                 <ul class="mt-5 grid gap-x-8 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">

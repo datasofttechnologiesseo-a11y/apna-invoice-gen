@@ -84,6 +84,7 @@ class DashboardSummary
                 'today' => [now()->startOfDay(), now()->endOfDay()],
                 'month' => [now()->startOfMonth(), now()->endOfMonth()],
                 'prev' => [$prevStart, $prevTo],
+                'lastMonth' => [$prevStart, (clone $prevStart)->endOfMonth()],
             ]);
         });
     }
@@ -141,15 +142,28 @@ class DashboardSummary
             // The same days of last month (the 1st up to today's date), so "sales
             // this month" has something fair to stand against: a part month beside
             // a full one always looks like a fall. Same rules as the figures above.
+            // Sales less credit notes, in one query.
+            $net = function ($q): float {
+                $row = $q->toBase()->selectRaw('sum(grand_total) as billed, sum(credited_amount) as credited')->first();
+
+                return (float) $row->billed - (float) $row->credited;
+            };
             [$prevStart, $prevTo] = $this->sameDaysLastMonth();
             $prevSales = (clone $invoices)->where('currency', $currency)
                 ->whereNotIn('status', ['draft', 'cancelled'])
                 ->whereBetween('invoice_date', [$prevStart, $prevTo]);
-            $stats['sales_prev_span'] = (float) (clone $prevSales)->sum('grand_total') - (float) (clone $prevSales)->sum('credited_amount');
+            $stats['sales_prev_span'] = $net($prevSales);
+            // The whole of last month, shown while this month has nothing yet.
+            $lastMonth = (clone $invoices)->where('currency', $currency)
+                ->whereNotIn('status', ['draft', 'cancelled'])
+                ->whereBetween('invoice_date', [$prevStart, (clone $prevStart)->endOfMonth()]);
+            $stats['sales_last_month'] = $net($lastMonth);
+            $stats['received_last_month'] = $this->moneyIn()['lastMonth']['total'];
+            $stats['last_month_label'] = $prevStart->format('F');
             $salesToDate = (clone $invoices)->where('currency', $currency)
                 ->whereNotIn('status', ['draft', 'cancelled'])
                 ->whereBetween('invoice_date', [$monthStart, now()->endOfDay()]);
-            $stats['sales_to_date'] = (float) (clone $salesToDate)->sum('grand_total') - (float) (clone $salesToDate)->sum('credited_amount');
+            $stats['sales_to_date'] = $net($salesToDate);
             $stats['received_prev_span'] = $this->moneyIn()['prev']['total'];
             $stats['prev_span_label'] = $prevStart->format('j') === $prevTo->format('j')
                 ? $prevTo->format('j M')

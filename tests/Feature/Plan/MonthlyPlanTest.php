@@ -472,11 +472,13 @@ class MonthlyPlanTest extends TestCase
         $this->issue(7);
         $this->get(route('dashboard'))->assertOk()->assertSee('data-subscription-card', false)
             ->assertSee('Nothing to pay until 31 Mar 2027')->assertSee('From 01 Apr 2027')->assertDontSee('data-plan-stop', false)
-            ->assertSee('data-subscribe', false)->assertSee('Subscribe for ₹199 a month')->assertDontSee('of 5 used');
+            ->assertSee('data-subscribe', false)->assertDontSee('of 5 used')
+            // The side menu asks only in the last weeks; the top bar has the button all along.
+            ->assertDontSee('data-plan-meter', false);
         $this->get(route('plan.index'))->assertOk()->assertSee('Subscribe from')->assertSee('01 Apr 2027')->assertDontSee('of 5 used');
         $this->travelTo('2027-03-31 23:59:00');
         $this->issue();
-        $this->get(route('invoices.index'))->assertSee('From 01 Apr 2027 a subscription is needed');
+        $this->get(route('invoices.index'))->assertSee('From 01 Apr 2027 a subscription is needed')->assertSee('data-plan-meter', false)->assertSee('Subscribe for ₹199 a month');
 
         $this->travelTo('2027-04-01 00:00:10');
         app()->forgetScopedInstances();

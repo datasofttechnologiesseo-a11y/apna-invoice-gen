@@ -140,8 +140,10 @@
             </div>
         @endforeach
 
+        <div x-data="{ all: false }">
         <h3 class="mt-14 font-display text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">What each trade uses</h3>
-        <ul class="mt-5 grid gap-x-5 min-[360px]:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
+        <button type="button" x-show="!all" @click="all = true" class="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-lg bg-white px-4 font-semibold text-brand-800 ring-1 ring-brand-300 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:hidden">See all {{ count($trades) }} trades</button>
+        <ul :class="all && '!grid'" class="mt-5 grid max-sm:hidden gap-x-5 min-[360px]:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
             @foreach ($trades as [$trade, $uses])
                 <li class="border-t border-gray-200 py-3 sm:py-4">
                     <p class="font-semibold text-gray-900">{{ $trade }}</p>
@@ -149,5 +151,6 @@
                 </li>
             @endforeach
         </ul>
+        </div>
     </div>
 </section>

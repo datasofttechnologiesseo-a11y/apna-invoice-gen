@@ -12,7 +12,7 @@
     $joinedCompanies = $realUser->memberships()->with('company')->get()->filter(fn ($m) => $m->company);
     $teamRole = \App\Support\Team::membership()?->roleLabel();
 @endphp
-<header class="sticky top-0 z-30 app-topbar h-14 bg-white/85 backdrop-blur-md border-b border-gray-200/80 flex items-center gap-2 px-3 sm:px-4 print:hidden">
+<header class="sticky top-0 z-30 app-topbar h-14 bg-white/85 backdrop-blur-md border-b border-gray-200/80 flex items-center gap-2 px-3 max-[359px]:gap-1 max-[359px]:px-2 sm:px-4 print:hidden">
     <button type="button" @click="drawer = true" class="lg:hidden inline-flex items-center justify-center w-10 h-10 -ml-1 rounded-md text-gray-600 hover:bg-gray-100" aria-label="Open menu" aria-controls="app-sidebar" :aria-expanded="drawer.toString()">
         <svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
@@ -38,15 +38,16 @@
             }
         }
     @endphp
-    <x-command-search :action="route($search[0])" placeholder="Search bills, customers, items or any feature" short-placeholder="Search anything" :noun="$search[1]"
+    @php
+        $plan = \App\Support\Team::can('plan.index') ? app(\App\Services\PlanService::class)->forPage(auth()->user()) : null;
+        $subscribe = ! request()->routeIs('plan.*') && \App\Services\PlanService::offerTo(auth()->user());
+    @endphp
+    {{-- Beside Subscribe a phone has room for the search button only; it opens across the bar. --}}
+    <x-command-search :tight="$subscribe" :action="route($search[0])" placeholder="Search bills, customers, items or any feature" short-placeholder="Search anything" :noun="$search[1]"
                       :value="request()->routeIs($search[0]) ? (string) request('search') : ''" />
 
     <div class="ml-auto flex items-center gap-1.5">
         {{-- Subscribing is one press away on every page until it is done. --}}
-        @php
-            $plan = \App\Support\Team::can('plan.index') ? app(\App\Services\PlanService::class)->forPage(auth()->user()) : null;
-            $subscribe = ! request()->routeIs('plan.*') && \App\Services\PlanService::offerTo(auth()->user());
-        @endphp
         @if ($subscribe)
             <a href="{{ route('plan.index') }}" data-subscribe class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md bg-accent-400 px-2.5 text-sm font-bold text-accent-950 transition hover:bg-accent-300 sm:h-9 sm:px-3">
                 <svg class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 4h14"/></svg>

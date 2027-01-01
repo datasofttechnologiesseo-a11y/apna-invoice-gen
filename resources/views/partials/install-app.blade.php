@@ -11,7 +11,7 @@
       the two steps: Share, then Add to Home Screen.
     - Never shown when already opened as the installed app, on desktop
       (lg and up), while the cookie banner is still waiting for an answer,
-      or for 14 days after "Not now".
+      on a page with the sign-up form, or for 14 days after "Not now".
 --}}
 <div x-data="installApp()" x-init="init()" x-cloak x-show="visible"
      x-transition:enter="transition ease-out duration-300"
@@ -65,7 +65,8 @@
             DISMISS_KEY: 'installAppDismissedAt',
             DISMISS_DAYS: 14,
             init() {
-                if (this.isInstalled() || this.recentlyDismissed()) {
+                // Never over a sign-up form: that comes first.
+                if (this.isInstalled() || this.recentlyDismissed() || document.querySelector('form[action$="/register"]')) {
                     return;
                 }
                 const ua = navigator.userAgent || '';

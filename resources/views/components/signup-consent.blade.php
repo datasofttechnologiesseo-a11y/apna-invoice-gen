@@ -2,7 +2,8 @@
 
 {{-- DPDP Act 2023 s.6: free, specific, informed and unambiguous consent by a
      clear affirmative action. Unbundled: the required box covers the terms
-     the service runs on; marketing is a separate, optional box. Neither is
+     the service runs on; news and offers have their own optional
+     boxes, one for email and one for WhatsApp. Neither is
      pre-ticked. Each is recorded with the policy version (UserConsent). --}}
 <div {{ $attributes->merge(['class' => 'mt-5 space-y-3']) }}>
     <label class="flex items-start gap-2.5 text-sm text-gray-700 leading-snug">
@@ -21,19 +22,18 @@
     </label>
     <x-input-error :messages="$errors->get('terms_accepted')" :for="$prefix . 'terms_accepted'" class="!mt-1" />
 
-    <label class="flex items-start gap-2.5 text-sm text-gray-600 leading-snug">
-        <input id="{{ $prefix }}marketing_opt_in" name="marketing_opt_in" type="checkbox" value="1"
-            @checked(old('marketing_opt_in'))
-            class="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
-        <span>Email me product updates and GST compliance news (optional). You can unsubscribe at any time.</span>
-    </label>
-
-    <label class="flex items-start gap-2.5 text-sm text-gray-600 leading-snug">
-        <input id="{{ $prefix }}whatsapp_opt_in" name="whatsapp_opt_in" type="checkbox" value="1"
-            @checked(old('whatsapp_opt_in'))
-            class="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
-        <span>Send them on WhatsApp too (optional). Reply STOP to end them.</span>
-    </label>
+    <fieldset class="text-sm text-gray-600 leading-snug">
+        <legend>GST news and offers (optional, stop any time)</legend>
+        <div class="mt-1 flex flex-wrap gap-x-6">
+            @foreach (['marketing_opt_in' => 'By email', 'whatsapp_opt_in' => 'On WhatsApp'] as $name => $label)
+                <label class="inline-flex min-h-[40px] items-center gap-2.5">
+                    <input id="{{ $prefix . $name }}" name="{{ $name }}" type="checkbox" value="1" @checked(old($name))
+                        class="h-5 w-5 shrink-0 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
+                    {{ $label }}
+                </label>
+            @endforeach
+        </div>
+    </fieldset>
 
     <p class="text-xs text-gray-500 leading-relaxed">
         We use your details to run your account and never sell them. You can see, correct or delete your data, or withdraw consent, from your profile, and reach our grievance officer as set out in the Privacy Policy. Cookies are explained in the
