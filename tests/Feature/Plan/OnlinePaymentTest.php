@@ -39,6 +39,10 @@ class OnlinePaymentTest extends TestCase
 
     private bool $alreadyRefunded = false;
 
+    private int $back = 0;
+
+    private bool $lost = false;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -74,9 +78,9 @@ class OnlinePaymentTest extends TestCase
             $path === 'orders' => Http::response(['items' => []]),
             (bool) preg_match('~^orders/(\w+)/payments$~', $path, $m) => Http::response(['items' => $this->paid[$m[1]] ?? []]),
             (bool) preg_match('~^payments/(\w+)/capture$~', $path, $m) => $this->capture($m[1]),
-            (bool) preg_match('~^payments/(\w+)/refund$~', $path) => $this->alreadyRefunded ? Http::response(['error' => ['description' => 'The payment has been fully refunded already']], 400) : Http::response(['id' => 'rfnd_1', 'status' => 'processed']),
+            (bool) preg_match('~^payments/(\w+)/refund$~', $path) => $this->refund($r),
             (bool) preg_match('~^payments/(\w+)/refunds$~', $path) => Http::response(['items' => [['id' => 'rfnd_9']]]),
-            (bool) preg_match('~^payments/(\w+)$~', $path) => Http::response(['amount_refunded' => $this->alreadyRefunded ? 59700 : 0]),
+            (bool) preg_match('~^payments/(\w+)$~', $path) => Http::response(['amount_refunded' => $this->alreadyRefunded ? 59700 : $this->back]),
         };
     }
 
@@ -89,6 +93,15 @@ class OnlinePaymentTest extends TestCase
                 return Http::response($this->paid[$order][0]);
             }
         }
+    }
+
+    private function refund($r)
+    {
+        return match (true) {
+            $this->lost => Http::response(null, 504),
+            $this->alreadyRefunded || $r['amount'] + $this->back > 59700 => Http::response(['error' => ['description' => 'The refund amount is more than what is left']], 400),
+            default => Http::response(['id' => 'rfnd_1', 'status' => 'processed']),
+        };
     }
 
     private function open(int $months = 1, array $with = []): PlanOrder
@@ -109,9 +122,13 @@ class OnlinePaymentTest extends TestCase
             'signature' => $signature ?? hash_hmac('sha256', $o->gateway_order_id . '|' . $id, self::SECRET)]);
     }
 
-    private function hook(array $entity, string $event = 'payment.captured', ?string $signature = null)
+    /** Razorpay knows the payment it sends a message about, unless told otherwise. */
+    private function hook(array $entity, string $event = 'payment.captured', ?string $signature = null, bool $known = true, int $minutesOld = 0)
     {
-        $body = json_encode(['event' => $event, 'payload' => ['payment' => ['entity' => $entity]]]);
+        if ($known && ! $signature && is_string($entity['order_id'] ?? null)) {
+            $this->paid[$entity['order_id']] = [$entity];
+        }
+        $body = json_encode(['event' => $event, 'created_at' => now()->subMinutes($minutesOld)->getTimestamp(), 'payload' => ['payment' => ['entity' => $entity]]]);
 
         return $this->call('POST', '/api/razorpay/webhook', [], [], [], ['CONTENT_TYPE' => 'application/json',
             'HTTP_X_RAZORPAY_SIGNATURE' => $signature ?? hash_hmac('sha256', $body, self::HOOK)], $body);
@@ -160,7 +177,7 @@ class OnlinePaymentTest extends TestCase
         $this->confirm($order, 'pay_A1', str_repeat('0', 64))->assertStatus(422);
         // Signed for another order.
         $this->confirm($order, 'pay_A1', hash_hmac('sha256', 'order_77|pay_A1', self::SECRET))->assertStatus(422);
-        $this->assertNull($order->fresh()->gateway_payment_id);
+        $this->assertNull($order->fresh()->signed_at);
         // Only asking, with nothing paid or a payment that failed.
         $this->postJson(route('plan.checkout.confirm'), ['order' => $order->gateway_order_id])->assertOk()->assertExactJson(['paid' => false]);
         $this->paid[$order->gateway_order_id] = [$this->entity($order, 'pay_F', 'failed')];
@@ -172,9 +189,11 @@ class OnlinePaymentTest extends TestCase
         $this->hook($this->entity($order), 'payment.captured', hash_hmac('sha256', $body, ''))->assertStatus(400);
         // Too little, another currency, or not taken yet.
         config(['billing.razorpay_webhook_secret' => self::HOOK]);
-        $this->hook($this->entity($order, with: ['amount' => 100]))->assertOk();
-        $this->hook($this->entity($order, with: ['currency' => 'USD']))->assertOk();
-        $this->hook($this->entity($order, status: 'authorized'))->assertOk();
+        foreach ([['amount' => 100], ['currency' => 'USD'], ['amount_refunded' => 100]] as $wrong) {
+            $this->hook($this->entity($order, with: $wrong))->assertOk();
+            $this->assertSame('mismatch', $order->fresh()->status);
+            $order->update(['status' => 'open']);
+        }
         $this->assertSame(0, PlanPayment::count());
         // Lengths that are not offered.
         $this->postJson(route('plan.checkout'), ['months' => 2])->assertStatus(422);
@@ -264,7 +283,7 @@ class OnlinePaymentTest extends TestCase
         $this->hook($this->entity($order))->assertOk();
         $this->assertSame([0, 'no_account'], [PlanPayment::count(), $order->fresh()->status]);
         Mail::assertSentCount(1);
-        Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo('boss@example.test') && str_contains($m->heading, 'Return a payment'));
+        Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo('boss@example.test') && str_contains($m->heading, 'Online payment to look at'));
     }
 
     public function test_an_admin_refund_sends_the_money_back(): void
@@ -336,5 +355,168 @@ class OnlinePaymentTest extends TestCase
         config(['billing.razorpay_secret' => '', 'billing.upi_id' => 'shop@okbank']);
         $this->get(route('plan.index'))->assertOk()->assertSee('Enter the UPI reference number')->assertDontSee('Pay now<', false);
         $this->postJson(route('plan.checkout'), ['months' => 1])->assertNotFound();
+    }
+
+    private function admin(): User
+    {
+        $admin = User::factory()->create(['email' => 'boss@example.test']);
+        $admin->forceFill(['is_super_admin' => true])->save();
+
+        return $admin;
+    }
+
+    public function test_the_invoice_is_for_the_business_shown_when_paying(): void
+    {
+        // The owner has another business open in their own login; the member pays while in this one.
+        $other = Company::factory()->recycle($this->user)->create(['name' => 'Other Traders', 'state_id' => $this->company->state_id, 'gstin' => null]);
+        $this->user->forceFill(['active_company_id' => $other->id])->save();
+        $member = User::factory()->create();
+        CompanyMember::forceCreate(['company_id' => $this->company->id, 'user_id' => $member->id, 'email' => $member->email, 'role' => 'admin', 'accepted_at' => now(), 'invited_by' => $this->user->id, 'token' => str_repeat('a', 40)]);
+        $member->forceFill(['active_company_id' => $this->company->id])->save();
+        $this->actingAs($member->fresh())->postJson(route('plan.checkout'), ['months' => 1])->assertOk();
+
+        $this->hook($this->entity(PlanOrder::sole()))->assertOk();
+        $this->assertSame($this->company->name, PlanPayment::sole()->billing['buyer']['name']);
+        $this->assertNotNull(PlanPayment::sole()->invoice_number);
+
+        // The owner changes the open business after opening the window.
+        $this->actingAs($this->user->fresh());
+        $order = $this->open();
+        $this->user->forceFill(['active_company_id' => $this->company->id])->save();
+        $this->hook($this->entity($order, 'pay_B2'))->assertOk();
+        $this->assertSame('Other Traders', PlanPayment::latest('id')->first()->billing['buyer']['name']);
+        $this->assertNull($order->fresh()->billing, 'the copy on the order is not kept');
+    }
+
+    public function test_a_payment_that_does_not_fit_is_shown_to_us_and_never_opens_billing(): void
+    {
+        $order = $this->open();
+        $this->paid[$order->gateway_order_id] = [$this->entity($order, with: ['amount' => 100])];
+        $this->confirm($order)->assertOk();
+        $this->assertSame('included', app(PlanService::class)->status($this->user)['state']);
+        Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo('boss@example.test') && str_contains(implode(' ', $m->lines), 'pay_A1'));
+        Mail::assertSentCount(1);
+
+        $admin = $this->admin();
+        $this->actingAs($admin)->get(route('admin.plan-payments.index'))->assertOk()->assertSee('Online payments to look at (1)')->assertSee('pay_A1');
+        $this->post(route('admin.plan-orders.update', $order), ['do' => 'done'])->assertSessionHas('status');
+        $this->get(route('admin.plan-payments.index'))->assertDontSee('Online payments to look at');
+        $this->actingAs($this->user)->post(route('admin.plan-orders.update', $order), ['do' => 'done'])->assertForbidden();
+
+        // The fee on top, where the customer pays it, is no reason to refuse.
+        $fee = $this->open();
+        $this->hook($this->entity($fee, 'pay_Fee', with: ['amount' => $fee->paise() + 470]))->assertOk();
+        $this->assertSame('199.00', PlanPayment::sole()->amount);
+    }
+
+    public function test_a_paid_order_nobody_could_confirm_reaches_us_and_does_not_stay_open_for_ever(): void
+    {
+        $order = $this->open();
+        $this->down = true;
+        $this->confirm($order)->assertJson(['paid' => false]);
+        $this->assertSame('checking', app(PlanService::class)->status($this->user)['state']);
+        $this->travel(61)->minutes();
+        $this->artisan('plan:orders');
+        $this->artisan('plan:orders');
+        // A real command does this by itself when it ends; Laravel leaves it out in tests.
+        app(\Illuminate\Support\Defer\DeferredCallbackCollection::class)->invoke();
+        Mail::assertSentCount(1);
+        Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo('boss@example.test'));
+        $admin = $this->admin();
+        $this->actingAs($admin)->get(route('admin.plan-payments.index'))->assertSee('Customers may not be able to pay.')->assertSee('Check again');
+
+        $this->travel(4)->days();
+        $this->assertSame('included', app(PlanService::class)->status($this->user)['state']);
+        $this->down = false;
+        $this->paid[$order->gateway_order_id] = [$this->entity($order)];
+        $this->artisan('plan:orders')->expectsOutput('1 started.');
+        $this->assertSame('paid', app(PlanService::class)->status($this->user->fresh())['state']);
+        $this->actingAs($admin)->get(route('admin.plan-payments.index'))->assertDontSee('Customers may not be able to pay.')->assertDontSee('Online payments to look at');
+    }
+
+    public function test_paying_on_an_order_opened_hours_ago(): void
+    {
+        $order = $this->open();
+        $this->travel(5)->hours();
+        $this->assertSame($order->id, $this->open()->id);
+        // Razorpay does not list it yet: still being confirmed, and not forgotten.
+        $this->confirm($order)->assertJson(['paid' => false, 'redirect' => route('plan.index')]);
+        $this->assertSame('checking', app(PlanService::class)->status($this->user)['state']);
+        $this->travel(5)->minutes();
+        $this->paid[$order->gateway_order_id] = [$this->entity($order)];
+        $this->artisan('plan:orders')->expectsOutput('1 started.');
+    }
+
+    public function test_an_old_message_about_money_already_returned_starts_nothing(): void
+    {
+        $order = $this->open();
+        $this->paid[$order->gateway_order_id] = [$this->entity($order, status: 'refunded')];
+        $this->hook($this->entity($order), known: false, minutesOld: 300)->assertOk();
+        $this->assertSame(0, PlanPayment::count());
+        // No answer from Razorpay: a fresh message is enough, an old one has to come again.
+        $this->down = true;
+        $this->hook($this->entity($order), minutesOld: 300)->assertStatus(500);
+        $this->assertSame(0, PlanPayment::count());
+        $this->hook($this->entity($order))->assertOk();
+        $this->assertSame(1, PlanPayment::count());
+    }
+
+    public function test_money_going_back_outside_our_admin_page_is_told_to_us_once(): void
+    {
+        $order = $this->open(3);
+        $this->hook($this->entity($order));
+        foreach ([1, 2] as $_) {
+            $this->hook($this->entity($order), 'refund.processed')->assertOk();
+            $this->hook(['id' => 'pay_A1'], 'payment.dispute.created')->assertOk();
+        }
+        Mail::assertSent(PlanMail::class, 3); // the customer's own, and one of each kind to us
+        $this->assertSame('approved', PlanPayment::sole()->status);
+    }
+
+    public function test_a_refund_without_an_answer_is_not_called_refused(): void
+    {
+        $this->hook($this->entity($this->open(3)));
+        $p = PlanPayment::sole();
+        $ask = fn () => $this->actingAs(User::where('email', 'boss@example.test')->first() ?? $this->admin())->post(route('admin.plan-payments.refund', $p), ['refund_for' => 'policy', 'refund_reason' => 'Asked within 7 days']);
+        $this->lost = true;
+        $ask();
+        $this->assertStringContainsString('we do not know yet', session('error'));
+        $this->assertStringNotContainsString('Nothing was refunded', session('error'));
+        $this->assertSame('approved', $p->fresh()->status);
+
+        // A part went back from the dashboard meanwhile: only the rest is sent.
+        $this->lost = false;
+        $this->back = 10000;
+        $ask()->assertSessionHas('status');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/refund') && $r['amount'] === 49700);
+        $this->assertSame('refunded', $p->fresh()->status);
+    }
+
+    public function test_a_later_period_added_during_a_refund_does_not_lose_the_record(): void
+    {
+        $this->hook($this->entity($this->open(3)));
+        $p = PlanPayment::sole();
+        $this->hook($this->entity($this->open(), 'pay_B2'));
+        $this->assertSame('2027-05-04', $this->user->fresh()->plan_ends_on->toDateString());
+        $this->assertFalse(app(PlanService::class)->refund($p, $this->admin(), 'Asked', null));
+        $this->assertTrue(app(PlanService::class)->refund($p, User::where('email', 'boss@example.test')->sole(), 'Asked', 'rfnd_1', true));
+        $this->assertSame('refunded', $p->fresh()->status);
+        $this->assertNotNull($p->fresh()->credit_note_number);
+        $this->assertSame('2027-05-04', $this->user->fresh()->plan_ends_on->toDateString(), 'the period on the later GST invoice stays');
+    }
+
+    public function test_switched_off_or_not_needed(): void
+    {
+        $order = $this->open();
+        // An empty secret signs nothing.
+        config(['billing.razorpay_secret' => '']);
+        $this->confirm($order, 'pay_A1', hash_hmac('sha256', $order->gateway_order_id . '|pay_A1', ''))->assertNotFound();
+        $this->assertFalse(\App\Services\Razorpay::signedPayment('a', 'b', hash_hmac('sha256', 'a|b', '')));
+        $this->assertNull($order->fresh()->signed_at);
+
+        config(['billing.razorpay_secret' => self::SECRET]);
+        $this->user->forceFill(['lifetime_free_at' => now()])->save();
+        $this->actingAs($this->user->fresh())->postJson(route('plan.checkout'), ['months' => 1])->assertStatus(422);
+        $this->actingAs($this->admin())->get(route('admin.subscriptions.index'))->assertOk()->assertDontSee('The plan is switched off');
     }
 }

@@ -57,6 +57,9 @@ trait SweepsRecordRoutes
             'planPayment' => (\App\Models\PlanPayment::firstWhere('user_id', $b['owner']->id) ?? tap((new \App\Models\PlanPayment)->forceFill([
                 'user_id' => $b['owner']->id, 'months' => 1, 'amount' => 199, 'status' => 'approved', 'starts_on' => '2026-09-01', 'ends_on' => '2026-09-30',
                 'upi_reference' => str_pad((string) $b['owner']->id, 12, '0', STR_PAD_LEFT)]))->save())->id,
+            // An online payment for us to look at; only the super admin may touch it.
+            'order' => \App\Models\PlanOrder::firstOrCreate(['gateway_order_id' => 'order_sweep' . $b['owner']->id],
+                ['user_id' => $b['owner']->id, 'months' => 1, 'amount' => 199, 'status' => 'mismatch', 'gateway_payment_id' => 'pay_sweep'])->id,
             'creditNote' => $b['creditNote']->id,
             'quotation' => match (true) {
                 str_ends_with($uri, '/convert') => $b['quoteAccepted']->id,

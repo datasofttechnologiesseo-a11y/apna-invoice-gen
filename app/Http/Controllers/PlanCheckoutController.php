@@ -19,6 +19,9 @@ class PlanCheckoutController extends Controller
         abort_unless(Razorpay::ready(), 404);
         $data = $request->validate(['months' => ['required', 'integer', Rule::in(config('billing.months'))], 'invoice' => ['nullable', 'integer']]);
         $user = $request->user();
+        if ($user->hasLifetimeFreeAccess()) {
+            return response()->json(['message' => 'Your account needs no subscription, so there is nothing to pay.'], 422);
+        }
         try {
             $order = $online->start($user, (int) $data['months']);
         } catch (\Throwable $e) {
@@ -26,7 +29,7 @@ class PlanCheckoutController extends Controller
 
             return response()->json(['message' => 'The payment window could not be opened. No money was taken. Please try again in a few minutes.'], 503);
         }
-        if ($order instanceof PlanPayment || $order->gateway_payment_id) {
+        if ($order instanceof PlanPayment || $order->signed_at) {
             return $this->done($request, $order instanceof PlanPayment ? $order : null);
         }
 
@@ -47,6 +50,7 @@ class PlanCheckoutController extends Controller
     /** After paying, signed by Razorpay. Without a signature it only asks how the order stands. */
     public function confirm(Request $request, OnlinePayments $online): JsonResponse
     {
+        abort_unless(Razorpay::ready(), 404);
         $data = $request->validate([
             'order' => ['required', 'string', 'max:40'],
             'payment' => ['nullable', 'string', 'max:40'],
@@ -59,13 +63,14 @@ class PlanCheckoutController extends Controller
             if (! Razorpay::signedPayment($order->gateway_order_id, $data['payment'], $data['signature'])) {
                 return response()->json(['message' => 'This payment could not be confirmed. If money left your account, write to ' . config('billing.email') . '.'], 422);
             }
-            PlanOrder::whereKey($order->id)->where('status', 'open')->update(['gateway_payment_id' => $data['payment']]);
+            PlanOrder::whereKey($order->id)->where('status', 'open')->whereNull('signed_at')
+                ->update(['gateway_payment_id' => $data['payment'], 'signed_at' => now()]);
             $order->refresh();
         }
 
         // Razorpay may be slow to answer here. Its own message, or the check every few minutes, finishes it then.
         $payment = rescue(fn () => $online->check($order));
-        if ($payment || $order->fresh()->gateway_payment_id) {
+        if ($payment || $order->fresh()->signed_at) {
             return $this->done($request, $payment);
         }
 

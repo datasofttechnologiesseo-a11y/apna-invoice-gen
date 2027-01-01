@@ -341,7 +341,9 @@ Customers pay on the Subscription page and the subscription starts by itself.
    any other address. The keys are shared with our other websites, so never
    press "Rotate secret" without changing it on those servers too.
 2. Webhooks: add `https://apnainvoice.com/api/razorpay/webhook` with the events
-   `payment.captured` and `order.paid`, and a secret you make up.
+   `payment.captured`, `order.paid`, `refund.processed`, `payment.dispute.created`
+   and `payment.dispute.lost`, and a secret you make up. The last three email the
+   admins when money goes back outside Apna Invoice.
 3. In the server's `.env`:
 
        RAZORPAY_KEY_ID=rzp_live_...

@@ -51,6 +51,16 @@ class HarmfulSpreadsheetTest extends TestCase
         // Repeated spaces and tabs that a real cell can hold are kept.
         $sheet = app(SpreadsheetReader::class)->read($this->book('ods', fn ($x) => str_replace('Asha Traders', 'Asha<text:s text:c="3"/>Traders<text:tab/>Ltd', $x)), 100);
         $this->assertSame("Asha   Traders\tLtd", $sheet['rows'][0]['cells'][0]);
+        // So are hundreds of number formats of the longest kind Excel allows.
+        $sheet = app(SpreadsheetReader::class)->read($this->book('xlsx', fn ($x) => self::formats($x, str_repeat('<numFmt numFmtId="200" formatCode="' . str_repeat('0', 255) . '"/>', 1000)), 'xl/styles.xml'), 100);
+        $this->assertSame('Asha Traders', $sheet['rows'][0]['cells'][0]);
+    }
+
+    private static function formats(string $styles, string $formats): string
+    {
+        $styles = preg_replace('~<numFmts.*?</numFmts>|<numFmts[^>]*/>~s', '', $styles);
+
+        return preg_replace('/<styleSheet[^>]*>/', '$0<numFmts count="1">' . $formats . '</numFmts>', $styles, 1);
     }
 
     public static function harmful(): array
@@ -70,6 +80,7 @@ class HarmfulSpreadsheetTest extends TestCase
             'thousands of sheets' => ['xlsx', fn ($x) => preg_replace('/<sheets>/', '<sheets>' . implode('', array_map(fn ($i) => "<sheet name=\"s{$i}\" sheetId=\"{$i}\" r:id=\"x{$i}\"/>", range(10, 25010))), $x), 'xl/workbook.xml'],
             'thousands of described columns' => ['xlsx', fn ($x) => str_replace('<sheetData>', '<cols>' . str_repeat('<col min="1" max="1" width="9"/>', 20000) . '</cols><sheetData>', $x)],
             'a cell in a million pieces' => ['xlsx', fn ($x) => preg_replace('/<is>.*?<\/is>/', '<is>' . str_repeat('<r><t>a</t></r>', 200000) . '</is>', $x, 1)],
+            'a number format of open brackets' => ['xlsx', fn ($x) => self::formats($x, '<numFmt numFmtId="200" formatCode="' . str_repeat('[', 300000) . '"/>'), 'xl/styles.xml'],
             'an ods cell in a million pieces' => $ods(str_repeat('<text:span>a</text:span>', 200000)),
         ];
     }

@@ -57,14 +57,25 @@ class PlanMail extends Mailable
         ], 'Open your subscription', route('plan.index'), $p);
     }
 
-    /** To us: money came in for an account that was closed meanwhile. */
-    public static function withoutAccount(\App\Models\PlanOrder $o, string $paymentId): self
+    /** To us: money came in, but no subscription could be started for it. */
+    public static function needsUs(\App\Models\PlanOrder $o, string $why): self
     {
-        return new self("Return a payment of ₹{$o->amount}", [
-            "A subscription payment of ₹{$o->amount} came in after its account was closed, so no subscription was started.",
-            "Razorpay payment ID: {$paymentId}",
-            'Refund it in the Razorpay dashboard, under Transactions.',
-        ], 'Open Razorpay', 'https://dashboard.razorpay.com/app/payments');
+        return new self("Online payment to look at: ₹{$o->amount}", [
+            "A payment for a subscription started none, because {$why}.",
+            "Asked for: ₹{$o->amount}. Razorpay payment ID: {$o->gateway_payment_id}",
+            'Look it up in the Razorpay dashboard, under Transactions. Refund it there, or add the months to the account by hand.',
+        ], 'Open subscription payments', route('admin.plan-payments.index'));
+    }
+
+    /** To us: returned in the Razorpay dashboard, or disputed by the customer. */
+    public static function takenBack(PlanPayment $p, bool $disputed): self
+    {
+        return new self(($disputed ? 'Disputed' : 'Refunded in Razorpay') . ": ₹{$p->amount}", [
+            $disputed ? "The bank of {$p->user?->name} disputes the payment {$p->gateway_payment_id}. Answer it in the Razorpay dashboard, under Disputes."
+                : "The payment {$p->gateway_payment_id} of {$p->user?->name} was refunded outside Apna Invoice.",
+            "Their subscription still runs until {$p->ends_on->format('d M Y')}."
+                . ($disputed ? ' If the money is taken back, press Refund on the payment.' : ' Press Refund on the payment to end it and make the GST credit note. Money already returned is not sent again.'),
+        ], 'Open subscription payments', route('admin.plan-payments.index', ['status' => 'approved']));
     }
 
     /** For a payment confirmed before its invoice could be issued. */

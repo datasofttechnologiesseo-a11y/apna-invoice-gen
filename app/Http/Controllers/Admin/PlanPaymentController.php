@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\PlanMail;
 use App\Models\AuditLog;
+use App\Models\PlanOrder;
 use App\Models\PlanPayment;
 use App\Services\PlanService;
+use App\Services\OnlinePayments;
 use App\Services\Razorpay;
+use App\Services\RazorpayRefused;
 use App\Support\SubscriptionList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -32,7 +36,27 @@ class PlanPaymentController extends Controller
             'payments' => PlanPayment::with('user:id,name,email,phone,plan_ends_on')->where('status', $status)
                 ->orderBy('id', $status === 'pending' ? 'asc' : 'desc')->paginate(30)->withQueryString(),
             'figures' => SubscriptionList::figures(),
+            'lookAt' => OnlinePayments::tableReady() ? OnlinePayments::needingUs()->with('user:id,name,email')->latest('id')->limit(20)->get() : collect(),
         ]);
+    }
+
+    /** An online payment that started no subscription: ask Razorpay again, or take it off the list. */
+    public function order(Request $request, PlanOrder $order, OnlinePayments $online): RedirectResponse
+    {
+        if ($request->input('do') === 'done') {
+            PlanOrder::whereKey($order->id)->whereIn('status', ['mismatch', 'no_account', 'open'])->update(['status' => 'closed', 'billing' => null]);
+            AuditLog::record('plan.payment_looked_at', "Online payment {$order->gateway_payment_id} marked as dealt with");
+
+            return back()->with('status', 'Taken off the list.');
+        }
+        try {
+            $payment = $online->check($order);
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return $payment ? back()->with('status', "Confirmed. The subscription runs to {$payment->ends_on->format('d M Y')}.")
+            : back()->with('error', 'Razorpay has no completed payment for it that fits.');
     }
 
     /** Our own GST invoices and credit notes of a month, for filing. Credit notes are taken off, so their amounts are minus. */
@@ -85,15 +109,19 @@ class PlanPaymentController extends Controller
         $reference = $data['refund_reference'] ?? null;
         $online = $payment->gateway_payment_id !== null;
         if ($online && $payment->canRefund()) {
+            // Razorpay's own message about this refund is then no news to us.
+            Cache::put("plan-refunding:{$payment->id}", 1, now()->addMinutes(30));
             try {
                 $reference = $razorpay->refund($payment->gateway_payment_id, (int) round((float) $payment->amount * 100), sprintf('plan-refund-%06d', $payment->id));
             } catch (\Throwable $e) {
                 report($e);
 
-                return back()->with('error', 'Nothing was refunded. ' . $e->getMessage());
+                return back()->with('error', $e instanceof RazorpayRefused ? 'Nothing was refunded. ' . $e->getMessage()
+                    : 'Razorpay did not answer, so we do not know yet whether the money went back. Press Refund again in a minute. It is never sent twice. Do not pay it back another way.');
             }
+            $sent = true;
         }
-        if (! $plans->refund($payment, $request->user(), $data['refund_reason'], $reference)) {
+        if (! $plans->refund($payment, $request->user(), $data['refund_reason'], $reference, $sent ?? false)) {
             return back()->with('error', 'Only the latest confirmed payment of an account can be refunded.');
         }
         AuditLog::record('plan.payment_refunded', "{$payment->periodLabel()}, ₹{$payment->amount}, taken back from user #{$payment->user_id}" . ($payment->credit_note_number ? ", credit note {$payment->credit_note_number}" : ''));

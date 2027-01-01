@@ -28,6 +28,32 @@
         <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">RAZORPAY_WEBHOOK_SECRET is not set. Payments still confirm themselves, but one where the customer closed the page can take up to 5 minutes.</p>
     @endif
 
+    @if ($problem = \App\Services\OnlinePayments::problem())
+        <p role="alert" class="mb-4 rounded-lg border border-danger-200 bg-danger-50 p-4 text-sm text-danger-800"><strong>Customers may not be able to pay.</strong> The last time we asked Razorpay, it failed: {{ $problem }}. If it goes on, check the keys and the IP whitelist in the Razorpay dashboard.</p>
+    @endif
+
+    @if ($lookAt->isNotEmpty())
+        <section aria-labelledby="look-at" class="mb-4 rounded-xl border border-danger-200 bg-white" data-look-at>
+            <h2 id="look-at" class="border-b border-danger-100 px-4 py-3 font-semibold text-danger-800 sm:px-5">Online payments to look at ({{ $lookAt->count() }})</h2>
+            <ul class="divide-y divide-gray-100 text-sm">
+                @foreach ($lookAt as $o)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-gray-900">₹{{ inr($o->amount, 0) }} asked for, payment ID <span class="select-all break-all">{{ $o->gateway_payment_id }}</span></p>
+                            <p class="text-gray-600">{{ ['mismatch' => 'The amount paid does not match. Refund it in Razorpay, or add the months by hand.', 'no_account' => 'The account was closed meanwhile. Refund it in Razorpay.'][$o->status] ?? 'Paid, but Razorpay has not confirmed it yet.' }}
+                                @if ($o->user)<a href="{{ route('admin.users.show', $o->user) }}" class="font-medium text-brand-700 hover:underline">{{ $o->user->name }}</a>@endif</p>
+                        </div>
+                        <form method="POST" action="{{ route('admin.plan-orders.update', $o) }}" class="flex flex-wrap gap-2">
+                            @csrf
+                            @if ($o->status === 'open')<button name="do" value="check" class="min-h-[40px] rounded-lg bg-brand-700 px-4 font-semibold text-white hover:bg-brand-800">Check again</button>@endif
+                            <button name="do" value="done" class="min-h-[40px] rounded-lg bg-white px-4 font-semibold text-gray-800 ring-1 ring-gray-300 hover:bg-gray-50">Done</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if (\App\Services\PlanService::canBePaid() && ! \App\Services\PlanInvoice::ready())
         <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">Customers get a plain receipt until BILLING_GSTIN and BILLING_ADDRESS are set in the server's .env file. Once set, payments confirmed before get their GST invoice by email the next morning.</p>
     @endif

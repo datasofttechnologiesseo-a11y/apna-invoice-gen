@@ -8,8 +8,8 @@
     @include('admin.partials.subscription-tabs')
     @include('admin.partials.subscription-figures')
 
-    @if (config('billing.upi_id') === '')
-        <p class="mt-4 rounded-lg border border-accent-200 bg-accent-50 p-4 text-sm text-accent-900">The plan is switched off: set BILLING_UPI_ID in the server's .env file to take payments.</p>
+    @if (! \App\Services\PlanService::canBePaid())
+        <p class="mt-4 rounded-lg border border-accent-200 bg-accent-50 p-4 text-sm text-accent-900">The plan is switched off: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the server's .env file to take payments.</p>
     @endif
 
     <div class="mt-4">

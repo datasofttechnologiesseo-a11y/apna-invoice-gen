@@ -10,7 +10,8 @@ class PlanOrder extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['months' => 'integer', 'amount' => 'decimal:2', 'checked_at' => 'datetime'];
+    protected $casts = ['months' => 'integer', 'amount' => 'decimal:2', 'billing' => 'array',
+        'checked_at' => 'datetime', 'opened_at' => 'datetime', 'signed_at' => 'datetime', 'alerted_at' => 'datetime'];
 
     public function user(): BelongsTo
     {
