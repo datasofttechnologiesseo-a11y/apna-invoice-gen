@@ -219,7 +219,7 @@
         <h2 id="directory-title" class="text-balance font-display text-[1.7rem] md:text-[2.2rem] font-extrabold leading-tight tracking-tight text-gray-900">Find what you need</h2>
         @foreach (config('feature_pages.groups') as $group => $groupTitle)
             <h3 class="mt-8 font-semibold text-gray-600">{{ $groupTitle }}</h3>
-            <ul class="fill-3 mt-3 gap-4">
+            <ul class="fill-3 mt-3 gap-2.5 max-sm:min-[360px]:grid-cols-2 max-sm:min-[360px]:[&>:last-child:nth-child(odd)]:col-span-2 sm:gap-4">
                 @foreach (array_keys(array_filter(config('feature_pages.pages'), fn ($f) => $f['group'] === $group)) as $slug)
                     <li><x-feature-card :slug="$slug" /></li>
                 @endforeach
@@ -292,7 +292,13 @@
                     </x-stage>
                 </div>
             </div>
-            <dl class="fill-3 mt-6 gap-3 md:mt-8 md:gap-4">
+            @php $rest = count($s['features']) - 3; @endphp
+            {{-- Phones: the rest opens on a tap, so the page is not a mile long. --}}
+            <div x-data="{ all: false }">
+            @if ($rest > 0)
+                <button type="button" x-show="!all" @click="all = true" class="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-lg bg-white px-4 font-semibold text-brand-800 ring-1 ring-brand-300 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:hidden">{{ $rest }} more in {{ $s['title'] }}</button>
+            @endif
+            <dl class="fill-3 mt-6 gap-3 max-sm:hidden md:mt-8 md:gap-4" :class="all && '!grid'">
                 @foreach (array_slice($s['features'], 3) as [$name, $body])
                     <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 transition hover:shadow-md hover:ring-brand-300 sm:p-5">
                         <dt class="flex items-start gap-2.5 font-semibold leading-snug text-gray-900">
@@ -303,6 +309,7 @@
                     </div>
                 @endforeach
             </dl>
+            </div>
         </section>
     @endforeach
 

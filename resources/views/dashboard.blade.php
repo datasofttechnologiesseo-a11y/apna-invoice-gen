@@ -274,6 +274,9 @@
                                 <span class="block">Incl. GST, net of credit notes</span>
                             @else
                                 No invoices in {{ $month }} yet
+                                @if ($stats['sales_last_month'] > 0)
+                                    <span class="mt-1 block font-medium text-gray-700">{{ $stats['last_month_label'] }}: ₹{{ rupees($stats['sales_last_month']) }}</span>
+                                @endif
                             @endif
                         </div>
                     </a>
@@ -289,6 +292,9 @@
                                 </span>
                             @endif
                             {{ $stats['received_count_this_month'] }} {{ \Illuminate\Support\Str::plural('payment', $stats['received_count_this_month']) }} in {{ $month }}
+                            @if ((float) $stats['received_this_month'] == 0 && $stats['received_last_month'] > 0)
+                                <span class="mt-1 block font-medium text-gray-700">{{ $stats['last_month_label'] }}: ₹{{ rupees($stats['received_last_month']) }}</span>
+                            @endif
                         </div>
                     </a>
                     <a href="{{ route('reports.show', ['report' => 'payables-aging']) }}" class="{{ $tile }} col-span-2" title="Payables aging">

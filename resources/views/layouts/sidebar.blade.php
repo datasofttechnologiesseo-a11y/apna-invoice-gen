@@ -214,8 +214,10 @@
         </div>
     @endif
 
-    {{-- Until there is a subscription: how the account stands, and Subscribe. --}}
-    @if (\App\Support\Team::can('plan.index') && in_array(($plan = app(\App\Services\PlanService::class)->forPage(auth()->user()))['state'], ['notice', 'included', 'needed'], true))
+    {{-- Until there is a subscription: how the account stands, and Subscribe.
+         An early account sees it in its last weeks; until then the top bar has the button. --}}
+    @if (\App\Support\Team::can('plan.index') && in_array(($plan = app(\App\Services\PlanService::class)->forPage(auth()->user()))['state'], ['notice', 'included', 'needed'], true)
+        && ! ($plan['state'] === 'notice' && now()->diffInDays($plan['notice_until'], false) > (int) config('billing.notice_days')))
         <a href="{{ route('plan.index') }}" x-show="!collapsed || drawer" data-plan-meter
            class="mx-3 mb-3 mt-2 block shrink-0 rounded-xl bg-white/10 p-3 ring-1 ring-white/10 transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
             @if ($plan['early'] || $plan['ends_on'])

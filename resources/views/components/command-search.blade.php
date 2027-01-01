@@ -1,4 +1,4 @@
-@props(['action', 'placeholder', 'noun', 'value' => '', 'shortPlaceholder' => 'Search'])
+@props(['action', 'placeholder', 'noun', 'value' => '', 'shortPlaceholder' => 'Search', 'tight' => false])
 {{--
     The top search: one box for everything. Typing shows the pages and actions
     that match ("gstr", "bank", "add customer", "kaise bill banaye") and the
@@ -6,7 +6,7 @@
     match. Spelling need not be exact (resources/js/search.js). Enter on a highlighted result goes there; Enter with nothing
     highlighted searches the list you are on, as before. "/" focuses it.
 --}}
-<form method="GET" action="{{ $action }}" class="flex-1 max-w-md" role="search" data-tour="search"
+<form method="GET" action="{{ $action }}" @class(['flex-1 max-w-md', 'max-sm:flex-none max-sm:w-10 max-sm:focus-within:absolute max-sm:focus-within:inset-x-3 max-sm:focus-within:z-10 max-sm:focus-within:w-auto max-sm:focus-within:max-w-none' => $tight]) role="search" data-tour="search"
       x-data="commandSearch(@js(\App\Support\AppDestinations::forCurrentUser()), @js(route('search.suggest')))"
       @click.outside="open = false" @keydown.escape.window="open = false">
     <label for="global-search" class="sr-only">Search {{ $noun }}, pages and actions</label>
@@ -19,7 +19,7 @@
                x-init="const mq = window.matchMedia('(max-width: 639px)'); const set = () => $el.placeholder = mq.matches ? @js($shortPlaceholder) : @js($placeholder); set(); mq.addEventListener && mq.addEventListener('change', set);"
                role="combobox" aria-autocomplete="list" aria-controls="global-search-results" :aria-expanded="(open && flat.length > 0).toString()"
                :aria-activedescendant="active >= 0 ? 'gs-opt-' + active : null"
-               class="w-full h-10 sm:h-9 pl-8 pr-3 sm:pr-10 text-base sm:text-sm rounded-md border-gray-300 bg-gray-50 focus:bg-white focus:border-brand-500 focus:ring-brand-500/30">
+               class="{{ $tight ? 'max-sm:[form:not(:focus-within)_&]:pr-0 max-sm:[form:not(:focus-within)_&]:text-transparent max-sm:[form:not(:focus-within)_&]:placeholder-transparent ' : '' }}w-full h-10 sm:h-9 pl-8 pr-3 sm:pr-10 text-base sm:text-sm rounded-md border-gray-300 bg-gray-50 focus:bg-white focus:border-brand-500 focus:ring-brand-500/30">
         <kbd class="hidden sm:block absolute right-2 top-1/2 -translate-y-1/2 text-xs font-mono text-gray-500 border border-gray-300 rounded px-1">/</kbd>
 
         {{-- On a phone the results use the full width of the screen. --}}

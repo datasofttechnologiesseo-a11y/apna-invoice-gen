@@ -31,23 +31,23 @@
             'cash-memos' => 'Cash purchases recorded on your own voucher',
         ];
 
-        // One small picture and colour per report, so it is found by eye.
+        // One small picture per report, so it is found by eye. One colour for all.
         $looks = [
             'day-book' => ['bg-brand-50 text-brand-700', 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z'],
-            'sales-register' => ['bg-money-50 text-money-700', 'M13 7h8v8m0-8l-8 8-4-4-6 6'],
-            'purchase-register' => ['bg-accent-50 text-accent-800', 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17'],
-            'receipts' => ['bg-money-50 text-money-700', 'M7 5h10M7 9h10M8 5c5 0 7 2 7 4s-2 4-7 4l6 7'],
-            'vendor-payments' => ['bg-accent-50 text-accent-800', 'M3 10h18M7 15h2M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z'],
-            'credit-notes' => ['bg-danger-50 text-danger-700', 'M3 10h11a5 5 0 010 10h-3M3 10l4-4m-4 4l4 4'],
-            'expenses' => ['bg-danger-50 text-danger-700', 'M3 7a2 2 0 012-2h12v4M3 7v10a2 2 0 002 2h14a2 2 0 002-2v-6a2 2 0 00-2-2H5a2 2 0 01-2-2z'],
+            'sales-register' => ['bg-brand-50 text-brand-700', 'M13 7h8v8m0-8l-8 8-4-4-6 6'],
+            'purchase-register' => ['bg-brand-50 text-brand-700', 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17'],
+            'receipts' => ['bg-brand-50 text-brand-700', 'M7 5h10M7 9h10M8 5c5 0 7 2 7 4s-2 4-7 4l6 7'],
+            'vendor-payments' => ['bg-brand-50 text-brand-700', 'M3 10h18M7 15h2M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z'],
+            'credit-notes' => ['bg-brand-50 text-brand-700', 'M3 10h11a5 5 0 010 10h-3M3 10l4-4m-4 4l4 4'],
+            'expenses' => ['bg-brand-50 text-brand-700', 'M3 7a2 2 0 012-2h12v4M3 7v10a2 2 0 002 2h14a2 2 0 002-2v-6a2 2 0 00-2-2H5a2 2 0 01-2-2z'],
             'customers' => ['bg-brand-50 text-brand-700', 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
-            'vendors' => ['bg-gray-100 text-gray-700', 'M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M10 20v-6h4v6'],
-            'products' => ['bg-accent-50 text-accent-800', 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
-            'stock-summary' => ['bg-accent-50 text-accent-800', 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
-            'receivables-aging' => ['bg-accent-50 text-accent-800', 'M12 7v5l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-            'payables-aging' => ['bg-danger-50 text-danger-700', 'M12 7v5l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-            'profit-loss' => ['bg-money-50 text-money-700', 'M4 20V10m6 10V4m6 16v-7m4 7H2'],
-            'backups' => ['bg-gray-100 text-gray-700', 'M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3'],
+            'vendors' => ['bg-brand-50 text-brand-700', 'M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M10 20v-6h4v6'],
+            'products' => ['bg-brand-50 text-brand-700', 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
+            'stock-summary' => ['bg-brand-50 text-brand-700', 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
+            'receivables-aging' => ['bg-brand-50 text-brand-700', 'M12 7v5l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+            'payables-aging' => ['bg-brand-50 text-brand-700', 'M12 7v5l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+            'profit-loss' => ['bg-brand-50 text-brand-700', 'M4 20V10m6 10V4m6 16v-7m4 7H2'],
+            'backups' => ['bg-brand-50 text-brand-700', 'M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3'],
         ];
         $plainLook = ['bg-brand-50 text-brand-700', 'M9 12h6m-6 4h6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z'];
 
