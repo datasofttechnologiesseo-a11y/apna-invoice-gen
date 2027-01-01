@@ -144,7 +144,7 @@ $groups = [
             ],
             'reminders' => [
                 'q' => 'Does it send payment reminders?',
-                'a' => 'Yes. Email reminders go out on their own after the due date, and you can send a WhatsApp reminder in one tap. SMS reminders are not available yet.',
+                'a' => 'Yes. Email reminders go out on their own after the due date, and you can send a WhatsApp reminder in one tap. On a phone, the SMS button opens a ready message too.',
             ],
         ],
     ],
