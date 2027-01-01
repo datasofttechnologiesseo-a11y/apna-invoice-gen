@@ -332,6 +332,31 @@ window during `optimize:clear`/`cache` is expected.
 - **Invoice PDF spills to 2 pages**: we already trimmed the meta strip;
   remaining long invoices may need fewer line items or shorter terms.
 
+## Online payment (Razorpay)
+
+Customers pay on the Subscription page and the subscription starts by itself.
+
+1. In the Razorpay dashboard, Account & Settings, Websites & API keys: add this
+   server's public IPv4 address to the IP whitelist. Live keys are refused from
+   any other address. The keys are shared with our other websites, so never
+   press "Rotate secret" without changing it on those servers too.
+2. Webhooks: add `https://apnainvoice.com/api/razorpay/webhook` with the events
+   `payment.captured` and `order.paid`, and a secret you make up.
+3. In the server's `.env`:
+
+       RAZORPAY_KEY_ID=rzp_live_...
+       RAZORPAY_KEY_SECRET=...
+       RAZORPAY_WEBHOOK_SECRET=<the secret from step 2>
+
+4. `php artisan config:cache`, then `php artisan plan:orders --test`. It says
+   whether Razorpay accepts this server.
+
+Without the webhook a payment still counts at once when the page stays open; if
+the customer closed it, `plan:orders` finds it within 5 minutes (needs the
+scheduler). Refund from Admin, Subscriptions, Payments: that sends the money back
+and makes the credit note. To switch online payment off, empty the two keys: the
+page goes back to UPI below.
+
 ## Monthly plan (UPI)
 
 Add these to the server's `.env`, then run `php artisan config:cache`:

@@ -102,6 +102,14 @@ class SecurityHeaders
             $embeddable ? 'frame-ancestors *' : "frame-ancestors 'self'",
         ];
 
+        // The Razorpay window, on the page where the subscription is paid and nowhere else.
+        if ($request->routeIs('plan.index') && \App\Services\Razorpay::ready()) {
+            $extra = ['script-src' => 'https://checkout.razorpay.com https://cdn.razorpay.com', 'connect-src' => 'https://api.razorpay.com https://*.razorpay.com',
+                'frame-src' => 'https://api.razorpay.com https://checkout.razorpay.com', 'form-action' => 'https://api.razorpay.com'];
+            $csp = array_map(fn ($rule) => $rule . (($add = $extra[strtok($rule, ' ')] ?? null) ? ' ' . $add : ''), $csp);
+            $response->headers->set('Permissions-Policy', str_replace('payment=()', 'payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com")', (string) $response->headers->get('Permissions-Policy')));
+        }
+
         $response->headers->set('Content-Security-Policy', implode('; ', $csp));
 
         return $response;

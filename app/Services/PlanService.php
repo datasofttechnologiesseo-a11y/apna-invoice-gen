@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Invoice;
+use App\Models\PlanOrder;
 use App\Models\PlanPayment;
 use App\Models\Quotation;
 use App\Models\User;
@@ -26,10 +27,16 @@ class PlanService
 {
     private ?bool $ready = null;
 
-    /** Nobody is asked to pay before there is a UPI ID to pay to. */
+    /** On the page through Razorpay, or by UPI checked by hand. */
+    public static function canBePaid(): bool
+    {
+        return Razorpay::ready() || config('billing.upi_id') !== '';
+    }
+
+    /** Nobody is asked to pay before there is a way to. */
     public function enabled(): bool
     {
-        return config('billing.upi_id') !== '' && ($this->ready ??= Schema::hasTable('plan_payments'));
+        return self::canBePaid() && ($this->ready ??= Schema::hasTable('plan_payments'));
     }
 
     /** Issued invoices, cancelled ones included. A debit note corrects an invoice and is not counted. */
@@ -232,10 +239,49 @@ class PlanService
      */
     private function paymentBeingChecked(User $user): bool
     {
+        // Paid on the page, signed by Razorpay, and the subscription starts any minute.
+        if (self::orderBeingConfirmed($user)) {
+            return true;
+        }
         $payments = PlanPayment::where('user_id', $user->id)->get(['id', 'status', 'reviewed_at']);
 
         return $payments->contains('status', 'pending')
             && $payments->where('status', '!=', 'pending')->sortBy(fn ($p) => [$p->reviewed_at, $p->id])->last()?->status !== 'rejected';
+    }
+
+    public static function orderBeingConfirmed(User $user): ?PlanOrder
+    {
+        return Razorpay::ready() ? PlanOrder::where('user_id', $user->id)->where('status', 'open')->whereNotNull('gateway_payment_id')->latest('id')->first() : null;
+    }
+
+    /**
+     * Paid on the page: the plan runs on by itself. The same payment reported
+     * again changes nothing.
+     *
+     * @return array{?PlanPayment, bool} the payment, and whether it was added now. No payment: the account is gone.
+     */
+    public function startPaid(PlanOrder $order, string $paymentId, string $method): array
+    {
+        return DB::transaction(function () use ($order, $paymentId, $method) {
+            $user = $order->user_id ? User::whereKey($order->user_id)->lockForUpdate()->first() : null;
+            $row = PlanOrder::whereKey($order->id)->lockForUpdate()->first();
+            if ($row->status !== 'open') {
+                return [$row->planPayment, false];
+            }
+            $payment = null;
+            if ($user && ! $user->erased_at) {
+                [$start, $end] = self::nextPeriod($user, $row->months);
+                $payment = (new PlanPayment)->forceFill(['user_id' => $user->id, 'months' => $row->months, 'amount' => $row->amount, 'upi_reference' => null,
+                    'gateway_payment_id' => $paymentId, 'gateway_method' => $method !== '' ? substr($method, 0, 20) : null,
+                    'status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'reviewed_at' => now()]);
+                $payment->forceFill(PlanInvoice::issue($payment, $user))->save();
+                $user->forceFill(['plan_ends_on' => $end])->save();
+            }
+            $row->update(['status' => $payment ? 'paid' : 'no_account', 'gateway_payment_id' => $paymentId, 'plan_payment_id' => $payment?->id]);
+            $order->setRawAttributes($row->getAttributes(), true);
+
+            return [$payment?->setRelation('user', $user), true];
+        }, 3);
     }
 
     public function report(User $user, int $months, string $reference): PlanPayment

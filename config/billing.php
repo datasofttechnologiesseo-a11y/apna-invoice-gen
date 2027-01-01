@@ -11,11 +11,23 @@
 | Nothing else is ever locked: drafts, old invoices, PDFs, returns, reports
 | and downloads stay open.
 |
-| Paid by UPI. Until BILLING_UPI_ID is set there is no way to pay, so nobody
-| is asked to and no limit applies (see App\Services\PlanService).
+| Paid on the page through Razorpay, which starts the subscription by itself,
+| or, without Razorpay keys, by UPI to BILLING_UPI_ID and checked by hand.
+| Until one of the two is set there is no way to pay, so nobody is asked to
+| and no limit applies (see App\Services\PlanService).
 */
 
+$razorpayKey = trim((string) env('RAZORPAY_KEY_ID', ''));
+$razorpaySecret = trim((string) env('RAZORPAY_KEY_SECRET', ''));
+
 return [
+    'razorpay_key' => $razorpayKey,
+    'razorpay_secret' => $razorpaySecret,
+    'razorpay_webhook_secret' => trim((string) env('RAZORPAY_WEBHOOK_SECRET', '')),
+    'razorpay_url' => env('RAZORPAY_URL', 'https://api.razorpay.com/v1'),
+    // How the public pages and emails say it is paid.
+    'pay_by' => $razorpayKey !== '' && $razorpaySecret !== '' ? 'by UPI, card or net banking' : 'by UPI',
+
     // GST included. The price pages say so.
     'price' => (int) env('BILLING_PRICE', 199),
     'included_invoices' => (int) env('BILLING_INCLUDED_INVOICES', 5),

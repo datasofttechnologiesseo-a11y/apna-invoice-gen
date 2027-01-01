@@ -7,8 +7,11 @@ use App\Models\User;
 use App\Rules\TurnstileValid;
 use App\Services\Registration\AccountCreator;
 use App\Services\Otp\OtpService;
+use App\Support\JustSignedUp;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
@@ -133,8 +136,7 @@ class RegisteredUserController extends Controller
     {
         $reg = $request->session()->get(self::SESSION_KEY);
         if (! $reg) {
-            return redirect()->route('register')
-                ->withErrors(['phone' => 'Your sign-up session has expired. Start again.']);
+            return $this->startAgain($request);
         }
         if (! $this->cameFromGoogle($reg)) {
             return $this->toCodeStep($reg);
@@ -147,8 +149,7 @@ class RegisteredUserController extends Controller
     {
         $reg = $request->session()->get(self::SESSION_KEY);
         if (! $reg) {
-            return redirect()->route('register')
-                ->withErrors(['phone' => 'Your sign-up session has expired. Start again.']);
+            return $this->startAgain($request);
         }
         // The email sign-up form stashes its details under the same session
         // key. Without this check, posting here straight after that form
@@ -203,6 +204,16 @@ class RegisteredUserController extends Controller
             return redirect()->route('register.verify');
         }
 
+        return $this->startAgain(request());
+    }
+
+    /** Nothing is pending: the account is already made, or the sign-up is too old. */
+    private function startAgain(Request $request): RedirectResponse
+    {
+        if (JustSignedUp::done($request)) {
+            return redirect()->route('login')->with('status', 'Your account is ready. Log in to continue.');
+        }
+
         return redirect()->route('register')
             ->withErrors(['phone' => 'Your sign-up session has expired. Start again.']);
     }
@@ -212,8 +223,7 @@ class RegisteredUserController extends Controller
     {
         $reg = $request->session()->get(self::SESSION_KEY);
         if (! $reg) {
-            return redirect()->route('register')
-                ->withErrors(['phone' => 'Your sign-up session has expired. Start again.']);
+            return $this->startAgain($request);
         }
 
         // Where the code actually went — email (fallback) or the masked mobile.
@@ -237,10 +247,25 @@ class RegisteredUserController extends Controller
             'code' => ['required', 'digits:' . (int) config('otp.length', 6)],
         ]);
 
+        // One at a time: the same form sent twice must not make two accounts.
+        try {
+            return Cache::lock('sign-up:' . hash('sha256', $request->session()->getId()), 30)
+                ->block(15, fn () => $this->confirm($request));
+        } catch (LockTimeoutException) {
+            return back()->withErrors(['code' => 'This is taking longer than usual. Press the button again.']);
+        }
+    }
+
+    private function confirm(Request $request): RedirectResponse
+    {
+        // Sent twice: the first one has made the account.
+        if (JustSignedUp::claim($request)) {
+            return redirect()->route('onboarding.index');
+        }
+
         $reg = $request->session()->get(self::SESSION_KEY);
         if (! $reg) {
-            return redirect()->route('register')
-                ->withErrors(['phone' => 'Your sign-up session has expired. Start again.']);
+            return $this->startAgain($request);
         }
 
         if (now()->timestamp > $reg['expires_at']) {
@@ -270,6 +295,13 @@ class RegisteredUserController extends Controller
             ]);
         }
 
+        // Signed up elsewhere since this code was sent.
+        if (User::where('email', $reg['email'])->exists()) {
+            $request->session()->forget(self::SESSION_KEY);
+
+            return redirect()->route('login')->with('status', 'This email already has an account. Log in to continue.');
+        }
+
         // Correct code — create the account, stamping whichever contact point
         // the OTP actually proved. An email-delivered code verifies the email;
         // an SMS-delivered code verifies the phone. The dev 'log' channel
@@ -293,8 +325,7 @@ class RegisteredUserController extends Controller
     {
         $reg = $request->session()->get(self::SESSION_KEY);
         if (! $reg) {
-            return redirect()->route('register')
-                ->withErrors(['phone' => 'Your sign-up session has expired. Start again.']);
+            return $this->startAgain($request);
         }
 
         if (now()->timestamp < $reg['resend_at']) {

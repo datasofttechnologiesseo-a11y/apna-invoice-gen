@@ -34,6 +34,10 @@ final class StaleForm
         if ($request->user()) {
             return redirect()->route('dashboard');
         }
+        // The code sent twice: the first one made the account and changed the key.
+        if ($request->is('register/verify') && JustSignedUp::claim($request)) {
+            return redirect()->route('onboarding.index');
+        }
         // The code screens have no address of their own to send to again.
         $form = match ($request->path()) {
             'register/verify', 'register/resend' => route('register.verify'),

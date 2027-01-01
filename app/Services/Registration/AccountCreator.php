@@ -86,6 +86,7 @@ class AccountCreator
         session()->forget('referral_code');
 
         event(new Registered($user));
+        \App\Support\JustSignedUp::remember($request, $user);
         Auth::login($user);
 
         // The first page after sign-up reports the sign-up to GA4 and Google

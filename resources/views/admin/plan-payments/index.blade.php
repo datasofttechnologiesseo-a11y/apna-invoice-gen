@@ -1,4 +1,4 @@
-<x-layouts.admin title="Subscription payments" subtitle="Match each UPI reference with the bank account, then confirm it">
+<x-layouts.admin title="Subscription payments" subtitle="{{ \App\Services\Razorpay::ready() ? 'Online payments confirm themselves. Only payments under To check need you' : 'Match each UPI reference with the bank account, then confirm it' }}">
     @if ($errors->any())<x-flash type="error" :message="$errors->first()" :auto="false" />@endif
 
     @include('admin.partials.subscription-tabs')
@@ -20,11 +20,15 @@
         @endif
     </div>
 
-    @if (config('billing.upi_id') === '')
-        <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">The plan is switched off: set BILLING_UPI_ID in the server's .env file to take payments.</p>
+    @if (! \App\Services\PlanService::canBePaid())
+        <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">The plan is switched off: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the server's .env file to take payments.</p>
+    @elseif (! \App\Services\Razorpay::ready())
+        <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">{{ \App\Services\Razorpay::testKeyOnLive() ? 'RAZORPAY_KEY_ID is a test key, so online payment is off. Use the live key.' : 'Online payment is off, so every payment is checked by hand. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the server\'s .env file and payments confirm themselves.' }}</p>
+    @elseif (config('billing.razorpay_webhook_secret') === '')
+        <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">RAZORPAY_WEBHOOK_SECRET is not set. Payments still confirm themselves, but one where the customer closed the page can take up to 5 minutes.</p>
     @endif
 
-    @if (config('billing.upi_id') !== '' && ! \App\Services\PlanInvoice::ready())
+    @if (\App\Services\PlanService::canBePaid() && ! \App\Services\PlanInvoice::ready())
         <p class="mb-4 p-4 rounded-lg bg-accent-50 border border-accent-200 text-sm text-accent-900">Customers get a plain receipt until BILLING_GSTIN and BILLING_ADDRESS are set in the server's .env file. Once set, payments confirmed before get their GST invoice by email the next morning.</p>
     @endif
 
@@ -42,7 +46,7 @@
                         @endif
                     </p>
                     <p class="mt-0.5 text-gray-500">
-                        {{ $p->paid_by ? 'Added' : 'Sent' }} {{ $p->created_at->format('d M Y, g:i A') }}@if ($p->ends_on). Plan {{ $p->starts_on->format('d M Y') }} to {{ $p->ends_on->format('d M Y') }}@endif
+                        {{ match (true) { (bool) $p->gateway_payment_id => 'Paid', (bool) $p->paid_by => 'Added', default => 'Sent' } }} {{ $p->created_at->format('d M Y, g:i A') }}@if ($p->ends_on). Plan {{ $p->starts_on->format('d M Y') }} to {{ $p->ends_on->format('d M Y') }}@endif
                         @if ($p->note). Note: {{ $p->note }}@endif
                         @if ($p->admin_note). Your note: {{ $p->admin_note }}@endif
                         @if ($p->invoice_number)<br>GST invoice {{ $p->invoice_number }}, {{ $p->invoice_date->format('d M Y') }}@endif
@@ -57,9 +61,9 @@
                             <details class="w-full sm:w-auto">
                                 <summary class="inline-flex min-h-[40px] cursor-pointer items-center font-semibold text-gray-700 hover:underline">{{ (float) $p->amount > 0 ? 'Refund' : 'Take back' }}</summary>
                                 <form method="POST" action="{{ route('admin.plan-payments.refund', $p) }}" class="mt-2 grid gap-2 rounded-lg bg-gray-50 p-3 ring-1 ring-gray-200" x-data="{ busy: false }"
-                                      @submit="if (busy || ! confirm(@js('Record this and email the customer? Their subscription becomes shorter by ' . $p->periodLabel() . '. This cannot be undone.'))) { $event.preventDefault() } else { busy = true }">
+                                      @submit="if (busy || ! confirm(@js(($p->gateway_payment_id ? 'Send ₹' . inr($p->amount, 0) . ' back and email the customer?' : 'Record this and email the customer?') . ' Their subscription becomes shorter by ' . $p->periodLabel() . '. This cannot be undone.'))) { $event.preventDefault() } else { busy = true }">
                                     @csrf
-                                    <p class="text-gray-700">{{ (float) $p->amount > 0 ? 'First send ₹' . inr($p->amount, 0) . ' back from your UPI app or bank. This only records it' . ($p->invoice_number ? ' and makes the GST credit note.' : '.') : 'Takes these months off the subscription.' }}</p>
+                                    <p class="text-gray-700">{{ $p->gateway_payment_id ? '₹' . inr($p->amount, 0) . ' goes back to the customer through Razorpay as soon as you press Refund' . ($p->invoice_number ? ', and the GST credit note is made.' : '.') : ((float) $p->amount > 0 ? 'First send ₹' . inr($p->amount, 0) . ' back from your UPI app or bank. This only records it' . ($p->invoice_number ? ' and makes the GST credit note.' : '.') : 'Takes these months off the subscription.') }}</p>
                                     @if ((float) $p->amount > 0)
                                         <select name="refund_for" required aria-label="Why it is refunded" class="h-10 rounded-lg border-gray-300 text-sm">
                                             <option value="">Why is it refunded?</option>
@@ -71,8 +75,8 @@
                                         <input type="hidden" name="refund_for" value="mistake">
                                     @endif
                                     <input name="refund_reason" required maxlength="120" aria-label="Reason, shown to the customer" placeholder="Reason, shown to the customer" class="h-10 rounded-lg border-gray-300 text-sm">
-                                    @if ((float) $p->amount > 0)<input name="refund_reference" maxlength="40" aria-label="Refund reference number" placeholder="Refund reference number" class="h-10 rounded-lg border-gray-300 text-sm">@endif
-                                    <button :disabled="busy" class="min-h-[40px] rounded-lg bg-danger-700 px-4 font-semibold text-white hover:bg-danger-800 disabled:opacity-60">{{ (float) $p->amount > 0 ? 'Record refund' : 'Take back months' }}</button>
+                                    @if ((float) $p->amount > 0 && ! $p->gateway_payment_id)<input name="refund_reference" maxlength="40" aria-label="Refund reference number" placeholder="Refund reference number" class="h-10 rounded-lg border-gray-300 text-sm">@endif
+                                    <button :disabled="busy" class="min-h-[40px] rounded-lg bg-danger-700 px-4 font-semibold text-white hover:bg-danger-800 disabled:opacity-60">{{ match (true) { (bool) $p->gateway_payment_id => 'Refund ₹' . inr($p->amount, 0), (float) $p->amount > 0 => 'Record refund', default => 'Take back months' } }}</button>
                                 </form>
                             </details>
                         @elseif ($p->status === 'approved' && (float) $p->amount > 0)

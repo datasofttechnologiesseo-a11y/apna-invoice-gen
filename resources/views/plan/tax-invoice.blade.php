@@ -80,7 +80,7 @@
         <td style="width: 54%; padding-right: 20px;">
             <div class="muted">Amount in words</div>
             <div>{{ \App\Support\NumberToWords::indianRupees((float) $payment->amount, 'INR') }}</div>
-            <div class="muted" style="margin-top: 10px;">{{ $payment->upi_reference ? 'Paid by UPI, reference ' . $payment->upi_reference : 'Paid by ' . strtolower($payment->paidWith()) }}</div>
+            <div class="muted" style="margin-top: 10px;">{{ match (true) { (bool) $payment->gateway_payment_id => 'Paid online. ' . $payment->paidWith(), (bool) $payment->upi_reference => 'Paid by UPI, reference ' . $payment->upi_reference, default => 'Paid by ' . strtolower($payment->paidWith()) } }}</div>
             @if ($credit)<div style="margin-top: 10px;">Reason: {{ $payment->refund_reason }}</div>@if ($payment->refund_reference)<div class="muted">Refund reference {{ $payment->refund_reference }}</div>@endif @endif
         </td>
         <td>

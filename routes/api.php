@@ -41,6 +41,9 @@ Route::get('units', [ProductController::class, 'units']);
 Route::get('blog', [BlogController::class, 'index']);
 Route::get('blog/{slug}', [BlogController::class, 'show'])->where('slug', '[a-z0-9-]+');
 
+// Razorpay tells us a subscription payment was taken. Signed, so no login.
+Route::post('razorpay/webhook', \App\Http\Controllers\Api\RazorpayWebhookController::class)->name('razorpay.webhook');
+
 // --- Authenticated ---
 // "team": a team member's app requests run in the business they joined,
 // under their role (see App\Http\Middleware\ActAsTeamMember).

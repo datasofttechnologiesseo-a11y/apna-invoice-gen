@@ -2,7 +2,8 @@
     $rows = array_filter([
         'Plan' => 'Apna Invoice monthly subscription, ' . $payment->periodLabel(),
         'Period' => $payment->starts_on->format('d M Y') . ' to ' . $payment->ends_on->format('d M Y'),
-        'Paid by' => $payment->upi_reference ? 'UPI' : $payment->paidWith(),
+        'Paid by' => match (true) { (bool) $payment->gateway_payment_id => $payment->methodLabel(), (bool) $payment->upi_reference => 'UPI', default => $payment->paidWith() },
+        'Payment ID' => $payment->gateway_payment_id,
         'UPI reference number' => $payment->upi_reference,
         'Reported on' => $payment->upi_reference ? $payment->created_at->format('d M Y') : null,
         'Confirmed on' => $payment->reviewed_at?->format('d M Y'),

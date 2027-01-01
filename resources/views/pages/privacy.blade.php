@@ -1,4 +1,4 @@
-@php $effective = '31 December 2026'; @endphp
+@php $effective = '1 January 2027'; @endphp
 <x-layouts.marketing
     title="Privacy policy under the DPDP Act, 2023"
     eyebrow="Legal"
@@ -53,10 +53,16 @@
 
     <h2>5. Sharing</h2>
     <p>
-        We do not sell your data. We share it only with: (a) subprocessors (hosting, email delivery, analytics)
+        We do not sell your data. We share it only with: (a) subprocessors (hosting, email delivery, analytics{{ \App\Services\Razorpay::ready() ? ', and Razorpay for subscription payments' : '' }})
         bound by contract; (b) authorities when legally required; (c) successors in the event of a merger or
         acquisition, subject to this policy.
     </p>
+    @if (\App\Services\Razorpay::ready())
+        <p>
+            When you pay for the subscription, Razorpay receives your name, email, mobile number and the amount, and takes your card,
+            UPI or bank details itself. It sends us the payment ID and the way you paid, never the card or bank details.
+        </p>
+    @endif
 
     <h2>6. Your rights</h2>
     <p>Under the DPDP Act and applicable law, you may:</p>

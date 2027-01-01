@@ -1,4 +1,4 @@
-@php $effective = '31 December 2026'; @endphp
+@php $effective = '1 January 2027'; @endphp
 <x-layouts.marketing
     title="Terms of service"
     eyebrow="Legal"
@@ -52,12 +52,16 @@
     <p>
         Each account registered from 1 January 2027 can issue its first {{ config('billing.included_invoices') }} invoices and make its first {{ config('billing.included_quotations') }} quotations without a fee, across
         all its businesses. Proforma invoices and delivery challans are not counted. For more invoices or quotations, the
-        monthly plan is required. It costs ₹{{ config('billing.price') }} per month including GST, paid in advance by UPI to {{ config('billing.payee') }}. The plan does not renew by
+        monthly plan is required. It costs ₹{{ config('billing.price') }} per month including GST, paid in advance {{ config('billing.pay_by') }} to {{ config('billing.payee') }}. The plan does not renew by
         itself. If it ends, you keep access to your data; only new invoices and quotations are paused until you pay again.
     </p>
     <p>
-        You may issue invoices and make quotations once you have entered the UPI reference number of your payment. If we cannot find the
-        payment, both are paused until it is settled.
+        @if (\App\Services\Razorpay::ready())
+            Payments are processed by Razorpay. The plan starts when the payment goes through. If a payment is reversed by your bank or card company, the months it paid for may be taken back.
+        @else
+            You may issue invoices and make quotations once you have entered the UPI reference number of your payment. If we cannot find the
+            payment, both are paused until it is settled.
+        @endif
     </p>
     <p>
         If your account was given a period without the plan when you registered, it keeps that period in full. The date it

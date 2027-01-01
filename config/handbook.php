@@ -258,8 +258,9 @@ return [
                 ['type' => 'steps', 'items' => [
                     'Open Subscription in the menu.',
                     'Choose 1, 3, 6 or 12 months.',
-                    'Scan the QR code with any UPI app and pay.',
-                    'Type the 12-digit UPI reference number from your UPI app and send it. You can go on billing while we check the payment.',
+                    ...($billing['pay_by'] !== 'by UPI'
+                        ? ['Press Pay now and pay ' . $billing['pay_by'] . '.', 'The subscription starts at once. The invoice for your payment comes by email and is on the same page.']
+                        : ['Scan the QR code with any UPI app and pay.', 'Type the 12-digit UPI reference number from your UPI app and send it. You can go on billing while we check the payment.']),
                 ]],
                 ['type' => 'note', 'label' => 'Good to know', 'text' => 'The plan does not renew by itself. If it ends, your drafts, old invoices, reports, returns and downloads stay open. Only new invoices and quotations wait. The Subscription page shows the date your account is covered until.'],
             ],

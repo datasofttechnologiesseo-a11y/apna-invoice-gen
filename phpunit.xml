@@ -37,5 +37,8 @@
         <env name="ADMIN_EMAIL_CODE" value="false"/>
         <!-- The plan is off unless a test turns it on. -->
         <env name="BILLING_UPI_ID" value=""/>
+        <env name="RAZORPAY_KEY_ID" value=""/>
+        <env name="RAZORPAY_KEY_SECRET" value=""/>
+        <env name="RAZORPAY_WEBHOOK_SECRET" value=""/>
     </php>
 </phpunit>

@@ -18,6 +18,21 @@
             :noindex="$noindex" />
 
 
+        {{-- A form is sent once, also before the scripts below have loaded: the
+             code screen sends itself, and people press the button as well. --}}
+        <script>
+            (function () {
+                var sent = null, at = 0;
+                window.addEventListener('submit', function (e) {
+                    var form = e.target;
+                    if ((form.getAttribute('method') || 'get').toLowerCase() === 'get') return;
+                    if (sent === form && Date.now() - at < 20000) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+                    sent = form; at = Date.now();
+                    setTimeout(function () { if (e.defaultPrevented) sent = null; }, 0);
+                }, true);
+                window.addEventListener('pageshow', function () { sent = null; });
+            })();
+        </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
         @include('partials.google-analytics')

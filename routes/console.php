@@ -57,6 +57,13 @@ Schedule::command('plan:invoices')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Online payments that neither the page nor Razorpay's message reported to us.
+Schedule::command('plan:orders')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->onOneServer();
+
 // Plan renewal reminders, a few days before the end.
 Schedule::command('plan:emails')
     ->dailyAt('10:00')

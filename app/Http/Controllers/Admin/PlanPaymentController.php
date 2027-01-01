@@ -7,6 +7,7 @@ use App\Mail\PlanMail;
 use App\Models\AuditLog;
 use App\Models\PlanPayment;
 use App\Services\PlanService;
+use App\Services\Razorpay;
 use App\Support\SubscriptionList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** Plan payments customers reported, to be matched with the bank account. */
+/** Subscription payments: made online, or reported by customers and matched with the bank account. */
 class PlanPaymentController extends Controller
 {
     public function index(Request $request): View|RedirectResponse
@@ -47,7 +48,7 @@ class PlanPaymentController extends Controller
         return response()->streamDownload(function () use ($invoices, $credits, $text) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Invoice number', 'Invoice date', 'Customer', 'GSTIN', 'Place of supply', 'SAC', 'Rate %', 'Taxable value', 'IGST', 'CGST', 'SGST', 'Invoice value', 'UPI reference', 'Document', 'Against invoice'], escape: '');
+            fputcsv($out, ['Invoice number', 'Invoice date', 'Customer', 'GSTIN', 'Place of supply', 'SAC', 'Rate %', 'Taxable value', 'IGST', 'CGST', 'SGST', 'Invoice value', 'Payment reference', 'Document', 'Against invoice'], escape: '');
             foreach ([...$invoices->map(fn ($p) => [$p, false]), ...$credits->map(fn ($p) => [$p, true])] as [$p, $credit]) {
                 $b = $p->billing;
                 $sign = $credit ? -1 : 1;
@@ -72,8 +73,8 @@ class PlanPaymentController extends Controller
         return back()->with('status', "Confirmed. The plan runs to {$payment->ends_on->format('d M Y')}.");
     }
 
-    /** The money was sent back from our bank or UPI app. Nothing is paid from here. */
-    public function refund(Request $request, PlanPayment $payment, PlanService $plans): RedirectResponse
+    /** An online payment is sent back through Razorpay. For any other, the money was sent from our bank or UPI app and is only recorded. */
+    public function refund(Request $request, PlanPayment $payment, PlanService $plans, Razorpay $razorpay): RedirectResponse
     {
         $data = $request->validate([
             // The refund policy: a mistake is always put right, a change of mind only on a longer period.
@@ -81,7 +82,18 @@ class PlanPaymentController extends Controller
             'refund_reason' => ['required', 'string', 'max:120'],
             'refund_reference' => ['nullable', 'string', 'max:40'],
         ], ['refund_for.required' => 'Choose why it is refunded.', 'refund_for.in' => 'A 1 month subscription is refunded only when the money was paid by mistake.', 'refund_reason.required' => 'Write the reason for the refund. It is printed on the credit note.']);
-        if (! $plans->refund($payment, $request->user(), $data['refund_reason'], $data['refund_reference'] ?? null)) {
+        $reference = $data['refund_reference'] ?? null;
+        $online = $payment->gateway_payment_id !== null;
+        if ($online && $payment->canRefund()) {
+            try {
+                $reference = $razorpay->refund($payment->gateway_payment_id, (int) round((float) $payment->amount * 100), sprintf('plan-refund-%06d', $payment->id));
+            } catch (\Throwable $e) {
+                report($e);
+
+                return back()->with('error', 'Nothing was refunded. ' . $e->getMessage());
+            }
+        }
+        if (! $plans->refund($payment, $request->user(), $data['refund_reason'], $reference)) {
             return back()->with('error', 'Only the latest confirmed payment of an account can be refunded.');
         }
         AuditLog::record('plan.payment_refunded', "{$payment->periodLabel()}, ₹{$payment->amount}, taken back from user #{$payment->user_id}" . ($payment->credit_note_number ? ", credit note {$payment->credit_note_number}" : ''));
@@ -90,7 +102,7 @@ class PlanPaymentController extends Controller
             rescue(fn () => Mail::to($user->email)->send(PlanMail::refunded($payment->setRelation('user', $user))));
         }
 
-        return back()->with('status', 'Recorded. ' . ($user?->plan_ends_on ? "The subscription now ends on {$user->plan_ends_on->format('d M Y')}." : 'The account has no subscription now.'));
+        return back()->with('status', ($online ? "₹{$payment->amount} is on its way back to the customer, {$payment->refund_reference}. " : 'Recorded. ') . ($user?->plan_ends_on ? "The subscription now ends on {$user->plan_ends_on->format('d M Y')}." : 'The account has no subscription now.'));
     }
 
     /** The customer's invoice, receipt or credit note. */
