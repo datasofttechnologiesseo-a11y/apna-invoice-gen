@@ -35,6 +35,9 @@ class SpreadsheetReader
 
     private const SHEETS_BY_COLUMNS = 200000;
 
+    /** Work the library does to see whether number formats are dates: it grows with the square of their length. */
+    private const FORMAT_WORK = 100000000;
+
     /**
      * What the library loads as one piece, and the most parts (elements and
      * attributes) one piece may have. A cell or a shared string has a few.
@@ -103,11 +106,11 @@ class SpreadsheetReader
      * Refuses a workbook that declares more columns, rows or spaces than a
      * sheet can have. OpenSpout reserves memory for whatever these attributes
      * say, so a tiny file could use up the server's memory
-     * (GHSA-84qc-g7hh-cwgg; the fixed versions, 4.33.1 and later,
-     * need PHP 8.3). The same goes for a workbook that lists one sheet
-     * thousands of times (GHSA-7g7f-p94m-g5hm) and for one with very long or
-     * very finely split strings (GHSA-pq3h-25qj-3r5g), which had no fixed
-     * version at the end of 2026. Every part of
+     * (GHSA-84qc-g7hh-cwgg). The fixed version for all of these, 4.33.3,
+     * needs PHP 8.3. The same goes for a workbook that lists one sheet
+     * thousands of times (GHSA-7g7f-p94m-g5hm), for one with very long or
+     * very finely split strings (GHSA-pq3h-25qj-3r5g) and for number formats
+     * of thousands of open brackets (GHSA-2fvc-2hc6-3v92). Every part of
      * the zip is checked, as the workbook itself says which one is a sheet.
      */
     public static function refuseOversized(string $path): void
@@ -136,7 +139,7 @@ class SpreadsheetReader
         }
 
         $errors = libxml_use_internal_errors(true);
-        $sheets = $describedColumns = $sharedText = 0;
+        $sheets = $describedColumns = $sharedText = $formatWork = 0;
         $sheetIds = [];
         try {
             foreach ($parts as $part) {
@@ -183,6 +186,8 @@ class SpreadsheetReader
                         // The library repeats all three; 32,767 is the longest text a cell holds.
                         'sheet' => $repeated || $sheets > self::SHEETS || $sheets * $describedColumns > self::SHEETS_BY_COLUMNS,
                         'col' => $cols > self::SHEET_COLUMNS || $sheets * $describedColumns > self::SHEETS_BY_COLUMNS,
+                        // Excel allows 255 characters in one.
+                        'numFmt' => ($formatWork += strlen((string) $xml->getAttribute('formatCode')) ** 2) > self::FORMAT_WORK,
                         's', 'tab', 'line-break' => $number('text:c') < 0 || ($spaces += $number('text:c')) > 32767,
                         default => false,
                     };
