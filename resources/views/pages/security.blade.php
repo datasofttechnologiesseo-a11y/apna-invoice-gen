@@ -49,8 +49,13 @@
 
     <h2>Payments</h2>
     <p>
-        The monthly plan is paid from your own UPI app, so we never see your UPI PIN, card or bank login. We keep only
-        the UPI reference number, the amount and the date, to match your payment.
+        @if (\App\Services\Razorpay::ready())
+            The monthly plan is paid in a window run by Razorpay, a payment company authorised by the Reserve Bank of India. Your card number, UPI PIN
+            and bank login go to them and never reach us. We keep only the payment ID, how you paid, the amount and the date.
+        @else
+            The monthly plan is paid from your own UPI app, so we never see your UPI PIN, card or bank login. We keep only
+            the UPI reference number, the amount and the date, to match your payment.
+        @endif
     </p>
 
     <h2>Responsible disclosure</h2>

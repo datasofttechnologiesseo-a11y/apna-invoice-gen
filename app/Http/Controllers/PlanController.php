@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\PlanPayment;
 use App\Services\PlanInvoice;
 use App\Services\PlanService;
+use App\Services\Razorpay;
 use App\Services\ReferralRewards;
 use App\Support\UpiQr;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -45,13 +46,15 @@ class PlanController extends Controller
         $upi = (string) config('billing.upi_id');
         $name = (string) config('billing.payee');
 
-        $options = $upi === '' ? [] : array_map(fn (int $m) => [
+        $online = Razorpay::ready();
+        $options = ! PlanService::canBePaid() ? [] : array_map(fn (int $m) => [
             'months' => $m,
             'label' => $m === 1 ? '1 month' : "{$m} months",
             'amount' => $m * $price,
+        ] + ($online ? [] : [
             'link' => UpiQr::buildLink($upi, $name, $m * $price, 'Apna Invoice plan'),
             'qr' => UpiQr::svgDataUri($upi, $name, $m * $price, 'Apna Invoice plan', 240),
-        ], config('billing.months'));
+        ]), config('billing.months'));
 
         // The draft that was about to be issued, to go back to after paying. Only
         // of the open business: a team member may not see the owner's others.
@@ -62,6 +65,8 @@ class PlanController extends Controller
         return view('plan.index', [
             'status' => $plans->status($user),
             'options' => $options,
+            'online' => $online,
+            'confirming' => PlanService::orderBeingConfirmed($user),
             'referralMonths' => $plans->enabled() && ! $user->hasLifetimeFreeAccess() ? ReferralRewards::monthsLeft($user) : 0,
             'referralPeriod' => PlanService::nextPeriod($user, 1),
             'draft' => $draft,
@@ -122,7 +127,7 @@ class PlanController extends Controller
 
     public function store(Request $request, PlanService $plans): RedirectResponse
     {
-        abort_unless($plans->enabled(), 404);
+        abort_unless($plans->enabled() && config('billing.upi_id') !== '', 404);
 
         // "4321 0987 6543", as some apps show it.
         if (is_string($request->input('upi_reference'))) {

@@ -1,8 +1,8 @@
-{{-- Without a UPI ID nobody is asked to pay and no Subscribe button shows. --}}
-@if (config('billing.upi_id') === '')
+{{-- Without a way to pay nobody is asked to and no Subscribe button shows. --}}
+@if (! \App\Services\PlanService::canBePaid())
     <div role="alert" class="mb-3 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-800">
         <span class="font-semibold">Subscriptions are switched off.</span>
-        Customers see no Subscribe button and no limit. Set <code class="font-mono">BILLING_UPI_ID</code> in the server's .env file, then run <code class="font-mono">php artisan config:cache</code>.
+        Customers see no Subscribe button and no limit. Set <code class="font-mono">RAZORPAY_KEY_ID</code> and <code class="font-mono">RAZORPAY_KEY_SECRET</code> in the server's .env file, then run <code class="font-mono">php artisan config:cache</code>.
     </div>
 @endif
 {{-- The nightly database copy. Red when the last good one is over a day old. --}}

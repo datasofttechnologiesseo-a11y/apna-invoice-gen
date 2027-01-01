@@ -24,7 +24,7 @@ class SendPlanEmails extends Command
     public function handle(PlanService $plans): int
     {
         if (! $plans->enabled()) {
-            $this->warn('No UPI ID is set (BILLING_UPI_ID), so the plan is off. Nothing sent.');
+            $this->warn('There is no way to pay yet (Razorpay keys or BILLING_UPI_ID), so the plan is off. Nothing sent.');
 
             return self::SUCCESS;
         }

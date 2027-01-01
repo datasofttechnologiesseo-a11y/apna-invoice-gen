@@ -57,7 +57,7 @@
             @if ($canPay)
                 <div class="mt-4 shrink-0 sm:mt-0 sm:text-center">
                     <a href="{{ $subscribeUrl }}" class="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent-400 px-5 text-sm font-bold text-accent-950 transition hover:bg-accent-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto">{{ $button }}</a>
-                    <p class="mt-1.5 text-center text-xs text-brand-50">GST included, paid by UPI</p>
+                    <p class="mt-1.5 text-center text-xs text-brand-50">GST included, paid {{ config('billing.pay_by') }}</p>
                 </div>
             @endif
         </section>
@@ -77,7 +77,7 @@
                 </div>
                 <div class="px-6 py-5">
                     <ul class="space-y-2.5 text-sm text-gray-700">
-                        @foreach (['As many invoices and quotations as you need', 'All your businesses and your team on one subscription', 'Pay by UPI and continue at once', 'No automatic payments. You renew when you choose'] as $point)
+                        @foreach (['As many invoices and quotations as you need', 'All your businesses and your team on one subscription', 'Pay ' . config('billing.pay_by') . ' and continue at once', 'No automatic payments. You renew when you choose'] as $point)
                             <li class="flex gap-2.5"><svg class="mt-0.5 h-4 w-4 shrink-0 text-money-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>{{ $point }}</li>
                         @endforeach
                     </ul>

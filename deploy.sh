@@ -342,10 +342,19 @@ if ! grep -qE 'schedule:(run|work)|laravel-schedule' <<< "$CRON_LINES"; then
 fi
 
 # ---- Subscriptions -----------------------------------------------------------
-# Without the UPI ID customers see no Subscribe button and nobody can pay.
-if ! grep -qE '^BILLING_UPI_ID=["'"'"']?[^"'"'"'[:space:]]+' .env; then
-    warn "BILLING_UPI_ID is not set in .env, so the Subscribe option is HIDDEN from customers."
-    warn "Add it to $DEPLOY_DIR/.env and run:  $PHP_BIN artisan config:cache"
+# With neither Razorpay nor a UPI ID customers see no Subscribe button and nobody can pay.
+if grep -qE '^RAZORPAY_KEY_SECRET=["'"'"']?[^"'"'"'[:space:]]+' .env; then
+    if RZP="$($PHP_BIN artisan plan:orders --test 2>&1)"; then
+        success "$(tail -n 1 <<< "$RZP")"
+    else
+        warn "Online payment does NOT work yet: $(tr '\n' ' ' <<< "$RZP")"
+        warn "Check the keys in .env, and that this server's address is in the IP whitelist of the Razorpay dashboard."
+    fi
+elif grep -qE '^BILLING_UPI_ID=["'"'"']?[^"'"'"'[:space:]]+' .env; then
+    warn "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are not set in .env, so every payment has to be confirmed by hand."
+else
+    warn "Neither Razorpay keys nor BILLING_UPI_ID are set in .env, so the Subscribe option is HIDDEN from customers."
+    warn "Add them to $DEPLOY_DIR/.env and run:  $PHP_BIN artisan config:cache"
 fi
 
 # ---- Restart services -------------------------------------------------------

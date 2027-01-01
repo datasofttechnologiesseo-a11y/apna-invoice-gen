@@ -28,7 +28,7 @@ $groups = [
             ],
             'price' => [
                 'q' => 'What does it cost?',
-                'a' => 'After your first ' . $billing['included_invoices'] . ' invoices and ' . $billing['included_quotations'] . ' quotations it is ₹' . $billing['price'] . ' a month including GST, paid by UPI. That covers every feature, all your businesses and your whole team. There is no auto-debit: you pay when you want to continue.',
+                'a' => 'After your first ' . $billing['included_invoices'] . ' invoices and ' . $billing['included_quotations'] . ' quotations it is ₹' . $billing['price'] . ' a month including GST, paid ' . $billing['pay_by'] . '. That covers every feature, all your businesses and your whole team. There is no auto-debit: you pay when you want to continue.',
             ],
             'plan-ends' => [
                 'q' => 'What happens to my data if I do not pay?',

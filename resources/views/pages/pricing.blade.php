@@ -4,6 +4,8 @@
     $included = (int) config('billing.included_invoices');
     $quotes = (int) config('billing.included_quotations');
     $payee = config('billing.payee');
+    $payBy = config('billing.pay_by');
+    $online = \App\Services\Razorpay::ready();
 
     // Everything here is in the product today and in every account.
     $groups = [
@@ -42,7 +44,7 @@
     $steps = [
         ['Create your account', 'Registration costs nothing and no card is required. Your business name and state are enough.'],
         ["Make {$included} invoices and {$quotes} quotations", 'With every feature open. Draft invoices are not counted.'],
-        ["Continue at ₹{$price} a month", "Pay {$payee} from any UPI app by scanning a QR code in your account."],
+        ["Continue at ₹{$price} a month", $online ? "Pay {$payee} {$payBy}, in your account." : "Pay {$payee} from any UPI app by scanning a QR code in your account."],
     ];
 
     // The usual alternative for a small business: a register, Excel or a
@@ -61,8 +63,8 @@
         ['Do I need a card to sign up?', "No. Registration costs nothing and asks for no card or bank details. You can issue {$included} invoices and make {$quotes} quotations before you pay anything."],
         ["What happens after {$included} invoices or {$quotes} quotations?", "The two are counted separately. For the next one you need the monthly plan, ₹{$price}. Until you pay you can still save draft invoices, download old invoices, record payments and use your reports and GST returns."],
         ['Are proforma invoices and delivery challans counted?', 'No. Only issued invoices and quotations are counted. A quotation you delete is not counted.'],
-        ['How do I pay?', "By UPI. Open Subscription in your account, scan the QR code and pay {$payee}. Then enter the 12 digit UPI reference number so that we can match your payment."],
-        ['How soon can I issue invoices after paying?', 'As soon as you enter the UPI reference number. We check the payment with our bank and email you when it is confirmed.'],
+        ['How do I pay?', $online ? "Open Subscription in your account, choose how many months, and pay {$payBy}. The payment goes to {$payee} through Razorpay." : "By UPI. Open Subscription in your account, scan the QR code and pay {$payee}. Then enter the 12 digit UPI reference number so that we can match your payment."],
+        ['How soon can I issue invoices after paying?', $online ? 'At once. The subscription starts when the payment goes through, and the ' . (\App\Services\PlanInvoice::ready() ? 'GST invoice' : 'receipt') . ' comes by email.' : 'As soon as you enter the UPI reference number. We check the payment with our bank and email you when it is confirmed.'],
         ['Will money be taken every month on its own?', 'No. There is no auto-debit. You pay when you want the plan to continue, for 1, 3, 6 or 12 months at a time, and we remind you before it ends.'],
         ['Is GST extra?', "No. ₹{$price} includes GST. It is the full amount you pay for a month."],
         ['Is the price per business or per user?', "Neither. One plan covers all the businesses in your account and everyone in your team. The included invoices and quotations are also counted for the whole account."],
@@ -115,7 +117,7 @@
     crumb="Pricing"
     eyebrow="Pricing"
     lead="Your first {{ $included }} invoices and {{ $quotes }} quotations come with your account. After that it is ₹{{ $price }} a month, with every feature."
-    description="Apna Invoice pricing: {{ $included }} GST invoices and {{ $quotes }} quotations included, then ₹{{ $price }} per month with GST, by UPI. No card required. All features and team logins."
+    description="Apna Invoice pricing: {{ $included }} GST invoices and {{ $quotes }} quotations included, then ₹{{ $price }} per month with GST, {{ $payBy }}. No card required. All features and team logins."
     keywords="free billing software, free GST software, GST billing software price, billing software India pricing, GST invoice software monthly plan, billing software 199 per month, GST billing software for small business"
     type="website"
     :wide="true"
@@ -132,7 +134,7 @@
                 </p>
                 <p class="mt-4 max-w-lg text-[17px] leading-relaxed text-gray-700">One price for the whole account. All your businesses, your staff and your CA are covered, and every feature is open.</p>
                 <ul class="mt-6 grid gap-x-8 gap-y-3 text-[15px] text-gray-800 sm:grid-cols-2">
-                    @foreach (['As many invoices and quotations as you need', 'All GST returns and reports', 'Any number of customers and items', 'Pay by UPI, no auto-debit', 'Pay for 1, 3, 6 or 12 months', 'Help by phone and WhatsApp'] as $point)
+                    @foreach (['As many invoices and quotations as you need', 'All GST returns and reports', 'Any number of customers and items', 'Pay ' . $payBy . ', no auto-debit', 'Pay for 1, 3, 6 or 12 months', 'Help by phone and WhatsApp'] as $point)
                         <li class="flex items-start gap-2.5"><svg class="mt-0.5 h-5 w-5 shrink-0 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $tick }}"/></svg>{{ $point }}</li>
                     @endforeach
                 </ul>

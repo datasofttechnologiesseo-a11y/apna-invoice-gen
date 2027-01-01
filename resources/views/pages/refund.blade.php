@@ -1,5 +1,5 @@
 @php
-    $effective = '31 December 2026';
+    $effective = '1 January 2027';
     // "3, 6 or 12": every length that can be refunded.
     $long = collect(config('billing.months'))->filter(fn ($m) => $m >= config('billing.refund_from_months'))->join(', ', ' or ');
 @endphp
@@ -22,7 +22,7 @@
 
     <h2>How the subscription works</h2>
     <p>
-        The subscription is ₹{{ config('billing.price') }} a month including GST, paid in advance by UPI for the number of months you choose. It does not renew by itself and no
+        The subscription is ₹{{ config('billing.price') }} a month including GST, paid in advance {{ config('billing.pay_by') }} for the number of months you choose. It does not renew by itself and no
         money is taken automatically, so there is nothing to cancel: if you do not pay again, it ends on the date shown
         under Subscription.
     </p>
@@ -56,13 +56,13 @@
 
     <h2>Processing time</h2>
     <p>
-        Approved refunds are sent within 7 business days to the UPI ID or bank account you paid from. Your bank may take a
+        Approved refunds are sent within 7 business days to the UPI ID, card or bank account you paid from. Your bank may take a
         few more days to show the credit.
     </p>
 
     <h2>How to request</h2>
     <p>
         Email <a href="mailto:{{ config('contacts.email') }}">{{ config('contacts.email') }}</a> from the email on your
-        account, with the UPI reference number of the payment and a brief reason. We reply within one business day.
+        account, with the payment ID or UPI reference number of the payment and a brief reason. We reply within one business day.
     </p>
 </x-layouts.marketing>

@@ -322,9 +322,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::view('/help', 'help.index')->name('help');
 
-    // The monthly plan: how the account stands, paying by UPI, past payments.
+    // The monthly plan: how the account stands, paying, past payments.
     Route::get('/plan', [\App\Http\Controllers\PlanController::class, 'index'])->name('plan.index');
     Route::post('/plan', [\App\Http\Controllers\PlanController::class, 'store'])->middleware('throttle:10,10,web-plan')->name('plan.store');
+    Route::post('/plan/checkout', [\App\Http\Controllers\PlanCheckoutController::class, 'start'])->middleware('throttle:20,10,web-plan-checkout')->name('plan.checkout');
+    Route::post('/plan/checkout/confirm', [\App\Http\Controllers\PlanCheckoutController::class, 'confirm'])->middleware('throttle:60,10,web-plan-confirm')->name('plan.checkout.confirm');
     Route::get('/plan/payments/{planPayment}/receipt', [\App\Http\Controllers\PlanController::class, 'receipt'])->name('plan.receipt');
     Route::post('/plan/referral-month', [\App\Http\Controllers\PlanController::class, 'useReferralMonth'])->middleware('throttle:10,10,web-plan-referral')->name('plan.referral-month');
 

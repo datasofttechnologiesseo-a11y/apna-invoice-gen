@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A UPI payment for the monthly plan, as the customer reported it. */
+/** A payment for the monthly plan: made on the page through Razorpay, reported by the customer, or added by an admin. */
 class PlanPayment extends Model
 {
     protected $fillable = ['months', 'amount', 'upi_reference'];
@@ -24,9 +24,21 @@ class PlanPayment extends Model
     /** How months added by an admin were paid for. */
     public const PAID_BY = ['cash' => 'Cash', 'bank' => 'Bank transfer', 'none' => 'No charge'];
 
-    /** "UPI reference 123456789012", "Cash", "Month earned by referring friends". */
+    private const METHODS = ['upi' => 'UPI', 'card' => 'Card', 'netbanking' => 'Net banking', 'wallet' => 'Wallet'];
+
+    /** "UPI", "Card": how a payment on the page was made. */
+    public function methodLabel(): string
+    {
+        return self::METHODS[$this->gateway_method] ?? 'Online payment';
+    }
+
+    /** "UPI reference 123456789012", "Card, payment ID pay_AbC", "Cash", "Month earned by referring friends". */
     public function paidWith(): string
     {
+        if ($this->gateway_payment_id) {
+            return $this->methodLabel() . ', payment ID ' . $this->gateway_payment_id;
+        }
+
         return $this->upi_reference ? 'UPI reference ' . $this->upi_reference : (self::PAID_BY[$this->paid_by] ?? 'Month earned by referring friends');
     }
 

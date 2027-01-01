@@ -118,7 +118,7 @@ class SubscriptionList
         }
         $end = $state === 'lifetime' ? null : ($ends ?? $early)?->copy()->endOfDay();
         $pending = $user->planPayments->contains('status', 'pending');
-        $due = config('billing.upi_id') !== '' && ! $pending
+        $due = PlanService::canBePaid() && ! $pending
             && (in_array($state, ['ending', 'ended', 'early', 'early_over', 'used_up'], true) || ($state === 'active' && $today->diffInDays($ends) <= 30));
 
         return [
@@ -129,7 +129,7 @@ class SubscriptionList
             'next_reminder' => $state === 'lifetime' || ($pending && ! $ends) ? null : self::nextReminder($user, $end),
             'last_reminder' => $user->planReminders->first(),
             'due' => $due,
-            'can_add' => config('billing.upi_id') !== '' && ! $pending && $state !== 'lifetime',
+            'can_add' => PlanService::canBePaid() && ! $pending && $state !== 'lifetime',
             'can_remind' => $due && $user->email_verified_at !== null,
         ];
     }
@@ -143,7 +143,7 @@ class SubscriptionList
     /** When the morning email (plan:emails, 10 AM) goes to this account next. */
     private static function nextReminder(User $user, ?Carbon $end): ?Carbon
     {
-        if (! $end || ! $user->email_verified_at || config('billing.upi_id') === '') {
+        if (! $end || ! $user->email_verified_at || ! PlanService::canBePaid()) {
             return null;
         }
 
