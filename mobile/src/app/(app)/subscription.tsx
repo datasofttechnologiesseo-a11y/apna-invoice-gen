@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { planApi } from '@/api/workspace';
 import { AppText } from '@/components/app-text';
@@ -37,7 +37,7 @@ function Meter({ label, used, all }: { label: string; used: number; all: number 
 
 /** How the subscription stands. Status only: see utils/plan.ts. */
 export default function Subscription() {
-  const q = useQuery({ queryKey: ['plan'], queryFn: planApi.status });
+  const q = useQuery({ queryKey: ['plan'], queryFn: planApi.status, refetchOnWindowFocus: 'always', refetchOnMount: 'always' });
   const p = q.data;
   const lines = planLines(p) ?? { badge: 'Active', title: 'All features are open', detail: 'Make as many invoices and quotations as you need.' };
 
@@ -81,7 +81,10 @@ export default function Subscription() {
           </Card>
 
           <AppText variant="small" color={colors.textMuted} style={{ paddingHorizontal: 4, fontSize: 14, lineHeight: 20 }}>
-            Subscriptions are not sold in this app. One subscription belongs to your account, so once it is active it works here at once.
+            {/* Words only. Google Play lets an app that sells nothing say this, but not link to it or show a price. */}
+            {Platform.OS === 'android' && (p.ending_soon || ['notice', 'included', 'needed'].includes(p.state))
+              ? 'Subscriptions are not sold in this app. To subscribe, go to our website and sign in with the same email. Once you have paid there, it is active here at once.'
+              : 'Subscriptions are not sold in this app. One subscription belongs to your account, so once it is active it works here at once.'}
           </AppText>
         </View>
       )}
