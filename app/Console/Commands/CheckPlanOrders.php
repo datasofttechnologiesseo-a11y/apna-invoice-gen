@@ -9,7 +9,9 @@ use Illuminate\Console\Command;
 
 /**
  * Every five minutes: payments the page and Razorpay's message both missed.
- * Orders of the last hour each time, older ones once an hour for three days.
+ * Orders opened in the last hour each time, older ones once an hour for three
+ * days, or a month if Razorpay has signed for a payment. We are emailed about one
+ * that is paid and still not confirmed after an hour.
  * With --test: whether the keys work from this server.
  */
 class CheckPlanOrders extends Command
@@ -33,12 +35,17 @@ class CheckPlanOrders extends Command
         }
 
         $started = 0;
-        PlanOrder::where('status', 'open')->where('created_at', '>', now()->subDays(3))
-            ->where(fn ($q) => $q->where('created_at', '>', now()->subHour())->orWhereNotNull('gateway_payment_id')->orWhereNull('checked_at')->orWhere('checked_at', '<', now()->subHour()))
+        PlanOrder::where('status', 'open')
+            ->where(fn ($q) => $q->where('opened_at', '>', now()->subDays(3))->orWhere('signed_at', '>', now()->subDays(30)))
+            ->where(fn ($q) => $q->where('opened_at', '>', now()->subHour())->orWhere('signed_at', '>', now()->subHours(3))->orWhereNull('checked_at')->orWhere('checked_at', '<', now()->subHour()))
             ->orderByRaw('checked_at is not null')->orderBy('checked_at')->limit(50)->get()
             ->each(function (PlanOrder $order) use ($online, &$started) {
                 $started += rescue(fn () => $online->check($order)) ? 1 : 0;
             });
+        OnlinePayments::needingUs()->where('status', 'open')->whereNull('alerted_at')->limit(20)->get()
+            ->each(fn (PlanOrder $order) => $online->askUs($order, 'Razorpay could not be asked about it for an hour'));
+        // Windows that were only looked at.
+        PlanOrder::where('status', 'open')->whereNull('signed_at')->where('opened_at', '<', now()->subDays(30))->delete();
         $this->info("{$started} started.");
 
         return self::SUCCESS;

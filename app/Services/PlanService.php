@@ -251,7 +251,9 @@ class PlanService
 
     public static function orderBeingConfirmed(User $user): ?PlanOrder
     {
-        return Razorpay::ready() ? PlanOrder::where('user_id', $user->id)->where('status', 'open')->whereNotNull('gateway_payment_id')->latest('id')->first() : null;
+        // Three days at most: by then we have been emailed about it.
+        return Razorpay::ready() && OnlinePayments::tableReady()
+            ? PlanOrder::where('user_id', $user->id)->where('status', 'open')->where('signed_at', '>', now()->subDays(3))->latest('id')->first() : null;
     }
 
     /**
@@ -273,11 +275,11 @@ class PlanService
                 [$start, $end] = self::nextPeriod($user, $row->months);
                 $payment = (new PlanPayment)->forceFill(['user_id' => $user->id, 'months' => $row->months, 'amount' => $row->amount, 'upi_reference' => null,
                     'gateway_payment_id' => $paymentId, 'gateway_method' => $method !== '' ? substr($method, 0, 20) : null,
-                    'status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'reviewed_at' => now()]);
+                    'billing' => $row->billing, 'status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'reviewed_at' => now()]);
                 $payment->forceFill(PlanInvoice::issue($payment, $user))->save();
                 $user->forceFill(['plan_ends_on' => $end])->save();
             }
-            $row->update(['status' => $payment ? 'paid' : 'no_account', 'gateway_payment_id' => $paymentId, 'plan_payment_id' => $payment?->id]);
+            $row->update(['status' => $payment ? 'paid' : 'no_account', 'gateway_payment_id' => $paymentId, 'plan_payment_id' => $payment?->id, 'billing' => null]);
             $order->setRawAttributes($row->getAttributes(), true);
 
             return [$payment?->setRelation('user', $user), true];
@@ -396,13 +398,15 @@ class PlanService
     /**
      * The whole amount was returned to the customer: the months are taken back
      * and an issued GST invoice gets a credit note. The invoice itself stays.
+     * $sent: the money has gone back through Razorpay, so it is recorded even if
+     * a later period was added in that moment.
      */
-    public function refund(PlanPayment $payment, User $admin, string $reason, ?string $reference): bool
+    public function refund(PlanPayment $payment, User $admin, string $reason, ?string $reference, bool $sent = false): bool
     {
-        return DB::transaction(function () use ($payment, $admin, $reason, $reference) {
+        return DB::transaction(function () use ($payment, $admin, $reason, $reference, $sent) {
             $user = $payment->user_id ? User::whereKey($payment->user_id)->lockForUpdate()->first() : null;
             $row = PlanPayment::whereKey($payment->id)->lockForUpdate()->first();
-            if (! $row || ! $row->setRelation('user', $user)->canRefund()) {
+            if (! $row || ! ($sent ? $row->status === 'approved' : $row->setRelation('user', $user)->canRefund())) {
                 return false;
             }
             $row->forceFill(['status' => 'refunded', 'refunded_on' => now()->toDateString(), 'refund_reason' => $reason, 'refund_reference' => $reference,

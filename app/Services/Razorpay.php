@@ -58,11 +58,16 @@ class Razorpay
      */
     public function refund(string $paymentId, int $paise, string $once): string
     {
-        $answer = $this->http()->withHeaders(['X-Refund-Idempotency' => $once])->post("payments/{$paymentId}/refund", ['amount' => $paise]);
+        $send = fn (int $amount, string $key) => $this->http()->withHeaders(['X-Refund-Idempotency' => $key])->post("payments/{$paymentId}/refund", ['amount' => $amount]);
+        $answer = $send($paise, $once);
         if ($answer->clientError()) {
-            $payment = $this->read($this->http()->get("payments/{$paymentId}"));
-            if ((int) $payment->json('amount_refunded') >= $paise) {
+            $back = (int) $this->read($this->http()->get("payments/{$paymentId}"))->json('amount_refunded');
+            if ($back >= $paise) {
                 return (string) ($this->read($this->http()->get("payments/{$paymentId}/refunds"))->json('items.0.id') ?? $paymentId);
+            }
+            // A part went back from the dashboard: send the rest.
+            if ($back > 0) {
+                $answer = $send($paise - $back, $once . '-rest');
             }
         }
 
@@ -84,7 +89,9 @@ class Razorpay
     /** What the payment window hands the page after paying. */
     public static function signedPayment(string $orderId, string $paymentId, string $signature): bool
     {
-        return hash_equals(hash_hmac('sha256', $orderId . '|' . $paymentId, (string) config('billing.razorpay_secret')), $signature);
+        $secret = (string) config('billing.razorpay_secret');
+
+        return $secret !== '' && hash_equals(hash_hmac('sha256', $orderId . '|' . $paymentId, $secret), $signature);
     }
 
     public static function signedWebhook(string $body, string $signature): bool
@@ -106,6 +113,8 @@ class Razorpay
         if ($answer->successful()) {
             return $answer;
         }
-        throw new RuntimeException('Razorpay answered ' . $answer->status() . ': ' . ($answer->json('error.description') ?? 'no reason given'));
+        $no = $answer->clientError() && ! in_array($answer->status(), [408, 409, 429], true);
+        $class = $no ? RazorpayRefused::class : RuntimeException::class;
+        throw new $class('Razorpay answered ' . $answer->status() . ': ' . ($answer->json('error.description') ?? 'no reason given'));
     }
 }

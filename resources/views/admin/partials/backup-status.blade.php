@@ -5,6 +5,12 @@
         Customers see no Subscribe button and no limit. Set <code class="font-mono">RAZORPAY_KEY_ID</code> and <code class="font-mono">RAZORPAY_KEY_SECRET</code> in the server's .env file, then run <code class="font-mono">php artisan config:cache</code>.
     </div>
 @endif
+@if (\App\Services\OnlinePayments::problem())
+    <div role="alert" class="mb-3 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-800">
+        <span class="font-semibold">Customers may not be able to pay online.</span>
+        Razorpay did not accept our last request. <a href="{{ route('admin.plan-payments.index') }}" class="font-semibold underline">See why</a>
+    </div>
+@endif
 {{-- The nightly database copy. Red when the last good one is over a day old. --}}
 @php
     $lastBackup = \App\Services\DatabaseBackup::latest();
