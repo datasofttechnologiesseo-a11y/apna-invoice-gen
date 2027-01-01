@@ -169,6 +169,7 @@
                 async count() {
                     const turn = ++this.turn, none = { chosen: 0, reached: 0, no_contact: 0, not_agreed: 0 };
                     if ((this.who === 'group' && ! this.group) || (this.who === 'users' && ! this.chosen.length)) { this.counts = none; return; }
+                    this.counts = null; // never an old number while the new one is on its way
                     const r = await fetch(this.countUrl, {
                         method: 'POST',
                         headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
