@@ -78,7 +78,7 @@ export default function Home() {
 /** How the subscription stands, for the owner of the account. */
 function PlanRow() {
   const can = useCan();
-  const { data } = useQuery({ queryKey: ['plan'], queryFn: planApi.status, retry: false, enabled: can.team });
+  const { data } = useQuery({ queryKey: ['plan'], queryFn: planApi.status, retry: false, refetchOnWindowFocus: 'always', enabled: can.team });
   const plan = can.team ? planLines(data) : null;
   if (!plan) return null;
   return (
