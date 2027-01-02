@@ -43,6 +43,11 @@ class OnlinePaymentTest extends TestCase
 
     private bool $lost = false;
 
+    private bool $refusing = false;
+
+    /** What Razorpay holds, in paise. Null: it does not say. */
+    private ?int $balance = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -76,6 +81,7 @@ class OnlinePaymentTest extends TestCase
         return match (true) {
             $path === 'orders' && $r->method() === 'POST' => Http::response(['id' => 'order_' . ++$this->orders, 'amount' => $r['amount'], 'status' => 'created']),
             $path === 'orders' => Http::response(['items' => []]),
+            $path === 'balance' => $this->balance === null ? Http::response(['error' => ['description' => 'Not allowed']], 400) : Http::response(['balance' => $this->balance, 'refund_credits' => 0]),
             (bool) preg_match('~^orders/(\w+)/payments$~', $path, $m) => Http::response(['items' => $this->paid[$m[1]] ?? []]),
             (bool) preg_match('~^payments/(\w+)/capture$~', $path, $m) => $this->capture($m[1]),
             (bool) preg_match('~^payments/(\w+)/refund$~', $path) => $this->refund($r),
@@ -99,7 +105,9 @@ class OnlinePaymentTest extends TestCase
     {
         return match (true) {
             $this->lost => Http::response(null, 504),
+            $this->refusing => Http::response(['error' => ['description' => 'Refunds cannot be created on your account']], 400),
             $this->alreadyRefunded || $r['amount'] + $this->back > 59700 => Http::response(['error' => ['description' => 'The refund amount is more than what is left']], 400),
+            $this->balance !== null && $r['amount'] > $this->balance => Http::response(['error' => ['description' => 'invalid request sent']], 400),
             default => Http::response(['id' => 'rfnd_1', 'status' => 'processed']),
         };
     }
@@ -490,6 +498,40 @@ class OnlinePaymentTest extends TestCase
         $ask()->assertSessionHas('status');
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/refund') && $r['amount'] === 49700);
         $this->assertSame('refunded', $p->fresh()->status);
+    }
+
+    public function test_a_refund_above_the_razorpay_balance_says_so(): void
+    {
+        $this->hook($this->entity($this->open(3)));
+        $p = PlanPayment::sole();
+        $admin = $this->admin();
+        $ask = fn () => $this->actingAs($admin)->post(route('admin.plan-payments.refund', $p), ['refund_for' => 'policy', 'refund_reason' => 'Asked within 7 days']);
+
+        $this->balance = 58292;
+        $ask();
+        $this->assertStringContainsString('It has ₹582.92 and this refund needs ₹597.', session('error'));
+        $this->assertStringNotContainsString('invalid request', session('error'));
+        $this->assertSame('approved', $p->fresh()->status);
+
+        // Refused for another reason: Razorpay's own words.
+        $this->balance = 70000;
+        $this->back = 100;
+        $this->refusing = true;
+        $ask();
+        $this->assertStringContainsString('Razorpay answered 400', session('error'));
+
+        // Topped up: the same button now works.
+        $this->refusing = false;
+        $this->back = 0;
+        $ask()->assertSessionHas('status');
+        $this->assertSame('refunded', $p->fresh()->status);
+    }
+
+    public function test_the_page_is_calm_when_signed_out_after_paying(): void
+    {
+        $this->actingAs($this->user)->get(route('plan.index'))->assertOk()
+            ->assertSee('You were signed out, so sign in again to see it.')->assertSee('See my subscription')
+            ->assertDontSee('We have not been able to confirm it');
     }
 
     public function test_a_later_period_added_during_a_refund_does_not_lose_the_record(): void
