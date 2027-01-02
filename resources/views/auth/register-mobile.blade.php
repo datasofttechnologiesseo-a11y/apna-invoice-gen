@@ -12,11 +12,11 @@
 
     <form method="POST" action="{{ route('register.mobile.store') }}">
         @csrf
-        <x-input-label for="phone" :value="__('Mobile number *')" class="font-semibold text-gray-800" />
+        <x-input-label for="phone" :value="__('Mobile number')" class="font-semibold text-gray-800" :required="true" />
         <div class="mt-1.5 flex">
             <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-[#878fa0] bg-gray-50 text-gray-700 text-sm font-semibold tabular-nums" aria-hidden="true">+91</span>
             <x-text-input id="phone" class="block w-full min-w-0 min-h-[44px] rounded-l-none rounded-r-lg" type="tel" name="phone" :value="old('phone')"
-                inputmode="numeric" maxlength="10" required autofocus autocomplete="tel-national" placeholder="98765 43210" aria-describedby="phone-hint" />
+                inputmode="numeric" maxlength="10" required pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit Indian mobile number." autofocus autocomplete="tel-national" placeholder="98765 43210" aria-describedby="phone-hint" />
             <span id="phone-hint" class="sr-only">10-digit Indian mobile number, without +91.</span>
         </div>
         <x-input-error :messages="$errors->get('phone')" for="phone" class="mt-2" />
@@ -33,7 +33,7 @@
     </form>
 
     <p class="mt-4 text-sm text-gray-500 leading-relaxed">
-        Our support team uses this number to help you set up, by call or WhatsApp. You can opt out of marketing at any time.
+        For help with setup, by call or WhatsApp. No spam.
     </p>
     <x-signup-help />
 </x-guest-layout>

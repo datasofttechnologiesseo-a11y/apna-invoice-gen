@@ -28,8 +28,8 @@
                    aria-label="Play the video: {{ $title }}, {{ $length }}"
                    style="container-type:inline-size"
                    class="group absolute inset-0 block focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent-400">
-                    <img src="{{ asset('brand/screens/dashboard-2x.webp') . '?v=' . @filemtime(public_path('brand/screens/dashboard-2x.webp')) }}"
-                         alt="" width="1280" height="800" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover object-top">
+                    <picture class="contents"><source media="(max-width: 640px)" type="image/webp" srcset="{{ asset('brand/screens/dashboard.webp') . '?v=' . @filemtime(public_path('brand/screens/dashboard.webp')) }}"><img src="{{ asset('brand/screens/dashboard-2x.webp') . '?v=' . @filemtime(public_path('brand/screens/dashboard-2x.webp')) }}"
+                         alt="" width="1280" height="800" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover object-top"></picture>
                     <span class="absolute inset-0 bg-gradient-to-r from-brand-950 from-25% via-brand-950/80 via-60% to-transparent" aria-hidden="true"></span>
                     <span class="absolute inset-y-0 left-0 flex w-[62%] flex-col justify-center p-4" style="padding:clamp(1rem,4.5cqw,2rem)">{{-- Sized by the cover, which is narrower on Help than on "How to use". --}}
                         <img src="{{ asset('brand/apna-invoice-wordmark.webp') }}" alt="" width="576" height="167" class="h-7 w-auto self-start rounded-md bg-white p-1" style="height:clamp(1.75rem,6.6cqw,2.75rem)">

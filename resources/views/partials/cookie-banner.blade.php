@@ -18,7 +18,7 @@
             <div class="flex-1 min-w-0 text-sm leading-snug">
                 <p id="cookie-banner-title" class="font-display sr-only">Cookies</p>
                 <p id="cookie-banner-body" class="text-gray-600">
-                    We use essential cookies to keep you signed in and, if you agree, analytics cookies to improve the product. Choose or change this in
+                    We use cookies to keep you signed in. If you agree, we also use them for analytics and ads. Change this any time in
                     <a href="{{ route('pages.cookies') }}" class="underline hover:text-brand-700">cookie settings</a>.
                 </p>
             </div>
@@ -33,8 +33,8 @@
 <script>
 (function () {
     var bar = document.getElementById('cookie-banner');
-    // Bump when Cookie Policy substance changes, forces a re-prompt.
-    var VERSION = '2026-04-24';
+    // From PolicyVersion: a new version asks everyone once more.
+    var VERSION = @js(\App\Support\PolicyVersion::COOKIES);
     try {
         if (localStorage.getItem('cookiePrefs') && localStorage.getItem('cookiePrefsVersion') === VERSION) bar.hidden = true;
     } catch (e) { /* private mode: keep asking */ }

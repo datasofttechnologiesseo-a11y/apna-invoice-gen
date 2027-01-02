@@ -1,15 +1,6 @@
 @php
     $appName = config('seo.name', 'Apna Invoice');
 
-    // Who uses it, in their own terms. Only what the software does today.
-    $businesses = [
-        ['Wholesalers and distributors', 'IGST is charged automatically when goods go to another state. Add the transporter and e-way bill number, and track who still owes you.'],
-        ['Service businesses and freelancers', 'Bill with SAC codes, record TDS your client deducts, send the invoice on WhatsApp and get paid by UPI.'],
-        ['Manufacturers and traders', 'Enter supplier bills, claim input tax credit, keep stock in and out, and see profit and loss for the month.'],
-        ['Retail and counter sales', 'Bill walk-in customers at the counter, print on 80 mm paper, take UPI or cash, and see which items are running low.'],
-        ['CAs and accountants', 'Get your client\'s GSTR-1 JSON, 2B match, GSTR-3B and GSTR-9 figures, registers in Excel, and your own login with the Accountant role.'],
-    ];
-
     // Feature areas, each shown with a real screen from a sample business.
     $sections = [
         [
@@ -133,23 +124,10 @@
                 ['Team roles', 'Admin, Accountant or CA, and Billing staff. Staff can bill but cannot cancel invoices or see accounts.'],
                 ['Activity log and books lock', 'Every change is recorded. Lock a closed year so nothing in it can be changed.'],
                 ['Import and backup', 'Bring customers, items and vendors in from Excel. Download all your data any time, or get it by email every week.'],
-                ['On your phone', 'Works in the phone\'s browser and installs on the home screen like an app.'],
+                ['On your phone', 'Works in the phone\'s browser, with the same account as your computer.'],
                 ['Works without internet', 'Make bills, quotations, customers, items, expenses and purchases with no connection. They are sent when it returns, and each invoice gets its number then.'],
             ],
         ],
-    ];
-
-    $compliance = [
-        'Every detail Rule 46 needs on a tax invoice',
-        'Original, duplicate and triplicate copies (Rule 48)',
-        'Credit notes within the Section 34 time limit',
-        'GST 2.0 rates of 5%, 18% and 40%, and the older slabs',
-        'UTGST in Union Territories, IGST across states',
-        'Invoice numbers within 16 characters',
-        'Input tax credit set off in the Rule 88A order',
-        'Credit kept within the Section 16(4) time limit',
-        'Receipt vouchers for advances (Rule 50)',
-        'Amounts in lakh and crore, with the amount in words',
     ];
 
     $notYet = ['Filing returns or getting an IRN without visiting the government portal', 'Hindi screens', 'Purchases in the accounting export', 'Issuing recurring invoices automatically (each one is a draft you check)'];
@@ -228,19 +206,6 @@
         <p class="mt-6 text-sm text-gray-500">Screens on this page are from a sample business, Sharma Electricals in Pune.</p>
     </section>
 
-    {{-- Who it is for --}}
-    <section aria-labelledby="who-title" class="mt-10 md:mt-12">
-        <h2 id="who-title" class="text-balance font-display text-[1.7rem] md:text-[2.2rem] font-extrabold leading-tight tracking-tight text-gray-900">Made for your kind of business</h2>
-        <div class="mt-6 grid gap-4 sm:grid-cols-2 sm:max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-5">
-            @foreach ($businesses as [$who, $what])
-                <div class="rounded-2xl bg-white shadow-card ring-1 ring-gray-200 p-5">
-                    <h3 class="font-semibold text-gray-900 leading-snug">{{ $who }}</h3>
-                    <p class="mt-2 text-sm text-gray-600 leading-relaxed">{{ $what }}</p>
-                </div>
-            @endforeach
-        </div>
-    </section>
-
     {{-- Jump to an area. Pinned while the sections scroll past. --}}
     <nav aria-label="Feature areas" class="sticky top-0 z-20 mt-10 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 py-3 bg-white/95 backdrop-blur-sm border-b border-gray-200">
         <ul class="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] max-lg:[mask-image:linear-gradient(to_right,#000_88%,transparent)] lg:flex-wrap lg:gap-1">
@@ -313,25 +278,11 @@
         </section>
     @endforeach
 
-    {{-- GST compliance: the page's one dark section. --}}
-    <section aria-labelledby="compliance-title" class="mt-10 md:mt-14 rounded-xl bg-brand-900 text-white p-6 sm:p-8 md:p-10">
-        <h2 id="compliance-title" class="font-display text-2xl md:text-[1.75rem] font-bold leading-tight text-white">Follows the GST rules</h2>
-        <ul class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3.5">
-            @foreach ($compliance as $point)
-                <li class="flex items-start gap-3 text-brand-50 leading-relaxed">
-                    <svg class="mt-0.5 w-5 h-5 shrink-0 text-accent-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    <span>{{ $point }}</span>
-                </li>
-            @endforeach
-        </ul>
-    </section>
-
     {{-- Honest limits: better found here than after signing up. --}}
     <section aria-labelledby="not-yet-title" class="mt-8 rounded-xl bg-white ring-1 ring-gray-200 p-6 sm:p-8">
         <h2 id="not-yet-title" class="font-display text-xl font-bold text-gray-900">Not in {{ $appName }} yet</h2>
         <p class="mt-2 text-gray-600 leading-relaxed">
             {{ implode(' · ', $notYet) }}.
-            Returns, e-invoices and e-way bills are prepared here as upload files. You upload them on the government portals with your own login, and the ARN, IRN or e-way bill number comes back into {{ $appName }}.
         </p>
     </section>
 
@@ -339,7 +290,7 @@
     <nav aria-label="Read more" class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
             [route('pages.pricing'), 'Pricing', 'What your account includes.'],
-            [route('pages.faq'), 'FAQ', 'GSTIN, IGST, price, e-way bills, phone use.'],
+            [route('pages.how-to-use'), 'How to use', 'Every step, with a video in Hindi.'],
             [route('pages.gst-invoice-format'), 'GST invoice format', 'What Rule 46 asks a tax invoice to show.'],
             [route('pages.gst-calculator'), 'GST calculator', 'Add or remove GST, without sign-up.'],
         ] as [$href, $label, $hint])

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Mail\PlanMail;
+use App\Models\AuditLog;
 use App\Models\PlanOrder;
 use App\Models\PlanPayment;
 use App\Services\OnlinePayments;
@@ -34,6 +35,9 @@ class RazorpayWebhookController extends Controller
         } elseif (in_array($event, ['refund.processed', 'payment.dispute.created', 'payment.dispute.lost'], true)) {
             $id = $payment['id'] ?? $request->json('payload.refund.entity.payment_id') ?? $request->json('payload.dispute.entity.payment_id');
             $this->goingBack(is_string($id) ? $id : '', $event);
+        } elseif ($event === 'refund.failed') {
+            $id = $request->json('payload.refund.entity.payment_id') ?? $payment['id'] ?? null;
+            $this->didNotGoBack(is_string($id) ? $id : '');
         }
 
         return response()->json(['ok' => true]);
@@ -50,6 +54,19 @@ class RazorpayWebhookController extends Controller
                 throw $e;
             }
             $online->settle($order, $payment);
+        }
+    }
+
+    /** Razorpay accepted a refund and the customer's bank did not take it: the money is back with us, and we have said it was sent. */
+    private function didNotGoBack(string $paymentId): void
+    {
+        $ours = $paymentId === '' ? null : PlanPayment::with('user')->where('gateway_payment_id', $paymentId)->first();
+        if (! $ours || ! Cache::add("plan-told:{$ours->id}:refund.failed", 1, now()->addDays(7))) {
+            return;
+        }
+        AuditLog::record('plan.refund_failed', "Refund of online payment {$paymentId}, ₹{$ours->amount}, did not reach the customer");
+        if ($admins = config('admin.super_admin_emails', [])) {
+            defer(fn () => rescue(fn () => Mail::to($admins)->send(PlanMail::refundFailed($ours))))->always();
         }
     }
 

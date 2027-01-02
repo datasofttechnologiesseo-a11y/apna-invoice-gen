@@ -33,8 +33,8 @@
                 </div>
                 <div class="flex-1 min-w-0">
                     <div class="text-xs font-semibold text-brand-700">Quick start</div>
-                    <h2 class="mt-0.5 font-display text-lg font-bold text-gray-900">Getting started guide (23 slides)</h2>
-                    <p class="mt-1 text-sm text-gray-600">PowerPoint guide to every part of Apna Invoice, from sign-up to GST returns. Share it with your team or CA.</p>
+                    <h2 class="mt-0.5 font-display text-lg font-bold text-gray-900">Apna Invoice presentation (20 slides)</h2>
+                    <p class="mt-1 text-sm text-gray-600">What the software does and how to use it, in PowerPoint. Share it with your team or CA.</p>
                 </div>
                 <a href="{{ asset('downloads/apna-invoice-getting-started.pptx') }}" download
                    class="shrink-0 inline-flex items-center justify-center gap-2 h-10 px-4 bg-white ring-1 ring-inset ring-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold rounded-md transition whitespace-nowrap">
@@ -167,7 +167,7 @@
                             'tips' => [
                                 '<strong>Draft and final.</strong> Every invoice starts as a draft and can be edited freely. Issuing it assigns the invoice number and locks the amounts.',
                                 '<strong>No internet?</strong> Keep billing. The invoice is saved on this device and sent when the connection is back; it gets its number then. Press <em>Print estimate</em> for a slip to hand over. Sign in once with internet on each device first.',
-                                '<strong>Speak the bill.</strong> Click <em>Speak the bill</em> and say it in one sentence, for example <em>Sold 3 computers to Dheeraj Raj Singh for 230000 rupees with GST 18%</em>. The form opens filled in for you to check and save. Quotations, purchase invoices and cash memos have the same button: <em>Bought 50 PVC pipes from Pune Pipes at 320 each plus 18% GST</em>. Works in Chrome, Edge and Safari; in other browsers you can type the sentence.',
+                                '<strong>Speak the bill.</strong> Click <em>Speak the bill</em> and say it in one sentence, for example <em>Sold 3 ceiling fans to Patil Constructions for 2,950 each with GST 18%</em>. The form opens filled in for you to check and save. Quotations, purchase invoices and cash memos have the same button: <em>Bought 50 PVC pipes from Pune Pipes at 320 each plus 18% GST</em>. Works in Chrome, Edge and Safari; in other browsers you can type the sentence.',
                                 '<strong>PDF style.</strong> Pick Classic, Executive, Minimal, Mercantile or Heritage under <em>PDF style</em> on the invoice form. The GST format is the same in all of them; only the colours differ. Tick <em>Colour version</em> when downloading to see them.',
                                 '<strong>Discount (Section 15(3)).</strong> One discount box for the whole bill, in rupees or percent. It is shared across the lines before GST is worked out.',
                                 '<strong>Transporter and e-way bill</strong> details are optional. Fill them in only when shipping goods.',
@@ -228,10 +228,10 @@
                             'n' => 9,
                             'title' => 'Bank reconciliation',
                             'time' => 'monthly',
-                            'desc' => 'Download your account statement from net banking as Excel or CSV and upload it under <em>Banking → Bank reconciliation</em>. Each bank line is matched to a receipt, vendor payment or expense of the same amount within a few days.',
+                            'desc' => 'Download your account statement from net banking as PDF, Excel or CSV and upload it under <em>Banking → Bank reconciliation</em>. Each bank line is matched to a receipt, vendor payment or expense of the same amount within a few days.',
                             'cta' => ['label' => 'Open bank reconciliation', 'href' => route('bank.index')],
                             'tips' => [
-                                '<strong>Any bank.</strong> HDFC, SBI, ICICI, Axis, Kotak and others are read as downloaded, including statements with a single Amount and Dr/Cr column.',
+                                '<strong>Any bank.</strong> HDFC, SBI, ICICI, Axis, Kotak and others are read as downloaded. For a PDF with a password, type the password while uploading.',
                                 '<strong>Unmatched lines</strong> show what is missing in your books, with buttons to record it straight from the bank line. Money in can be linked to an invoice, made into a new invoice, or added as a customer advance or other income such as interest, owner\'s money or a loan.',
                                 '<strong>Bills update from the statement.</strong> Money in for an open invoice, or out for an open purchase invoice, shows that bill on the line. Press <em>Record receipt</em> or <em>Record payment</em>, or <em>Record payments on bills</em> for every line that pays one bill in full and names the party.',
                                 '<strong>Overlapping statements are fine.</strong> Lines uploaded before are skipped.',

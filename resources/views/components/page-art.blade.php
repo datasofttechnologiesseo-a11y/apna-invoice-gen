@@ -22,6 +22,6 @@
     <div class="absolute inset-x-[8%] inset-y-[10%] rounded-full bg-accent-400/25 blur-3xl" aria-hidden="true"></div>
     <x-screen :src="$screen . '.webp'" :alt="$alts[$screen]" :eager="true" class="relative" />
     @if ($phone)
-        <x-screen :src="$phone . '.webp'" :mobile="true" :alt="$alts[$phone]" :eager="true" class="absolute bottom-0 right-0 !w-[25%] !max-w-[150px]" />
+        <x-screen :src="$phone . '.webp'" :mobile="true" :alt="$alts[$phone]" :eager="true" sizes="25vw" class="absolute bottom-0 right-0 !w-[25%] !max-w-[150px]" />
     @endif
 </div>

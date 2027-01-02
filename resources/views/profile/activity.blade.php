@@ -57,7 +57,7 @@
 
             <div class="bg-white border border-gray-200 rounded-xl p-4 text-sm text-gray-700">
                 <div class="font-semibold text-gray-900 mb-1">Audit trail (Section 128, Companies Act 2013)</div>
-                <p>Changes to invoices, payments, credit notes, expenses, cash memos and company settings are recorded with the user, date, time and IP address.</p>
+                <p>Every change, with who made it and when.</p>
             </div>
 
             <div class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden">

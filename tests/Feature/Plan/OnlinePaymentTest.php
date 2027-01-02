@@ -481,6 +481,47 @@ class OnlinePaymentTest extends TestCase
         $this->assertSame('approved', PlanPayment::sole()->status);
     }
 
+    public function test_a_refund_that_fails_later_is_told_to_us_once(): void
+    {
+        $this->hook($this->entity($this->open(3)));
+        $p = PlanPayment::sole();
+        $this->actingAs($this->admin())->post(route('admin.plan-payments.refund', $p), ['refund_for' => 'policy', 'refund_reason' => 'Asked within 7 days'])->assertSessionHas('status');
+        $ours = fn () => Mail::sent(PlanMail::class, fn ($m) => $m->hasTo('boss@example.test') && str_contains($m->envelope()->subject, 'did not go through'))->count();
+        foreach ([1, 2] as $_) {
+            $this->hook(['id' => $p->gateway_payment_id], 'refund.failed')->assertOk();
+        }
+        $this->assertSame(1, $ours());
+        $this->hook(['id' => 'pay_of_another_site'], 'refund.failed')->assertOk();
+        $this->assertSame(1, $ours());
+        $this->assertSame('refunded', $p->fresh()->status);
+    }
+
+    public function test_a_slow_address_lookup_does_not_stop_the_payment(): void
+    {
+        $asked = 0;
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(function ($r) use (&$asked) {
+            if (++$asked < 3) {
+                throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Resolving timed out after 4000 milliseconds');
+            }
+
+            return $this->razorpay($r);
+        });
+        $this->actingAs($this->user)->postJson(route('plan.checkout'), ['months' => 1])->assertOk()->assertJsonStructure(['order', 'checkout']);
+        $this->assertSame(3, $asked);
+
+        // Sent, and no answer came: not sent a second time by itself.
+        PlanOrder::query()->delete();
+        $asked = 0;
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(function () use (&$asked) {
+            $asked++;
+            throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out after 15000 milliseconds with 0 bytes received');
+        });
+        $this->actingAs($this->user)->postJson(route('plan.checkout'), ['months' => 1])->assertStatus(503);
+        $this->assertSame(1, $asked);
+    }
+
     public function test_a_refund_without_an_answer_is_not_called_refused(): void
     {
         $this->hook($this->entity($this->open(3)));

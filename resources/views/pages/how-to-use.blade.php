@@ -7,10 +7,10 @@
     // The first-invoice path, used for the HowTo rich result. Same steps as
     // the first two sections of the page, in the words the app uses.
     $howToSteps = [
-        ['Create your account', 'Choose Continue with Google, or enter your name, mobile number, email and a password and type the 6-digit code sent to your email.', 'sign-up'],
-        ['Set up your business', 'Enter the business name and state. GSTIN, address, logo, bank and UPI details are optional. Tap Save and continue.', 'sign-up'],
+        ['Create your account', 'Enter your name, mobile number, email and a password, then the 6-digit code sent to your email. Or continue with Google.', 'sign-up'],
+        ['Set up your business', 'Enter the business name and state. Add your GSTIN if you have one. Logo, bank and UPI details can be added later.', 'sign-up'],
         ['Add the customer', 'Pick a saved customer or tap + New. The customer\'s state decides whether the invoice has CGST and SGST or IGST.', 'first-invoice'],
-        ['Add the items', 'Type each item with its HSN or SAC code, quantity, rate and GST rate. Find code opens the HSN search on the GST portal.', 'first-invoice'],
+        ['Add the items', 'Type each item with its HSN or SAC code, quantity, rate and GST rate, or press Speak the bill and say it.', 'first-invoice'],
         ['Save and issue', 'Tap Save and issue, then Issue invoice. The invoice gets the next number in your series and its amounts are locked.', 'first-invoice'],
         ['Share and record payment', 'Send it on WhatsApp or by email, or copy the link. When the customer pays, tap Record payment.', 'share-and-get-paid'],
     ];
@@ -64,9 +64,9 @@
 <x-layouts.marketing
     title="How to make a GST invoice online"
     crumb="How to use"
-    lead="A step-by-step guide for Indian businesses and their accountants. From sign-up to your first invoice, payments, purchases and the monthly GST returns."
-    description="Make a GST invoice step by step: set up your business, issue and share on WhatsApp, record payments, match your bank and prepare GSTR-1 and 3B."
-    keywords="how to make GST invoice, how to create GST invoice online, GST billing software India how to use, GSTR-1 JSON download, GSTR-2B match, bank reconciliation"
+    lead="How to use Apna Invoice, step by step: your first GST bill, payments, stock, purchases and the monthly GST returns."
+    description="How to make a GST invoice online, step by step: bill format, HSN codes, WhatsApp share, payments, stock, bank matching, GSTR-1 and GSTR-3B."
+    keywords="how to make GST invoice, how to make GST bill online, how to create GST invoice online, how to use GST billing software, GST bill kaise banaye, speak the bill, GSTR-1 JSON download, GSTR-2B match, bank reconciliation"
     type="article"
     :json-ld="[$howToSchema, $videoSchema]">
 
@@ -76,12 +76,11 @@
             <div class="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-12 lg:gap-12 lg:px-8">
                 <div class="lg:col-span-5">
                     <h1 class="font-display text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl md:text-5xl">How to make a GST invoice online</h1>
-                    <p class="mt-4 text-lg leading-relaxed text-brand-50">Watch the tutorial in Hindi, or follow the written steps below. From sign-up to your first invoice, payments and the monthly GST returns.</p>
+                    <p class="mt-4 text-lg leading-relaxed text-brand-50">Watch the tutorial in Hindi, or follow the written steps below.</p>
                     <div class="mt-6 flex flex-wrap items-center gap-3">
                         <a href="{{ auth()->check() ? route('dashboard') : route('register') }}" class="inline-flex min-h-[50px] items-center rounded-lg bg-accent-500 px-6 font-semibold text-accent-950 shadow-lg transition hover:bg-accent-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-300">{{ auth()->check() ? 'Go to dashboard' : 'Sign up for free' }}</a>
                         <a href="#sign-up" class="inline-flex min-h-[50px] items-center rounded-lg px-5 font-semibold text-white ring-1 ring-inset ring-white/40 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Read the steps</a>
                     </div>
-                    @guest<p class="mt-3 text-sm text-brand-50">No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.</p>@endguest
                 </div>
                 <x-tutorial-video class="lg:col-span-7" />
             </div>
@@ -110,19 +109,10 @@
         </section>
     </x-slot:hero>
 
-    <p>
-        Apna Invoice works in the browser on your phone or computer. No card is required to sign up, and your
-        first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations are included. Button names in this guide are in bold, exactly as they appear on screen.
-    </p>
-    <p>
-        The screens shown are from a sample business, Sharma Electricals in Pune. To read on paper, the same steps
-        are in the <a href="#downloads">handbook</a>.
-    </p>
-
     {{-- 1. Sign-up and setup --}}
     <h2 id="sign-up">Sign up and set up your business</h2>
     <ol>
-        <li>On the <a href="{{ route('register') }}">sign-up page</a>, choose <strong>Continue with Google</strong>. Or fill in your name, mobile number, email and a password, and tap <strong>Create account</strong>.</li>
+        <li>On the <a href="{{ route('register') }}">sign-up page</a>, fill in your name, mobile number, email and a password, tick the box for the Terms and policies, and tap <strong>Create account</strong>. Or choose <strong>Continue with Google</strong>.</li>
         <li>If you signed up with email, type the 6-digit code sent to your inbox and tap <strong>Verify and create account</strong>.</li>
         <li>On <strong>Set up your business</strong>, enter the business name and pick your state. The state decides whether a sale carries CGST and SGST or IGST.</li>
         <li>Add your GSTIN if you are registered. Leave it blank if you are not.</li>
@@ -150,10 +140,6 @@
                   alt="New invoice form on a phone with three items added, the grand total and the Save draft and Save and issue buttons at the bottom"
                   caption="New invoice on a phone" />
     </div>
-    <p>
-        In the sample, Sharma Electricals in Pune bills Patil Constructions, also in Maharashtra, so the invoice shows
-        CGST and SGST. The same bill to a contractor in Bengaluru would show IGST.
-    </p>
     <div class="{{ $note }}">
         Until you issue it, the invoice is a draft. You can keep editing it, tap <strong>Save draft</strong> and come
         back later, or delete it. After issue, notes, terms, due date and transport details can still be changed.
@@ -163,6 +149,28 @@
         receipt is issued with the invoice. On the issued invoice, <strong>More</strong> &rsaquo;
         <strong>Thermal print (80 mm)</strong> prints it on a counter printer.
     </p>
+
+    {{-- Speaking, and the other documents --}}
+    <h2 id="speak-the-bill">Speak the bill</h2>
+    <div class="mt-4 grid gap-8 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-start">
+        <ol class="{{ $ol }}">
+            <li>Tap <strong>Speak the bill</strong> on the dashboard or the invoice list, and allow the microphone.</li>
+            <li>Say who bought, what, how many, the price and the GST. For example: <em>Sold 3 ceiling fans to Patil Constructions for 2,950 each with GST 18%</em>.</li>
+            <li>Hindi works too: <em>Sharma Traders ko 5 kilo sugar 48 rupaye kilo ke hisab se diya hai, bill bana do</em>.</li>
+            <li>Read what was heard and tap <strong>Make the bill</strong>. The form opens filled in. Check it and save.</li>
+        </ol>
+        <x-screen src="m-speak-bill.webp" :mobile="true"
+                  alt="Speak the bill on a phone: the sentence that was heard, and the customer, items and GST understood from it"
+                  caption="What was heard, and the bill it makes" />
+    </div>
+    <p>Quotations, purchase invoices and cash memos have the same button. It works in Chrome, Edge and Safari.</p>
+
+    <h2 id="quotations">Quotation, proforma invoice and delivery challan</h2>
+    <ol>
+        <li>Go to <strong>Quotations</strong> and tap <strong>New quotation</strong>, <strong>New proforma</strong> or <strong>New delivery challan</strong>.</li>
+        <li>Add the customer and items as on an invoice, and send it on WhatsApp or email.</li>
+        <li>When the customer agrees, tap <strong>Convert to invoice</strong>. The items carry over to a draft invoice, ready to issue.</li>
+    </ol>
 
     {{-- 3. Share and get paid --}}
     <h2 id="share-and-get-paid">Share it and get paid</h2>
@@ -202,9 +210,6 @@
     </div>
 
     <h2 id="purchases">Record purchases and expenses</h2>
-    <p>
-        Enter supplier bills so that input tax credit reaches GSTR-3B and your profit and loss is right.
-    </p>
     <ol>
         <li>Go to <strong>Purchase invoices</strong> and tap <strong>New purchase invoice</strong>.</li>
         <li>Pick the vendor, or tap <strong>+ New vendor</strong> and enter their GSTIN. The supplier's state is read from the GSTIN.</li>
@@ -218,6 +223,14 @@
         Credit blocked under Section 17(5) is kept out of GSTR-3B. If a supplier bill stays unpaid for 180 days, its
         credit is reversed under Rule 37, and claimed again once you pay.
     </p>
+
+    <h2 id="stock">Keep stock</h2>
+    <ol>
+        <li>Open the item and turn on <strong>Track stock</strong>. Enter the opening stock, the purchase price and the low stock level.</li>
+        <li>From then on, an issued invoice takes stock out and a purchase invoice brings it in. Cancelling an invoice puts it back.</li>
+        <li>For damage or a count difference, tap <strong>Stock</strong> next to the item and enter the quantity with a reason.</li>
+        <li><strong>Inventory &rsaquo; Stock summary</strong> gives opening, in, out, closing and value for any period.</li>
+    </ol>
 
     {{-- 5. Returns --}}
     <h2 id="month-end">Month-end: GSTR-1, 2B match and GSTR-3B</h2>
@@ -263,8 +276,7 @@
         <li>In Apna Invoice, go to <strong>GSTR-2B match</strong>, choose the file (JSON, zip or Excel) and tap <strong>Upload and match</strong>.</li>
         <li>Each supplier bill shows as matched, mismatched, missing, or not yet in 2B. Follow up with the supplier on the missing ones before you claim the credit.</li>
     </ol>
-    <p>The file is only compared with your purchase invoices. It is not sent anywhere.</p>
-
+    
     <h3>GSTR-3B</h3>
     <ol>
         <li>Go to <strong>GSTR-3B</strong> for the same month.</li>
@@ -318,27 +330,15 @@
 
     {{-- 8. Phone --}}
     <h2 id="phone">Use it on your phone</h2>
-    <p>
-        Open apnainvoice.com in your phone's browser and install it. It opens from the home screen like an app, with the
-        same account as your computer. It installs on a computer too: <a href="{{ route('pages.install') }}">how to install on each device</a>.
-    </p>
     <div class="mt-4 grid gap-8 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-start">
-        <div>
-            <h3 class="font-display text-lg font-bold leading-snug text-gray-900">Android</h3>
-            <ol class="mt-2 {{ $ol }}">
-                <li>Open apnainvoice.com in Chrome and log in.</li>
-                <li>Tap <strong>Install app</strong> in the menu, then <strong>Install</strong>.</li>
-                <li>If nothing opens, open the Chrome menu (three dots) and tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
-            </ol>
-            <h3 class="mt-8 font-display text-lg font-bold leading-snug text-gray-900">iPhone</h3>
-            <ol class="mt-2 {{ $ol }}">
-                <li>Open apnainvoice.com in Safari and log in.</li>
-                <li>Tap the Share button in Safari's toolbar.</li>
-                <li>Choose <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
-            </ol>
-            <p class="mt-6">
-                On a phone, the invoice form keeps <strong>Save draft</strong> and <strong>Save and issue</strong> at
-                the bottom of the screen, with the grand total beside them.
+        <div class="space-y-4">
+            <p>
+                Open apnainvoice.com in your phone's browser and sign in with the same account. Bills made on the phone show on
+                the computer, and the other way round.
+            </p>
+            <p>
+                The bar at the bottom has your invoices, parties and a <strong>New</strong> button. On an open bill,
+                <strong>WhatsApp</strong>, <strong>PDF</strong> and <strong>Record payment</strong> stay within reach of your thumb.
             </p>
         </div>
         <x-screen src="m-dashboard.webp" :mobile="true"
@@ -387,22 +387,14 @@
             </tbody>
         </table>
     </div>
-    <p>
-        Changes made by team members are recorded in the activity log. A CA with several clients can be added to each
-        business and switch between them from the business name at the top of the screen.
-    </p>
-
     {{-- 11. Manuals (route names and anchor used elsewhere) --}}
-    <h2 id="downloads">Download the handbook</h2>
-    <p>
-        Print a copy for the office or send one to your accountant. Both are PDFs and need no sign-up.
-    </p>
-    <div class="mt-6 grid gap-4 sm:grid-cols-2">
+    <h2 id="downloads">Download the guides</h2>
+    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ([
             [
                 'href'  => route('pages.manuals.handbook'),
                 'name'  => 'Apna Invoice handbook',
-                'meta'  => 'PDF · 13 chapters',
+                'meta'  => 'PDF · ' . count(config('handbook.chapters')) . ' chapters',
                 'blurb' => 'The full manual, from your first bill to your GST returns, with a glossary.',
             ],
             [
@@ -410,6 +402,12 @@
                 'name'  => 'Quick-start guide',
                 'meta'  => 'PDF · 1 page',
                 'blurb' => 'Your first GST invoice in five steps, on one page to keep at the billing counter.',
+            ],
+            [
+                'href'  => asset('downloads/apna-invoice-getting-started.pptx'),
+                'name'  => 'Apna Invoice presentation',
+                'meta'  => 'PowerPoint · 20 slides',
+                'blurb' => 'What the software does and how to use it, to show your team or CA.',
             ],
         ] as $doc)
             <a href="{{ $doc['href'] }}"
@@ -433,11 +431,5 @@
         <a href="tel:{{ $contact['phone_e164'] }}">{{ $contact['phone_display'] }}</a>, or write to
         <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>. Once you are logged in, the help page in the
         app covers each screen.
-    </p>
-    <p>
-        To start, <a href="{{ route('register') }}">create your account</a>, or work out a tax amount
-        first with the <a href="{{ route('pages.gst-calculator') }}">GST calculator</a>. The full
-        <a href="{{ route('pages.features') }}">feature list</a> and <a href="{{ route('pages.pricing') }}">pricing</a>
-        are on their own pages.
     </p>
 </x-layouts.marketing>

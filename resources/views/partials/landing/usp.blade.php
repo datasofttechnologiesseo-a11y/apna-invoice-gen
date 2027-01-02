@@ -6,8 +6,6 @@
 
     'screen' is [file, is it a phone, address bar, alt]; 'phone' is the
     second screen, always a phone: [file, alt].
-
-    "Sign up for free" links scroll to the sign-up form in the hero (#signup).
 --}}
 @php
     $usps = [
@@ -15,12 +13,11 @@
             'more' => ['whatsapp-invoice', 'voice-billing', 'quotations'],
             'id' => 'lp-billing', 'eyebrow' => 'Billing',
             'title' => 'Bill on your phone and send it on WhatsApp',
-            'lead' => 'Bill a customer from the office, the site or the road, and the invoice reaches their WhatsApp before the goods are loaded.',
+            'lead' => 'Make the bill in front of the customer and send it before they leave.',
             'points' => [
-                'No internet at the counter? Keep billing. Entries are sent when the connection returns.',
-                'Save and issue gives the bill the next number in your series, like SE/26-27/0001.',
-                'WhatsApp opens with the message and the invoice link ready. Email goes with the PDF attached.',
-                'Add your UPI ID once. The QR on the bill lets the customer scan and pay the balance.',
+                'WhatsApp opens with the message and the invoice link ready.',
+                'The customer scans the UPI QR on the bill and pays.',
+                'Keep billing without internet. Entries are sent when it returns.',
             ],
             'screen' => ['m-invoice-view.webp', true, null, 'An issued invoice on a phone with WhatsApp, email and UPI payment options'],
             'tone' => 'teal', 'chips' => [['M5 13l4 4L19 7', 'Invoice SE/26-27/0001', 'Paid in full']],
@@ -30,14 +27,13 @@
             'more' => ['gstr-1', 'gstr-2b-reconciliation', 'gstr-3b', 'e-invoice'],
             'id' => 'lp-gst', 'eyebrow' => 'GST returns',
             'title' => 'GST returns prepared from your own books',
-            'lead' => 'Every invoice and purchase invoice you enter feeds the return. Nothing is typed in twice.',
+            'lead' => 'Your invoices and purchases fill the return. Nothing is typed twice.',
             'points' => [
-                'GSTR-1 tables from your books, a JSON file for the GST portal and Excel for the offline tool.',
-                'Upload the GSTR-2B file and see each supplier bill as matched, mismatched or missing.',
-                'GSTR-3B tables 3.1, 4, 5 and 6.1, with credit set off in the Rule 88A order.',
-                'IFF and PMT-06 for quarterly filers, CMP-08 for composition dealers, GSTR-9 for the year.',
+                'GSTR-1 as a JSON file for the GST portal.',
+                'Supplier bills checked against your GSTR-2B.',
+                'GSTR-3B, CMP-08 and GSTR-9 figures from your books.',
             ],
-            'note' => 'You or your CA file the return on the GST portal with your own login, then mark it filed here with the ARN.',
+            'note' => 'You or your CA file the return on the GST portal with your own login.',
             'screen' => ['gstr1.webp', false, 'apnainvoice.com/finance/gstr1', 'GSTR-1 summary for November with B2B, B2C and HSN tables'],
             'tone' => 'amber', 'chips' => [['M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.6l6.4 6.4V19a2 2 0 01-2 2z', 'GSTR-1 for November', '5 invoices, 1 credit note']],
             'phone' => ['m-gst.webp', 'GST filing centre on a phone with the GSTR-1 due date, value of supplies and tax'],
@@ -46,11 +42,11 @@
             'more' => ['bank-reconciliation', 'accounting-export'],
             'id' => 'lp-money', 'eyebrow' => 'Money in and out',
             'title' => 'See what is paid and what is pending',
-            'lead' => 'Upload the statement you download from net banking. Most lines match on their own.',
+            'lead' => 'Upload your bank statement and match it with your bills.',
             'points' => [
                 'PDF, Excel or CSV statements from HDFC, SBI, ICICI, Axis and other banks.',
-                'Each bank line is matched to a receipt, supplier payment or expense of the same amount.',
-                'Part payments, TDS deducted by the customer and aging of what is due, by 30, 60 and 90 days.',
+                'Part payments and TDS deducted by the customer.',
+                'Dues by 30, 60 and 90 days.',
             ],
             'screen' => ['bank.webp', false, 'apnainvoice.com/bank', 'Bank statement lines matched to receipts and payments, with one line left to review'],
             'tone' => 'green', 'chips' => [['M3 10l9-6 9 6M5 10v8m4.7-8v8m4.6-8v8M19 10v8M3 21h18', 'Bank statement', '7 of 8 lines matched']],
@@ -60,11 +56,10 @@
             'more' => ['inventory', 'e-way-bill'],
             'id' => 'lp-stock', 'eyebrow' => 'Stock and reports',
             'title' => 'Stock that moves with every bill',
-            'lead' => 'Turn on stock for the items you keep and leave it off for services.',
+            'lead' => 'Invoices take stock out, purchases bring it in.',
             'points' => [
-                'Issued invoices take stock out, purchases bring it in, returns put it back.',
-                'Items at or below their reorder level show on the dashboard.',
-                'Profit and loss, sales and purchase registers and the stock summary in Excel, PDF or print.',
+                'Low stock shows on the dashboard.',
+                'Stock summary, profit and loss and registers in Excel or PDF.',
             ],
             'screen' => ['stock.webp', false, 'apnainvoice.com/reports/stock-summary', 'Stock summary with opening, in, out and closing quantity for each item'],
             'tone' => 'blue', 'chips' => [['M12 9v4m0 4h.01M10.3 3.9L2.6 17.2A2 2 0 004.3 20h15.4a2 2 0 001.7-2.8L13.7 3.9a2 2 0 00-3.4 0z', 'Low stock', 'Modular switch 6 A, 80 left']],
@@ -100,12 +95,6 @@
                             @endforeach
                         </ul>
                     @endunless
-                    @guest
-                        <a href="#signup" data-lp-signup class="mt-6 inline-flex min-h-[44px] items-center gap-1.5 rounded font-semibold text-brand-700 hover:text-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-                            Sign up for free
-                            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M5 12h13"/></svg>
-                        </a>
-                    @endguest
                 </div>
                 <div @class(['min-w-0 lg:col-span-7 2xl:col-span-6', 'lg:order-1' => $flip])>
                     <x-stage :tone="$u['tone']" :chips="$u['chips']" class="p-4 sm:p-8">

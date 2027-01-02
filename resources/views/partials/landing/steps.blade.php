@@ -1,16 +1,15 @@
 {{--
-    Three steps to the first invoice, and a plain list of what is not in the
-    product yet. The button scrolls to the sign-up form in the hero.
+    Three steps to the first invoice. The button scrolls to the sign-up form in the hero.
 --}}
 @php
     // [icon path, title, text]
     $steps = [
         ['M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z',
-            'Sign up', 'Continue with Google, or use your name, mobile and email. A one-time code sent by email confirms it.'],
+            'Sign up', 'Enter your name, mobile and email, and confirm the code we email you.'],
         ['M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
-            'Add your business', 'Business name and state are enough. GSTIN, logo, bank and UPI details can be added now or later.'],
+            'Add your business', 'Business name and state are enough. Add GSTIN, logo and bank details any time.'],
         ['M12 19l9 2-9-18-9 18 9-2zm0 0v-8',
-            'Save and issue, then share', 'Pick the customer, add items and press Save and issue. Send it on WhatsApp, by email or as a link.'],
+            'Save and issue, then share', 'Pick the customer, add the items and send the bill on WhatsApp or email.'],
     ];
 @endphp
 <section id="how-it-works" aria-labelledby="lp-steps-title" class="scroll-mt-20 bg-white">
@@ -39,9 +38,5 @@
             </div>
         @endguest
 
-        <p class="mx-auto mt-10 max-w-3xl rounded-lg bg-gray-50 p-4 text-sm leading-relaxed text-gray-700 ring-1 ring-gray-200">
-            <strong class="font-semibold text-gray-900">Not yet in Apna Invoice:</strong>
-            Hindi screens and purchases in the accounting export. E-invoice and e-way bill files are made here and uploaded on the government portals; the IRN or e-way bill number then prints on the invoice.
-        </p>
     </div>
 </section>

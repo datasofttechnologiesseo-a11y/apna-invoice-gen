@@ -78,6 +78,16 @@ class PlanMail extends Mailable
         ], 'Open subscription payments', route('admin.plan-payments.index', ['status' => 'approved']));
     }
 
+    /** To us: a refund that Razorpay accepted and could not complete. */
+    public static function refundFailed(PlanPayment $p): self
+    {
+        return new self("Refund did not go through: ₹{$p->amount}", [
+            "The refund of payment {$p->gateway_payment_id}" . ($p->user ? " to {$p->user->name}" : '') . ' did not reach them. The money is back in your Razorpay balance.',
+            'Open the payment in the Razorpay dashboard and refund it again there, or send the money from your bank.',
+            $p->status === 'refunded' ? 'Apna Invoice already shows it as refunded, with its credit note, so nothing needs to be changed here.' : 'Apna Invoice still shows it as paid.',
+        ], 'Open subscription payments', route('admin.plan-payments.index', ['status' => 'refunded']));
+    }
+
     /** For a payment confirmed before its invoice could be issued. */
     public static function invoice(PlanPayment $p): self
     {

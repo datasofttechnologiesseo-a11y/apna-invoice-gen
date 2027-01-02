@@ -237,11 +237,6 @@ $cards = [
         'tagline' => ['Set up, bill, share on WhatsApp,', 'get paid and file on time.'],
         'screen' => 'invoice-form.webp',
     ],
-    'og/faq' => [
-        'eyebrow' => 'QUESTIONS AND ANSWERS',
-        'headline' => ['Apna Invoice', 'FAQ.'],
-        'tagline' => ['Sign-up, GSTIN, IGST, e-way bills, GSTR-1,', 'phone use and backups, answered plainly.'],
-    ],
     'og/about' => [
         'eyebrow' => 'ABOUT US',
         'headline' => ['Made in India', 'for small businesses.'],

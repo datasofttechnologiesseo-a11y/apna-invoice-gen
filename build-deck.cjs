@@ -1,700 +1,458 @@
-// Builds the "Getting started" PowerPoint for Apna Invoice.
+// Builds the Apna Invoice presentation (PowerPoint).
 //
 // Screens come from the fictional demo business "Sharma Electricals, Pune"
-// (public/brand/screens). Never use real customer data here.
+// (public/brand/screens). Never use real customer data here. The price and the
+// number of bills included are read from config/billing.php.
 //
 // Needs pptxgenjs, sharp, react, react-dom and react-icons. They are not
 // app dependencies, so install them in any folder and point NODE_PATH at it:
 //   NODE_PATH=/path/to/node_modules node build-deck.cjs
-// Writes public/downloads/apna-invoice-getting-started.pptx
+// Writes public/downloads/apna-invoice-getting-started.pptx. The number of
+// slides is written on /help and /how-to-use: change it there too.
 
+const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
 const sharp = require("sharp");
+const JSZip = require("jszip");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const Lu = require("react-icons/lu");
 
-const ROOT = __dirname;
-const SCREENS = path.join(ROOT, "public/brand/screens");
-const LOGO = path.join(ROOT, "public/brand/apna-invoice-logo-512.png");
-const OUT = path.join(ROOT, "public/downloads/apna-invoice-getting-started.pptx");
+const SCREENS = path.join(__dirname, "public/brand/screens");
+const LOGO = path.join(__dirname, "public/brand/apna-invoice-logo-512.png");
+const OUT = path.join(__dirname, "public/downloads/apna-invoice-getting-started.pptx");
 
-// Brand colours, taken from the logo and the app.
-const NAVY = "0B2F63";      // "Apna" in the logo
-const DEEP = "0F2844";      // app sidebar
-const TEAL = "0F8892";      // "Invoice" in the logo
-const TEAL_D = "13636C";
-const TEAL_50 = "EEFBFC";
-const TEAL_100 = "D4F4F7";
-const AMBER = "B45309";     // amber text on white
-const AMBER_B = "F2A33A";   // amber on dark
-const AMBER_50 = "FFF8EB";
-const INK = "111827";
-const BODY = "374151";
-const MUTED = "6B7280";
-const RING = "E3E8EE";
-const SOFT = "F6F9FB";
-const WHITE = "FFFFFF";
+const billing = fs.readFileSync(path.join(__dirname, "config/billing.php"), "utf8");
+const setting = (name) => Number(billing.match(new RegExp(`'${name}', (\\d+)`))[1]);
+const PRICE = setting("BILLING_PRICE"), BILLS = setting("BILLING_INCLUDED_INVOICES"), QUOTES = setting("BILLING_INCLUDED_QUOTATIONS");
+
+// One colour family, as on the website: deep teal, with amber for emphasis.
+const THEME = {
+  name: "Apna Invoice",
+  colors: {
+    dk1: "1F2937", lt1: "FFFFFF", dk2: "114E55", lt2: "EEF8F9", accent1: "167C88", accent2: "FBBF24",
+    accent3: "0B3A40", accent4: "D4EEF1", accent5: "B45309", accent6: "6B7280", hlink: "167C88", folHlink: "114E55",
+  },
+};
 const FONT = "Calibri";
+const PX = { shadow: "0B3A40", icon: "167C88", iconOnDark: "FBBF24" };
 
-const W = 10, H = 5.625;
+const pres = new pptxgen();
+pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5
+pres.author = "Datasoft Technologies";
+pres.company = "Datasoft Technologies";
+pres.title = "Apna Invoice: GST billing software for Indian businesses";
+pres.subject = "GST invoices, payments, stock, bank reconciliation and GST returns";
+pres.theme = { headFontFace: FONT, bodyFontFace: FONT };
+const C = pres.SchemeColor;
+const INK = C.text1, WHITE = C.background1, DEEP = C.text2, PALE = C.background2, TEAL = C.accent1, AMBER = C.accent2, NIGHT = C.accent3, MIST = C.accent4, BURNT = C.accent5, MUTED = C.accent6;
 
-// ── Images ───────────────────────────────────────────────────────────
 const b64 = (buf, mime) => `${mime};base64,` + buf.toString("base64");
 
-// The whole app window, sidebar and logo included. `box` crops to one part.
-async function desktop(name, box) {
-  const file = path.join(SCREENS, `${name}-2x.webp`);
-  const m = await sharp(file).metadata();
-  box = box || { left: 0, top: 0, width: m.width, height: Math.min(m.height, 1600) };
-  const buf = await sharp(file).extract(box).resize(1600).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
+/** One screen as a JPEG. `box` crops to a part of it. */
+async function shot(name, box, width = 1700) {
+  let img = sharp(path.join(SCREENS, `${name}-2x.webp`));
+  const m = await img.metadata();
+  box = box || { left: 0, top: 0, width: m.width, height: Math.min(m.height, m.width > m.height ? 1600 : m.height) };
+  const buf = await img.extract(box).resize({ width: Math.min(width, box.width) }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
   return { data: b64(buf, "image/jpeg"), ratio: box.height / box.width };
 }
 
-async function phoneShot(name) {
-  const buf = await sharp(path.join(SCREENS, `${name}-2x.webp`)).resize(560).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
-  return { data: b64(buf, "image/jpeg"), ratio: 1298 / 600 };
+async function icon(Comp, color) {
+  const svg = renderToStaticMarkup(React.createElement(Comp, { color: "#" + color, size: 256, strokeWidth: 2 }));
+  return b64(await sharp(Buffer.from(svg)).png().toBuffer(), "image/png");
 }
 
-async function crop(name, box, width) {
-  const buf = await sharp(path.join(SCREENS, `${name}-2x.webp`)).extract(box).resize(width).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
-  return { data: b64(buf, "image/jpeg"), ratio: box.height / box.width };
-}
-
-async function icon(Comp, color, px = 192) {
-  const svg = renderToStaticMarkup(React.createElement(Comp, { color: "#" + color, size: px, strokeWidth: 2 }));
-  const buf = await sharp(Buffer.from(svg)).png().toBuffer();
-  return b64(buf, "image/png");
-}
-
-// ── Drawing helpers ──────────────────────────────────────────────────
-function shadow() {
-  return { type: "outer", color: "0B2F63", opacity: 0.1, blur: 10, offset: 2, angle: 90 };
-}
+const shadow = () => ({ type: "outer", color: PX.shadow, opacity: 0.16, blur: 14, offset: 3, angle: 90 });
 
 function text(s, t, o) {
-  s.addText(t, Object.assign({ fontFace: FONT, color: BODY, margin: 0, isTextBox: true, valign: "top" }, o));
+  s.addText(t, Object.assign({ color: INK, fontSize: 16, margin: 0, isTextBox: true, valign: "top" }, o));
 }
 
-function card(s, x, y, w, h, fill = WHITE, withShadow = true) {
-  s.addShape("roundRect", {
-    x, y, w, h, rectRadius: 0.1,
-    fill: { color: fill }, line: { color: fill === WHITE ? RING : fill, width: 0.75 },
-    shadow: withShadow ? shadow() : undefined,
-  });
+function box(s, x, y, w, h, fill = WHITE, lifted = false) {
+  s.addShape("roundRect", { x, y, w, h, rectRadius: 0.12, fill: { color: fill }, line: { color: fill === WHITE ? MIST : fill, width: 1 }, shadow: lifted ? shadow() : undefined });
 }
 
-function chip(s, label, x, y, w, fill, color, size = 10.5) {
-  s.addShape("roundRect", { x, y, w, h: 0.3, rectRadius: 0.15, fill: { color: fill }, line: { color: fill } });
-  text(s, label, { x, y, w, h: 0.3, fontSize: size, bold: true, color, align: "center", valign: "middle" });
+/** A computer screen, full width of `w`. */
+function screen(s, img, x, y, w, alt) {
+  const h = w * img.ratio;
+  s.addShape("rect", { x, y, w, h, fill: { color: WHITE }, line: { color: MIST, width: 1 }, shadow: shadow() });
+  s.addImage({ data: img.data, x, y, w, h, altText: alt });
+  return h;
 }
 
-function iconDot(s, img, x, y, d, bg = TEAL_50) {
-  s.addShape("ellipse", { x, y, w: d, h: d, fill: { color: bg }, line: { color: bg } });
-  const p = d * 0.24;
-  s.addImage({ data: img, x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p });
+function phone(s, img, x, y, w, alt, edge = NIGHT) {
+  const pad = 0.08, h = (w - 2 * pad) * img.ratio + 2 * pad;
+  s.addShape("roundRect", { x, y, w, h, rectRadius: 0.22, fill: { color: edge }, line: { color: edge }, shadow: shadow() });
+  s.addImage({ data: img.data, x: x + pad, y: y + pad, w: w - 2 * pad, h: h - 2 * pad, altText: alt });
 }
 
-function numDot(s, n, x, y, d = 0.34, bg = TEAL, fg = WHITE, size = 13) {
-  s.addShape("ellipse", { x, y, w: d, h: d, fill: { color: bg }, line: { color: bg } });
-  text(s, String(n), { x, y, w: d, h: d, fontSize: size, bold: true, color: fg, align: "center", valign: "middle" });
+function dot(s, img, x, y, d = 0.62, fill = PALE) {
+  s.addShape("ellipse", { x, y, w: d, h: d, fill: { color: fill }, line: { color: fill } });
+  const p = d * 0.25;
+  s.addImage({ data: img, x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p, altText: "" });
 }
 
-// A browser-style frame around a desktop screen. Returns the frame height.
-function screen(s, shot, x, y, w) {
-  const pad = 0.05, top = 0.24;
-  const iw = w - 2 * pad, ih = iw * shot.ratio, fh = ih + top + pad;
-  s.addShape("roundRect", { x, y, w, h: fh, rectRadius: 0.08, fill: { color: WHITE }, line: { color: RING, width: 0.75 }, shadow: shadow() });
-  ["F87171", "FBBF24", "34D399"].forEach((c, i) => {
-    s.addShape("ellipse", { x: x + 0.12 + i * 0.13, y: y + 0.085, w: 0.075, h: 0.075, fill: { color: c }, line: { color: c } });
-  });
-  s.addImage({ data: shot.data, x: x + pad, y: y + top, w: iw, h: ih });
-  return fh;
+function number(s, n, x, y, d = 0.5, fill = TEAL, color = WHITE) {
+  s.addText(String(n), { shape: "ellipse", x, y, w: d, h: d, fill: { color: fill }, color, bold: true, fontSize: d * 32, align: "center", valign: "middle", margin: 0 });
 }
 
-// A phone around a mobile screen. Returns the frame height.
-function phone(s, shot, x, y, w) {
-  const pad = 0.055, iw = w - 2 * pad, ih = iw * shot.ratio, fh = ih + 2 * pad;
-  s.addShape("roundRect", { x, y, w, h: fh, rectRadius: 0.16, fill: { color: "0B1220" }, line: { color: "0B1220" }, shadow: shadow() });
-  s.addImage({ data: shot.data, x: x + pad, y: y + pad, w: iw, h: ih });
-  return fh;
-}
-
-function header(s, eyebrow, title, isNew = false) {
-  text(s, eyebrow, { x: 0.5, y: 0.36, w: 7.5, h: 0.26, fontSize: 11, bold: true, color: AMBER, charSpacing: 1 });
-  text(s, title, { x: 0.5, y: 0.62, w: 8.2, h: 0.6, fontSize: 26, bold: true, color: NAVY });
-  if (isNew) chip(s, "New", 8.85, 0.36, 0.65, AMBER_50, AMBER, 10.5);
-}
-
-// Paragraph list; an item is "text" or ["Bold lead", " rest of the line"].
-function list(s, items, o) {
-  const runs = [];
-  items.forEach((it, i) => {
-    const last = i === items.length - 1;
-    const para = { bullet: { indent: 14 }, paraSpaceAfter: o.gap ?? 7 };
-    if (Array.isArray(it)) {
-      runs.push({ text: it[0], options: Object.assign({ bold: true, color: INK }, para) });
-      runs.push({ text: it[1], options: { breakLine: !last } });
-    } else {
-      runs.push({ text: it, options: Object.assign({ breakLine: !last }, para) });
-    }
-  });
-  text(s, runs, Object.assign({ fontSize: 13, color: BODY }, o));
-}
-
-// Icon, bold title and a line of text, stacked as rows.
-function rows(s, items, x, y, w, rowH, d = 0.46) {
-  items.forEach((r, i) => {
-    const yy = y + i * rowH;
-    iconDot(s, r.icon, x, yy + 0.02, d);
-    text(s, r.title, { x: x + d + 0.18, y: yy, w: w - d - 0.18, h: 0.28, fontSize: 13.5, bold: true, color: NAVY });
-    text(s, r.text, { x: x + d + 0.18, y: yy + 0.29, w: w - d - 0.18, h: rowH - 0.32, fontSize: 12, color: BODY });
-  });
-}
-
-// Grid of small cards: icon, title, text.
-function tiles(s, items, cols, x0, y0, w, h, gap = 0.2) {
+/** Numbered steps, one under the other. */
+function steps(s, items, x, y, w, gap) {
   items.forEach((t, i) => {
-    const x = x0 + (i % cols) * (w + gap), y = y0 + Math.floor(i / cols) * (h + gap);
-    card(s, x, y, w, h);
-    iconDot(s, t.icon, x + 0.18, y + 0.18, 0.44);
-    text(s, t.title, { x: x + 0.72, y: y + 0.18, w: w - 0.85, h: 0.44, fontSize: 13, bold: true, color: NAVY, valign: "middle" });
-    text(s, t.text, { x: x + 0.18, y: y + 0.72, w: w - 0.34, h: h - 0.82, fontSize: 11, color: BODY });
-    if (t.badge) chip(s, t.badge, x + w - 0.95, y - 0.12, 0.8, AMBER_50, AMBER, 9.5);
+    number(s, i + 1, x, y + i * gap);
+    text(s, t, { x: x + 0.72, y: y + i * gap - 0.12, w: w - 0.72, h: 0.74, fontSize: 16, valign: "middle" });
   });
 }
 
-// ── Build ────────────────────────────────────────────────────────────
+/** Icon, bold name and a line, one under the other. */
+function rows(s, items, x, y, w, gap) {
+  items.forEach(([img, name, line], i) => {
+    dot(s, img, x, y + i * gap);
+    text(s, name, { x: x + 0.85, y: y + i * gap - 0.03, w: w - 0.85, h: 0.34, fontSize: 18, bold: true, color: DEEP });
+    text(s, line, { x: x + 0.85, y: y + i * gap + 0.32, w: w - 0.85, h: gap - 0.36, fontSize: 15 });
+  });
+}
+
+/** Cards in a grid. */
+function cards(s, items, cols, x, y, w, h, gap = 0.3) {
+  items.forEach(([img, name, line], i) => {
+    const cx = x + (i % cols) * (w + gap), cy = y + Math.floor(i / cols) * (h + gap);
+    box(s, cx, cy, w, h, PALE);
+    dot(s, img, cx + 0.25, cy + 0.25, 0.6, WHITE);
+    text(s, name, { x: cx + 1.02, y: cy + 0.25, w: w - 1.2, h: 0.6, fontSize: 18, bold: true, color: DEEP, valign: "middle" });
+    text(s, line, { x: cx + 0.25, y: cy + 1.02, w: w - 0.5, h: h - 1.15, fontSize: 15 });
+  });
+}
+
 (async () => {
-  const I = {};
-  const ic = {
-    receipt: Lu.LuReceipt, file: Lu.LuFileText, wallet: Lu.LuWallet, bell: Lu.LuBell, cart: Lu.LuShoppingCart,
-    pkg: Lu.LuPackage, bank: Lu.LuLandmark, fileCheck: Lu.LuFileCheck, chart: Lu.LuChartColumn, mic: Lu.LuMic,
-    users: Lu.LuUsers, building: Lu.LuBuilding2, whatsapp: Lu.LuMessageCircle, mail: Lu.LuMail, link: Lu.LuLink,
-    sms: Lu.LuMessageSquare, phone: Lu.LuSmartphone, db: Lu.LuDatabase, repeat: Lu.LuRepeat, truck: Lu.LuTruck,
-    minus: Lu.LuFileMinus, plus: Lu.LuFilePlus, clip: Lu.LuClipboardList, coins: Lu.LuHandCoins, cash: Lu.LuBanknote,
-    check: Lu.LuCircleCheck, printer: Lu.LuPrinter, book: Lu.LuBookOpen, call: Lu.LuPhone, gift: Lu.LuGift,
-    lock: Lu.LuLock, download: Lu.LuDownload, store: Lu.LuStore, rupee: Lu.LuIndianRupee, boxes: Lu.LuBoxes,
-    scale: Lu.LuScale, sheet: Lu.LuFileSpreadsheet, userCog: Lu.LuUserCog, compare: Lu.LuGitCompare,
-    shield: Lu.LuShieldCheck, upload: Lu.LuUpload, json: Lu.LuFileCode, calendar: Lu.LuCalendarClock,
-    clipCheck: Lu.LuClipboardCheck, userPlus: Lu.LuUserPlus, dash: Lu.LuLayoutDashboard, key: Lu.LuKeyRound,
+  const names = {
+    mic: "LuMic", wifi: "LuWifiOff", bank: "LuLandmark", check: "LuClipboardCheck", rupee: "LuIndianRupee", receipt: "LuReceiptIndianRupee", wallet: "LuWallet",
+    cart: "LuShoppingCart", pkg: "LuPackage", file: "LuFileText", fileCheck: "LuFileCheck", truck: "LuTruck", minus: "LuFileMinus", plus: "LuFilePlus",
+    repeat: "LuRepeat", chat: "LuMessageCircle", mail: "LuMail", link: "LuLink", print: "LuPrinter", users: "LuUsers", book: "LuBookOpen", bell: "LuBell",
+    sheet: "LuFileSpreadsheet", call: "LuPhone", globe: "LuGlobe", key: "LuKeyRound", clip: "LuClipboardList", scale: "LuScale", minusCircle: "LuCircleMinus",
   };
-  for (const [k, C] of Object.entries(ic)) I[k] = await icon(C, TEAL);
-  const IW = {};
-  for (const k of ["mic", "bell", "building", "sheet", "sparkle"].filter((k) => ic[k])) IW[k] = await icon(ic[k], WHITE);
+  const I = {}, A = {};
+  for (const [k, n] of Object.entries(names)) { I[k] = await icon(Lu[n], PX.icon); A[k] = await icon(Lu[n], PX.iconOnDark); }
 
   const S = {
-    dashboard: await desktop("dashboard"),
-    invoiceForm: await desktop("invoice-form", { left: 400, top: 445, width: 2160, height: 1155 }),
-    invoiceView: await desktop("invoice-view"),
-    bank: await desktop("bank"),
-    purchases: await desktop("purchases"),
-    stock: await desktop("stock"),
-    reports: await desktop("reports"),
-    receipts: await crop("invoice-view", { left: 1850, top: 945, width: 650, height: 270 }, 900),
-    mParties: await phoneShot("m-parties"),
-    mDash: await phoneShot("m-dashboard"),
-    mForm: await phoneShot("m-invoice-form"),
+    dash: await shot("dashboard"), speak: await shot("speak-bill", { left: 560, top: 236, width: 1440, height: 1130 }), bank: await shot("bank", { left: 456, top: 260, width: 2104, height: 1325 }),
+    filing: await shot("filing-centre", { left: 456, top: 130, width: 2104, height: 1325 }), form: await shot("invoice-form", { left: 456, top: 130, width: 2104, height: 1325 }),
+    purchases: await shot("purchases", { left: 456, top: 130, width: 2104, height: 1150 }), stock: await shot("stock", { left: 456, top: 130, width: 2104, height: 1180 }),
+    gstr1: await shot("gstr1", { left: 456, top: 130, width: 2104, height: 1325 }), reports: await shot("reports", { left: 456, top: 130, width: 2104, height: 1325 }),
+    mDash: await shot("m-dashboard", null, 640), mPaid: await shot("m-invoice-paid", null, 640), mForm: await shot("m-invoice-form", null, 640), mParties: await shot("m-parties", null, 640),
   };
-  const logoBuf = await sharp(LOGO).extract({ left: 14, top: 70, width: 483, height: 370 }).png().toBuffer();
-  const markBuf = await sharp(LOGO).extract({ left: 155, top: 68, width: 201, height: 235 })
-    .extend({ left: 17, right: 17, top: 0, bottom: 0, background: "#ffffff" }).resize(160).png().toBuffer();
-  const logo = b64(logoBuf, "image/png"), mark = b64(markBuf, "image/png");
+  const logo = b64(await sharp(LOGO).extract({ left: 14, top: 70, width: 483, height: 370 }).png().toBuffer(), "image/png");
+  const LR = 370 / 483;
 
-  const pres = new pptxgen();
-  pres.layout = "LAYOUT_16x9";
-  pres.author = "Datasoft Technologies";
-  pres.company = "Datasoft Technologies";
-  pres.title = "Getting started with Apna Invoice";
-  pres.subject = "GST billing software for Indian businesses";
-  pres.theme = { headFontFace: FONT, bodyFontFace: FONT };
+  // ── Layouts ────────────────────────────────────────────────────────
+  const footer = (color) => ({ text: { text: "Apna Invoice, GST billing software  |  apnainvoice.com", options: { x: 0.6, y: 6.98, w: 8, h: 0.28, fontSize: 11, color, margin: 0, valign: "middle" } } });
+  const title = (o) => ({ placeholder: { options: Object.assign({ name: "title", type: "title", x: 0.6, y: 0.5, w: 12.1, h: 0.85, fontSize: 36, bold: true, color: DEEP, margin: 0, valign: "middle", align: "left" }, o), text: "Title" } });
+  pres.defineSlideMaster({ title: "Title and content", background: { color: WHITE }, objects: [title(), footer(MUTED)], slideNumber: { x: 12.0, y: 6.98, w: 0.73, h: 0.28, fontSize: 11, color: MUTED, align: "right" } });
+  pres.defineSlideMaster({ title: "Cover", background: { color: NIGHT }, objects: [title({ x: 0.7, y: 2.6, w: 5.6, h: 1.75, fontSize: 44, color: WHITE, valign: "top" })] });
+  pres.defineSlideMaster({ title: "Part", background: { color: DEEP }, objects: [title({ x: 0.7, y: 0.75, w: 11.9, h: 0.9, fontSize: 40, color: WHITE })], slideNumber: { x: 12.0, y: 6.98, w: 0.73, h: 0.28, fontSize: 11, color: MIST, align: "right" } });
 
-  pres.defineSlideMaster({
-    title: "CONTENT",
-    background: { color: WHITE },
-    objects: [
-      { image: { data: mark, x: 0.5, y: 5.17, w: 0.24, h: 0.24 } },
-      { text: { text: "Apna Invoice  ·  GST billing software for Indian businesses", options: { x: 0.82, y: 5.17, w: 6, h: 0.24, fontFace: FONT, fontSize: 9, color: MUTED, margin: 0, valign: "middle" } } },
-    ],
-    slideNumber: { x: 9.0, y: 5.17, w: 0.5, h: 0.24, fontFace: FONT, fontSize: 9, color: MUTED, align: "right" },
-  });
-  pres.defineSlideMaster({ title: "DARK", background: { color: DEEP }, objects: [] });
+  const add = (section, heading, notes, masterName = "Title and content") => {
+    const s = pres.addSlide({ masterName, sectionTitle: section });
+    s.addText(heading, { placeholder: "title" });
+    s.addNotes(notes);
+    return s;
+  };
+  const logoCard = (s, x, y, w) => {
+    s.addShape("roundRect", { x, y, w, h: w * LR + 0.1, rectRadius: 0.14, fill: { color: WHITE }, line: { color: WHITE } });
+    s.addImage({ data: logo, x: x + 0.12, y: y + 0.12, w: w - 0.24, h: (w - 0.24) * LR, altText: "Apna Invoice" });
+  };
 
-  const add = (section, master = "CONTENT") => pres.addSlide({ masterName: master, sectionTitle: section });
-
-  // 1. Cover ──────────────────────────────────────────────────────────
-  pres.addSection({ title: "Welcome" });
+  // 1 ─────────────────────────────────────────────────────────────────
+  let P = "Why Apna Invoice";
+  pres.addSection({ title: P });
   {
-    const s = add("Welcome", "DARK");
-    s.addShape("roundRect", { x: 0.6, y: 0.55, w: 2.1, h: 1.66, rectRadius: 0.12, fill: { color: WHITE }, line: { color: WHITE } });
-    s.addImage({ data: logo, x: 0.72, y: 0.62, w: 1.86, h: 1.86 * 370 / 483 });
-    text(s, "Getting started guide", { x: 0.6, y: 2.55, w: 5, h: 0.3, fontSize: 13, bold: true, color: AMBER_B });
-    text(s, "GST billing software for Indian businesses", { x: 0.6, y: 2.86, w: 4.9, h: 1.15, fontSize: 32, bold: true, color: WHITE });
-    text(s, "Make GST bills, collect payments, keep stock and get your GST returns ready, from one account on your computer and phone.", { x: 0.6, y: 4.05, w: 4.7, h: 0.7, fontSize: 13, color: "C9D6E8" });
-    text(s, "apnainvoice.com  ·  Datasoft Technologies", { x: 0.6, y: 4.98, w: 5, h: 0.3, fontSize: 11, color: "9FB3CC" });
-    screen(s, S.dashboard, 5.55, 0.75, 4.0);
-    phone(s, S.mDash, 8.4, 2.1, 1.15);
-    s.addNotes("Apna Invoice is GST billing software for Indian businesses. This guide walks through set-up and the day-to-day work: bills, payments, purchases, stock, GST returns and reports.");
+    const s = add(P, "GST billing software for Indian businesses", "Apna Invoice makes GST bills, tracks payments and stock, and prepares GST returns. The first part of this presentation is what sets it apart. The second part is how to use it.", "Cover");
+    logoCard(s, 0.7, 0.7, 1.95);
+    text(s, "Invoices, payments, stock, bank reconciliation and GST returns in one account.", { x: 0.7, y: 4.5, w: 5.0, h: 0.95, fontSize: 20, color: MIST });
+    text(s, "apnainvoice.com", { x: 0.7, y: 6.3, w: 5, h: 0.4, fontSize: 18, bold: true, color: AMBER });
+    screen(s, S.dash, 6.6, 1.35, 6.1, "Apna Invoice dashboard on a computer");
+    phone(s, S.mDash, 11.05, 2.75, 1.75, "Apna Invoice dashboard on a phone", TEAL);
   }
 
-  // 2. What it does ───────────────────────────────────────────────────
+  // 2 ─────────────────────────────────────────────────────────────────
   {
-    const s = add("Welcome");
-    header(s, "What Apna Invoice does", "Your billing, payments and GST in one place");
-    tiles(s, [
-      { icon: I.receipt, title: "Sales bills", text: "GST invoices, quotations, proforma invoices, delivery challans, credit and debit notes." },
-      { icon: I.wallet, title: "Payments", text: "Receipts, part payments, TDS, advances and a UPI QR on every bill." },
-      { icon: I.bell, title: "Reminders", text: "Overdue reminders by email on their own, and on WhatsApp in one tap." },
-      { icon: I.cart, title: "Purchases", text: "Purchase bills, expenses and cash memos, with your input tax credit." },
-      { icon: I.pkg, title: "Stock", text: "Stock moves with your bills. Low stock shows up on the dashboard." },
-      { icon: I.bank, title: "Banking", text: "Upload your bank statement and settle bills straight from it." },
-      { icon: I.fileCheck, title: "GST returns", text: "GSTR-1 JSON, 2B match, GSTR-3B, IFF, CMP-08, GSTR-9, e-invoice and e-way bill files." },
-      { icon: I.chart, title: "Reports", text: "Profit and loss, party ledgers, aging, registers and Tally export for your CA." },
-    ], 4, 0.5, 1.42, 2.1, 1.65);
+    const s = add(P, "Billing, payments, stock and GST in one place", "You enter a sale or a purchase once. The payment due, the stock and the GST figures come from the same entry.");
+    cards(s, [
+      [I.receipt, "GST invoices", "Tax invoices, quotations, proforma, delivery challans, credit and debit notes."],
+      [I.wallet, "Payments", "Receipts, part payments, advances, TDS and a UPI QR code on the bill."],
+      [I.cart, "Purchases", "Supplier bills, expenses and cash memos, with your input tax credit."],
+      [I.pkg, "Stock", "Goes down when you sell and up when you buy. Low items show on the dashboard."],
+      [I.bank, "Bank reconciliation", "Your bank statement matched with your bills, payments and expenses."],
+      [I.fileCheck, "GST returns", "GSTR-1 file, GSTR-2B match, GSTR-3B figures, e-invoice and e-way bill files."],
+    ], 3, 0.6, 1.75, 3.84, 2.3);
   }
 
-  // 3. Guide map ──────────────────────────────────────────────────────
+  // 3 ─────────────────────────────────────────────────────────────────
   {
-    const s = add("Welcome");
-    header(s, "In this guide", "Six parts, in the order you will use them");
-    const parts = [
-      ["Set up", "Account, business, parties and items"],
-      ["Make bills", "Invoices, voice entry, printing and sharing"],
-      ["Get paid", "Receipts, reminders and bank matching"],
-      ["Buy and stock", "Purchase bills, expenses and stock"],
-      ["GST returns", "Filing centre, e-invoice and e-way bill"],
-      ["Run the business", "Reports, team, backups and help"],
-    ];
-    s.addShape("line", { x: 1.25, y: 1.98, w: 7.5, h: 0, line: { color: TEAL_100, width: 2.5 } });
-    parts.forEach(([t, d], i) => {
-      const cx = 1.25 + i * 1.5;
-      numDot(s, i + 1, cx - 0.31, 1.67, 0.62, TEAL, WHITE, 18);
-      text(s, t, { x: cx - 0.72, y: 2.45, w: 1.44, h: 0.3, fontSize: 14, bold: true, color: NAVY, align: "center" });
-      text(s, d, { x: cx - 0.72, y: 2.78, w: 1.44, h: 0.75, fontSize: 11, color: BODY, align: "center" });
-    });
-    card(s, 0.5, 3.85, 9, 0.95, TEAL_50, false);
-    iconDot(s, I.receipt, 0.75, 4.08, 0.5, WHITE);
-    text(s, [
-      { text: "New to GST billing? ", options: { bold: true, color: NAVY } },
-      { text: "Parts 1 and 2 are all you need to send your first bill. Come back to the rest as your business needs it." },
-    ], { x: 1.45, y: 3.98, w: 7.8, h: 0.7, fontSize: 13, valign: "middle" });
-  }
-
-  // 4. Sign up and business ───────────────────────────────────────────
-  pres.addSection({ title: "Set up" });
-  {
-    const s = add("Set up");
-    header(s, "Part 1  ·  Set up", "Sign up and add your business");
-    const cols = [
-      ["Create your account", [
-        "Click Start now on apnainvoice.com",
-        "Enter your name, mobile number, email and a password, or use Sign up with Google",
-        "Type the 6-digit code we email you",
-        "No card required to sign up",
-      ]],
-      ["Add your business", [
-        "Business name and state are all you need to start",
-        "Type your GSTIN and the state fills in from it",
-        "Add address, PAN, logo, bank and UPI details whenever you like",
-        "Bill numbers run like INV/2026-27/0001 and restart every 1 April",
-      ]],
-    ];
-    cols.forEach(([t, items], i) => {
-      const x = 0.5 + i * 4.65;
-      card(s, x, 1.42, 4.35, 3.1);
-      numDot(s, i + 1, x + 0.25, 1.65, 0.44, TEAL, WHITE, 15);
-      text(s, t, { x: x + 0.85, y: 1.65, w: 3.3, h: 0.44, fontSize: 16, bold: true, color: NAVY, valign: "middle" });
-      list(s, items, { x: x + 0.28, y: 2.3, w: 3.85, h: 2.5, fontSize: 13, gap: 8 });
-    });
-  }
-
-  // 5. Parties and items ──────────────────────────────────────────────
-  {
-    const s = add("Set up");
-    header(s, "Part 1  ·  Set up", "Add your parties and items");
-    rows(s, [
-      { icon: I.users, title: "Customers", text: "Name and state are enough. Add a GSTIN only for B2B parties." },
-      { icon: I.store, title: "Suppliers", text: "Save the vendors you buy from, with their GSTIN, for purchase bills." },
-      { icon: I.boxes, title: "Items", text: "Save HSN or SAC, unit, rate and GST % once. Type a few letters on a bill." },
-      { icon: I.sheet, title: "Import from Excel", text: "Bring in customers, suppliers and items from our Excel template." },
-      { icon: I.book, title: "Party ledger", text: "A running balance for every party, ready to send as a PDF statement." },
-    ], 0.5, 1.42, 6.6, 0.71, 0.44);
-    phone(s, S.mParties, 7.55, 1.3, 1.72);
-  }
-
-  // 6. Dashboard ──────────────────────────────────────────────────────
-  {
-    const s = add("Set up");
-    header(s, "Part 1  ·  Set up", "Your dashboard, every morning");
-    screen(s, S.dashboard, 0.5, 1.35, 5.2);
-    const cards = [
-      ["Sales and money received", "This month, with the change from last month."],
-      ["Who owes you", "Outstanding receivables, with a Remind button for each party."],
-      ["What you owe", "Payables to your suppliers, so nothing is paid late."],
-      ["Needs attention", "Overdue bills, GST returns due, bank lines to check and low stock."],
-    ];
-    cards.forEach(([t, d], i) => {
-      const y = 1.35 + i * 0.93;
-      card(s, 5.95, y, 3.55, 0.8);
-      text(s, t, { x: 6.15, y: y + 0.1, w: 3.2, h: 0.26, fontSize: 12.5, bold: true, color: NAVY });
-      text(s, d, { x: 6.15, y: y + 0.37, w: 3.2, h: 0.4, fontSize: 11, color: BODY });
-    });
-  }
-
-  // 7. Make an invoice ────────────────────────────────────────────────
-  pres.addSection({ title: "Make bills" });
-  {
-    const s = add("Make bills");
-    header(s, "Part 2  ·  Make bills", "Make a GST invoice");
-    const steps = [
-      "Click New invoice and pick the party, or add a new one without leaving the bill",
-      "Add items: description, HSN or SAC, quantity, rate and GST %",
-      "Add a discount, a ship-to address or transport details if you need them",
-      "Check the totals. The tax updates as you type",
-      "Save as draft, or Save and issue",
-    ];
-    steps.forEach((t, i) => {
-      const y = 1.45 + i * 0.68;
-      numDot(s, i + 1, 0.5, y, 0.36);
-      text(s, t, { x: 1.02, y: y - 0.03, w: 3.55, h: 0.62, fontSize: 12.5, color: BODY });
-    });
-    screen(s, S.invoiceForm, 4.85, 1.4, 4.65);
-  }
-
-  // 8. Tax split ──────────────────────────────────────────────────────
-  {
-    const s = add("Make bills");
-    header(s, "Part 2  ·  Make bills", "The right GST, worked out for you");
-    const cmp = [
-      ["Same state", "Maharashtra to Maharashtra", "₹900 + ₹900", "CGST + SGST on ₹10,000 at 18%"],
-      ["Another state", "Maharashtra to Karnataka", "₹1,800", "IGST on ₹10,000 at 18%"],
-    ];
-    cmp.forEach(([k, route, big, cap], i) => {
-      const x = 0.5 + i * 4.65;
-      card(s, x, 1.42, 4.35, 2.3);
-      chip(s, k, x + 0.3, 1.65, 1.35, TEAL_50, TEAL_D, 11);
-      text(s, route, { x: x + 0.3, y: 2.07, w: 3.8, h: 0.3, fontSize: 13, color: BODY });
-      text(s, big, { x: x + 0.3, y: 2.42, w: 3.8, h: 0.7, fontSize: 36, bold: true, color: NAVY });
-      text(s, cap, { x: x + 0.3, y: 3.17, w: 3.8, h: 0.3, fontSize: 12, color: MUTED });
-    });
-    const notes = [
-      [I.truck, "Place of supply follows the ship-to address when goods go somewhere else."],
-      [I.scale, "Reverse charge bills print the declaration the law asks for."],
-      [I.store, "Composition dealers get a bill of supply, with no tax charged."],
-    ];
-    notes.forEach(([img, t], i) => {
-      const x = 0.5 + i * 3.07;
-      card(s, x, 3.95, 2.87, 0.95, SOFT, false);
-      iconDot(s, img, x + 0.15, 4.18, 0.46, WHITE);
-      text(s, t, { x: x + 0.73, y: 4.03, w: 2.02, h: 0.8, fontSize: 11, color: BODY, valign: "middle" });
-    });
-  }
-
-  // 9. Voice entry ────────────────────────────────────────────────────
-  {
-    const s = add("Make bills");
-    header(s, "Part 2  ·  Make bills", "Speak the bill, and the form fills itself", true);
-    const said = [
-      ["Say it in English", "“Sold 3 computers to Dheeraj Raj Singh for 230000 rupees with GST 18%”", TEAL_50, TEAL_D],
-      ["Or in Hindi, typed in English letters", "“Sharma Traders ko 5 kilo sugar 48 rupaye kilo ke hisab se diya hai, bill bana do”", AMBER_50, AMBER],
-    ];
-    said.forEach(([label, quote, bg, fg], i) => {
-      const y = 1.45 + i * 1.42;
-      card(s, 0.5, y, 5.1, 1.25, bg, false);
-      s.addShape("ellipse", { x: 0.72, y: y + 0.32, w: 0.6, h: 0.6, fill: { color: i === 0 ? TEAL : AMBER }, line: { color: i === 0 ? TEAL : AMBER } });
-      s.addImage({ data: IW.mic, x: 0.86, y: y + 0.46, w: 0.32, h: 0.32 });
-      text(s, label, { x: 1.55, y: y + 0.14, w: 3.9, h: 0.26, fontSize: 11, bold: true, color: fg });
-      text(s, quote, { x: 1.55, y: y + 0.42, w: 3.9, h: 0.75, fontSize: 14, italic: true, color: NAVY });
-    });
-    text(s, "Works on invoices, quotations, purchase bills and cash memos, on your computer and phone, in Chrome, Edge or Safari.", { x: 0.5, y: 4.35, w: 5.1, h: 0.55, fontSize: 11.5, color: MUTED });
-    const steps = [
-      "Click Speak the bill",
-      "Say who bought, what, how many and the price",
-      "The bill opens with the party, items and GST filled in",
-      "Check it and press Save. Nothing is saved before that",
-    ];
-    steps.forEach((t, i) => {
-      const y = 1.5 + i * 0.82;
-      numDot(s, i + 1, 5.95, y, 0.38);
-      text(s, t, { x: 6.48, y: y - 0.02, w: 3.0, h: 0.72, fontSize: 13, color: BODY });
-    });
-  }
-
-  // 10. Issue and print ───────────────────────────────────────────────
-  {
-    const s = add("Make bills");
-    header(s, "Part 2  ·  Make bills", "Issue, print and pick a bill style");
-    screen(s, S.invoiceView, 0.5, 1.4, 5.0);
-    text(s, "Five bill styles, same GST format", { x: 5.8, y: 1.42, w: 3.7, h: 0.3, fontSize: 13, bold: true, color: NAVY });
-    const styles = [["Classic", "1E3A8A"], ["Executive", "7F1D1D"], ["Minimal", "334155"], ["Mercantile", "166534"], ["Heritage", "881337"]];
-    styles.forEach(([n, c], i) => chip(s, n, 5.8 + (i % 3) * 1.24, 1.82 + Math.floor(i / 3) * 0.4, 1.14, c, WHITE, 10.5));
-    list(s, [
-      ["Issue", " gives the bill its number and locks the amounts"],
-      ["A4 PDF", " with original, duplicate and triplicate copies"],
-      ["Thermal print", " for the shop counter"],
-      ["UPI QR", " on every bill once you add your UPI ID"],
-      ["Amount in words", " in lakh and crore"],
-    ], { x: 5.8, y: 2.78, w: 3.7, h: 2.2, fontSize: 12.5, gap: 6 });
-  }
-
-  // 11. Share ─────────────────────────────────────────────────────────
-  {
-    const s = add("Make bills");
-    header(s, "Part 2  ·  Make bills", "Share the bill and follow up");
-    tiles(s, [
-      { icon: I.whatsapp, title: "WhatsApp", text: "A ready message with the bill number, amount and link." },
-      { icon: I.mail, title: "Email", text: "The PDF goes as an attachment, sent from inside the app." },
-      { icon: I.link, title: "Link", text: "Your customer opens the bill without logging in, for 30 days." },
-      { icon: I.sms, title: "SMS", text: "Bills and reminders by SMS. Part of the Premium plan, coming soon.", badge: "Premium" },
-    ], 4, 0.5, 1.5, 2.1, 1.7);
-    card(s, 0.5, 3.5, 9, 1.38, TEAL_50, false);
-    s.addShape("ellipse", { x: 0.78, y: 3.88, w: 0.6, h: 0.6, fill: { color: TEAL }, line: { color: TEAL } });
-    s.addImage({ data: IW.bell, x: 0.92, y: 4.02, w: 0.32, h: 0.32 });
-    text(s, "Payment reminders", { x: 1.62, y: 3.66, w: 7.6, h: 0.3, fontSize: 14, bold: true, color: NAVY });
-    text(s, "Email reminders go out on their own once a bill is past its due date. From Who owes you on the dashboard, or from Receivables aging, send each party a WhatsApp reminder in one tap.", { x: 1.62, y: 3.98, w: 7.6, h: 0.8, fontSize: 12.5, color: BODY });
-  }
-
-  // 12. Other documents ───────────────────────────────────────────────
-  {
-    const s = add("Make bills");
-    header(s, "Part 2  ·  Make bills", "Every other document you need");
-    tiles(s, [
-      { icon: I.clip, title: "Quotation", text: "Send a price or estimate first, then turn it into an invoice in one click." },
-      { icon: I.file, title: "Proforma invoice", text: "Ask for payment before you supply the goods." },
-      { icon: I.truck, title: "Delivery challan", text: "Move goods without a sale, such as job work or supply on approval." },
-      { icon: I.minus, title: "Credit note", text: "Goods returned or price reduced. It goes into GSTR-1." },
-      { icon: I.plus, title: "Debit note", text: "Billed too little? Add only the extra amount." },
-      { icon: I.repeat, title: "Recurring invoice", text: "Rent or a monthly fee. A draft is made weekly, monthly, quarterly or yearly." },
-      { icon: I.coins, title: "Advance receipt", text: "Money taken before the bill, with a receipt voucher." },
-      { icon: I.cash, title: "Cash memo", text: "A cash purchase where the seller gave you no bill." },
-    ], 4, 0.5, 1.42, 2.1, 1.65);
-  }
-
-  // 13. Payments ──────────────────────────────────────────────────────
-  pres.addSection({ title: "Get paid" });
-  {
-    const s = add("Get paid");
-    header(s, "Part 3  ·  Get paid", "Record payments and send receipts");
-    list(s, [
-      ["Record payment", " on the bill. It moves to Partly paid or Paid"],
-      ["Receipt numbers", " run in order, RCPT-0001 onwards"],
-      ["TDS deducted", " by your customer? Enter it and the bill still closes"],
-      ["Paid at the counter?", " The app asks right after you issue"],
-      ["Receipt PDF", " to print or send on WhatsApp"],
-    ], { x: 0.5, y: 1.45, w: 5.0, h: 2.6, fontSize: 13, gap: 8 });
-    ["UPI", "NEFT", "RTGS", "IMPS", "Cheque", "Card", "Cash"].forEach((m, i) =>
-      chip(s, m, 0.5 + i * 0.73, 4.35, 0.65, SOFT, NAVY, 10.5));
-    text(s, "Payment modes", { x: 0.5, y: 4.05, w: 3, h: 0.25, fontSize: 10.5, bold: true, color: MUTED });
-    card(s, 5.95, 1.42, 3.55, 1.85);
-    s.addImage({ data: S.receipts.data, x: 6.07, y: 1.55, w: 3.31, h: 3.31 * S.receipts.ratio });
-    text(s, "Each receipt sits on its bill", { x: 6.1, y: 2.95, w: 3.3, h: 0.26, fontSize: 10.5, color: MUTED });
-    card(s, 5.95, 3.5, 3.55, 1.38, AMBER_50, false);
-    text(s, "Advance received?", { x: 6.15, y: 3.62, w: 3.2, h: 0.28, fontSize: 13, bold: true, color: AMBER });
-    text(s, "Record it as an advance. A receipt voucher is made, and you adjust it against the bill later.", { x: 6.15, y: 3.92, w: 3.2, h: 0.9, fontSize: 11.5, color: BODY });
-  }
-
-  // 14. Bank to bills ─────────────────────────────────────────────────
-  {
-    const s = add("Get paid");
-    header(s, "Part 3  ·  Get paid", "From bank statement to settled bills", true);
+    const s = add(P, "Five reasons to pick Apna Invoice", "These five are covered on the next slides, one by one. The fifth, the price, is near the end.");
     [
-      ["Upload", "Download your statement from net banking as Excel or CSV and upload it."],
-      ["Match", "Each line is matched to an invoice, purchase bill, payment or expense."],
-      ["Record", "Press Record receipt or Record payment, and the bill is updated."],
-    ].forEach(([t, d], i) => {
-      const x = 0.5 + i * 3.07;
-      card(s, x, 1.42, 2.87, 1.15);
-      numDot(s, i + 1, x + 0.18, 1.58, 0.38);
-      text(s, t, { x: x + 0.68, y: 1.58, w: 2.0, h: 0.38, fontSize: 14, bold: true, color: NAVY, valign: "middle" });
-      text(s, d, { x: x + 0.18, y: 2.02, w: 2.55, h: 0.5, fontSize: 10.5, color: BODY });
+      [A.mic, "Speak the bill", "Say it in English or Hindi and the form fills in."],
+      [A.wifi, "Works offline", "Keep billing without internet. Bills are sent when the connection is back."],
+      [A.bank, "Bank to books", "Record payments straight from the bank statement."],
+      [A.check, "Checked before you file", "See what to correct before the GST return goes in."],
+      [A.rupee, "One simple price", `₹${PRICE} a month with GST, for every feature.`],
+    ].forEach(([img, name, line], i) => {
+      const w = 2.26, x = 0.6 + i * (w + 0.2);
+      box(s, x, 1.85, w, 4.0, DEEP);
+      dot(s, img, x + 0.28, 2.15, 0.9, NIGHT);
+      text(s, name, { x: x + 0.28, y: 3.3, w: w - 0.5, h: 0.85, fontSize: 21, bold: true, color: WHITE });
+      text(s, line, { x: x + 0.28, y: 4.25, w: w - 0.5, h: 1.75, fontSize: 16, color: MIST });
     });
-    screen(s, S.bank, 0.5, 2.8, 3.1);
+  }
+
+  // 4 ─────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "Speak the bill in English or Hindi", "Useful at a busy counter, or for anyone who finds typing slow. Nothing is saved until you have checked the form. It works in Chrome, Edge and Safari.");
+    [
+      ["In English", "“Sold 3 ceiling fans to Patil Constructions for 2,950 each with GST 18%”"],
+      ["In Hindi", "“Sharma Traders ko 5 kilo sugar 48 rupaye kilo ke hisab se diya hai, bill bana do”"],
+    ].forEach(([who, said], i) => {
+      const y = 1.75 + i * 1.75;
+      box(s, 0.6, y, 5.5, 1.5, PALE);
+      dot(s, I.mic, 0.85, y + 0.25, 0.7, WHITE);
+      text(s, who, { x: 1.8, y: y + 0.2, w: 4.1, h: 0.3, fontSize: 14, bold: true, color: TEAL });
+      text(s, said, { x: 1.8, y: y + 0.52, w: 4.1, h: 0.85, fontSize: 17, color: DEEP });
+    });
+    text(s, "The party, items, price and GST are filled in. You check, then save. Quotations, purchases and cash memos have the same button.", { x: 0.6, y: 5.35, w: 5.5, h: 1.1, fontSize: 16 });
+    screen(s, S.speak, 6.55, 1.75, 6.15, "Speak the bill: the sentence heard and the bill it makes");
+  }
+
+  // 5 ─────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "Keep billing when the internet is down", "Sign in once with internet on each computer or phone. The invoice gets its number when it is sent, so the series never breaks. Editing old bills, PDFs and GST returns need internet.");
+    [
+      ["Make the bill", "Customers and items are kept on the device. Press Save and issue as usual."],
+      ["Give a slip", "Print estimate gives the waiting customer the items and the total."],
+      ["It sends itself", "When the internet is back, the bill is sent, gets its number and is issued."],
+    ].forEach(([name, line], i) => {
+      const x = 0.6 + i * 3.1;
+      box(s, x, 1.85, 2.85, 3.0, PALE);
+      number(s, i + 1, x + 0.28, 2.15, 0.62);
+      text(s, name, { x: x + 0.28, y: 2.98, w: 2.3, h: 0.4, fontSize: 20, bold: true, color: DEEP });
+      text(s, line, { x: x + 0.28, y: 3.45, w: 2.3, h: 1.3, fontSize: 15 });
+    });
+    text(s, "Quotations, customers, items, expenses, cash memos, purchases and payments work the same way.", { x: 0.6, y: 5.25, w: 8.9, h: 0.7, fontSize: 17, color: DEEP });
+    phone(s, S.mForm, 10.3, 1.65, 2.35, "New invoice on a phone");
+  }
+
+  // 6 ─────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "Record payments from your bank statement", "Download the statement from net banking and upload it as it is. If the PDF has a password, type it while uploading. Nothing is recorded until you press the button.");
+    screen(s, S.bank, 0.6, 1.75, 7.3, "Bank statement lines matched with receipts, payments and expenses");
     rows(s, [
-      { icon: I.check, title: "Record sure payments on bills", text: "One click records every line that matches a bill exactly." },
-      { icon: I.rupee, title: "TDS spotted for you", text: "Customer kept TDS? The bill closes with the TDS noted." },
-      { icon: I.shield, title: "No double entries", text: "Money already in your books? The line warns you first." },
-    ], 3.9, 2.85, 5.6, 0.73, 0.44);
+      [I.sheet, "PDF, Excel or CSV", "As downloaded from HDFC, SBI, ICICI, Axis, Kotak and other banks."],
+      [I.receipt, "Money in settles the bill", "The unpaid invoice shows on the line. Press Record receipt."],
+      [I.minusCircle, "Money out is sorted", "Bank charges, rent, salary and fuel are recognised for you to confirm."],
+    ], 8.3, 1.85, 4.4, 1.5);
   }
 
-  // 15. Purchases ─────────────────────────────────────────────────────
-  pres.addSection({ title: "Buy and stock" });
+  // 7 ─────────────────────────────────────────────────────────────────
   {
-    const s = add("Buy and stock");
-    header(s, "Part 4  ·  Buy and stock", "Purchase bills, expenses and input tax credit");
-    list(s, [
-      ["Purchase bills", " with the supplier's bill number, items and GST"],
-      ["Supplier credit and debit notes", " on the same bill"],
-      ["Payments made", " keep each vendor ledger right"],
-      ["Expenses", " by category, with an ITC tick for credit you can claim"],
-      ["Cash memos", " for cash purchases without a bill"],
-    ], { x: 0.5, y: 1.45, w: 4.45, h: 2.75, fontSize: 12.5, gap: 7 });
-    card(s, 0.5, 4.2, 4.45, 0.78, AMBER_50, false);
-    s.addShape("ellipse", { x: 0.65, y: 4.36, w: 0.46, h: 0.46, fill: { color: AMBER }, line: { color: AMBER } });
-    s.addImage({ data: IW.mic, x: 0.76, y: 4.47, w: 0.24, h: 0.24 });
-    text(s, "“Bought 50 PVC pipes from Pune Pipes at 320 each plus 18% GST”", { x: 1.25, y: 4.27, w: 3.6, h: 0.64, fontSize: 11.5, italic: true, color: NAVY, valign: "middle" });
-    screen(s, S.purchases, 5.2, 1.4, 4.3);
-  }
-
-  // 16. Stock ─────────────────────────────────────────────────────────
-  {
-    const s = add("Buy and stock");
-    header(s, "Part 4  ·  Buy and stock", "Stock that moves with your bills");
-    screen(s, S.stock, 0.5, 1.4, 5.0);
+    const s = add(P, "See what to correct before you file GST", "The filing centre lists what a CA would check first, and each item opens the page that fixes it. Filing itself is done on the GST portal by you or your CA.");
     rows(s, [
-      { icon: I.pkg, title: "Sales and purchases", text: "Sales take stock out. Purchase bills bring it in." },
-      { icon: I.repeat, title: "Cancelled bills", text: "Cancel a bill and the goods come back into stock." },
-      { icon: I.clipCheck, title: "Adjust by hand", text: "Record damage, samples or a stock count." },
-      { icon: I.bell, title: "Low stock alert", text: "Set a level for each item. The dashboard tells you when it drops." },
-    ], 5.8, 1.45, 3.7, 0.88, 0.44);
+      [I.clip, "Before you file", "Drafts left behind, missing HSN codes and customer GSTINs that are wrong."],
+      [I.scale, "GSTR-2B match", "Which supplier bills the portal has, and which are missing."],
+      [I.bell, "Due dates", "GSTR-1 and GSTR-3B dates on the dashboard, monthly or quarterly."],
+    ], 0.6, 1.85, 4.4, 1.5);
+    screen(s, S.filing, 5.4, 1.75, 7.3, "GST filing centre with GSTR-1, GSTR-2B and GSTR-3B");
   }
 
-  // 17. GST returns ───────────────────────────────────────────────────
-  pres.addSection({ title: "GST returns" });
+  // 8 ─────────────────────────────────────────────────────────────────
+  P = "How to use it";
+  pres.addSection({ title: P });
   {
-    const s = add("GST returns");
-    header(s, "Part 5  ·  GST returns", "GST returns, ready for the portal every month");
-    const flow = [
-      ["Before you file", "A checklist of drafts, missing HSN codes and anything to fix first."],
-      ["GSTR-1", "Download the JSON and upload it on the GST portal."],
-      ["GSTR-2B match", "Upload the 2B file to see which supplier bills the portal has."],
-      ["GSTR-3B", "Tax to pay, laid out like the portal form."],
-      ["Mark as filed", "Save the ARN so you can see what is done."],
-    ];
-    flow.forEach(([t, d], i) => {
-      const x = 0.5 + i * 1.84;
-      card(s, x, 1.42, 1.64, 1.85);
-      numDot(s, i + 1, x + 0.15, 1.58, 0.36);
-      text(s, t, { x: x + 0.15, y: 2.03, w: 1.4, h: 0.3, fontSize: 12.5, bold: true, color: NAVY });
-      text(s, d, { x: x + 0.15, y: 2.35, w: 1.4, h: 0.85, fontSize: 10.5, color: BODY });
-    });
-    text(s, "Also prepared for you", { x: 0.5, y: 3.5, w: 4, h: 0.28, fontSize: 12.5, bold: true, color: NAVY });
-    const extra = ["IFF for QRMP filers", "CMP-08 and GSTR-4", "GSTR-9 annual return", "HSN summary", "GSTR-1 amendments", "PMT-06 challan"];
-    let x = 0.5, y = 3.88;
-    extra.forEach((e) => {
-      const w = 0.3 + e.length * 0.075;
-      if (x + w > 9.5) { x = 0.5; y += 0.42; }
-      chip(s, e, x, y, w, TEAL_50, TEAL_D, 11);
-      x += w + 0.14;
-    });
-    text(s, "The dashboard shows each return's due date, so nothing slips.", { x: 0.5, y: 4.72, w: 9, h: 0.28, fontSize: 11.5, italic: true, color: MUTED });
-  }
-
-  // 18. E-invoice and e-way bill ──────────────────────────────────────
-  {
-    const s = add("GST returns");
-    header(s, "Part 5  ·  GST returns", "E-invoice and e-way bill");
-    const cols = [
-      [I.json, "E-invoice (IRN)", "For businesses above ₹5 crore turnover", [
-        "Turn on e-invoicing in Company settings",
-        "On an issued invoice, download the e-invoice JSON",
-        "Upload it on the e-invoice portal",
-        "Bring back the IRN and signed QR, or upload the portal's result file for many bills at once",
-        "The IRN and QR print on your bill",
-      ]],
-      [I.truck, "E-way bill", "When goods move by road, rail or air", [
-        "Add the transporter and vehicle on the invoice",
-        "Download the e-way bill JSON",
-        "Upload it on the e-way bill portal",
-        "Type the e-way bill number back on the invoice",
-      ]],
-    ];
-    cols.forEach(([img, t, sub, steps], i) => {
-      const x = 0.5 + i * 4.65;
-      card(s, x, 1.42, 4.35, 3.55);
-      iconDot(s, img, x + 0.25, 1.62, 0.5);
-      text(s, t, { x: x + 0.9, y: 1.6, w: 3.3, h: 0.3, fontSize: 15, bold: true, color: NAVY });
-      text(s, sub, { x: x + 0.9, y: 1.9, w: 3.3, h: 0.26, fontSize: 11, color: MUTED });
-      steps.forEach((st, j) => {
-        const yy = 2.38 + j * 0.5;
-        numDot(s, j + 1, x + 0.28, yy + 0.02, 0.28, TEAL_50, TEAL_D, 10.5);
-        text(s, st, { x: x + 0.7, y: yy, w: 3.5, h: 0.48, fontSize: 11.5, color: BODY });
+    const s = add(P, "How to use Apna Invoice", "Steps 1 and 2 are enough to send the first bill today. Come back to the rest as needed.", "Part");
+    [["Set up", "Business, customers and items"], ["Make the bill", "GST invoice, quotation or challan"], ["Get paid", "WhatsApp, reminders, receipts"], ["Buy and keep stock", "Purchases, expenses, stock"], ["File GST", "GSTR-1, 2B, 3B, e-invoice"], ["See the books", "Reports for you and your CA"]]
+      .forEach(([name, line], i) => {
+        const x = 0.7 + (i % 3) * 4.05, y = 2.6 + Math.floor(i / 3) * 2.1;
+        number(s, i + 1, x, y, 0.8, AMBER, NIGHT);
+        text(s, name, { x: x + 1.05, y: y - 0.02, w: 2.8, h: 0.42, fontSize: 22, bold: true, color: WHITE });
+        text(s, line, { x: x + 1.05, y: y + 0.42, w: 2.7, h: 0.75, fontSize: 16, color: MIST });
       });
+  }
+
+  // 9 ─────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "Set up your business in a few minutes", "Only the business name and state are needed to begin. An unregistered business can leave GSTIN blank. Customers, suppliers and items can be brought in from Excel.");
+    steps(s, [
+      "Sign up on apnainvoice.com with your name, mobile number and email, or continue with Google.",
+      "Enter the business name and state. Type your GSTIN and the state fills in from it.",
+      "Add the address, logo, bank account and UPI ID, so they print on every bill.",
+      "Add customers and items one by one, or import them from Excel.",
+      "Used other software this year? Enter the next bill number, so your series goes on.",
+    ], 0.6, 1.85, 8.6, 0.95);
+    phone(s, S.mParties, 10.3, 1.65, 2.35, "Customer list on a phone");
+  }
+
+  // 10 ────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "Make a GST invoice", "A draft can be edited freely. Once issued, the number and amounts are locked, as GST rules ask. To correct an issued bill, use a credit note, or cancel it if it is unpaid.");
+    steps(s, [
+      "Press New, then New invoice.",
+      "Pick the customer, or add one on the spot.",
+      "Add items with HSN or SAC code, quantity, rate and GST, or scan the barcode.",
+      "Check the total. The tax is worked out as you type.",
+      "Press Save and issue. The bill gets its number.",
+    ], 0.6, 1.85, 4.55, 0.95);
+    screen(s, S.form, 5.5, 1.75, 7.2, "New invoice form with items, HSN codes, GST rate and total");
+  }
+
+  // 11 ────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "CGST, SGST or IGST is decided for you", "The place of supply decides the tax. The total is the same either way.");
+    [["Same state", "Maharashtra to Maharashtra", "₹900 + ₹900", "CGST + SGST"], ["Another state", "Maharashtra to Karnataka", "₹1,800", "IGST"]].forEach(([name, route, sum, tax], i) => {
+      const x = 0.6 + i * 6.2;
+      box(s, x, 1.75, 5.9, 2.75, PALE);
+      text(s, name, { x: x + 0.4, y: 2.0, w: 5, h: 0.4, fontSize: 20, bold: true, color: DEEP });
+      text(s, route, { x: x + 0.4, y: 2.42, w: 5, h: 0.35, fontSize: 16 });
+      text(s, sum, { x: x + 0.4, y: 2.85, w: 5.2, h: 0.9, fontSize: 48, bold: true, color: TEAL });
+      text(s, `${tax} on ₹10,000 at 18%`, { x: x + 0.4, y: 3.85, w: 5, h: 0.35, fontSize: 16 });
+    });
+    [["Ship to another address", "The delivery state decides the tax on goods."], ["Reverse charge", "The bill carries the line the rules ask for."], ["Composition dealer", "You get a bill of supply, with no tax on it."]].forEach(([name, line], i) => {
+      const x = 0.6 + i * 4.13;
+      text(s, name, { x, y: 4.95, w: 3.8, h: 0.35, fontSize: 18, bold: true, color: DEEP });
+      text(s, line, { x, y: 5.33, w: 3.7, h: 0.75, fontSize: 16 });
     });
   }
 
-  // 19. Reports ───────────────────────────────────────────────────────
-  pres.addSection({ title: "Run the business" });
+  // 12 ────────────────────────────────────────────────────────────────
   {
-    const s = add("Run the business");
-    header(s, "Part 6  ·  Run the business", "Reports for you and your CA");
-    screen(s, S.reports, 0.5, 1.4, 4.6);
-    list(s, ["Sales register", "Purchase register", "Party ledgers", "Receivables aging", "Payables aging", "Profit and loss"],
-      { x: 5.4, y: 1.45, w: 2.0, h: 2.3, fontSize: 12.5, gap: 5 });
-    list(s, ["Payments received", "Payments made", "Expenses", "Cash memos", "Stock summary", "GSTR-1, 2B and 3B"],
-      { x: 7.5, y: 1.45, w: 2.0, h: 2.3, fontSize: 12.5, gap: 5 });
-    card(s, 5.4, 3.85, 4.1, 1.05, TEAL_50, false);
-    s.addShape("ellipse", { x: 5.6, y: 4.1, w: 0.55, h: 0.55, fill: { color: TEAL }, line: { color: TEAL } });
-    s.addImage({ data: IW.sheet, x: 5.73, y: 4.23, w: 0.29, h: 0.29 });
-    text(s, "Download any report as Excel, CSV or PDF. Send your sales to Tally as XML.", { x: 6.35, y: 3.95, w: 3.0, h: 0.85, fontSize: 12, color: NAVY, valign: "middle" });
+    const s = add(P, "Send the bill and get paid", "The customer opens the link without an account. It works for 30 days. Email reminders go out after the due date. WhatsApp reminders are sent by you, in one tap.");
+    cards(s, [
+      [I.chat, "WhatsApp", "The message and bill link are ready. Press send."],
+      [I.mail, "Email", "The PDF goes as an attachment."],
+      [I.print, "Print", "A4 with copies, or 80 mm thermal slip at the counter."],
+      [I.rupee, "UPI QR code", "Add your UPI ID and customers scan the bill to pay."],
+      [I.bell, "Reminders", "Overdue bills are followed up by email on their own."],
+      [I.wallet, "Receipts", "Record full or part payment. A numbered receipt is made."],
+    ], 3, 0.6, 1.75, 2.95, 2.3, 0.25);
+    phone(s, S.mPaid, 10.5, 1.65, 2.25, "A part-paid invoice on a phone with Record payment");
   }
 
-  // 20. Team and businesses ───────────────────────────────────────────
+  // 13 ────────────────────────────────────────────────────────────────
   {
-    const s = add("Run the business");
-    header(s, "Part 6  ·  Run the business", "Bring in your team and your other businesses");
-    tiles(s, [
-      { icon: I.key, title: "Admin", text: "Runs the business day to day. Everything except the team, backups and deleting the business." },
-      { icon: I.book, title: "Accountant / CA", text: "Sales, purchases, expenses, GST returns, banking and reports. Company settings stay with you." },
-      { icon: I.receipt, title: "Billing staff", text: "Quotations, invoices, payments, customers and items. Purchases, accounts and GST stay hidden." },
-    ], 3, 0.5, 1.42, 2.87, 1.9);
-    card(s, 0.5, 3.6, 9, 1.05, TEAL_50, false);
-    s.addShape("ellipse", { x: 0.75, y: 3.85, w: 0.55, h: 0.55, fill: { color: TEAL }, line: { color: TEAL } });
-    s.addImage({ data: IW.building, x: 0.88, y: 3.98, w: 0.29, h: 0.29 });
-    text(s, [
-      { text: "More than one business? ", options: { bold: true, color: NAVY } },
-      { text: "Add each GSTIN under Companies and switch from the top bar. Each business keeps its own bills, parties and reports." },
-    ], { x: 1.5, y: 3.7, w: 7.8, h: 0.85, fontSize: 12.5, valign: "middle" });
+    const s = add(P, "Every other document your business needs", "Each has its own number series. Quotations, proforma invoices and challans turn into an invoice in one click. Repeat bills are made as drafts for you to check.");
+    cards(s, [
+      [I.clip, "Quotation", "Send the price first. Turn it into an invoice when the customer agrees."],
+      [I.file, "Proforma", "Ask for payment before you supply."],
+      [I.truck, "Delivery challan", "Goods sent for job work or on approval."],
+      [I.wallet, "Advance receipt", "Money taken before the bill, with a receipt voucher."],
+      [I.minus, "Credit note", "Goods returned, or the price came down."],
+      [I.plus, "Debit note", "Billed too little? Add the extra amount."],
+      [I.repeat, "Repeat invoice", "Rent or a monthly fee, made as a draft on the date."],
+      [I.receipt, "Cash memo", "A cash purchase where the seller gave no bill."],
+    ], 4, 0.6, 1.75, 2.84, 2.3, 0.25);
   }
 
-  // 21. Data and phone ────────────────────────────────────────────────
+  // 14 ────────────────────────────────────────────────────────────────
   {
-    const s = add("Run the business");
-    header(s, "Part 6  ·  Run the business", "Your data, safe on computer and phone");
+    const s = add(P, "Enter purchases and claim your input tax credit", "The supplier's state is read from the GSTIN. Credit blocked under Section 17(5) is kept out of GSTR-3B. A bill unpaid for 180 days is shown for reversal.");
+    steps(s, [
+      "Go to Purchase invoices and press New purchase invoice.",
+      "Pick the supplier. Enter their bill number, date, items and GST.",
+      "Record what you pay. The supplier ledger stays right.",
+      "Enter rent, salary, electricity and fuel under Expenses.",
+    ], 0.6, 1.85, 4.55, 1.1);
+    screen(s, S.purchases, 5.5, 1.75, 7.2, "Purchase invoices with amounts payable and input credit");
+  }
+
+  // 15 ────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "Stock that moves with your bills", "Stock is optional and is turned on item by item. Opening stock for many items can be filled in the Excel import.");
+    screen(s, S.stock, 0.6, 1.75, 7.3, "Stock summary with opening, in, out, closing and value");
     rows(s, [
-      { icon: I.download, title: "Backup any time", text: "Download a ZIP of your bills, parties, items, payments and expenses as CSV files." },
-      { icon: I.calendar, title: "Weekly backup by email", text: "Turn it on once and a backup arrives in your inbox every Sunday." },
-      { icon: I.lock, title: "Lock books", text: "Lock a closed year once your CA is done, so filed figures stay as they are." },
-      { icon: I.phone, title: "On your phone", text: "Open apnainvoice.com in Chrome and tap Install. The same account works on phone and computer." },
-    ], 0.5, 1.45, 6.4, 0.88);
-    phone(s, S.mDash, 7.55, 1.3, 1.72);
+      [I.minus, "Sell", "Issuing an invoice takes stock out. Cancelling brings it back."],
+      [I.plus, "Buy", "A purchase invoice brings stock in."],
+      [I.clip, "Count", "Enter damage or a count difference, with the reason."],
+      [I.bell, "Reorder", "Items below your level show on the dashboard."],
+    ], 8.3, 1.8, 4.4, 1.18);
   }
 
-  // 22. Help ──────────────────────────────────────────────────────────
+  // 16 ────────────────────────────────────────────────────────────────
   {
-    const s = add("Run the business");
-    header(s, "We are here to help", "Help from our team in India");
-    tiles(s, [
-      { icon: I.book, title: "Help inside the app", text: "Open Help from your account. Every screen is explained step by step, with examples." },
-      { icon: I.mail, title: "Email support", text: "sales@datasofttechnologies.com. We reply within one business day." },
-      { icon: I.call, title: "Call or WhatsApp", text: "+91 74286 93901, 9.30 am to 7 pm, Monday to Saturday. English and Hindi." },
-      { icon: I.gift, title: "Refer a business", text: "Once 10 businesses have signed up with your code and issued their first invoice, you get 1 month of the plan at no charge. See Refer a friend in the account menu." },
-    ], 2, 0.5, 1.42, 4.4, 1.6);
+    const s = add(P, "GSTR-1, GSTR-2B and GSTR-3B every month", "For monthly filers, GSTR-1 is due by the 11th and GSTR-3B by the 20th. Quarterly filers get the IFF file and PMT-06 figure, composition dealers get CMP-08, and GSTR-9 is ready for the year.");
+    screen(s, S.gstr1, 0.6, 1.75, 7.3, "GSTR-1 summary with tables and the JSON file for the portal");
+    steps(s, [
+      "Open the Filing centre and pick the month or quarter.",
+      "Clear the Before you file list.",
+      "Download the GSTR-1 JSON and upload it on the GST portal.",
+      "Upload GSTR-2B and check the credit.",
+      "Copy the GSTR-3B figures to the portal and pay.",
+    ], 8.3, 1.85, 4.4, 0.95);
   }
 
-  // 23. Close ─────────────────────────────────────────────────────────
+  // 17 ────────────────────────────────────────────────────────────────
   {
-    const s = add("Run the business", "DARK");
-    s.addShape("roundRect", { x: 0.6, y: 0.6, w: 1.9, h: 1.5, rectRadius: 0.12, fill: { color: WHITE }, line: { color: WHITE } });
-    s.addImage({ data: logo, x: 0.7, y: 0.66, w: 1.7, h: 1.7 * 370 / 483 });
-    text(s, "Make your first GST bill today", { x: 0.6, y: 2.45, w: 6.4, h: 0.7, fontSize: 34, bold: true, color: WHITE });
-    text(s, "apnainvoice.com", { x: 0.6, y: 3.25, w: 6, h: 0.5, fontSize: 24, bold: true, color: AMBER_B });
-    text(s, "No card required to sign up. Your team in India is a call or WhatsApp away.", { x: 0.6, y: 3.85, w: 6, h: 0.6, fontSize: 14, color: "C9D6E8" });
-    text(s, "Datasoft Technologies  ·  Made in India", { x: 0.6, y: 4.98, w: 6, h: 0.3, fontSize: 11, color: "9FB3CC" });
-    phone(s, S.mForm, 7.75, 0.65, 1.8);
+    const s = add(P, "E-invoice and e-way bill files", "E-invoicing applies above ₹5 crore turnover. An e-way bill is generally needed above ₹50,000. Both files are uploaded with your own login on the government portal.");
+    [
+      [I.fileCheck, "E-invoice", ["Turn on e-invoicing in Company settings.", "Download the JSON for one bill or the whole month.", "Upload it on the e-invoice portal.", "Upload the result. The IRN and QR code print on the bill."]],
+      [I.truck, "E-way bill", ["Add the vehicle or transporter on the invoice.", "Download the JSON.", "Upload it on the e-way bill portal.", "Save the e-way bill number on the invoice."]],
+    ].forEach(([img, name, list], i) => {
+      const x = 0.6 + i * 6.2;
+      box(s, x, 1.75, 5.9, 4.75, PALE);
+      dot(s, img, x + 0.35, 2.05, 0.75, WHITE);
+      text(s, name, { x: x + 1.35, y: 2.05, w: 4, h: 0.75, fontSize: 24, bold: true, color: DEEP, valign: "middle" });
+      steps(s, list, x + 0.4, 3.15, 5.2, 0.8);
+    });
+  }
+
+  // 18 ────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "Reports for you, access for your CA", "Each person signs in with their own account. Every report downloads as Excel, CSV or PDF, and sales can go to your CA's accounting software as XML.");
+    screen(s, S.reports, 0.6, 1.75, 6.9, "Profit and loss report");
+    rows(s, [
+      [I.book, "Reports", "Profit and loss, party ledgers, day book, sales and purchase registers, payments due, stock and GST."],
+      [I.key, "Accountant or CA", "Sales, purchases, GST, bank and reports. Not your settings."],
+      [I.users, "Billing staff", "Bills, payments, customers and items. Not your accounts."],
+    ], 7.9, 1.85, 4.8, 1.5);
+  }
+
+  // 19 ────────────────────────────────────────────────────────────────
+  P = "Price and help";
+  pres.addSection({ title: P });
+  {
+    const s = add(P, "One plan, every feature", `The first ${BILLS} invoices and ${QUOTES} quotations come with the account. After that the subscription is ₹${PRICE} a month, GST included. It does not renew by itself. Old bills, drafts and reports stay open if it ends.`);
+    box(s, 0.6, 1.75, 5.9, 4.6, DEEP);
+    text(s, `₹${PRICE}`, { x: 1.05, y: 2.1, w: 5, h: 1.35, fontSize: 88, bold: true, color: AMBER, valign: "middle" });
+    text(s, "a month, GST included", { x: 1.05, y: 3.5, w: 5, h: 0.45, fontSize: 22, color: WHITE });
+    text(s, `The first ${BILLS} invoices and ${QUOTES} quotations are included with your account. No card required to sign up.`, { x: 1.05, y: 4.4, w: 4.9, h: 1.3, fontSize: 18, color: MIST });
+    rows(s, [
+      [I.check, "Nothing held back", "GST returns, stock, bank and voice billing are all in it."],
+      [I.users, "All your businesses and team", "Each GSTIN keeps its own bills and reports."],
+      [I.receipt, "GST invoice for your payment", "From Datasoft Technologies, by email."],
+      [I.repeat, "Pay for 1, 3, 6 or 12 months", "It does not renew by itself."],
+    ], 7.0, 1.85, 5.7, 1.18);
+  }
+
+  // 20 ────────────────────────────────────────────────────────────────
+  {
+    const s = add(P, "Make your first GST bill today", "Help is in English and Hindi, 9.30 am to 7 pm, Monday to Saturday.", "Cover");
+    logoCard(s, 0.7, 0.7, 1.95);
+    [[A.globe, "apnainvoice.com"], [A.call, "+91 74286 93901, call or WhatsApp"], [A.mail, "sales@datasofttechnologies.com"]].forEach(([img, line], i) => {
+      dot(s, img, 0.7, 4.5 + i * 0.68, 0.5, DEEP);
+      text(s, line, { x: 1.4, y: 4.5 + i * 0.68, w: 5, h: 0.5, fontSize: 18, color: WHITE, valign: "middle" });
+    });
+    text(s, "Made in India by Datasoft Technologies", { x: 0.7, y: 6.75, w: 6, h: 0.3, fontSize: 13, color: MIST });
+    screen(s, S.form, 6.9, 1.6, 5.8, "New GST invoice on a computer");
+    phone(s, S.mPaid, 11.0, 2.7, 1.8, "GST invoice on a phone", TEAL);
   }
 
   await pres.writeFile({ fileName: OUT });
 
-  // Set the theme palette to the brand so PowerPoint offers these colours.
-  try {
-    const { applyTheme } = require(process.env.PPTX_SKILL_THEME || "./apply_theme.js");
-    await applyTheme(OUT, {
-      name: "Apna Invoice", headFontFace: FONT, bodyFontFace: FONT,
-      colors: { dk1: INK, lt1: WHITE, dk2: NAVY, lt2: SOFT, accent1: TEAL, accent2: AMBER_B, accent3: NAVY, accent4: TEAL_D, accent5: AMBER, accent6: "64748B", hlink: TEAL, folHlink: TEAL_D },
-    });
-  } catch (e) {
-    if (process.env.PPTX_SKILL_THEME) throw e;
+  // pptxgenjs cannot write theme colours, so put ours in the file.
+  const zip = await JSZip.loadAsync(fs.readFileSync(OUT));
+  for (const f of Object.keys(zip.files).filter((n) => /^ppt\/theme\/theme\d+\.xml$/.test(n))) {
+    const scheme = Object.entries(THEME.colors).map(([k, v]) => `<a:${k}><a:srgbClr val="${v}"/></a:${k}>`).join("");
+    const xml = await zip.file(f).async("string");
+    zip.file(f, xml.replace(/<a:clrScheme[\s\S]*?<\/a:clrScheme>/, `<a:clrScheme name="${THEME.name}">${scheme}</a:clrScheme>`).replace(/(<a:theme [^>]*name=")[^"]*/, `$1${THEME.name}`));
   }
+  fs.writeFileSync(OUT, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
   console.log("Saved:", OUT);
 })().catch((e) => { console.error(e); process.exit(1); });

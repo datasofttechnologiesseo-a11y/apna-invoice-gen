@@ -251,6 +251,6 @@ class MessagesTest extends TestCase
         $this->assertTrue($u->agreedTo('whatsapp'));
         $this->assertFalse($u->agreedTo('email'));
         auth()->logout();
-        $this->get(route('register'))->assertOk()->assertSee('name="whatsapp_opt_in"', false);
+        $this->get(route('register'))->assertOk()->assertDontSee('whatsapp_opt_in', false);
     }
 }

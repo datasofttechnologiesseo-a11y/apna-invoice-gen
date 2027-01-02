@@ -163,7 +163,7 @@ class PlanRefundTest extends TestCase
 
     public function test_subscribe_on_the_public_pages_leads_to_the_payment_page(): void
     {
-        foreach (['/', '/pricing', '/features', '/faq', '/how-to-use'] as $page) {
+        foreach (['/', '/pricing', '/features', '/how-to-use'] as $page) {
             $this->get($page)->assertOk()->assertSee('href="' . route('subscribe') . '"', false);
         }
 

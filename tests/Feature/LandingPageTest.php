@@ -29,7 +29,7 @@ class LandingPageTest extends TestCase
     public function test_the_home_page_keeps_its_faq_and_calculator(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('id="faq"', false)
+            ->assertSee('id="faq"', false)->assertSee('"FAQPage"', false)->assertDontSee('/faq"', false)
             ->assertSee('gst-calculator', false);
     }
 
@@ -146,13 +146,11 @@ class LandingPageTest extends TestCase
         }
     }
 
-    public function test_the_ads_page_answers_questions_and_compares_with_the_bill_book(): void
+    public function test_the_ads_page_answers_questions(): void
     {
         $this->get('/start')->assertOk()
             ->assertSee('Before you sign up')
             ->assertSee('Does it file my GST return?')
-            ->assertSee('From the bill book and Excel to Apna Invoice')
-            ->assertSee('Made for how India bills')
             ->assertSee('Billing, GST, stock and money, in one app');
         // The home page keeps its own FAQ and does not repeat the short one.
         $this->get('/')->assertOk()->assertDontSee('Before you sign up');
@@ -180,8 +178,14 @@ class LandingPageTest extends TestCase
             ->assertDontSee('Get it on Google Play')
             ->getContent();
 
-        // Every screen used on the page exists, and only the HD copy is shown.
-        preg_match_all('~brand/screens/([a-z0-9-]+\.webp)~', $html, $m);
+        // Every screen used on the page exists. The HD copy is the one shown;
+        // phones are offered the light copy too, always beside the HD one.
+        preg_match_all('~<source media="\(max-width: 640px\)"[^>]*brand/screens/([a-z0-9-]+)\.webp~', $html, $light);
+        $this->assertNotEmpty($light[1]);
+        foreach (array_unique($light[1]) as $name) {
+            $this->assertFileExists(public_path("brand/screens/{$name}.webp"));
+        }
+        preg_match_all('~<img src="[^"]*brand/screens/([a-z0-9-]+\.webp)~', $html, $m);
         $files = array_unique($m[1]);
         $this->assertNotEmpty($files);
         foreach ($files as $file) {

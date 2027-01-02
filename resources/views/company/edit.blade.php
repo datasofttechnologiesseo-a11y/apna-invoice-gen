@@ -447,12 +447,10 @@
                     <x-input-error :messages="$errors->get('books_locked_until')" for="books_locked_until" class="mt-2" />
                     <div id="books_locked_until-hint" class="mt-3 text-sm text-gray-600 space-y-1.5">
                         <p>
-                            Entries dated on or before this date cannot be added, edited or deleted: invoices, credit notes,
-                            payments received, purchase invoices, payments made, expenses and cash memos.
+                            Nothing dated on or before this date can be added, edited or deleted.
                         </p>
                         <p class="text-gray-500">
-                            Lock each month after you file its GSTR-3B, so the figures you filed stay as filed. At year end,
-                            lock up to 31 March once your CA has closed the books. Clear the date to unlock.
+                            Lock each month after you file its GSTR-3B. Clear the date to unlock.
                         </p>
                         @if ($company->books_locked_until)
                             <p class="text-gray-700">Locked up to <strong>{{ $company->books_locked_until->format('d M Y') }}</strong>.</p>

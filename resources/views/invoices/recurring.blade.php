@@ -6,7 +6,7 @@
     <div class="py-6 sm:py-8">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
             <x-flash />
-            <p class="text-sm text-gray-600">Each schedule makes a draft copy of an invoice on its date. Check the draft and issue it; nothing is issued or sent on its own. To set one up, open an issued invoice and use Repeat this invoice.</p>
+            <p class="text-sm text-gray-600">A draft copy is made on each date for you to check and issue. To set one up, open an issued invoice and use Repeat this invoice.</p>
             <div class="bg-white rounded-xl ring-1 ring-gray-200 overflow-hidden">
                 @if ($schedules->isEmpty())
                     <p class="p-6 text-sm text-gray-600">No recurring invoices yet.</p>

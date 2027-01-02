@@ -13,7 +13,7 @@ class PublicPagesSignedInTest extends TestCase
 
     public function test_every_public_page_opens_signed_in_and_signed_out(): void
     {
-        $pages = ['/', '/start', '/pricing', '/features', '/faq', '/how-to-use', '/about', '/contact', '/blog', '/security', '/gst-calculator'];
+        $pages = ['/', '/start', '/pricing', '/features', '/how-to-use', '/about', '/contact', '/blog', '/security', '/gst-calculator'];
         foreach (array_keys(config('feature_pages.pages')) as $slug) {
             $pages[] = "/features/{$slug}";
         }

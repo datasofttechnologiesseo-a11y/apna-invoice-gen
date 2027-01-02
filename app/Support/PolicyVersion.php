@@ -15,7 +15,7 @@ class PolicyVersion
 
     public const PRIVACY = '2026-12-31';
 
-    public const COOKIES = '2026-04-24';
+    public const COOKIES = '2027-01-02';
 
     /** Map a consent_type value to the version currently in force. */
     public static function for(string $consentType): string

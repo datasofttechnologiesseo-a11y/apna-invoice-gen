@@ -43,7 +43,6 @@ Route::get('/sitemap.xml', function () {
         ['loc' => $base . '/how-to-use',         'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/install',            'priority' => '0.6', 'changefreq' => 'monthly'],
         ['loc' => $base . '/pricing',            'priority' => '0.8', 'changefreq' => 'monthly'],
-        ['loc' => $base . '/faq',                'priority' => '0.7', 'changefreq' => 'monthly'],
         ['loc' => $base . '/gst-calculator',     'priority' => '0.9', 'changefreq' => 'monthly'],
         ['loc' => $base . '/gst-invoice-format', 'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/billing-software', 'priority' => '0.9', 'changefreq' => 'monthly'],
@@ -272,7 +271,8 @@ Route::prefix('/')->name('pages.')->group(function () {
     // Landing page for paid ads: one goal (sign up), headline matched to the
     // ad group with ?for=. Not in the sitemap and noindex (it repeats the home page).
     Route::view('/start', 'pages.start')->name('start');
-    Route::view('/faq', 'pages.faq')->name('faq');
+    // The FAQ page is gone; its old links open the questions on the home page.
+    Route::permanentRedirect('/faq', '/#faq');
     // Search over every public page, guide and question. The list is fetched
     // once and matched in the browser, so it answers while you type.
     Route::view('/search', 'pages.search')->name('search');

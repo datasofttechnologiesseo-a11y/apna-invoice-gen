@@ -45,7 +45,7 @@ class CrosscheckDec2026Test extends TestCase
 
     public function test_the_price_is_shown_with_gst_included(): void
     {
-        foreach (['/', '/pricing', '/faq', '/terms', '/refund', '/press', '/billing-software'] as $url) {
+        foreach (['/', '/pricing', '/terms', '/refund', '/press', '/billing-software'] as $url) {
             $this->assertMatchesRegularExpression('/GST included|including GST|includes GST/', $this->get($url)->assertOk()->getContent(), $url);
         }
         $this->get('/how-to-use')->assertDontSee('no limit on invoices')->assertDontSee("no\n        limit on invoices", false);

@@ -491,7 +491,7 @@
                             @foreach ($whoOwes as $c)
                                 <li class="flex items-center gap-3 px-5 py-3">
                                     <div class="flex-1 min-w-0">
-                                        <a href="{{ route('customers.ledger', $c) }}" class="block text-sm font-semibold text-gray-900 hover:text-brand-700 truncate" title="Open the ledger">{{ $c->name }}</a>
+                                        <a href="{{ route('customers.ledger', $c) }}" class="block py-2.5 -my-2.5 sm:py-0 sm:my-0 text-sm font-semibold text-gray-900 hover:text-brand-700 truncate" title="Open the ledger">{{ $c->name }}</a>
                                         <div class="text-xs">
                                             <span class="font-semibold tabular-nums text-gray-900">₹{{ rupees($c->owed) }}</span>
                                             @if ($c->overdue_days > 0)

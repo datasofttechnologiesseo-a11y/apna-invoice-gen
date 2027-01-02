@@ -1,4 +1,4 @@
-@props(['note' => null])
+@props(['note' => null, 'short' => false])
 
 @php
     $whatsapp = config('seo.contact.whatsapp_url');
@@ -9,6 +9,14 @@
      a code that never lands, a number they mistyped, a form they don't
      understand. A dead end here costs the whole account, so every step of the
      journey carries a route to a human. --}}
+@if ($short)
+    <p class="mt-5 text-center text-sm text-gray-600">
+        Need help?
+        @if ($whatsapp)<a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="font-semibold text-[#0f7540] hover:underline underline-offset-2">WhatsApp us</a>@endif
+        @if ($whatsapp && $email) or @endif
+        @if ($email)<a href="mailto:{{ $email }}" class="font-semibold text-brand-700 hover:underline underline-offset-2">email us</a>@endif
+    </p>
+@else
 <div class="mt-6 pt-5 border-t border-gray-100">
     <div class="flex items-start gap-3">
         <div class="flex-shrink-0 w-9 h-9 rounded-full bg-money-50 ring-1 ring-money-200 flex items-center justify-center" aria-hidden="true">
@@ -39,3 +47,4 @@
         </div>
     </div>
 </div>
+@endif

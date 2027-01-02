@@ -10,25 +10,17 @@
     $check = 'M5 13l4 4L19 7';
     // [eyebrow, title, points]
     $computer = ['Web software', 'On your computer', [
-        'Open apnainvoice.com in any browser, or install it and open it from your desktop.',
-        'Wide screens for GSTR-1, GSTR-3B, the bank match and your registers.',
-        'Print on A4 or on an 80 mm thermal printer.',
+        'GST returns, bank matching and registers on a wide screen.',
+        'Print on A4 or an 80 mm thermal printer.',
     ]];
     $phone = ['Mobile app', 'On your phone', [
-        'Install it from your browser on Android or iPhone. It opens from the home screen.',
         'Make an invoice, send it on WhatsApp and record the payment.',
-        'Updates reach you on their own, with nothing to install.',
+        'Opens from your home screen on Android and iPhone.',
     ]];
-    // [figure, title, text]
-    $facts = [
-        ['1', 'One login', 'Use it on one computer and one phone.'],
-        ['₹', 'The same books', 'A bill issued on the phone is on the computer when you open it.'],
-        ['CA', 'Your team too', 'Staff and your CA sign in with their own logins and roles.'],
-    ];
 @endphp
 <section id="lp-devices" aria-labelledby="lp-devices-title" class="scroll-mt-20 border-y border-gray-200 bg-gray-50">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:py-16 lg:px-8">
-        <x-section-head id="lp-devices-title" title="One account, on your computer and your phone" lead="Bill at the counter on your phone. Do purchases, GST returns and reports on the office computer. Both show the same books." :center="true" />
+        <x-section-head id="lp-devices-title" title="One account, on your computer and your phone" lead="A bill made on the phone is on the computer when you open it." :center="true" />
 
         <div class="mt-10 grid gap-6 lg:grid-cols-5">
             {{-- Computer --}}
@@ -76,18 +68,6 @@
                 </div>
             </article>
         </div>
-
-        <ul class="mt-10 grid gap-6 border-t border-gray-300 pt-8 sm:grid-cols-3">
-            @foreach ($facts as [$figure, $title, $text])
-                <li class="flex items-start gap-3.5">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-700 font-display text-sm font-extrabold text-white" aria-hidden="true">{{ $figure }}</span>
-                    <span>
-                        <span class="block text-lg font-semibold text-gray-900">{{ $title }}</span>
-                        <span class="mt-0.5 block text-sm leading-relaxed text-gray-600">{{ $text }}</span>
-                    </span>
-                </li>
-            @endforeach
-        </ul>
 
         <div class="mt-10 flex flex-wrap justify-center gap-3">
             @guest

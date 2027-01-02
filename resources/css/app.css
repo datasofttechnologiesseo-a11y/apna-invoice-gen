@@ -279,6 +279,20 @@ input[type="radio"] {
     from { transform: translateX(-100%); }
     to { transform: translateX(250%); }
 }
+/* The panel beside log in and sign up: on a short laptop screen the list of
+   points gives its room to the photo. The phone and the payment card settle
+   into place once, when the page opens. */
+@media (max-height: 719px) {
+    .auth-points { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .auth-rise { animation: auth-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+    .auth-rise-2 { animation-delay: .15s; }
+}
+@keyframes auth-rise {
+    from { opacity: 0; translate: 0 24px; }
+}
+
 .net-note {
     position: fixed;
     left: 50%;

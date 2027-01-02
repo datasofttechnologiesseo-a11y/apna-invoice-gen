@@ -91,7 +91,7 @@
 
     <h2>9. Cookies</h2>
     <p>
-        We use essential cookies for authentication and a small set of analytics cookies. Manage preferences on
+        We use essential cookies to keep you signed in. Analytics and advertising cookies are used only if you agree. Change your choice on
         the <a href="{{ route('pages.cookies') }}">Cookie Settings page</a>.
     </p>
 

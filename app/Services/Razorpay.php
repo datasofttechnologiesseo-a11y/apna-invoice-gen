@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -74,7 +75,12 @@ class Razorpay
             }
         }
 
-        return (string) $this->read($answer)->json('id');
+        $sent = $this->read($answer)->json();
+        if (($sent['status'] ?? '') === 'failed') {
+            throw new RazorpayRefused('Razorpay could not send this refund. Try again later, or refund it in the Razorpay dashboard.');
+        }
+
+        return (string) $sent['id'];
     }
 
     /**
@@ -124,7 +130,19 @@ class Razorpay
     {
         // IPv4: that is the address saved in the Razorpay dashboard.
         return Http::baseUrl((string) config('billing.razorpay_url'))->withBasicAuth(self::key(), (string) config('billing.razorpay_secret'))
-            ->acceptJson()->asJson()->connectTimeout(5)->timeout(15)->withOptions(['force_ip_resolve' => 'v4']);
+            ->acceptJson()->asJson()->connectTimeout(4)->timeout(15)->withOptions(['force_ip_resolve' => 'v4'])
+            ->retry(3, 300, fn (\Throwable $e) => self::neverLeft($e), throw: false);
+    }
+
+    /**
+     * A moment without internet or a slow address lookup: Razorpay was never
+     * reached, so asking again cannot do anything twice. An answer that did
+     * not come back is another matter and is not asked for again here.
+     */
+    private static function neverLeft(\Throwable $e): bool
+    {
+        return $e instanceof ConnectionException
+            && preg_match('/cURL error (6|7):|Resolving timed out|Connection timed out|Failed to connect|Could not resolve/i', $e->getMessage()) === 1;
     }
 
     private function read(Response $answer): Response

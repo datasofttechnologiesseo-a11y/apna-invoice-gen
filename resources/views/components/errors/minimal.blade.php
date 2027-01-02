@@ -52,7 +52,7 @@ Error {{ $code }}
                                 ['pages.gst-calculator', 'GST calculator'],
                                 ['pages.gst-invoice-format', 'GST invoice format'],
                                 ['blog.index', 'Blog'],
-                                ['pages.faq', 'FAQ'],
+                                ['pages.contact', 'Contact us'],
                             ] as [$route, $label])
                                 @if (Route::has($route))
                                     <li><a href="{{ route($route) }}" class="inline-flex items-center min-h-[40px] text-brand-700 hover:text-brand-800 hover:underline underline-offset-2">{{ $label }}</a></li>

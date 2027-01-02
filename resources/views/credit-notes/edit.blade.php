@@ -28,7 +28,7 @@
             <div class="p-4 bg-brand-50 border border-brand-200 rounded-xl text-sm text-brand-900">
                 <div class="font-semibold">Section 34 of the CGST Act</div>
                 <p class="mt-1 leading-relaxed">
-                    For goods returned, an overcharged rate or a post-sale discount. It reduces what is receivable on this invoice and is reported in GSTR-1 for the month it is issued.
+                    For goods returned, an overcharged rate or a discount after the sale. Reported in GSTR-1 for the month it is issued.
                 </p>
             </div>
 

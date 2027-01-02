@@ -15,17 +15,17 @@ const SLIDES = [
   {
     image: require('@/assets/images/onboarding-create.jpg'),
     title: 'GST invoices from your phone',
-    body: 'Pick a customer, add items, done. CGST, SGST or IGST is worked out for you. Your CA sees the same invoice on the web.',
+    body: 'Pick a customer and add items. CGST, SGST or IGST is worked out for you.',
   },
   {
     image: require('@/assets/images/onboarding-share.jpg'),
     title: 'Share on WhatsApp, get paid by UPI',
-    body: 'Send the PDF or a link in one tap. Your UPI details print on the bill, and reminders go out when a payment is late.',
+    body: 'Send the PDF or a link in one tap, with your UPI QR on the bill.',
   },
   {
     image: require('@/assets/images/onboarding-reports.jpg'),
     title: 'GSTR-1, 3B and P&L ready for your CA',
-    body: 'Month-end in two taps. Your data is backed up and works on apnainvoice.com too.',
+    body: 'Month-end reports from the bills you have made.',
   },
 ];
 

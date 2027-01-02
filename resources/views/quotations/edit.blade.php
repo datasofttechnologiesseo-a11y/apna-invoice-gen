@@ -78,7 +78,7 @@
                 @endif
                 @if ($quotation->docType() === 'proforma')
                     <p class="rounded-xl bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900">
-                        A proforma invoice asks for payment before you supply. It is not a tax invoice and is not reported in GST returns. Convert it to an invoice when you supply. If a customer pays for services before you supply them, record it under Advances received so the GST on the advance is reported.
+                        A proforma invoice is not a tax invoice and is not reported in GST returns. Convert it to an invoice when you supply. If a customer pays for services before you supply them, record it under Advances received so the GST on the advance is reported.
                     </p>
                 @elseif ($isChallan)
                     <p class="rounded-xl bg-brand-50 ring-1 ring-brand-200 px-4 py-3 text-sm text-brand-900">

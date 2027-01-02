@@ -82,12 +82,12 @@ class SearchEverythingTest extends TestCase
     public function test_every_website_search_result_opens(): void
     {
         $entries = $this->getJson('/search/site.json')->assertOk()->json();
-        $this->assertGreaterThan(60, count($entries));
+        $this->assertGreaterThan(40, count($entries));
 
-        $faq = $this->get('/faq')->getContent();
+        $home = $this->get('/')->getContent();
         foreach (collect($entries)->pluck('url')->unique() as $url) {
-            if (str_starts_with($url, '/faq#')) {
-                $this->assertStringContainsString('id="' . substr($url, 5) . '"', $faq);
+            if (str_starts_with($url, '/#')) {
+                $this->assertStringContainsString('id="' . substr($url, 2) . '"', $home);
             } else {
                 $this->get($url)->assertOk();
             }
@@ -98,7 +98,7 @@ class SearchEverythingTest extends TestCase
 
     public function test_the_website_search_is_on_every_page_and_kept_out_of_google(): void
     {
-        foreach (['/', '/pricing', '/blog', '/faq'] as $url) {
+        foreach (['/', '/pricing', '/blog', '/about'] as $url) {
             $this->get($url)->assertOk()->assertSee('aria-label="Search Apna Invoice"', false);
         }
         $this->get('/search?q=eway')->assertOk()->assertSee('noindex', false)->assertSee('value="eway"', false);

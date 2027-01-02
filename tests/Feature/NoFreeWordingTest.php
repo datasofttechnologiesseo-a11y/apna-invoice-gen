@@ -42,7 +42,7 @@ class NoFreeWordingTest extends TestCase
     public static function publicPages(): array
     {
         return array_map(fn ($p) => [$p], [
-            '/', '/pricing', '/features', '/how-to-use', '/faq', '/about', '/contact', '/press',
+            '/', '/pricing', '/features', '/how-to-use', '/about', '/contact', '/press',
             '/start', '/start?for=shop', '/start?for=ca', '/gst-calculator', '/gst-calculator/embed',
             '/gst-invoice-format', '/billing-software', '/cash-memo-format', '/gst-credit-note-format',
             '/gst-changes', '/delivery-challan-format', '/proforma-invoice-format', '/bill-of-supply-format', '/quotation-format',
@@ -148,8 +148,6 @@ class NoFreeWordingTest extends TestCase
         foreach ([config('seo.title_suffix'), config('seo.description'), file_get_contents(public_path('manifest.json'))] as $text) {
             $this->assertSame(0, preg_match(self::WORD, (string) $text), $text);
         }
-        foreach (config('faqs.groups', config('faqs')) as $group) {
-            $this->assertSame(0, preg_match(self::WORD, json_encode($group)), 'FAQ');
-        }
+        $this->assertSame(0, preg_match(self::WORD, json_encode(config('faqs.general'))), 'FAQ');
     }
 }

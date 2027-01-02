@@ -339,7 +339,7 @@ class AdminAndMiscRoutesTest extends TestCase
     public static function marketingPages(): array
     {
         return array_combine($p = [
-            'about', 'faq', 'features', 'how-to-use', 'pricing', 'privacy', 'terms', 'refund', 'cookies',
+            'about', 'features', 'how-to-use', 'pricing', 'privacy', 'terms', 'refund', 'cookies',
             'security', 'press', 'billing-software', 'gst-invoice-format', 'credit-note-format', 'cash-memo-format',
         ], array_map(fn ($n) => [$n], $p));
     }

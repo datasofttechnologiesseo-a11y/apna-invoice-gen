@@ -14,12 +14,12 @@ class OneContactEmailTest extends TestCase
 
     public function test_every_public_page_shows_only_the_one_address(): void
     {
-        foreach (['/', '/pricing', '/features', '/how-to-use', '/faq', '/about', '/contact', '/press', '/start', '/login', '/register', '/terms', '/privacy', '/refund', '/cookies', '/security'] as $path) {
+        foreach (['/', '/pricing', '/features', '/how-to-use', '/about', '/contact', '/press', '/start', '/login', '/register', '/terms', '/privacy', '/refund', '/cookies', '/security'] as $path) {
             $html = $this->get($path)->assertOk()->getContent();
             preg_match_all('/[\w.+-]+@(?:datasofttechnologies|apnainvoice)\.com/i', $html, $m);
             $this->assertSame([], array_values(array_diff(array_unique($m[0]), [self::EMAIL])), $path);
         }
-        foreach (['/contact', '/faq', '/about', '/privacy', '/security', '/terms', '/refund', '/press'] as $path) {
+        foreach (['/contact', '/about', '/privacy', '/security', '/terms', '/refund', '/press'] as $path) {
             $this->get($path)->assertSee('mailto:' . self::EMAIL, false);
         }
     }
