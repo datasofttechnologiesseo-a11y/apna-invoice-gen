@@ -97,7 +97,7 @@ function Body({ id, d }: { id: number; d: EwayBill }) {
           steps={[
             'Save this file on a computer: share it to your email or WhatsApp.',
             'Log in on ewaybillgst.gov.in, open E-Waybill, then Generate Bulk, and upload it.',
-            'Copy the 12 digit number it gives into the box below.',
+            'Copy the e-way bill number it gives into the box below.',
           ]}
         />
         <Button label="Share e-way bill file" icon="share-outline" kind="accent" size="md" disabled={!d.ready} loading={busy} onPress={file} />
@@ -106,7 +106,7 @@ function Body({ id, d }: { id: number; d: EwayBill }) {
 
       <Card>
         <AppText variant="h3" accessibilityRole="header">3. E-way bill number</AppText>
-        <TextField label="12 digit number" value={no} onChangeText={setNo} keyboardType="number-pad" maxLength={14} error={ne.eway_bill_number} />
+        <TextField label="E-way bill number, 14 or 12 digits" value={no} onChangeText={setNo} keyboardType="number-pad" maxLength={20} error={ne.eway_bill_number} />
         <DateField label="Made on" value={on} onChange={setOn} max={today()} error={ne.eway_bill_date} />
         <DateField label="Valid until" optional value={until} onChange={setUntil} min={on || undefined} error={ne.eway_bill_valid_until} />
         {number.error ? <AppText variant="small" color={colors.redText}>{number.error.message}</AppText> : null}
