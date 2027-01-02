@@ -58,7 +58,7 @@
                         @endauth
                         <a href="#how-it-works" class="inline-flex min-h-[50px] items-center rounded-lg px-5 font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">See how it works</a>
                     </div>
-                    @guest<p class="mt-3 text-sm text-brand-50">No card required. Sign-up takes about a minute.</p>@endguest
+                    @guest<p class="mt-3 text-sm text-brand-50">No card required.</p>@endguest
                 </div>
                 <div class="lg:col-span-7">
                     <div @class(['relative', 'pb-8 pr-[9%]' => $phone])>
@@ -82,7 +82,6 @@
             </li>
         @endforeach
     </ul>
-    <p class="mt-4 text-sm text-gray-500">Screens from a sample business, Sharma Electricals in Pune.</p>
 
     {{-- The steps, each marked with where it happens. --}}
     <section id="how-it-works" aria-labelledby="steps-title" class="scroll-mt-20 pt-10 md:pt-14">
@@ -177,7 +176,6 @@
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h2 id="faq-title" class="{{ $h2 }}">Common questions</h2>
-                <p class="mt-3 leading-relaxed text-gray-600">Something else on your mind? Ask our team in Hindi or English.</p>
             </div>
             @if ($wa)
                 <a href="{{ $wa }}?text={{ rawurlencode('Hello, I have a question about ' . $page['nav'] . ' in Apna Invoice.') }}" target="_blank" rel="noopener"

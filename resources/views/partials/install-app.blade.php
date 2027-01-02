@@ -1,6 +1,6 @@
 {{--
-    "Install Apna Invoice" bar for phones and tablets, on the public site and
-    in the app. Apna Invoice is an installable web app (public/manifest.json
+    "Install Apna Invoice" bar for phones and tablets, on the home page only
+    (owner, 2 Jan 2027: nowhere else but the home page and the header). Apna Invoice is an installable web app (public/manifest.json
     + public/service-worker.js): installed, it opens from the home screen in
     its own window, like an app from the Play Store.
 
@@ -9,7 +9,7 @@
       browser's own install dialog.
     - iPhone and iPad (Safari): there is no install prompt, so Install shows
       the two steps: Share, then Add to Home Screen.
-    - Computers have the Install app button in the header and the menu
+    - Computers have the Install app button in the header
       instead (x-install-link).
     - Never shown when already opened as the installed app, on desktop
       (lg and up), while the cookie banner is still waiting for an answer,
@@ -19,12 +19,7 @@
      x-transition:enter="transition ease-out duration-300"
      x-transition:enter-start="opacity-0 translate-y-4"
      x-transition:enter-end="opacity-100 translate-y-0"
-     {{-- In the app the phone tab bar holds the bottom edge: sit just above it. --}}
-     @class([
-         'lg:hidden fixed inset-x-0 z-40 p-3 pointer-events-none',
-         'bottom-[calc(4rem+env(safe-area-inset-bottom))]' => ! empty($aboveTabBar),
-         'bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]' => empty($aboveTabBar),
-     ])
+     class="lg:hidden fixed inset-x-0 bottom-0 z-40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none"
      role="region" aria-label="Install Apna Invoice">
     <div class="pointer-events-auto mx-auto max-w-md bg-white rounded-xl shadow-2xl ring-1 ring-gray-200 p-3">
         <div class="flex items-center gap-3">

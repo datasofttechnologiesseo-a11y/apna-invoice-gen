@@ -13,11 +13,13 @@ export type TextFieldProps = TextInputProps & {
   hint?: string;
   prefix?: ReactNode;
   suffix?: ReactNode;
+  /** Shows a red star after the label. */
+  required?: boolean;
 };
 
 /** Labelled input with the server's 422 message shown underneath. */
 export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField(
-  { label, error, hint, prefix, suffix, style, onFocus, onBlur, autoFocus, secureTextEntry, ...rest },
+  { label, error, hint, prefix, suffix, required, style, onFocus, onBlur, autoFocus, secureTextEntry, ...rest },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
@@ -38,6 +40,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
     <View style={styles.wrap}>
       <AppText variant="label" color={colors.textBody}>
         {label}
+        {required ? <AppText variant="label" color={colors.redText}> *</AppText> : null}
       </AppText>
       {/* Focus shows as a border colour only. Never toggle shadow/elevation here: on
           Android (Fabric) that rebuilds this view, the input loses focus, and typing
@@ -46,7 +49,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
         {prefix}
         <TextInput
           ref={setRef}
-          accessibilityLabel={label}
+          accessibilityLabel={required ? `${label}, required` : label}
           placeholderTextColor="#8A94A6"
           style={[styles.input, style]}
           onFocus={(e) => {

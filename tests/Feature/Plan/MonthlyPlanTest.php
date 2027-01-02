@@ -404,7 +404,7 @@ class MonthlyPlanTest extends TestCase
         auth()->logout();
         foreach (['2026-12-31 20:00:00', '2027-01-05 10:00:00'] as $now) {
             $this->travelTo($now);
-            foreach (['/', '/start', '/pricing', '/register', '/faq', '/terms', '/how-to-use', '/features'] as $url) {
+            foreach (['/', '/start', '/pricing', '/register', '/terms', '/how-to-use', '/features'] as $url) {
                 $html = html_entity_decode(strip_tags($this->get($url)->assertOk()->content()));
                 $this->assertDoesNotMatchRegularExpression('/register(ed)? (by|up to|before)|pay nothing until|31 March 2027|1 April 2027/i', $html, $url);
             }

@@ -6,34 +6,34 @@
     <style>
         @page { margin: 14mm 14mm; }
         * { box-sizing: border-box; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; line-height: 1.55; color: #23262f; margin: 0; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 13px; line-height: 1.5; color: #23262f; margin: 0; }
 
         .head { border-bottom: 3px solid #167c88; padding-bottom: 9px; margin-bottom: 14px; }
-        .kicker { font-size: 8px; letter-spacing: 2.5px; text-transform: uppercase; color: #b45309; font-weight: bold; }
-        h1 { font-size: 24px; color: #114e55; margin: 6px 0 3px; letter-spacing: -0.4px; }
-        .sub { font-size: 11px; color: #6b7280; }
+        .kicker { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: #b45309; font-weight: bold; }
+        h1 { font-size: 28px; color: #114e55; margin: 6px 0 3px; letter-spacing: -0.4px; }
+        .sub { font-size: 13px; color: #6b7280; }
 
         table.steps { width: 100%; border-collapse: collapse; }
-        table.steps td { vertical-align: top; padding: 0 0 13px; }
+        table.steps td { vertical-align: top; padding: 0 0 17px; }
         td.n {
-            width: 26px; font-size: 15px; font-weight: bold; color: #167c88;
+            width: 30px; font-size: 18px; font-weight: bold; color: #167c88;
         }
-        .st { font-size: 12px; font-weight: bold; color: #114e55; margin-bottom: 2px; }
-        .sd { font-size: 10.5px; color: #374151; }
+        .st { font-size: 15px; font-weight: bold; color: #114e55; margin-bottom: 2px; }
+        .sd { font-size: 13px; color: #374151; }
 
         table.split { width: 100%; border-collapse: collapse; margin: 4px 0 12px; }
         table.split thead th {
             background: #114e55; color: #fff; text-align: left;
-            padding: 5px 7px; font-size: 8px; text-transform: uppercase; letter-spacing: 0.5px;
+            padding: 8px 10px; font-size: 12px;
         }
-        table.split tbody td { padding: 5px 7px; border-bottom: 1px solid #e5e7eb; font-size: 10px; }
+        table.split tbody td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; font-size: 13px; }
 
         table.help { width: 100%; border-collapse: collapse; margin-top: 4px; }
         table.help td {
-            background: #e7f6ef; border-left: 3px solid #15803d;
-            padding: 8px 10px; font-size: 10px;
+            background: #eef8f9;
+            padding: 11px 12px; font-size: 13px;
         }
-        .foot { margin-top: 12px; font-size: 8.5px; color: #6b7280; text-align: center; }
+        .foot { margin-top: 14px; font-size: 11px; color: #6b7280; text-align: center; }
     </style>
 </head>
 <body>

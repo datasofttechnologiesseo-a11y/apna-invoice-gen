@@ -45,10 +45,10 @@ class ProductPolishTest extends TestCase
         $this->get(route('dashboard'))->assertOk()->assertDontSee('January: ₹');
     }
 
-    public function test_the_sign_up_form_asks_for_news_by_email_and_whatsapp_separately(): void
+    public function test_the_sign_up_form_asks_for_the_four_policies_and_nothing_optional(): void
     {
         foreach (['/', '/register'] as $page) {
-            $this->get($page)->assertOk()->assertSee('name="marketing_opt_in"', false)->assertSee('name="whatsapp_opt_in"', false)->assertSee('name="password_confirmation"', false);
+            $this->get($page)->assertOk()->assertDontSee('marketing_opt_in', false)->assertDontSee('whatsapp_opt_in', false)->assertSee(route('pages.cookies'), false)->assertSee('name="terms_accepted"', false)->assertSee('name="password_confirmation"', false);
         }
     }
 }

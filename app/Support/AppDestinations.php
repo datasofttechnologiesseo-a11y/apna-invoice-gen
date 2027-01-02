@@ -86,7 +86,6 @@ class AppDestinations
             ['Download data for your CA', 'Reports', 'reports.index', [], 'ca accountant excel xml export vouchers tax data', false],
 
             ['Watch the tutorial video', 'Help', 'help', ['#' => 'video'], 'tutorial video youtube hindi watch learn how to use demo sikhe training', false],
-            ['Install the app', 'Help', 'pages.install', [], 'install app download mobile phone android iphone desktop windows mac home screen', false],
             ['How to make an invoice', 'Help', 'help', ['#' => 'invoice'], 'create invoice bill first banaye steps learn guide', false],
             ['How to edit, cancel or share an invoice', 'Help', 'help', ['#' => 'finalize'], 'edit cancel delete share whatsapp email print download pdf issue credit note', false],
             ['How to make an e-way bill', 'Help', 'help', ['#' => 'finalize'], 'e-way eway ewaybill bill transport vehicle json goods movement', false],

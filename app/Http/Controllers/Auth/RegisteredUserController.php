@@ -73,8 +73,11 @@ class RegisteredUserController extends Controller
             'referral_code' => AccountCreator::codeRules(),
             'cf-turnstile-response' => ['nullable', 'string', new TurnstileValid($request->ip())],
         ], [
-            'terms_accepted.accepted' => 'Accept the Terms of Service, Privacy Policy and Refund Policy to continue.',
+            'terms_accepted.accepted' => 'Accept the Terms and policies to continue.',
+            'name.required' => 'Enter your full name.',
+            'email.required' => 'Enter your email address.',
             'phone.required' => 'Enter your mobile number.',
+            'password.required' => 'Choose a password.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
             'referral_code.exists' => AccountCreator::UNKNOWN_CODE,
         ]);
@@ -171,7 +174,7 @@ class RegisteredUserController extends Controller
         ], [
             'phone.required' => 'Enter your mobile number.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
-            'terms_accepted.accepted' => 'Accept the Terms of Service, Privacy Policy and Refund Policy to continue.',
+            'terms_accepted.accepted' => 'Accept the Terms and policies to continue.',
             'referral_code.exists' => AccountCreator::UNKNOWN_CODE,
         ]);
 

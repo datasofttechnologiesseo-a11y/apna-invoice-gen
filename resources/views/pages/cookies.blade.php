@@ -3,7 +3,7 @@
     eyebrow="Preferences"
     lead="Control which cookies Apna Invoice uses. Essential cookies are always on because the product can't function without them."
     description="Manage your Apna Invoice cookie preferences: essential, analytics and marketing. Your choice is stored in your browser and applied across the site."
-    keywords="Apna Invoice cookies, cookie preferences India, GDPR cookies, DPDP cookies, SaaS cookie settings"
+    keywords="Apna Invoice cookie policy, cookie settings"
     type="article"
     :legal="true">
 
@@ -36,11 +36,10 @@
                     <p class="mt-1 text-[15px] text-gray-600 leading-relaxed">Helps us understand which features are used so we can improve the product. Aggregated, never sold.</p>
                 </div>
                 <button type="button" @click="prefs.analytics = !prefs.analytics"
-                    role="switch" :aria-checked="prefs.analytics ? 'true' : 'false'"
+                    role="switch" aria-checked="false" :aria-checked="prefs.analytics ? 'true' : 'false'"
                     aria-label="Analytics cookies"
-                    :class="prefs.analytics ? 'bg-brand-600' : 'bg-gray-300'"
-                    class="inline-flex items-center h-6 w-11 rounded-full transition flex-shrink-0">
-                    <span :class="prefs.analytics ? 'ml-5' : 'ml-0.5'" class="h-5 w-5 rounded-full bg-white shadow transition-all"></span>
+                    class="group bg-gray-300 aria-checked:bg-brand-600 inline-flex items-center h-6 w-11 rounded-full transition flex-shrink-0">
+                    <span class="ml-0.5 group-aria-checked:ml-[22px] h-5 w-5 rounded-full bg-white shadow transition-all"></span>
                 </button>
             </div>
         </div>
@@ -52,11 +51,10 @@
                     <p class="mt-1 text-[15px] text-gray-600 leading-relaxed">Measure the effectiveness of campaigns and show relevant content on other sites.</p>
                 </div>
                 <button type="button" @click="prefs.marketing = !prefs.marketing"
-                    role="switch" :aria-checked="prefs.marketing ? 'true' : 'false'"
+                    role="switch" aria-checked="false" :aria-checked="prefs.marketing ? 'true' : 'false'"
                     aria-label="Marketing cookies"
-                    :class="prefs.marketing ? 'bg-brand-600' : 'bg-gray-300'"
-                    class="inline-flex items-center h-6 w-11 rounded-full transition flex-shrink-0">
-                    <span :class="prefs.marketing ? 'ml-5' : 'ml-0.5'" class="h-5 w-5 rounded-full bg-white shadow transition-all"></span>
+                    class="group bg-gray-300 aria-checked:bg-brand-600 inline-flex items-center h-6 w-11 rounded-full transition flex-shrink-0">
+                    <span class="ml-0.5 group-aria-checked:ml-[22px] h-5 w-5 rounded-full bg-white shadow transition-all"></span>
                 </button>
             </div>
         </div>
@@ -74,8 +72,8 @@
         <li><strong>Session cookies</strong> (essential): keep you logged in.</li>
         <li><strong>XSRF-TOKEN</strong> (essential): protects against cross-site request forgery.</li>
         <li><strong>Pages and entries kept on your device</strong> (essential): so you can bill without internet. The pages are removed when you log out. Entries not sent yet stay until they are sent or you delete them.</li>
-        <li><strong>Product analytics</strong> (optional): anonymous feature-usage metrics.</li>
-        <li><strong>Marketing</strong> (optional): ad measurement pixels for campaigns.</li>
+        <li><strong>Google Analytics</strong> (optional): which pages and features are used.</li>
+        <li><strong>Google Ads</strong> (optional): which of our ads brought people here.</li>
         <li><strong>YouTube</strong> (only if you play it): the video tutorial loads from YouTube when you tap play, and YouTube may then store its own data in your browser.</li>
     </ul>
 
@@ -91,7 +89,8 @@
                 saved: false,
                 load() {
                     try {
-                        const raw = localStorage.getItem('cookiePrefs');
+                        // A choice made under an older policy is asked again, so it is not shown as chosen.
+                        const raw = localStorage.getItem('cookiePrefsVersion') === @js(\App\Support\PolicyVersion::COOKIES) && localStorage.getItem('cookiePrefs');
                         if (raw) this.prefs = { ...this.prefs, ...JSON.parse(raw) };
                     } catch (e) { /* ignore */ }
                 },

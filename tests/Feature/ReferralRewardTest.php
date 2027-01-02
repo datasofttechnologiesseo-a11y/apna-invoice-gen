@@ -180,9 +180,11 @@ class ReferralRewardTest extends TestCase
 
     public function test_every_page_states_the_new_offer_and_none_the_old_one(): void
     {
-        foreach (['/', '/pricing', '/faq', '/terms'] as $url) {
+        foreach (['/', '/pricing', '/terms'] as $url) {
             $text = html_entity_decode(strip_tags($this->get($url)->assertOk()->getContent()), ENT_QUOTES);
-            $this->assertMatchesRegularExpression('/10 (friends|people).{0,260}(1|one) month/s', $text, $url);
+            if ($url !== '/') { // the home page is kept short and leaves it to Pricing
+                $this->assertMatchesRegularExpression('/10 (friends|people).{0,260}(1|one) month/s', $text, $url);
+            }
             $this->assertDoesNotMatchRegularExpression('/1% off|never pay (a subscription|the monthly) fee|One friend is enough/i', $text, $url);
         }
         foreach (['referrals.index', 'help', 'settings.index'] as $route) {

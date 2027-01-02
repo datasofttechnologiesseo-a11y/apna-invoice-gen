@@ -14,7 +14,7 @@
         <div>
             <p lang="hi" class="text-sm font-semibold text-accent-300">आज ही शुरू करें</p>
             <h2 id="lp-final-title" class="mt-2 font-display text-balance text-[2.1rem] font-extrabold leading-[1.12] tracking-tight sm:text-[3rem]">Start billing with Apna Invoice</h2>
-            <p class="mt-5 max-w-lg text-lg leading-relaxed text-brand-50">No card required to sign up. Your business name and state are enough to issue the first GST invoice.</p>
+            <p class="mt-5 max-w-lg text-lg leading-relaxed text-brand-50">Your business name and state are enough to make the first GST invoice.</p>
             @if ($whatsapp)
                 <a href="{{ $whatsapp }}?text={{ rawurlencode('Hello, I have a question about Apna Invoice.') }}" target="_blank" rel="noopener"
                    class="mt-6 inline-flex min-h-[44px] items-center gap-2.5 rounded-lg bg-white/10 px-4 font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">

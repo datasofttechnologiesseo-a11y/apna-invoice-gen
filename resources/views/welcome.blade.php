@@ -1,6 +1,5 @@
 @php
-    // One list for the home page and /faq (config/faqs.php), so the two
-    // cannot drift apart again.
+    // config/faqs.php; the site search reads the same list.
     $faqs = config('faqs.general');
 
     $schema = \App\Support\BrandSchema::class;
@@ -9,7 +8,7 @@
     $description = 'GST billing software for India. GST invoices with UPI QR, WhatsApp share, e-invoice and e-way bill files, and GSTR-1 JSON for the GST portal.';
 
     // The brand nodes come from BrandSchema, the one description of each.
-    // FAQPage is on /faq and HowTo on /how-to-use, the pages that own them.
+    // HowTo is on /how-to-use, the page that owns it.
     $jsonLd = [
         $schema::organization(),
         $schema::website(),
@@ -31,6 +30,16 @@
             'publisher' => $schema::ref('organization'),
         ],
         $schema::featureList(),
+        [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            '@id' => $home . '#faq',
+            'mainEntity' => array_map(fn ($f) => [
+                '@type' => 'Question',
+                'name' => $f['q'],
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']],
+            ], $faqs),
+        ],
     ];
 @endphp
 <!DOCTYPE html>
@@ -93,29 +102,23 @@
      partials/landing. Ad and campaign tags on the URL are kept server-side
      (CaptureAttribution), so the form needs nothing extra for them. --}}
 @include('partials.landing.hero', ['formPrefix' => 'home-'])
-@include('partials.landing.india')
 @include('partials.landing.audience')
 @include('partials.landing.devices')
 @include('partials.landing.usp')
 @include('partials.landing.features-grid')
-@include('partials.landing.compare')
 @include('partials.landing.included')
 @include('partials.landing.steps')
 
-{{-- FAQ, from config/faqs.php (the same list /faq marks up as FAQPage),
-     with the latest articles below it. --}}
+{{-- Questions, from config/faqs.php, with the latest articles below them. --}}
 <section id="faq" class="scroll-mt-20 border-t border-gray-200 bg-gray-50">
     <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14 lg:px-8 lg:py-16">
-        <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-            <x-section-head title="Frequently asked questions" lead="What business owners and CAs ask before they start." />
-            <a href="{{ route('pages.faq') }}" class="{{ $textLink }} text-sm">All questions{!! $arrow !!}</a>
-        </div>
-        <x-faq-columns :items="collect($faqs)->map(fn ($f) => [$f['q'], $f['a']])" :lines="true" class="mt-8" />
+        <x-section-head title="Frequently asked questions" lead="What business owners and CAs ask before they start." />
+        <x-faq-columns :items="collect($faqs)->map(fn ($f) => [$f['q'], $f['a'], \App\Support\SiteSearch::faqId($f['q'])])" :lines="true" class="mt-8" />
 
         @if ($featuredPosts->isNotEmpty())
             <div class="mt-12 flex items-center justify-between gap-4 border-t border-gray-200 pt-8">
                 <h3 class="font-display text-xl font-bold text-gray-900">From the blog</h3>
-                <a href="{{ route('blog.index') }}" class="{{ $textLink }} text-sm">All articles{!! $arrow !!}</a>
+                <a href="{{ route('blog.index') }}" class="{{ $textLink }} text-sm py-3 -my-3">All articles{!! $arrow !!}</a>
             </div>
             <ul class="fill-3 mt-5 gap-4">
                 @foreach ($featuredPosts as $fp)

@@ -28,13 +28,6 @@
         ['chat', 'from-brand-600 to-brand-800', 'Send it, get paid by UPI', 'Share on WhatsApp or email, with a UPI QR on the bill.'],
         ['upload', 'from-brand-600 to-brand-800', 'GST returns made easier', 'GSTR-1 file, GSTR-2B match and GSTR-3B figures.'],
     ];
-    // What a new user is told before signing up. [icon path or 'flag', title, text]
-    $promises = [
-        ['M9 12l2 2 4-4m1.6-8H7.4A2.4 2.4 0 005 6.4V21l3-1.5L10 21l2-1.5L14 21l2-1.5 3 1.5V6.4A2.4 2.4 0 0016.6 4z', config('billing.included_invoices') . ' invoices', 'to start with'],
-        ['M3 10h18M7 15h3M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z', 'No card', 'needed to sign up'],
-        ['M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4', 'Your data', 'yours to download'],
-        ['flag', 'Made in India', 'for Indian GST rules'],
-    ];
     // The end of the headline in brand colour, where it is the usual one.
     $h1End = str_ends_with($h1, 'Indian businesses') ? 'Indian businesses' : '';
     $icons = [
@@ -107,7 +100,7 @@
             </div>
         </div>
 
-        {{-- Points and trust line --}}
+        {{-- Points --}}
         <div class="min-[900px]:col-span-7 min-[900px]:row-start-2 min-[900px]:flex min-[900px]:flex-col">
             <ul class="grid flex-1 gap-3 sm:auto-rows-fr sm:grid-cols-2 sm:gap-4">
                 @foreach ($points as [$icon, $tint, $title, $point])
@@ -122,26 +115,9 @@
                     </li>
                 @endforeach
             </ul>
-            <ul class="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 rounded-2xl bg-gradient-to-r from-brand-800 to-brand-950 p-4 text-white shadow-lg shadow-brand-900/20 sm:px-5" aria-label="What you get">
-                @foreach ($promises as [$icon, $title, $text])
-                    <li class="flex items-center gap-2.5">
-                        @if ($icon === 'flag')
-                            <span class="flex h-4 w-6 shrink-0 flex-col overflow-hidden rounded-[2px]" aria-hidden="true">
-                                <span class="flex-1 bg-[#FF9933]"></span><span class="flex-1 bg-white"></span><span class="flex-1 bg-[#138808]"></span>
-                            </span>
-                        @else
-                            <svg class="h-6 w-6 shrink-0 text-accent-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
-                        @endif
-                        <span class="min-w-0 leading-tight">
-                            <span class="block text-[15px] font-bold">{{ $title }}</span>
-                            <span class="mt-0.5 block text-[13px] text-brand-50">{{ $text }}</span>
-                        </span>
-                    </li>
-                @endforeach
-            </ul>
             <a href="{{ route('pages.how-to-use') }}#video" class="group mt-4 flex items-center gap-4 rounded-2xl bg-white p-3 shadow-md shadow-brand-900/5 ring-1 ring-gray-900/10 transition hover:shadow-lg hover:ring-brand-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
                 <span class="relative flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-950" aria-hidden="true">
-                    <img src="{{ asset('brand/screens/dashboard-2x.webp') . '?v=' . @filemtime(public_path('brand/screens/dashboard-2x.webp')) }}" alt="" width="1280" height="800" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover object-left-top opacity-40">
+                    <picture class="contents"><source media="(max-width: 640px)" type="image/webp" srcset="{{ asset('brand/screens/dashboard.webp') . '?v=' . @filemtime(public_path('brand/screens/dashboard.webp')) }}"><img src="{{ asset('brand/screens/dashboard-2x.webp') . '?v=' . @filemtime(public_path('brand/screens/dashboard-2x.webp')) }}" alt="" width="1280" height="800" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover object-left-top opacity-40"></picture>
                     <span class="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#FF0000] text-white shadow-lg ring-4 ring-white/25 transition group-hover:scale-110 motion-reduce:transform-none"><svg class="ml-0.5 h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 001.52.85l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/></svg></span>
                 </span>
                 <span class="min-w-0">
@@ -165,7 +141,7 @@
                       class="absolute bottom-0 right-0 !w-[27%] sm:!w-[28%] !max-w-[220px]" />
 
             {{-- What happened to this sample bill. Decorative: the alt text above carries it. --}}
-            <div class="pointer-events-none absolute -left-3 top-[18%] hidden md:block motion-safe:animate-float" aria-hidden="true">
+            <div class="pointer-events-none absolute -left-3 top-[18%] hidden md:block" aria-hidden="true">
                 <div class="flex items-center gap-2.5 rounded-xl bg-white px-3.5 py-2.5 shadow-xl ring-1 ring-gray-900/10">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#25D366] text-white">
                         <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.27.49 1.7.63.72.23 1.37.2 1.88.12.58-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.45 9.45 0 01-4.82-1.32l-.35-.2-3.58.93.96-3.49-.23-.36A9.43 9.43 0 012.6 12C2.6 6.8 6.84 2.56 12.06 2.56c2.52 0 4.9.98 6.68 2.77a9.4 9.4 0 012.76 6.68c0 5.22-4.24 9.46-9.45 9.46"/></svg>
@@ -176,7 +152,7 @@
                     </span>
                 </div>
             </div>
-            <div class="pointer-events-none absolute -right-2 top-[6%] hidden md:block motion-safe:animate-float [animation-delay:1.5s]" aria-hidden="true">
+            <div class="pointer-events-none absolute -right-2 top-[6%] hidden md:block" aria-hidden="true">
                 <div class="flex items-center gap-2.5 rounded-xl bg-white px-3.5 py-2.5 shadow-xl ring-1 ring-gray-900/10">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-money-100 font-display text-sm font-extrabold text-money-800">₹</span>
                     <span class="text-left">
@@ -185,7 +161,7 @@
                     </span>
                 </div>
             </div>
-            <div class="pointer-events-none absolute bottom-[14%] left-[8%] hidden lg:block motion-safe:animate-float [animation-delay:3s]" aria-hidden="true">
+            <div class="pointer-events-none absolute bottom-[14%] left-[8%] hidden lg:block" aria-hidden="true">
                 <div class="flex items-center gap-2.5 rounded-xl bg-white px-3.5 py-2.5 shadow-xl ring-1 ring-gray-900/10">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-brand-800">
                         <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>

@@ -7,12 +7,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Apna Invoice can be installed from the browser, and every page says so. */
+/** Apna Invoice can be installed from the browser, offered in the website header and on the home page only. */
 class InstallAppTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_install_app_is_on_public_pages_and_in_the_signed_in_menu(): void
+    public function test_install_app_is_in_the_website_header_and_not_inside_the_app(): void
     {
         foreach (['/', '/pricing', '/blog', '/install'] as $url) {
             $html = $this->get($url)->assertOk()->assertSee('Install app')->content();
@@ -21,8 +21,7 @@ class InstallAppTest extends TestCase
         $user = User::factory()->create();
         $company = Company::factory()->recycle($user)->create();
         $user->forceFill(['active_company_id' => $company->id])->save();
-        $html = $this->actingAs($user->fresh())->get(route('dashboard'))->assertOk()->assertSee('data-install', false)->content();
-        $this->assertSame(1, substr_count($html, "addEventListener('beforeinstallprompt'"));
+        $this->actingAs($user->fresh())->get(route('dashboard'))->assertOk()->assertDontSee('data-install', false)->assertDontSee('Install app');
     }
 
     public function test_the_install_page_has_steps_for_each_device_and_is_listed(): void

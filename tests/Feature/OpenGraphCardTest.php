@@ -39,7 +39,6 @@ class OpenGraphCardTest extends TestCase
             'how to use'  => ['/how-to-use', 'og/how-to-use.png'],
             'install'     => ['/install', 'og/install.png'],
             'features'    => ['/features', 'og/features.png'],
-            'faq'         => ['/faq', 'og/faq.png'],
             'about'       => ['/about', 'og/about.png'],
             'contact'     => ['/contact', 'og/contact.png'],
             'blog'        => ['/blog', 'og/blog.png'],
@@ -83,7 +82,7 @@ class OpenGraphCardTest extends TestCase
 
     public function test_no_page_ever_points_at_a_card_that_is_missing(): void
     {
-        $uris = ['/', '/features', '/pricing', '/how-to-use', '/faq', '/about', '/contact',
+        $uris = ['/', '/features', '/pricing', '/how-to-use', '/about', '/contact',
             '/gst-calculator', '/gst-invoice-format', '/billing-software',
             '/cash-memo-format', '/gst-credit-note-format', '/blog'];
 

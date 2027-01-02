@@ -404,7 +404,7 @@ return [
                 ['Stock summary', 'Opening, in, out and closing quantity for any period, in Excel or PDF.'],
                 ['Cancelled bills', 'Cancel an invoice and its stock comes back. A draft never moves stock.'],
                 ['Goods and services', 'Track stock for goods only. Labour, fitting and other services are billed without it.'],
-                ['Barcode billing', 'Save the barcode with the item, then scan it with a USB scanner or the phone\'s camera to add it to a bill.'],
+                ['Barcode billing', 'Save the barcode with the item, then scan it with a USB or Bluetooth scanner to add it to a bill.'],
                 ['Units', 'Pieces, kilos, metres, boxes and the other units used in GST returns.'],
             ],
             'table' => null,

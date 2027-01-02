@@ -13,6 +13,7 @@ export const LINKS = {
   privacy: `${WEB_URL}/privacy`,
   terms: `${WEB_URL}/terms`,
   refund: `${WEB_URL}/refund`,
+  cookies: `${WEB_URL}/cookies`,
   contact: `${WEB_URL}/contact`,
   // Forwards to the current YouTube tutorial (config/tutorial.php on the website).
   tutorial: `${WEB_URL}/tutorial`,

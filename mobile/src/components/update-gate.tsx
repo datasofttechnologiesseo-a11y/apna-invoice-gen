@@ -76,7 +76,7 @@ export function UpdateGate() {
               ? 'Check your internet and try again. You can keep using the current version.'
               : phase === 'ready'
                 ? 'Restarting with the newest version…'
-                : 'Getting the latest improvements. Your data is safe and this takes a few seconds.'}
+                : 'This takes a few seconds.'}
           </AppText>
           {phase === 'downloading' ? (
             <View style={{ alignSelf: 'stretch', gap: 6 }}>

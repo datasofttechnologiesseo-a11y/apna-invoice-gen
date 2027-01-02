@@ -213,15 +213,6 @@
             @if ($lead)
                 <p class="mt-4 text-lg md:text-xl {{ $legal ? 'text-gray-600' : 'text-brand-50' }} leading-relaxed max-w-2xl">{{ $lead }}</p>
             @endif
-            @unless ($legal)
-                <ul class="mt-6 flex flex-wrap gap-2 text-sm font-semibold text-white" aria-label="About {{ config('seo.name') }}">
-                    @foreach (['No card to sign up', 'Made in India', 'Help by phone and WhatsApp'] as $chip)
-                        <li class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20">
-                            <svg class="h-4 w-4 text-accent-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>{{ $chip }}
-                        </li>
-                    @endforeach
-                </ul>
-            @endunless
         </div>
         @if ($art)
             <x-page-art :screen="$art[0]" :phone="$art[1] ?? null" class="mt-8 lg:col-span-5 lg:mt-0" />
@@ -271,7 +262,6 @@
                     @else
                         <div class="rounded-2xl bg-gradient-to-br from-brand-800 to-brand-950 p-5 text-white shadow-lg">
                             <p class="font-display text-lg font-bold leading-snug">GST billing for Indian businesses</p>
-                            <p class="mt-1.5 text-sm text-brand-50 leading-relaxed">Invoices, purchases, stock and GST returns for your business. No card required to sign up.</p>
                             @auth
                                 <a href="{{ route('dashboard') }}" class="mt-4 flex items-center justify-center min-h-[44px] rounded-lg bg-accent-500 hover:bg-accent-400 text-accent-950 font-bold transition-colors">Go to dashboard</a>
                             @else
@@ -310,7 +300,6 @@
 <x-site-footer />
 
 @include('partials.cookie-banner')
-@unless (request()->routeIs('pages.install')) @include('partials.install-app') @endunless
 @stack('scripts')
 
 </body>

@@ -12,7 +12,4 @@
         <span class="text-balance">{{ auth()->check() ? 'Make a new GST invoice' : 'Make your first GST invoice free' }}</span>
         <svg class="h-6 w-6 shrink-0 transition group-hover:translate-x-1 motion-reduce:transform-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
     </a>
-    @guest
-        <p class="mt-3 text-sm text-brand-50">No card required. First {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations included.</p>
-    @endguest
 </div>

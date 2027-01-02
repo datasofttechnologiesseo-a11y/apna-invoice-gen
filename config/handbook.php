@@ -22,52 +22,59 @@ $billing = require __DIR__ . '/billing.php';
 
 return [
 
-    'version' => '1.2',
-    'updated' => '2026-12-25',
+    'version' => '1.3',
+    'updated' => '2027-01-02',
 
     'quick_start' => [
         'title' => 'Quick start',
-        'subtitle' => 'Your first GST invoice, in five steps',
+        'subtitle' => 'Your first GST invoice in five steps',
         'steps' => [
             [
                 'title' => 'Create your account',
-                'text' => 'Enter your name, mobile number and email. We send a 6-digit code to your email. Type it in to finish. No card required to sign up.',
+                'text' => 'Enter your name, mobile number, email and a password, or continue with Google. Type the 6-digit code we send to your email. No card required.',
             ],
             [
                 'title' => 'Add your business',
-                'text' => 'Only two things are needed: your business name and your state. If you have a GSTIN, type it and your state is filled in automatically. Everything else can wait.',
+                'text' => 'Enter the business name and state. If you have a GSTIN, type it and the state fills in from it. Logo, bank and UPI details can be added later.',
             ],
             [
                 'title' => 'Add your customer',
-                'text' => 'Name and state are enough. Add their GSTIN only if they are GST-registered. You can add a customer while making the invoice, without leaving the page.',
+                'text' => 'Name and state are enough. Add the GSTIN if the customer is registered. You can also add a customer from the invoice itself.',
             ],
             [
                 'title' => 'Enter what you sold',
-                'text' => 'Description, HSN or SAC code, quantity, rate and GST rate. The tax is calculated for you: CGST and SGST inside your state, IGST for another state.',
+                'text' => 'Item, HSN or SAC code, quantity, rate and GST rate. Or press Speak the bill and say it. CGST and SGST, or IGST, are worked out for you.',
             ],
             [
                 'title' => 'Issue and send',
-                'text' => 'Click Issue. The bill gets a permanent number and locks. Download the PDF, or send it on WhatsApp in one tap.',
+                'text' => 'Press Save and issue, then Issue invoice. The bill gets its number. Send it on WhatsApp or email, or print it.',
             ],
         ],
-        'footer' => 'Stuck at any step? Message us on WhatsApp and we will help you set up.',
+        'footer' => 'Stuck at a step? Message us on WhatsApp and we will help you set up.',
     ],
 
     'chapters' => [
 
         [
-            'title' => 'What this software does',
+            'title' => 'What Apna Invoice does',
             'blocks' => [
-                ['type' => 'p', 'text' => 'Apna Invoice makes GST bills for Indian businesses. You enter what you sold and to whom. The software works out the tax, gives the bill a proper number, and creates a PDF you can send on WhatsApp or email.'],
-                ['type' => 'p', 'text' => 'It is built for people who are not accountants. You do not need to know which tax applies. The software decides that from your state and your customer\'s state.'],
+                ['type' => 'p', 'text' => 'Apna Invoice is GST billing software for Indian businesses. You enter what you sold and to whom. It works out the tax, numbers the bill and makes a PDF you can print or send on WhatsApp. The same entries then give you the payments due, the stock and the figures for your GST returns.'],
                 ['type' => 'list', 'items' => [
-                    'Tax invoices: the normal GST bill for a sale.',
-                    'Quotations: a price offer, which can become an invoice later.',
-                    'Credit notes: when a sale is returned or reduced. Debit notes: when you billed too little.',
-                    'Purchase invoices, expenses and cash memos: what you buy, so your input tax credit and profit are right.',
-                    'Payment receipts: proof that money came in.',
-                    'GST returns: GSTR-1 files for the portal, the GSTR-2B match and the GSTR-3B summary.',
+                    'Sales: GST invoices, quotations, proforma invoices, delivery challans, credit notes and debit notes.',
+                    'Payments: receipts, part payments, advances, TDS and a UPI QR code on the bill.',
+                    'Purchases: supplier bills, expenses and cash memos, with the input tax credit.',
+                    'Stock: goes down when you sell and up when you buy.',
+                    'Bank reconciliation: your statement matched with your bills.',
+                    'GST returns: GSTR-1 file for the portal, GSTR-2B match and GSTR-3B figures.',
                     'E-invoice and e-way bill files, for businesses that need them.',
+                ]],
+                ['type' => 'p', 'text' => 'What shopkeepers, traders and service businesses use it for most:'],
+                ['type' => 'list', 'items' => [
+                    'You can speak the bill in English or Hindi, and the form fills in.',
+                    'You can go on billing when the internet is down.',
+                    'You can record payments straight from the bank statement, PDF, Excel or CSV.',
+                    'You see what to correct before you file, not after a notice.',
+                    'One plan covers every feature, all your businesses and your team.',
                 ]],
                 ['type' => 'note', 'label' => 'Good to know', 'text' => 'You can start before you have a GST number. Leave the GSTIN field empty and add it when it comes. Only registered businesses may charge GST, so the form reminds you of this. Composition dealers get a bill of supply instead of a tax invoice.'],
             ],
@@ -76,16 +83,15 @@ return [
         [
             'title' => 'Create your account',
             'blocks' => [
-                ['type' => 'p', 'text' => 'No card required to sign up, and there is nothing to install.'],
+                ['type' => 'p', 'text' => 'Apna Invoice opens in the browser on a computer or a phone. No card required to sign up.'],
                 ['type' => 'steps', 'items' => [
-                    'Open the website and click Sign up for free.',
+                    'Open apnainvoice.com and click Sign up for free.',
                     'Enter your name, mobile number, email and a password. The mobile number must be a 10-digit Indian number.',
-                    'Accept the Terms and Privacy Policy, then click Create account.',
+                    'Tick the box to accept the Terms and policies, then click Create account.',
                     'We send a 6-digit code to your email. Type it in the box. It submits on its own once all six digits are in.',
                 ]],
-                ['type' => 'p', 'text' => 'You can also click Sign up with Google. That skips the password, but we still ask for your mobile number so our team can help you if you get stuck.'],
+                ['type' => 'p', 'text' => 'You can also click Continue with Google. There is no password to set. We ask only for your mobile number.'],
                 ['type' => 'note', 'label' => 'If the code does not arrive', 'text' => 'Check your Spam and Promotions folders first. The code can take up to a minute to arrive. You can ask for a new code after 30 seconds, up to 3 times. The code is valid for 10 minutes and you get 5 tries to enter it. If it still does not reach you, message us on WhatsApp and we will verify you by hand.'],
-                ['type' => 'p', 'text' => 'Your account is created only after the code is confirmed, so nothing is saved until you finish this step.'],
             ],
         ],
 
@@ -106,7 +112,7 @@ return [
         ],
 
         [
-            'title' => 'Customers and products',
+            'title' => 'Customers and items',
             'blocks' => [
                 ['type' => 'p', 'text' => 'Save a customer once and reuse them on every future bill. Only name and state are required. The state matters because it decides the tax split. Address, phone and email are optional.'],
                 ['type' => 'p', 'text' => 'Add a GSTIN only if your customer is GST-registered. That makes the sale B2B, which is reported separately in GSTR-1. Without a GSTIN the sale is treated as B2C.'],
@@ -118,15 +124,15 @@ return [
         ],
 
         [
-            'title' => 'Make an invoice',
+            'title' => 'Make a GST invoice',
             'blocks' => [
-                ['type' => 'p', 'text' => 'Click New invoice from anywhere in the app.'],
+                ['type' => 'p', 'text' => 'Press New at the top of any page and choose New invoice.'],
                 ['type' => 'steps', 'items' => [
                     'Choose the customer. Start typing their name. The software reads their state from their record.',
                     'Check the dates. Invoice date defaults to today and due date to your usual payment terms, 15 days unless you change it.',
                     'Add your line items: description, HSN or SAC code, quantity, rate, discount if any, and the GST rate.',
                     'Watch the totals. Taxable value, tax and grand total update as you type.',
-                    'Save. The bill is saved as a draft. Drafts can be edited freely and have no invoice number yet.',
+                    'Press Save and issue to give the bill its number, or Save draft to finish it later. A draft has no number and can be edited freely.',
                 ]],
                 ['type' => 'p', 'text' => 'The software compares your state with your customer\'s state to decide the tax:'],
                 ['type' => 'table', 'head' => ['Situation', 'Tax applied', 'On ' . "\u{20B9}" . '10,000 at 18%'], 'rows' => [
@@ -135,6 +141,25 @@ return [
                 ]],
                 ['type' => 'p', 'text' => 'The total tax is the same either way. Only the split changes, and it is decided for you.'],
                 ['type' => 'note', 'label' => 'GST rule', 'text' => 'For goods, place of supply is normally where the goods are delivered. If you are shipping to a different address from the billing address, fill in the Ship to section. The consignee\'s state then drives the tax split, and you can record a consignee GSTIN there too.'],
+            ],
+        ],
+
+        [
+            'title' => 'Speak the bill',
+            'blocks' => [
+                ['type' => 'p', 'text' => 'If typing is slow, say the bill in one sentence. It works in English, and in Hindi.'],
+                ['type' => 'steps', 'items' => [
+                    'Press Speak the bill on the dashboard or the invoice list, and allow the microphone.',
+                    'Say who bought, what, how many, the price and the GST rate.',
+                    'Read what was heard. Correct a word if needed and press Make the bill.',
+                    'The form opens filled in. Check it, then save. Nothing is saved before that.',
+                ]],
+                ['type' => 'table', 'head' => ['You say', 'The bill'], 'rows' => [
+                    ['Sold 3 ceiling fans to Patil Constructions for 2,950 each with GST 18%', '3 fans at ' . "\u{20B9}" . '2,950, GST 18% added'],
+                    ['Sharma Traders ko 5 kilo sugar 48 rupaye kilo ke hisab se diya hai, bill bana do', '5 kg sugar at ' . "\u{20B9}" . '48 for Sharma Traders'],
+                    ['Bought 50 PVC pipes from Pune Pipes at 320 each plus 18% GST', 'Purchase invoice, 50 pipes at ' . "\u{20B9}" . '320'],
+                ]],
+                ['type' => 'p', 'text' => 'Quotations, purchase invoices and cash memos have the same button. Speaking works in Chrome, Edge and Safari. In another browser, type the sentence in the box.'],
             ],
         ],
 
@@ -195,7 +220,21 @@ return [
         ],
 
         [
-            'title' => 'Purchases, bank and GST returns',
+            'title' => 'Stock and inventory',
+            'blocks' => [
+                ['type' => 'p', 'text' => 'Stock is optional. Turn on Track stock on an item and enter the opening stock, the purchase price and the level at which you want to be told it is low. For many items, fill these columns in the Excel import.'],
+                ['type' => 'table', 'head' => ['When you', 'Stock'], 'rows' => [
+                    ['Issue an invoice', 'Goes down. A draft does not change it.'],
+                    ['Cancel an invoice', 'Comes back.'],
+                    ['Record a purchase invoice with the item', 'Goes up.'],
+                    ['Find damage or a count difference', 'Press Stock next to the item and enter the quantity and reason.'],
+                ]],
+                ['type' => 'p', 'text' => 'Inventory, then Stock summary, shows opening, in, out, closing and value for any period, in Excel or PDF. Low items are listed on the dashboard.'],
+            ],
+        ],
+
+        [
+            'title' => 'Purchases, bank reconciliation and GST returns',
             'blocks' => [
                 ['type' => 'p', 'text' => 'Enter supplier bills under Purchases, then Purchase invoices. Pick the vendor, type their bill number and date, and the items and GST as printed. The credit goes to GSTR-3B. If a supplier sends a credit or debit note, add it on that purchase invoice. When you pay a supplier, record it there too, and the vendor ledger stays right.'],
                 ['type' => 'p', 'text' => 'Under Banking, upload your bank statement as PDF, Excel or CSV, as your bank gives it. If the PDF opens with a password, type it while uploading. Each line is matched to a payment, a bill or an expense. When money came in for an open invoice, or went out for an open purchase invoice, the bill is shown on the line: press Record receipt or Record payment and the bill is updated. For any other money in, choose what it is: link it to an invoice, create the invoice, record a customer advance or add it as other income. For any other money out, add it as an expense, link it to a purchase invoice, add the purchase invoice or create a cash memo. Ignore a line you do not want in the books.'],
@@ -229,16 +268,28 @@ return [
         ],
 
         [
+            'title' => 'Give your staff and CA access',
+            'blocks' => [
+                ['type' => 'p', 'text' => 'Under Settings, then Team, type a person\'s email, pick a role and press Send invitation. Each person signs in with their own account, so nobody shares a password.'],
+                ['type' => 'table', 'head' => ['Role', 'What they can do'], 'rows' => [
+                    ['Admin', 'Everything, except managing the team, backups and deleting the business.'],
+                    ['Accountant / CA', 'Sales, purchases, expenses, GST returns, banking and reports.'],
+                    ['Billing staff', 'Quotations, invoices, payments, customers and items. Cannot see purchases, accounts or GST.'],
+                ]],
+            ],
+        ],
+
+        [
             'title' => 'More than one business, and backups',
             'blocks' => [
-                ['type' => 'p', 'text' => 'If you run several firms, each with its own GSTIN, you can keep them all in one login. Add each one under Companies. The business you are working in is shown at the top of the screen under Active company. Click it to switch. Every invoice, customer, product and report belongs to the active business only, so figures never mix between firms.'],
+                ['type' => 'p', 'text' => 'If you run several firms, each with its own GSTIN, you can keep them all in one login. Add each one under Companies. The business you are working in is shown at the top of the screen. Click its name to switch. Every invoice, customer, product and report belongs to the active business only, so figures never mix between firms.'],
                 ['type' => 'p', 'text' => 'Under Settings, then Backups, you can download a ZIP file containing CSV copies of your invoices, customers, products and payments. A backup can also come to your email every week.'],
                 ['type' => 'note', 'label' => 'Tip', 'text' => 'Take a backup at the end of every financial year and keep the ZIP somewhere safe. It is a plain CSV file that any accountant or spreadsheet can read, even years later.'],
             ],
         ],
 
         [
-            'title' => 'When there is no internet',
+            'title' => 'Billing without internet',
             'blocks' => [
                 ['type' => 'p', 'text' => 'You can go on billing without internet, on a computer or a phone, once you have signed in on that device. The main pages open as they were when last seen, with a line on top that says so.'],
                 ['type' => 'steps', 'items' => [
@@ -252,9 +303,9 @@ return [
         ],
 
         [
-            'title' => 'The monthly plan',
+            'title' => 'Subscription',
             'blocks' => [
-                ['type' => 'p', 'text' => 'Your first ' . $billing['included_invoices'] . ' issued invoices and ' . $billing['included_quotations'] . ' quotations come with your account, with every feature open. After that the plan is ₹' . $billing['price'] . ' a month, GST included. It covers all your businesses and your team.'],
+                ['type' => 'p', 'text' => 'Your first ' . $billing['included_invoices'] . ' issued invoices and ' . $billing['included_quotations'] . ' quotations come with your account, with every feature open. After that the subscription is ₹' . $billing['price'] . ' a month, GST included. It covers all your businesses and your team.'],
                 ['type' => 'steps', 'items' => [
                     'Open Subscription in the menu.',
                     'Choose 1, 3, 6 or 12 months.',
@@ -262,7 +313,7 @@ return [
                         ? ['Press Pay now and pay ' . $billing['pay_by'] . '.', 'The subscription starts at once. The invoice for your payment comes by email and is on the same page.']
                         : ['Scan the QR code with any UPI app and pay.', 'Type the 12-digit UPI reference number from your UPI app and send it. You can go on billing while we check the payment.']),
                 ]],
-                ['type' => 'note', 'label' => 'Good to know', 'text' => 'The plan does not renew by itself. If it ends, your drafts, old invoices, reports, returns and downloads stay open. Only new invoices and quotations wait. The Subscription page shows the date your account is covered until.'],
+                ['type' => 'note', 'label' => 'Good to know', 'text' => 'The subscription does not renew by itself. If it ends, your drafts, old invoices, reports, returns and downloads stay open. Only new invoices and quotations wait. The Subscription page shows the date your account is covered until.'],
             ],
         ],
 

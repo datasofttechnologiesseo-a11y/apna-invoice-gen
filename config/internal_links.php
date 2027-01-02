@@ -73,9 +73,5 @@ return [
         'pages.pricing' => [
             'pricing',
         ],
-
-        'pages.faq' => [
-            'frequently asked questions',
-        ],
     ],
 ];

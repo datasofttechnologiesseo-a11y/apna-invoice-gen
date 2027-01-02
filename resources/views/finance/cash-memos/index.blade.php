@@ -31,7 +31,7 @@
 
             <div class="bg-brand-50 border border-brand-200 rounded-xl p-4 text-sm text-brand-900 print:hidden">
                 <div class="font-semibold mb-1">Purchase voucher for cash purchases</div>
-                <p>Use when the seller does not issue a tax invoice, as with small or unregistered vendors. Each memo also creates a matching expense entry.</p>
+                <p>For buys where the seller gives no tax invoice. Each memo also adds the expense.</p>
             </div>
 
             <div class="bg-white p-4 rounded-xl border border-gray-200 print:hidden">

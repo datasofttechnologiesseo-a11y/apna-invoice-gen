@@ -19,7 +19,7 @@
 
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <p class="text-sm text-gray-600 max-w-2xl">
-                    Ticked lines were recognised from the bank's wording or from what you chose before. Your choices are remembered for next time.
+                    Ticked lines were recognised from the bank's wording or your earlier choices.
                     @if ($elsewhere) {{ $elsewhere }} {{ $elsewhere === 1 ? 'line matches' : 'lines match' }} an entry or an open bill. <a href="{{ route('bank.index', array_filter(['account' => $account])) }}" class="font-semibold text-brand-700 hover:underline">Review on Bank reconciliation</a>. @endif
                     @if ($locked) {{ $locked }} {{ $locked === 1 ? 'line is' : 'lines are' }} in locked books and not shown. @endif
                 </p>

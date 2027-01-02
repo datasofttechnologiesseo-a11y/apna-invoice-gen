@@ -7,9 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * "Install Apna Invoice" on phones: offered on the public site, where
- * people arrive from a search, and on the dashboard; kept off the sign-in and
- * sign-up forms, which it covered on a phone, and off app screens that have their own bottom bars. The site must stay
+ * "Install Apna Invoice" on phones: the bar is on the home page only, and
+ * nowhere on other pages or inside the app. The site must stay
  * installable: a manifest that names the app and its icons.
  */
 class InstallAppPromptTest extends TestCase
@@ -25,17 +24,17 @@ class InstallAppPromptTest extends TestCase
         $this->get(route('register'))->assertOk()->assertDontSee(self::BAR, false);
     }
 
-    public function test_public_content_pages_offer_install(): void
+    public function test_other_public_pages_have_no_bar(): void
     {
-        $this->get(route('pages.contact'))->assertOk()->assertSee(self::BAR, false);
+        $this->get(route('pages.contact'))->assertOk()->assertDontSee(self::BAR, false);
     }
 
-    public function test_inside_the_app_only_the_dashboard_offers_it(): void
+    public function test_inside_the_app_there_is_no_bar(): void
     {
         $user = User::factory()->create();
         $user->ensureCompany();
 
-        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee(self::BAR, false);
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertDontSee(self::BAR, false);
         $this->actingAs($user)->get(route('invoices.create'))->assertOk()->assertDontSee(self::BAR, false);
     }
 
