@@ -17,12 +17,21 @@
                 <p class="mt-1 text-sm text-gray-600">for {{ $o['label'] }}, GST included</p>
             </div>
         @endforeach
-        <button type="button" @click="open()" :disabled="busy" :aria-busy="busy" data-pay-online
+        <button type="button" x-show="! note" @click="open()" :disabled="busy" :aria-busy="busy" data-pay-online
                 class="mt-5 flex min-h-[52px] w-full max-w-xs items-center justify-center gap-2 rounded-lg bg-brand-700 px-6 text-base font-bold text-white hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-70">
             <svg x-show="busy" x-cloak class="h-5 w-5 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" class="opacity-25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
             <span x-text="busy ? step : 'Pay now'">Pay now</span>
         </button>
         <p x-show="error" x-cloak x-text="error" role="alert" class="mt-3 max-w-xs text-sm font-medium text-danger-700"></p>
+        <div role="status" class="w-full max-w-xs">
+            <template x-if="note">
+                <div class="mt-5 rounded-lg bg-brand-50 p-4 text-left ring-1 ring-brand-200">
+                    <p class="font-display font-extrabold text-brand-900">Payment received</p>
+                    <p class="mt-1 text-sm leading-relaxed text-gray-800" x-text="note"></p>
+                    <a href="{{ route('plan.index') }}" class="mt-2 inline-flex min-h-[40px] items-center text-sm font-semibold text-brand-800 underline">See my subscription</a>
+                </div>
+            </template>
+        </div>
         <p class="mt-3 text-sm text-gray-700">UPI, card or net banking</p>
         <p class="mt-1 max-w-xs text-xs leading-relaxed text-gray-600">Paid to {{ $payee }} through Razorpay. Your subscription starts at once. It does not renew by itself and no money is taken automatically.</p>
     </div>

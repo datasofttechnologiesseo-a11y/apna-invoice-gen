@@ -14,7 +14,7 @@
         }));
 
         window.planPay = (o) => ({
-            months: o.months, busy: false, step: 'Opening', error: '',
+            months: o.months, busy: false, step: 'Opening', error: '', note: '',
             init() { razorpay().catch(() => {}); },
             async open() {
                 if (this.busy) return;
@@ -38,18 +38,20 @@
             },
             async paid(order, p) {
                 this.step = 'Confirming';
+                let signedOut = false;
                 for (let i = 0; i < 3; i++) {
                     try {
                         const r = await post(o.confirm, { order, payment: p.razorpay_payment_id, signature: p.razorpay_signature, invoice: o.invoice });
                         const d = await r.json().catch(() => ({}));
                         if (d.redirect) { location.href = d.redirect; return; }
+                        if (r.status === 401 || r.status === 419) { signedOut = true; break; } // logged out in another tab: asking again cannot help
                         if (r.status === 422) { this.busy = false; this.error = d.message; return; }
                     } catch (e) { /* no internet for a moment */ }
                     await new Promise((ok) => setTimeout(ok, 2500));
                 }
                 // The server hears of it from Razorpay as well.
-                this.step = 'Payment received';
-                this.error = 'We have not been able to confirm it on this page yet. Please do not pay again. We will email you within a few minutes, or write to ' + o.email + '.';
+                this.note = 'Your subscription starts in a few minutes, and we will email you. Please do not pay again. '
+                    + (signedOut ? 'You were signed out, so sign in again to see it.' : 'If no email comes, write to ' + o.email + '.');
             },
             // Closed the window. Some pay in their UPI app and close it before it notices.
             async closed(order) {

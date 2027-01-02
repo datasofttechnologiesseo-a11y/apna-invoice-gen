@@ -356,7 +356,8 @@ Customers pay on the Subscription page and the subscription starts by itself.
 Without the webhook a payment still counts at once when the page stays open; if
 the customer closed it, `plan:orders` finds it within 5 minutes (needs the
 scheduler). Refund from Admin, Subscriptions, Payments: that sends the money back
-and makes the credit note. To switch online payment off, empty the two keys: the
+and makes the credit note. Razorpay pays refunds from its balance: if that is
+lower than the refund, the page says how much is missing. To switch online payment off, empty the two keys: the
 page goes back to UPI below.
 
 ## Monthly plan (UPI)

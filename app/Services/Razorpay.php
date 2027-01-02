@@ -69,9 +69,28 @@ class Razorpay
             if ($back > 0) {
                 $answer = $send($paise - $back, $once . '-rest');
             }
+            if ($answer->status() === 400 && ($short = $this->shortOf($paise - $back))) {
+                throw new RazorpayRefused($short);
+            }
         }
 
         return (string) $this->read($answer)->json('id');
+    }
+
+    /**
+     * Refunds are paid from the balance held at Razorpay, which is less than what
+     * customers paid: the fee is taken and the rest goes to the bank. Razorpay may
+     * then only say "invalid request sent". Null when the balance is not the reason.
+     */
+    private function shortOf(int $paise): ?string
+    {
+        $has = rescue(fn () => $this->read($this->http()->get('balance'))->json(), report: false);
+        if (! is_numeric($has['balance'] ?? null) || max((int) $has['balance'], (int) ($has['refund_credits'] ?? 0)) >= $paise) {
+            return null;
+        }
+
+        return 'Razorpay pays refunds from your Razorpay balance. It has ₹' . inr($has['balance'] / 100) . ' and this refund needs ₹' . inr($paise / 100)
+            . '. Add money to the balance in the Razorpay dashboard, or wait for new payments, then press Refund again.';
     }
 
     /** Whether the keys work from this server. Null when they do, else what Razorpay said. */
