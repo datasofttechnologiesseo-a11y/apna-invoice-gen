@@ -115,7 +115,7 @@
                         <form method="POST" action="{{ route('admin.plan-payments.approve', $p) }}" class="flex flex-wrap items-center gap-2" x-data="{ busy: false }" @submit="if (busy || ! confirm(@js('Is the money from ' . $p->user->name . ' in the bank? The subscription starts and the customer is emailed.'))) { $event.preventDefault() } else { busy = true }">
                             @csrf
                             <select name="months" aria-label="Months the money received covers" class="h-10 rounded-lg border-gray-300 text-sm">
-                                @foreach (config('billing.months') as $m)<option value="{{ $m }}" @selected($m === $p->months)>₹{{ inr($m * config('billing.price'), 0) }}, {{ $m }} {{ \Illuminate\Support\Str::plural('month', $m) }}</option>@endforeach
+                                @foreach (collect(config('billing.months'))->push($p->months)->unique()->sort() as $m)<option value="{{ $m }}" @selected($m === $p->months)>₹{{ inr($m === $p->months ? $p->amount : \App\Services\PlanService::amount($m), 0) }}, {{ $m }} {{ \Illuminate\Support\Str::plural('month', $m) }}</option>@endforeach
                             </select>
                             <button :disabled="busy" class="inline-flex items-center min-h-[40px] px-4 rounded-lg bg-money-700 hover:bg-money-800 text-white text-sm font-semibold">Money received</button>
                         </form>

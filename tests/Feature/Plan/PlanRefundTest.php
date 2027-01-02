@@ -103,20 +103,20 @@ class PlanRefundTest extends TestCase
         $this->assertSame('AI/26-27/00002', $this->paid('100000000004')->invoice_number);
     }
 
-    /** 1 month is never refunded for a change of mind; 3, 6 and 12 are, when asked for within 7 days. */
+    /** 1 month is never refunded for a change of mind; a year is, when asked for within 7 days. */
     public function test_the_refund_policy_is_followed_and_told_everywhere(): void
     {
-        $this->actingAs($this->user)->get(route('plan.index'))->assertSee('1 month is not refundable')->assertSee('within 7 days of paying');
-        $this->get(route('pages.refund'))->assertOk()->assertSee('A subscription bought for 1 month is not refundable')
-            ->assertSee('3, 6 or 12 months at once')->assertSee('within 7 days of paying')->assertDontSee('14 days');
-        $this->get(route('pages.pricing'))->assertOk()->assertSee('1 month is not refundable')->assertDontSee('within 14 days');
+        $this->actingAs($this->user)->get(route('plan.index'))->assertSee('The monthly plan is not refundable')->assertSee('within 7 days of paying');
+        $this->get(route('pages.refund'))->assertOk()->assertSee('The monthly plan is not refundable')
+            ->assertSee('If you paid for a year')->assertSee('within 7 days of paying')->assertDontSee('14 days');
+        $this->get(route('pages.pricing'))->assertOk()->assertSee('The monthly plan is not refundable')->assertDontSee('within 14 days');
 
         $month = $this->paid('100000000007');
         $this->actingAs($this->admin)->get(route('admin.plan-payments.index', ['status' => 'approved']))->assertSee('1 month is not refundable')->assertDontSee('Asked within 7 days');
         $this->refund($month, ['refund_for' => 'policy'])->assertSessionHasErrors('refund_for');
         $this->assertSame('approved', $month->fresh()->status);
 
-        $long = $this->paid('100000000008', 3);
+        $long = $this->paid('100000000008', 12);
         $this->assertSame('2027-01-12', $long->refundableUntil()->toDateString());
         $this->get(route('admin.plan-payments.index', ['status' => 'approved']))->assertSee('Asked within 7 days, by 12 Jan 2027');
         $this->refund($long, ['refund_for' => 'policy'])->assertSessionHas('status');

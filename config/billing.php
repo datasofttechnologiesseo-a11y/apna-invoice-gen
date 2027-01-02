@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| The monthly plan
+| The subscription, monthly or yearly
 |--------------------------------------------------------------------------
 | Registered up to 31 December 2026: as many invoices and quotations as they
 | like until 31 March 2027, and a subscription from 1 April 2027.
@@ -20,6 +20,9 @@
 $razorpayKey = trim((string) env('RAZORPAY_KEY_ID', ''));
 $razorpaySecret = trim((string) env('RAZORPAY_KEY_SECRET', ''));
 
+$price = (int) env('BILLING_PRICE', 199);
+$yearlyPrice = (int) env('BILLING_YEARLY_PRICE', 1999);
+
 return [
     'razorpay_key' => $razorpayKey,
     'razorpay_secret' => $razorpaySecret,
@@ -29,15 +32,19 @@ return [
     'pay_by' => $razorpayKey !== '' && $razorpaySecret !== '' ? 'by UPI, card or net banking' : 'by UPI',
 
     // GST included. The price pages say so.
-    'price' => (int) env('BILLING_PRICE', 199),
+    'price' => $price,
     'included_invoices' => (int) env('BILLING_INCLUDED_INVOICES', 20),
     // Counted on their own. Proforma invoices and delivery challans are not counted.
     'included_quotations' => (int) env('BILLING_INCLUDED_QUOTATIONS', 20),
-    // Months that can be paid for at once, all at the monthly price.
-    'months' => [1, 3, 6, 12],
+    'yearly_price' => $yearlyPrice,
+    // Monthly and yearly.
+    'months' => [1, 12],
+    // The same price in words, for pages, emails and the handbook.
+    'yearly_text' => 'The yearly plan is ₹' . number_format($yearlyPrice) . ' and saves ₹' . number_format($price * 12 - $yearlyPrice) . '.',
 
-    // The refund policy: 1 month is not refunded; longer periods are, in full,
+    // The refund policy: 1 month is not refunded; a year is, in full,
     // when asked for within so many days of paying.
+    // 3, as 3 and 6 months were sold until January 2027.
     'refund_from_months' => 3,
     'refund_days' => 7,
 

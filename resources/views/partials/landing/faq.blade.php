@@ -6,7 +6,7 @@
 @php
     $faqs = [
         ['Do I need a card to sign up?', 'No. Your first ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations are included.'],
-        ['What does it cost?', 'After the first ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations it is ₹' . config('billing.price') . ' a month including GST, paid ' . config('billing.pay_by') . '. All features, all your businesses and your whole team are covered.'],
+        ['What does it cost?', 'After the first ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations it is ₹' . config('billing.price') . ' a month including GST, paid ' . config('billing.pay_by') . '. ' . config('billing.yearly_text') . ' All features, all your businesses and your whole team are covered.'],
         ['Do I need a GSTIN to use it?', 'No. Start with your business name and state. Add your GSTIN later and new bills become tax invoices.'],
         ['Can I bill from my phone?', 'Yes, with the same account. One login works on one computer and one phone at a time.'],
         ['Does it file my GST return?', 'It prepares the return from your books. You or your CA file it on the GST portal with your own login.'],

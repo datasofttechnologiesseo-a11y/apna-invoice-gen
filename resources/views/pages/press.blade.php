@@ -28,7 +28,7 @@
             ['Type', 'GST billing, stock and accounts software'],
             ['Works on', 'Computer and phone, in the browser'],
             ['Website', 'apnainvoice.com'],
-            ['Price', 'First ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations included, then ₹' . config('billing.price') . ' per month, GST included'],
+            ['Price', 'First ' . config('billing.included_invoices') . ' invoices and ' . config('billing.included_quotations') . ' quotations included, then ₹' . config('billing.price') . ' per month, GST included. ' . config('billing.yearly_text')],
             ['Sign-up', 'No card required'],
         ] as [$term, $value])
             <div class="px-5 py-3.5 sm:grid sm:grid-cols-3 sm:gap-4">

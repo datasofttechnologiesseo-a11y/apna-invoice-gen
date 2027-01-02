@@ -53,13 +53,26 @@ class PlanInvoice
         return [
             'invoice_number' => self::nextNumber('AI', 'invoice_number'),
             'invoice_date' => now()->toDateString(),
-            'billing' => [
+            'billing' => self::discountOn($payment) + [
                 'buyer' => $buyer,
                 'seller' => ['name' => config('billing.payee'), 'gstin' => $gstin, 'address' => config('billing.address'), 'state' => $home?->name, 'state_code' => substr($gstin, 0, 2)],
                 'sac' => (string) config('billing.sac'),
                 'tax' => self::tax((float) $payment->amount, $buyer['state_code'] !== substr($gstin, 0, 2)),
             ],
         ];
+    }
+
+    /**
+     * The discount of the yearly plan, GST included. Section 15(3)
+     * asks for it on the invoice. None for a payment made at the full price.
+     *
+     * @return array{discount?: float}
+     */
+    private static function discountOn(PlanPayment $payment): array
+    {
+        $off = PlanService::fullPrice($payment->months) - (float) $payment->amount;
+
+        return $off > 0 && (float) $payment->amount === (float) PlanService::amount($payment->months) ? ['discount' => $off] : [];
     }
 
     /** The credit note for a refunded payment, where it had a GST invoice. Call inside a transaction. */

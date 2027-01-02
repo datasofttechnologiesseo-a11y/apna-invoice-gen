@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 class MakeSuperAdmin extends Command
 {
     protected $signature = 'app:make-super-admin
-                            {email : The email of the user to promote}
+                            {email? : The email of the user to promote. Left out: list the admins}
                             {--revoke : Revoke super-admin access instead of granting it}';
 
     protected $description = 'Promote (or demote with --revoke) a user to super admin';
@@ -16,6 +16,12 @@ class MakeSuperAdmin extends Command
     public function handle(): int
     {
         $email = $this->argument('email');
+        if (! $email) {
+            $marked = User::where('is_super_admin', true)->orderBy('id')->get();
+            $this->table(['Email', 'Can open the admin'], $marked->map(fn (User $u) => [$u->email, $u->isSuperAdmin() ? 'Yes' : 'No, not in SUPER_ADMIN_EMAILS'])->all());
+
+            return self::SUCCESS;
+        }
         $user = User::where('email', $email)->first();
 
         if (! $user) {

@@ -55,7 +55,8 @@
             <div x-show="months === {{ $o['months'] }}" @if ($o['months'] !== $chosen) x-cloak @endif>
                 <img src="{{ $o['qr'] }}" width="240" height="240" alt="UPI QR code to pay ₹{{ inr($o['amount'], 0) }} to {{ $payee }}" class="mx-auto rounded-lg bg-white p-3 ring-1 ring-gray-200">
                 <p class="mt-4 font-display text-3xl font-extrabold text-gray-900 tabular-nums">₹{{ inr($o['amount'], 0) }}</p>
-                <p class="text-sm text-gray-600">for {{ $o['label'] }}</p>
+                <p class="text-sm text-gray-600">for {{ $o['label'] }}, GST included</p>
+                @if ($o['save'])<p class="mt-1 text-sm font-semibold text-money-800"><s class="font-normal text-gray-600">₹{{ inr($o['full'], 0) }}</s> You save ₹{{ inr($o['save'], 0) }}</p>@endif
             </div>
         @endforeach
         <p class="mt-4 text-sm font-medium text-gray-700">{{ $payee }}</p>

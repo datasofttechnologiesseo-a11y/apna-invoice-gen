@@ -286,13 +286,32 @@ class PlanService
         }, 3);
     }
 
+    /** What so many months cost, GST included: a year has its own price. */
+    public static function amount(int $months): int
+    {
+        return $months === 12 ? (int) config('billing.yearly_price') : self::fullPrice($months);
+    }
+
+    /** The same months at the monthly price. */
+    public static function fullPrice(int $months): int
+    {
+        return $months * (int) config('billing.price');
+    }
+
+    /** @return list<array{months: int, name: string, label: string, amount: int, full: int, save: int}> the plans on offer */
+    public static function periods(): array
+    {
+        return array_map(fn (int $m) => ['months' => $m, 'name' => $m === 12 ? 'Yearly' : 'Monthly', 'label' => $m === 12 ? '1 year' : '1 month',
+            'amount' => self::amount($m), 'full' => self::fullPrice($m), 'save' => max(0, self::fullPrice($m) - self::amount($m))], config('billing.months'));
+    }
+
     public function report(User $user, int $months, string $reference): PlanPayment
     {
         if (PlanPayment::where('upi_reference', $reference)->exists()) {
             throw ValidationException::withMessages(['upi_reference' => 'This UPI reference number was already sent to us.']);
         }
 
-        $payment = new PlanPayment(['months' => $months, 'amount' => $months * (int) config('billing.price'), 'upi_reference' => $reference]);
+        $payment = new PlanPayment(['months' => $months, 'amount' => self::amount($months), 'upi_reference' => $reference]);
         $payment->user_id = $user->id;
         $payment->status = 'pending';
         $payment->billing = ['buyer' => PlanInvoice::buyer($user)];
@@ -319,7 +338,7 @@ class PlanService
                 return false;
             }
             if ($months && $months !== $row->months) {
-                $row->forceFill(['months' => $months, 'amount' => $months * (int) config('billing.price')]);
+                $row->forceFill(['months' => $months, 'amount' => self::amount($months)]);
             }
 
             [$start, $end] = self::nextPeriod($user, $row->months);
@@ -368,7 +387,7 @@ class PlanService
             }
             [$start, $end] = self::nextPeriod($user, $months);
             $payment = (new PlanPayment)->forceFill(['user_id' => $user->id, 'months' => $months, 'upi_reference' => null,
-                'amount' => $paidBy === 'none' ? 0 : $months * (int) config('billing.price'), 'paid_by' => $paidBy, 'admin_note' => $note,
+                'amount' => $paidBy === 'none' ? 0 : self::amount($months), 'paid_by' => $paidBy, 'admin_note' => $note,
                 'status' => 'approved', 'starts_on' => $start, 'ends_on' => $end, 'reviewed_by' => $admin->id, 'reviewed_at' => now()]);
             $payment->forceFill(PlanInvoice::issue($payment, $user))->save();
             $user->forceFill(['plan_ends_on' => $end])->save();

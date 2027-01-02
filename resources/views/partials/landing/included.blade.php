@@ -11,7 +11,7 @@
                         <span class="font-display text-5xl font-extrabold tracking-tight tabular-nums sm:text-6xl">₹{{ config('billing.price') }}</span>
                         <span class="text-lg text-brand-50">a month, GST included</span>
                     </p>
-                    <p class="mt-3 text-base leading-relaxed text-brand-50">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account.</p>
+                    <p class="mt-3 text-base leading-relaxed text-brand-50">Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account. {{ config('billing.yearly_text') }}</p>
                 </div>
                 <div class="flex flex-col gap-3 sm:flex-row lg:shrink-0">
                     @guest

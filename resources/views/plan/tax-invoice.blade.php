@@ -4,7 +4,11 @@
     [$seller, $buyer, $tax] = [$b['seller'], $b['buyer'], $b['tax']];
     $money = fn ($n) => number_format((float) $n, 2);
     $half = rtrim(rtrim(number_format($tax['rate'] / 2, 2), '0'), '.');
+    // The discount of the yearly plan, already taken off the taxable value.
+    $off = $credit ? 0 : round(($b['discount'] ?? 0) * 100 / (100 + $tax['rate']), 2);
     $lines = array_filter([
+        'Price before discount' => $off > 0 ? $tax['taxable'] + $off : 0,
+        "Less discount for {$payment->periodLabel()}" => $off,
         'Taxable value' => $tax['taxable'],
         "CGST {$half}%" => $tax['cgst'], "SGST {$half}%" => $tax['sgst'],
         'IGST ' . (0 + $tax['rate']) . '%' => $tax['igst'],
@@ -86,7 +90,7 @@
         <td>
             <table class="sum">
                 @foreach ($lines as $k => $v)
-                    <tr><td class="muted">{{ $k }}</td><td class="right">{{ $money($v) }}</td></tr>
+                    <tr><td class="muted">{{ $k }}</td><td class="right">{{ str_starts_with($k, 'Less') ? '- ' : '' }}{{ $money($v) }}</td></tr>
                 @endforeach
                 <tr>
                     <td style="border-top: 2px solid #167c88; font-size: 14px; font-weight: bold;">{{ $credit ? 'Total refunded' : 'Total paid' }}</td>

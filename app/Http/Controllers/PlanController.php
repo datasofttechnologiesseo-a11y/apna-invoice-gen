@@ -42,19 +42,14 @@ class PlanController extends Controller
     {
         $request->session()->forget('wants_plan');
         $user = $request->user();
-        $price = (int) config('billing.price');
         $upi = (string) config('billing.upi_id');
         $name = (string) config('billing.payee');
 
         $online = Razorpay::ready();
-        $options = ! PlanService::canBePaid() ? [] : array_map(fn (int $m) => [
-            'months' => $m,
-            'label' => $m === 1 ? '1 month' : "{$m} months",
-            'amount' => $m * $price,
-        ] + ($online ? [] : [
-            'link' => UpiQr::buildLink($upi, $name, $m * $price, 'Apna Invoice plan'),
-            'qr' => UpiQr::svgDataUri($upi, $name, $m * $price, 'Apna Invoice plan', 240),
-        ]), config('billing.months'));
+        $options = ! PlanService::canBePaid() ? [] : array_map(fn (array $p) => $p + ($online ? [] : [
+            'link' => UpiQr::buildLink($upi, $name, $p['amount'], 'Apna Invoice plan'),
+            'qr' => UpiQr::svgDataUri($upi, $name, $p['amount'], 'Apna Invoice plan', 240),
+        ]), PlanService::periods());
 
         // The draft that was about to be issued, to go back to after paying. Only
         // of the open business: a team member may not see the owner's others.
@@ -134,7 +129,9 @@ class PlanController extends Controller
             $request->merge(['upi_reference' => preg_replace('/\s+/', '', $request->input('upi_reference'))]);
         }
         $data = $request->validate([
-            'months' => ['required', 'integer', Rule::in(config('billing.months'))],
+            // 3 and 6 months are no longer sold. Someone who had the old page open
+            // has already paid for them, so the number is still taken.
+            'months' => ['required', 'integer', Rule::in([...config('billing.months'), 3, 6])],
             'upi_reference' => ['required', 'digits:12'],
             'invoice' => ['nullable', 'integer'],
         ], [

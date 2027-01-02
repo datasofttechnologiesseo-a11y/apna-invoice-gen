@@ -43,7 +43,7 @@ class OnlinePayments
                 }
             }
 
-            $amount = $months * (int) config('billing.price');
+            $amount = PlanService::amount($months);
             // Read from this user as they are now: for a team member, the owner with the member's business open.
             $now = ['billing' => ['buyer' => PlanInvoice::buyer($user)], 'opened_at' => now()];
             $same = $open->first(fn ($o) => $o->status === 'open' && $o->months === $months && (float) $o->amount === (float) $amount);

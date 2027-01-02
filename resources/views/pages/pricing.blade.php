@@ -5,6 +5,8 @@
     $quotes = (int) config('billing.included_quotations');
     $payee = config('billing.payee');
     $payBy = config('billing.pay_by');
+    $periods = \App\Services\PlanService::periods();
+    $year = end($periods);
     $online = \App\Services\Razorpay::ready();
 
     // Everything here is in the product today and in every account.
@@ -42,14 +44,15 @@
 
     $faqs = [
         ['Do I need a card to sign up?', "No. You can issue {$included} invoices and make {$quotes} quotations before you pay anything."],
-        ["What happens after {$included} invoices or {$quotes} quotations?", "For the next one you need the monthly plan, ₹{$price}. The two are counted separately. Until you pay you can still save drafts, download old invoices, record payments and use your reports and GST returns."],
+        ["What happens after {$included} invoices or {$quotes} quotations?", "For the next one you need a subscription, ₹{$price} a month or ₹" . inr($year['amount'], 0) . " a year. The two are counted separately. Until you pay you can still save drafts, download old invoices, record payments and use your reports and GST returns."],
         ['How do I pay?', $online ? "Open Subscription in your account, choose how many months, and pay {$payBy}. The payment goes to {$payee} through Razorpay." : "By UPI. Open Subscription in your account, scan the QR code and pay {$payee}. Then enter the 12 digit UPI reference number so that we can match your payment."],
         ['How soon can I issue invoices after paying?', $online ? 'At once. The subscription starts when the payment goes through, and the ' . (\App\Services\PlanInvoice::ready() ? 'GST invoice' : 'receipt') . ' comes by email.' : 'As soon as you enter the UPI reference number. We check the payment with our bank and email you when it is confirmed.'],
-        ['Will money be taken every month on its own?', 'No. There is no auto-debit. You pay when you want the plan to continue, for 1, 3, 6 or 12 months at a time, and we remind you before it ends.'],
+        ['Will money be taken every month on its own?', 'No. There is no auto-debit. You pay when you want the plan to continue, for a month or a year at a time, and we remind you before it ends.'],
+        ['Is there a yearly plan?', 'Yes. It is ₹' . inr($year['amount'], 0) . ' for 12 months, GST included. Twelve monthly payments come to ₹' . inr($year['full'], 0) . ', so you save ₹' . inr($year['save'], 0) . '.'],
         ['Is the price per business or per user?', "Neither. One plan covers all the businesses in your account and everyone in your team."],
         ['What if I stop paying?', 'You can still sign in and download every invoice and report. Only new invoices and quotations wait until you renew.'],
         ['I already use ' . $appName . '. What changes for me?', "Nothing you were promised changes. Open Subscription in your account to see the date you are covered until. After that date the plan is needed to make new invoices and quotations. If you already earned lifetime access by referring a friend, you keep it and never pay."],
-        ['Can I get a refund?', '1 month is not refundable. If you pay for 3, 6 or 12 months, you can ask for a full refund within ' . config('billing.refund_days') . ' days of paying. Money paid twice by mistake is always returned.'],
+        ['Can I get a refund?', 'The monthly plan is not refundable. If you pay for a year, you can ask for a full refund within ' . config('billing.refund_days') . ' days of paying. Money paid twice by mistake is always returned.'],
     ];
 
     $origin = rtrim(config('app.url'), '/');
@@ -57,12 +60,13 @@
         '@context' => 'https://schema.org',
         '@type' => 'Product',
         '@id' => $origin . '/pricing#plan',
-        'name' => $appName . ' monthly plan',
+        'name' => $appName . ' subscription',
         'description' => 'GST billing software for Indian businesses. Any number of invoices and quotations while the plan is active.',
         'image' => $origin . '/brand/icon-512.webp',
         'brand' => ['@type' => 'Brand', 'name' => $appName],
-        'offers' => [
+        'offers' => [['@type' => 'Offer', 'name' => 'Yearly plan', 'url' => $origin . '/pricing', 'price' => number_format($year['amount'], 2, '.', ''), 'priceCurrency' => 'INR', 'availability' => 'https://schema.org/InStock'], [
             '@type' => 'Offer',
+            'name' => 'Monthly plan',
             'url' => $origin . '/pricing',
             'price' => number_format($price, 2, '.', ''),
             'priceCurrency' => 'INR',
@@ -75,7 +79,7 @@
                 'referenceQuantity' => ['@type' => 'QuantitativeValue', 'value' => 1, 'unitCode' => 'MON'],
             ],
             'seller' => ['@type' => 'Organization', '@id' => $origin . '#organization', 'name' => config('seo.organization.name')],
-        ],
+        ]],
     ];
     $faqSchema = [
         '@context' => 'https://schema.org',
@@ -93,8 +97,8 @@
     title="GST billing software pricing"
     crumb="Pricing"
     eyebrow="Pricing"
-    lead="Your first {{ $included }} invoices and {{ $quotes }} quotations come with your account. After that it is ₹{{ $price }} a month."
-    description="Apna Invoice pricing: {{ $included }} GST invoices and {{ $quotes }} quotations included, then ₹{{ $price }} a month with GST, {{ $payBy }}. No card required."
+    lead="Your first {{ $included }} invoices and {{ $quotes }} quotations come with your account. After that it is ₹{{ $price }} a month, or ₹{{ inr($year['amount'], 0) }} a year."
+    description="Apna Invoice pricing: {{ $included }} GST invoices and {{ $quotes }} quotations included, then ₹{{ $price }} a month or ₹{{ inr($year['amount'], 0) }} a year with GST. No card required."
     keywords="free billing software, free GST software, GST billing software price, billing software India pricing, GST invoice software monthly plan, billing software 199 per month, GST billing software for small business"
     type="website"
     :wide="true"
@@ -104,14 +108,19 @@
         {{-- The plan --}}
         <section aria-labelledby="plan-title" class="overflow-hidden rounded-3xl bg-white shadow-xl shadow-brand-900/10 ring-1 ring-brand-200 lg:grid lg:grid-cols-5">
             <div class="p-7 sm:p-10 lg:col-span-3">
-                <h2 id="plan-title" class="font-display text-xl font-bold text-gray-900">Monthly plan</h2>
-                <p class="mt-4 flex flex-wrap items-baseline gap-x-3">
-                    <span class="font-display text-6xl font-extrabold tracking-tight text-brand-700 tabular-nums sm:text-7xl">₹{{ $price }}</span>
-                    <span class="text-lg text-gray-600">per month, GST included</span>
-                </p>
-                <p class="mt-4 max-w-lg text-[17px] leading-relaxed text-gray-700">One price for all your businesses, your staff and your CA, with every feature.</p>
+                <h2 id="plan-title" class="font-display text-xl font-bold text-gray-900">Monthly or yearly, with every feature</h2>
+                <dl class="mt-5 grid max-w-xl gap-4 sm:grid-cols-2">
+                    @foreach ($periods as $p)
+                        <div class="rounded-2xl p-5 ring-1 {{ $p['save'] ? 'bg-brand-50 ring-brand-300' : 'ring-gray-200' }}">
+                            <dt class="flex items-center justify-between gap-2 font-semibold text-gray-900">{{ $p['name'] }}@if ($p['save'])<span class="rounded-full bg-accent-300 px-2.5 py-0.5 text-xs font-bold text-accent-950">Save ₹{{ inr($p['save'], 0) }}</span>@endif</dt>
+                            <dd class="mt-2 font-display text-5xl font-extrabold tracking-tight text-brand-700 tabular-nums">₹{{ inr($p['amount'], 0) }}</dd>
+                            <dd class="mt-1.5 text-sm text-gray-600">{{ $p['save'] ? 'a year' : 'a month' }}, GST included</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <p class="mt-6 max-w-lg text-[17px] leading-relaxed text-gray-700">One price for all your businesses, your staff and your CA, with every feature.</p>
                 <ul class="mt-6 grid gap-x-8 gap-y-3 text-[15px] text-gray-800 sm:grid-cols-2">
-                    @foreach (['As many invoices and quotations as you need', 'All GST returns and reports', 'Any number of customers and items', 'Pay ' . $payBy . ', no auto-debit', 'Pay for 1, 3, 6 or 12 months', 'Help by phone and WhatsApp'] as $point)
+                    @foreach (['As many invoices and quotations as you need', 'All GST returns and reports', 'Any number of customers and items', 'Pay ' . $payBy . ', no auto-debit', 'No extra charge for your team', 'Help by phone and WhatsApp'] as $point)
                         <li class="flex items-start gap-2.5"><svg class="mt-0.5 h-5 w-5 shrink-0 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $tick }}"/></svg>{{ $point }}</li>
                     @endforeach
                 </ul>

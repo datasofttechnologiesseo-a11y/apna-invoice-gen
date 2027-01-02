@@ -87,7 +87,7 @@ class PlanPaymentController extends Controller
     public function approve(Request $request, PlanPayment $payment, PlanService $plans): RedirectResponse
     {
         // The money that came in may cover fewer or more months than were chosen.
-        $data = $request->validate(['months' => ['nullable', 'integer', Rule::in(config('billing.months'))]]);
+        $data = $request->validate(['months' => ['nullable', 'integer', Rule::in([...config('billing.months'), $payment->months])]]);
         if (! $plans->approve($payment, $request->user(), isset($data['months']) ? (int) $data['months'] : null)) {
             return back()->with('error', 'This payment was already confirmed or refunded, or its account no longer exists.');
         }
@@ -101,7 +101,7 @@ class PlanPaymentController extends Controller
     public function refund(Request $request, PlanPayment $payment, PlanService $plans, Razorpay $razorpay): RedirectResponse
     {
         $data = $request->validate([
-            // The refund policy: a mistake is always put right, a change of mind only on a longer period.
+            // The refund policy: a mistake is always put right, a change of mind only on a yearly plan.
             'refund_for' => ['required', $payment->refundableUntil() ? 'in:mistake,policy' : 'in:mistake'],
             'refund_reason' => ['required', 'string', 'max:120'],
             'refund_reference' => ['nullable', 'string', 'max:40'],

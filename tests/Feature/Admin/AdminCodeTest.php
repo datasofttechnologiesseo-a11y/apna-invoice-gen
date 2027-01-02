@@ -145,6 +145,34 @@ class AdminCodeTest extends TestCase
         $this->get('/admin')->assertRedirect(route('admin.confirm'));
     }
 
+    /** How it is set up: no code, but still only for a signed-in admin. */
+    public function test_without_the_code_a_signed_in_admin_goes_straight_in_and_nobody_else(): void
+    {
+        $this->assertStringContainsString("env('ADMIN_EMAIL_CODE', false)", file_get_contents(config_path('admin.php')));
+        config(['admin.email_code' => false]);
+        foreach (['dashboard', 'users', 'subscriptions.index', 'plan-payments.index'] as $name) {
+            $this->get(route("admin.{$name}"))->assertOk();
+        }
+        $this->get(route('admin.confirm'))->assertRedirect(route('admin.dashboard'));
+        Mail::assertNothingSent();
+
+        // Marked as an admin, but not on the list of admin emails.
+        config(['admin.super_admin_emails' => ['owner@example.test']]);
+        $this->get('/admin')->assertForbidden();
+        config(['admin.super_admin_emails' => []]);
+        $this->actingAs(User::factory()->create())->get('/admin')->assertForbidden();
+        auth()->logout();
+        $this->get('/admin')->assertRedirect(route('login'));
+    }
+
+    public function test_the_admins_can_be_listed(): void
+    {
+        config(['admin.super_admin_emails' => ['owner@example.test']]);
+        User::factory()->create(['email' => 'owner@example.test', 'is_super_admin' => true]);
+        $this->artisan('app:make-super-admin')->assertSuccessful()
+            ->expectsTable(['Email', 'Can open the admin'], [[$this->admin->email, 'No, not in SUPER_ADMIN_EMAILS'], ['owner@example.test', 'Yes']]);
+    }
+
     public function test_the_code_screen_is_for_admins_only(): void
     {
         $this->actingAs(User::factory()->create())->get(route('admin.confirm'))->assertForbidden();

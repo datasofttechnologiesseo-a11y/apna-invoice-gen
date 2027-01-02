@@ -1,6 +1,6 @@
 @php
     $rows = array_filter([
-        'Plan' => 'Apna Invoice monthly subscription, ' . $payment->periodLabel(),
+        'Plan' => 'Apna Invoice subscription, ' . $payment->periodLabel(),
         'Period' => $payment->starts_on->format('d M Y') . ' to ' . $payment->ends_on->format('d M Y'),
         'Paid by' => match (true) { (bool) $payment->gateway_payment_id => $payment->methodLabel(), (bool) $payment->upi_reference => 'UPI', default => $payment->paidWith() },
         'Payment ID' => $payment->gateway_payment_id,
