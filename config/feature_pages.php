@@ -108,7 +108,7 @@ return [
                     ['How long it is valid', 'One day for every 200 km or part of it, for ordinary cargo'],
                     ['Cancelling', 'Within 24 hours, if the goods have not been checked on the way'],
                     ['Age of the invoice', 'The portal takes documents up to 180 days old'],
-                    ['Length of the number', '12 digits. GSTN has announced 14 digits from 1 January 2027. Apna Invoice takes both'],
+                    ['Length of the number', '14 digits from 1 January 2027, and 12 digits for bills made before. Apna Invoice takes both'],
                     ['Goods sent by metro rail', 'Allowed as a mode since 1 November 2026. Generate this one on the portal itself, with the transport document number'],
                 ],
             ],

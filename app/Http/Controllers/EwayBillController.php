@@ -104,7 +104,7 @@ class EwayBillController extends Controller
         $this->authorizeInvoice($request, $invoice);
         $this->guardWritable($invoice);
 
-        // GSTN: numbers grow from 12 to 14 digits from 1 January 2027. Bills made before then keep 12.
+        // GSTN: 14 digits from 1 January 2027. Bills made before then keep their 12.
         $request->merge(['eway_bill_number' => preg_replace('/\D+/', '', (string) $request->input('eway_bill_number'))]);
         $data = $request->validate([
             'eway_bill_number' => ['required', 'regex:/^(\d{12}|\d{14})$/'],
@@ -112,7 +112,7 @@ class EwayBillController extends Controller
             'eway_bill_valid_until' => ['nullable', 'date', 'after_or_equal:eway_bill_date'],
         ], [
             'eway_bill_number.required' => 'Enter the e-way bill number.',
-            'eway_bill_number.regex' => 'The e-way bill number is 12 digits, or 14 digits from January 2027.',
+            'eway_bill_number.regex' => 'The e-way bill number has 14 or 12 digits. Check the number you typed.',
             'eway_bill_valid_until.after_or_equal' => 'Valid until cannot be before the e-way bill date.',
         ]);
 

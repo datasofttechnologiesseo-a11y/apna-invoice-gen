@@ -183,7 +183,7 @@
                         <div>
                             <label for="eway_bill_number" class="{{ $label }}">E-way bill number</label>
                             <input id="eway_bill_number" name="eway_bill_number" type="text" inputmode="numeric" maxlength="20" required
-                                   value="{{ old('eway_bill_number', $invoice->eway_bill_number) }}" class="{{ $input }} font-mono" placeholder="12 or 14 digits">
+                                   value="{{ old('eway_bill_number', $invoice->eway_bill_number) }}" class="{{ $input }} font-mono" placeholder="14 or 12 digits">
                             <x-input-error :messages="$errors->get('eway_bill_number')" class="mt-1" />
                         </div>
                         <div>

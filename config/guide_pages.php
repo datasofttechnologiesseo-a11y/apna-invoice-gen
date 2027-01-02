@@ -45,7 +45,7 @@ return [
                     'head' => ['Change', 'What it means for you'],
                     'rows' => [
                         ['E-invoice for reverse charge purchases', 'If e-invoicing applies to you, the invoice you make yourself for reverse charge purchases from unregistered persons, and for import of services, needs an IRN (Notification 04/2026-Central Tax)'],
-                        ['Longer e-way bill numbers', 'GSTN has announced 14 digits in place of 12, and 11 in place of 10 for a consolidated e-way bill. Bills made earlier keep their number'],
+                        ['Longer e-way bill numbers', '14 digits in place of 12, and 11 in place of 10 for a consolidated e-way bill. Bills made earlier keep their number'],
                     ],
                 ],
                 [
@@ -73,13 +73,13 @@ return [
             'sections' => [
                 ['Giving a discount after the sale', 'Issue the credit note, show the taxable value and the GST on it, and ask a registered buyer to confirm in writing that the credit is reversed. The credit note must be declared by 30 November after the end of the financial year of the sale, or before the annual return if that is earlier.'],
                 ['Buying scrap from an unregistered seller', 'Enter the purchase as reverse charge. The tax goes in Table 3.1(d) of GSTR-3B and is paid in cash. You can claim the credit in the same return if the goods are for your business.'],
-                ['Checking your e-way bill entries', 'If you keep numbers in a register or another program, make room for 14 digits before 1 January 2027. Apna Invoice already takes 12 and 14.'],
+                ['Checking your e-way bill entries', 'If you keep numbers in a register or another program, make room for 14 digits. Apna Invoice takes 12 and 14.'],
             ],
             'app' => ['In Apna Invoice', 'Credit notes for discounts, reverse charge purchases, and 12 or 14 digit e-way bill numbers work today. The e-invoice file covers your sales. For reverse charge purchases, make the e-invoice on the government portal.'],
             'faqs' => [
                 ['What are the GST rates in India now?', 'The main rates are 5% and 18%, with 40% on luxury and sin goods. Gold and silver are at 3%, and many essentials are exempt. The rates changed on 22 September 2025, and tobacco products and pan masala moved to 40% on 1 February 2026.'],
                 ['Did the October 2026 Council meeting change GST rates?', 'There was no general change of rates. The meeting was mostly about registration, returns, refunds and notices, with a few items such as isabgol seeds and delivery services made clear.'],
-                ['Will my old e-way bills stop working in January 2027?', 'The announcement is about the length of new numbers. An e-way bill made earlier keeps its 12-digit number and its own validity.'],
+                ['Will my old e-way bills stop working in January 2027?', 'No. Only new numbers are longer. An e-way bill made earlier keeps its 12-digit number and its own validity.'],
                 ['Is e-invoicing now needed below ₹5 crore turnover?', 'No. The limit is still ₹5 crore in any financial year from 2017-18. What is new is that reverse charge self-invoices are covered from 1 January 2027 for businesses already under e-invoicing.'],
                 ['Is the late fee on GSTR-3B waived for small businesses?', 'Not yet. The Council recommended it for turnover up to ₹5 crore when the return is filed in the month it was due. It needs a notification or a change in law first.'],
             ],

@@ -294,6 +294,14 @@ class EInvoiceEwayBillTest extends TestCase
         $other = $this->issue($this->outstation, [$this->goods()]);
         $this->actingAs($this->user)->post(route('invoices.eway-bill.store', $other), ['eway_bill_number' => '341012345678'])
             ->assertSessionHasErrors('eway_bill_number');
+
+        // From 1 January 2027 a number has 14 digits. 13 is a typing mistake.
+        $this->actingAs($this->user)->post(route('invoices.eway-bill.store', $other), ['eway_bill_number' => '3410 1234 5678 9'])
+            ->assertSessionHasErrors('eway_bill_number');
+        $this->actingAs($this->user)->post(route('invoices.eway-bill.store', $other), ['eway_bill_number' => '3410 1234 5678 90'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('34101234567890', $other->fresh()->eway_bill_number);
+        $this->actingAs($this->user)->get(route('invoices.show', $other))->assertOk()->assertSee('34101234567890');
     }
 
     public function test_rail_needs_the_transport_document_and_services_need_no_e_way_bill(): void
