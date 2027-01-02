@@ -29,7 +29,7 @@
     $verb = $status['ends_on'] ? 'Renew' : 'Subscribe';
     $waiting = $payments->firstWhere('status', 'pending');
     $folded = ! $errors->any() && ($waiting || $confirming || ($status['state'] === 'paid' && ! $status['ending_soon']));
-    $chosen = (int) old('months', 1);
+    $chosen = in_array((int) old('months'), config('billing.months'), true) ? (int) old('months') : 1;
     $showPay = $options !== [] && $status['state'] !== 'lifetime';
 @endphp
 <x-app-layout title="Subscription">
@@ -60,11 +60,11 @@
                 <div class="mt-6 rounded-xl bg-white/10 p-4 ring-1 ring-white/15 sm:p-5 lg:col-span-2 lg:mt-0">
                     @if (in_array($status['state'], ['included', 'needed'], true) && ! $status['ends_on'] && ! $overEarly)
                         <x-plan-meter :plan="$status" dark />
-                        <p class="mt-4 border-t border-white/15 pt-3 text-sm text-brand-50"><strong class="font-display text-xl font-extrabold text-white tabular-nums">₹{{ $price }}</strong> a month after that, GST included</p>
+                        <p class="mt-4 border-t border-white/15 pt-3 text-sm text-brand-50"><strong class="font-display text-xl font-extrabold text-white tabular-nums">₹{{ $price }}</strong> a month after that, GST included. {{ config('billing.yearly_text') }}</p>
                     @else
                         <dl class="space-y-2.5 text-sm">
                             @foreach (array_filter([
-                                'Price' => $status['state'] === 'lifetime' ? null : "₹{$price} a month, GST included",
+                                'Price' => $status['state'] === 'lifetime' ? null : "₹{$price} a month or ₹" . inr(config('billing.yearly_price'), 0) . ' a year',
                                 'Subscribe from' => $status['state'] === 'notice' ? $day($status['notice_until']->copy()->addDay()) : null,
                                 'Last day' => $status['ends_on'] ? $day($status['ends_on']) : null,
                                 'Days left' => match ($status['state']) {

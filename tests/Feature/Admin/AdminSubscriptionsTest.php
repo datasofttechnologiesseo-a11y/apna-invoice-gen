@@ -179,18 +179,18 @@ class AdminSubscriptionsTest extends TestCase
         config(['billing.gstin' => '27AAPFU0939F1ZV']);
         $u = $this->account('Omar', ends: '2027-05-10');
         $url = route('admin.subscriptions.months', $u);
-        $this->actingAs($this->admin)->get(route('admin.users.show', $u))->assertSee('Add months by hand')->assertSee('3 months, to 10 Aug 2027');
+        $this->actingAs($this->admin)->get(route('admin.users.show', $u))->assertSee('Add months by hand')->assertSee('12 months, ₹1,999, to 10 May 2028');
 
-        $form = ['months' => 3, 'paid_by' => 'cash', 'admin_note' => 'Paid at the shop <b>', 'ends_on' => '2027-05-10'];
+        $form = ['months' => 12, 'paid_by' => 'cash', 'admin_note' => 'Paid at the shop <b>', 'ends_on' => '2027-05-10'];
         $this->post($url, $form)->assertSessionHas('status');
         $this->post($url, $form)->assertSessionHas('error'); // a double click
         $p = $u->planPayments()->sole();
-        $this->assertSame(['597.00', 'AI/27-28/00001', '2027-08-10', $this->admin->id], [$p->amount, $p->invoice_number, $p->ends_on->toDateString(), $p->reviewed_by]);
-        $this->assertSame('2027-08-10', $u->fresh()->plan_ends_on->toDateString());
-        Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo($u->email) && str_contains($m->render(), 'cash payment of ₹597.00') && count($m->attachments()) === 1);
+        $this->assertSame(['1999.00', 'AI/27-28/00001', '2028-05-10', $this->admin->id], [$p->amount, $p->invoice_number, $p->ends_on->toDateString(), $p->reviewed_by]);
+        $this->assertSame('2028-05-10', $u->fresh()->plan_ends_on->toDateString());
+        Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo($u->email) && str_contains($m->render(), 'cash payment of ₹1999.00') && count($m->attachments()) === 1);
         $this->assertStringContainsString('Paid by cash', view('plan.tax-invoice', ['payment' => $p])->render());
 
-        $this->post($url, ['months' => 1, 'paid_by' => 'none', 'ends_on' => '2027-08-10'])->assertSessionHas('status');
+        $this->post($url, ['months' => 1, 'paid_by' => 'none', 'ends_on' => '2028-05-10'])->assertSessionHas('status');
         $gift = $u->planPayments()->latest('id')->first();
         $this->assertSame(['0.00', null], [$gift->amount, $gift->invoice_number]);
         Mail::assertSent(PlanMail::class, fn ($m) => str_contains($m->render(), 'at no charge') && $m->attachments() === []);

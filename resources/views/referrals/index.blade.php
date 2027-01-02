@@ -18,7 +18,7 @@
                         <div class="font-semibold text-money-900">Your account has no subscription fee, for life.</div>
                         <div class="text-sm text-money-800 mt-0.5">
                             Earned on {{ $lifetimeFreeAt->format('d M Y') }}{{ $rewardedBy ? ', when ' . $rewardedBy . ' issued their first invoice' : '' }}.
-                            You will never be charged for the monthly plan.
+                            You will never be charged for the subscription.
                         </div>
                     </div>
                 </div>

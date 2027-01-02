@@ -26,6 +26,7 @@ const OUT = path.join(__dirname, "public/downloads/apna-invoice-getting-started.
 const billing = fs.readFileSync(path.join(__dirname, "config/billing.php"), "utf8");
 const setting = (name) => Number(billing.match(new RegExp(`'${name}', (\\d+)`))[1]);
 const PRICE = setting("BILLING_PRICE"), BILLS = setting("BILLING_INCLUDED_INVOICES"), QUOTES = setting("BILLING_INCLUDED_QUOTATIONS");
+const YEAR = setting("BILLING_YEARLY_PRICE"), RS = (n) => `₹${n.toLocaleString("en-IN")}`;
 
 // One colour family, as on the website: deep teal, with amber for emphasis.
 const THEME = {
@@ -418,16 +419,16 @@ function cards(s, items, cols, x, y, w, h, gap = 0.3) {
   P = "Price and help";
   pres.addSection({ title: P });
   {
-    const s = add(P, "One plan, every feature", `The first ${BILLS} invoices and ${QUOTES} quotations come with the account. After that the subscription is ₹${PRICE} a month, GST included. It does not renew by itself. Old bills, drafts and reports stay open if it ends.`);
+    const s = add(P, "One plan, every feature", `The first ${BILLS} invoices and ${QUOTES} quotations come with the account. After that the subscription is ₹${PRICE} a month or ${RS(YEAR)} a year, GST included. The yearly plan saves ${RS(PRICE * 12 - YEAR)}. It does not renew by itself. Old bills, drafts and reports stay open if it ends.`);
     box(s, 0.6, 1.75, 5.9, 4.6, DEEP);
     text(s, `₹${PRICE}`, { x: 1.05, y: 2.1, w: 5, h: 1.35, fontSize: 88, bold: true, color: AMBER, valign: "middle" });
-    text(s, "a month, GST included", { x: 1.05, y: 3.5, w: 5, h: 0.45, fontSize: 22, color: WHITE });
+    text(s, `a month, or ${RS(YEAR)} a year. GST included.`, { x: 1.05, y: 3.5, w: 5, h: 0.45, fontSize: 22, color: WHITE });
     text(s, `The first ${BILLS} invoices and ${QUOTES} quotations are included with your account. No card required to sign up.`, { x: 1.05, y: 4.4, w: 4.9, h: 1.3, fontSize: 18, color: MIST });
     rows(s, [
       [I.check, "Nothing held back", "GST returns, stock, bank and voice billing are all in it."],
       [I.users, "All your businesses and team", "Each GSTIN keeps its own bills and reports."],
       [I.receipt, "GST invoice for your payment", "From Datasoft Technologies, by email."],
-      [I.repeat, "Pay for 1, 3, 6 or 12 months", "It does not renew by itself."],
+      [I.repeat, "Save on the yearly plan", `₹${PRICE * 12 - YEAR} less than 12 monthly payments.`],
     ], 7.0, 1.85, 5.7, 1.18);
   }
 

@@ -172,7 +172,7 @@ class PlanMail extends Mailable
         return new self('Subscribe by ' . $until->format('d M Y') . ' to go on billing', [
             "Hello {$user->name},",
             "You registered early, so Apna Invoice has cost you nothing so far. That runs until {$until->format('d M Y')}.",
-            "From {$until->copy()->addDay()->format('d M Y')} a subscription is needed to issue new invoices and make new quotations. It is ₹" . config('billing.price') . ' a month, GST included, paid ' . config('billing.pay_by') . '.',
+            "From {$until->copy()->addDay()->format('d M Y')} a subscription is needed to issue new invoices and make new quotations. It is ₹" . config('billing.price') . ' a month, GST included, paid ' . config('billing.pay_by') . '. ' . config('billing.yearly_text'),
             'If you subscribe now, your months still start on ' . $until->copy()->addDay()->format('d M Y') . ', so you lose nothing by paying early.',
             'Your old invoices, reports, returns and downloads stay open either way.',
         ], 'Subscribe', route('plan.index'));
@@ -189,7 +189,7 @@ class PlanMail extends Mailable
         return new self('Subscribe to continue invoicing', [
             "Hello {$user->name},",
             PlanService::earlyOverMessage(PlanService::earlyUntil($user)) . ' A subscription is now needed to issue new invoices and make new quotations.',
-            'It is ₹' . config('billing.price') . ' a month, GST included. ' . self::howToPay(),
+            'It is ₹' . config('billing.price') . ' a month, GST included. ' . config('billing.yearly_text') . ' ' . self::howToPay(),
             'You can still save drafts, and your old invoices, reports, returns and downloads stay open.',
         ], 'Subscribe', route('plan.index'));
     }
@@ -200,7 +200,7 @@ class PlanMail extends Mailable
         return new self('Subscribe to continue invoicing', [
             "Hello {$user->name},",
             'You have issued the ' . config('billing.included_invoices') . ' invoices that come with your Apna Invoice account. A subscription is needed to issue more.',
-            'It is ₹' . config('billing.price') . ' a month, GST included. ' . self::howToPay(),
+            'It is ₹' . config('billing.price') . ' a month, GST included. ' . config('billing.yearly_text') . ' ' . self::howToPay(),
             'You can still save drafts, and your old invoices, reports, returns and downloads stay open.',
         ], 'Subscribe', route('plan.index'));
     }

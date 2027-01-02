@@ -23,7 +23,7 @@
                 <label class="text-xs font-semibold text-gray-600">Months
                     <select name="months" class="{{ $field }}">
                         @foreach (config('billing.months') as $m)
-                            <option value="{{ $m }}" @selected((int) old('months') === $m)>{{ $m }} {{ \Illuminate\Support\Str::plural('month', $m) }}, to {{ \App\Services\PlanService::nextPeriod($u, $m)[1]->format('d M Y') }}</option>
+                            <option value="{{ $m }}" @selected((int) old('months') === $m)>{{ $m }} {{ \Illuminate\Support\Str::plural('month', $m) }}, ₹{{ inr(\App\Services\PlanService::amount($m), 0) }}, to {{ \App\Services\PlanService::nextPeriod($u, $m)[1]->format('d M Y') }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -37,7 +37,7 @@
                     <input name="admin_note" maxlength="120" value="{{ old('admin_note') }}" placeholder="Bank reference or reason" class="{{ $field }}">
                 </label>
                 <button :disabled="busy" class="min-h-[40px] rounded-md bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60">Add months</button>
-                <p class="text-xs text-gray-600 sm:col-span-2 lg:col-span-4">Cash and bank transfer are recorded at ₹{{ config('billing.price') }} a month, and the customer gets the {{ \App\Services\PlanInvoice::ready() ? 'GST invoice' : 'receipt' }} by email.</p>
+                <p class="text-xs text-gray-600 sm:col-span-2 lg:col-span-4">Cash and bank transfer are recorded at the price shown with the months, and the customer gets the {{ \App\Services\PlanInvoice::ready() ? 'GST invoice' : 'receipt' }} by email.</p>
                 @foreach (array_filter([$errors->first('months'), $errors->first('paid_by'), $errors->first('admin_note')]) as $e)<p class="text-sm text-danger-700 sm:col-span-2 lg:col-span-4">{{ $e }}</p>@endforeach
             </form>
         </details>

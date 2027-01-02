@@ -15,6 +15,7 @@
             <div x-show="months === {{ $o['months'] }}" @if ($o['months'] !== $chosen) x-cloak @endif class="mt-5">
                 <p class="font-display text-4xl font-extrabold tabular-nums text-gray-900">₹{{ inr($o['amount'], 0) }}</p>
                 <p class="mt-1 text-sm text-gray-600">for {{ $o['label'] }}, GST included</p>
+                @if ($o['save'])<p class="mt-1 text-sm font-semibold text-money-800"><s class="font-normal text-gray-600">₹{{ inr($o['full'], 0) }}</s> You save ₹{{ inr($o['save'], 0) }}</p>@endif
             </div>
         @endforeach
         <button type="button" x-show="! note" @click="open()" :disabled="busy" :aria-busy="busy" data-pay-online

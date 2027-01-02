@@ -86,7 +86,7 @@ class OnlinePaymentTest extends TestCase
             (bool) preg_match('~^payments/(\w+)/capture$~', $path, $m) => $this->capture($m[1]),
             (bool) preg_match('~^payments/(\w+)/refund$~', $path) => $this->refund($r),
             (bool) preg_match('~^payments/(\w+)/refunds$~', $path) => Http::response(['items' => [['id' => 'rfnd_9']]]),
-            (bool) preg_match('~^payments/(\w+)$~', $path) => Http::response(['amount_refunded' => $this->alreadyRefunded ? 59700 : $this->back]),
+            (bool) preg_match('~^payments/(\w+)$~', $path) => Http::response(['amount_refunded' => $this->alreadyRefunded ? 199900 : $this->back]),
         };
     }
 
@@ -106,7 +106,7 @@ class OnlinePaymentTest extends TestCase
         return match (true) {
             $this->lost => Http::response(null, 504),
             $this->refusing => Http::response(['error' => ['description' => 'Refunds cannot be created on your account']], 400),
-            $this->alreadyRefunded || $r['amount'] + $this->back > 59700 => Http::response(['error' => ['description' => 'The refund amount is more than what is left']], 400),
+            $this->alreadyRefunded || $r['amount'] + $this->back > 199900 => Http::response(['error' => ['description' => 'The refund amount is more than what is left']], 400),
             $this->balance !== null && $r['amount'] > $this->balance => Http::response(['error' => ['description' => 'invalid request sent']], 400),
             default => Http::response(['id' => 'rfnd_1', 'status' => 'processed']),
         };
@@ -144,22 +144,22 @@ class OnlinePaymentTest extends TestCase
 
     public function test_paying_starts_the_subscription_with_a_gst_invoice_and_an_email(): void
     {
-        $r = $this->actingAs($this->user)->postJson(route('plan.checkout'), ['months' => 3])->assertOk()
-            ->assertJsonPath('checkout.amount', 59700)->assertJsonPath('checkout.key', 'rzp_test_sample')->assertJsonPath('checkout.prefill.email', $this->user->email);
+        $r = $this->actingAs($this->user)->postJson(route('plan.checkout'), ['months' => 12])->assertOk()
+            ->assertJsonPath('checkout.amount', 199900)->assertJsonPath('checkout.key', 'rzp_test_sample')->assertJsonPath('checkout.prefill.email', $this->user->email);
         $this->assertStringNotContainsString(self::SECRET, $r->getContent());
         $order = PlanOrder::sole();
         $this->paid[$order->gateway_order_id] = [$this->entity($order)];
 
         $this->confirm($order)->assertOk()->assertJson(['paid' => true, 'redirect' => route('plan.index')]);
         $p = PlanPayment::sole();
-        $this->assertSame(['approved', 'pay_A1', 'upi', '597.00', 'AI/26-27/00001', '2027-01-05', '2027-04-04', null],
+        $this->assertSame(['approved', 'pay_A1', 'upi', '1999.00', 'AI/26-27/00001', '2027-01-05', '2028-01-04', null],
             [$p->status, $p->gateway_payment_id, $p->gateway_method, $p->amount, $p->invoice_number, $p->starts_on->toDateString(), $p->ends_on->toDateString(), $p->reviewed_by]);
         $this->assertSame('paid', app(PlanService::class)->status($this->user->fresh())['state']);
         Mail::assertSentCount(1);
         Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo($this->user->email) && count($m->attachments()) === 1 && str_contains(implode(' ', $m->lines), 'UPI, payment ID pay_A1'));
         $this->assertDatabaseHas('audit_logs', ['action' => 'plan.payment_online']);
 
-        $this->get(route('plan.index'))->assertOk()->assertSee('Payment received. Your subscription runs until 04 Apr 2027.')->assertSee('UPI, payment ID pay_A1, paid')->assertDontSee('UPI reference');
+        $this->get(route('plan.index'))->assertOk()->assertSee('Payment received. Your subscription runs until 04 Jan 2028.')->assertSee('UPI, payment ID pay_A1, paid')->assertDontSee('UPI reference');
         $this->get(route('plan.receipt', $p))->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringContainsString('Paid online. UPI, payment ID pay_A1', view('plan.tax-invoice', ['payment' => $p])->render());
     }
@@ -237,7 +237,7 @@ class OnlinePaymentTest extends TestCase
     {
         $order = $this->open();
         $this->assertSame($order->id, $this->open()->id, 'the same order is used again');
-        $this->assertNotSame($order->id, $this->open(3)->id);
+        $this->assertNotSame($order->id, $this->open(12)->id);
         $this->paid[$order->gateway_order_id] = [$this->entity($order)];
         $this->postJson(route('plan.checkout'), ['months' => 1])->assertOk()->assertJson(['paid' => true, 'redirect' => route('plan.index')]);
         $this->assertSame(1, PlanPayment::count());
@@ -298,7 +298,7 @@ class OnlinePaymentTest extends TestCase
     {
         $admin = User::factory()->create(['email' => 'boss@example.test']);
         $admin->forceFill(['is_super_admin' => true])->save();
-        $order = $this->open(3);
+        $order = $this->open(12);
         $this->hook($this->entity($order));
         $p = PlanPayment::sole();
         $ask = fn () => $this->actingAs($admin)->post(route('admin.plan-payments.refund', $p), ['refund_for' => 'policy', 'refund_reason' => 'Asked within 7 days']);
@@ -312,7 +312,7 @@ class OnlinePaymentTest extends TestCase
         $ask()->assertSessionHas('status');
         $this->assertSame(['refunded', 'rfnd_1', 'AC/26-27/00001'], [$p->fresh()->status, $p->fresh()->refund_reference, $p->fresh()->credit_note_number]);
         $this->assertNull($this->user->fresh()->plan_ends_on);
-        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/payments/pay_A1/refund') && $r['amount'] === 59700 && $r->header('X-Refund-Idempotency')[0] === sprintf('plan-refund-%06d', $p->id));
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/payments/pay_A1/refund') && $r['amount'] === 199900 && $r->header('X-Refund-Idempotency')[0] === sprintf('plan-refund-%06d', $p->id));
         $sent = count(Http::recorded());
         $ask()->assertSessionHas('error');
         $this->assertCount($sent, Http::recorded(), 'nothing is sent a second time');
@@ -322,7 +322,7 @@ class OnlinePaymentTest extends TestCase
     {
         $admin = User::factory()->create(['email' => 'boss@example.test']);
         $admin->forceFill(['is_super_admin' => true])->save();
-        $this->hook($this->entity($this->open(3)));
+        $this->hook($this->entity($this->open(12)));
         $this->alreadyRefunded = true;
         $this->actingAs($admin)->post(route('admin.plan-payments.refund', PlanPayment::sole()), ['refund_for' => 'mistake', 'refund_reason' => 'Paid twice'])->assertSessionHas('status');
         $this->assertSame(['refunded', 'rfnd_9'], [PlanPayment::sole()->status, PlanPayment::sole()->refund_reference]);
@@ -471,7 +471,7 @@ class OnlinePaymentTest extends TestCase
 
     public function test_money_going_back_outside_our_admin_page_is_told_to_us_once(): void
     {
-        $order = $this->open(3);
+        $order = $this->open(12);
         $this->hook($this->entity($order));
         foreach ([1, 2] as $_) {
             $this->hook($this->entity($order), 'refund.processed')->assertOk();
@@ -483,7 +483,7 @@ class OnlinePaymentTest extends TestCase
 
     public function test_a_refund_that_fails_later_is_told_to_us_once(): void
     {
-        $this->hook($this->entity($this->open(3)));
+        $this->hook($this->entity($this->open(12)));
         $p = PlanPayment::sole();
         $this->actingAs($this->admin())->post(route('admin.plan-payments.refund', $p), ['refund_for' => 'policy', 'refund_reason' => 'Asked within 7 days'])->assertSessionHas('status');
         $ours = fn () => Mail::sent(PlanMail::class, fn ($m) => $m->hasTo('boss@example.test') && str_contains($m->envelope()->subject, 'did not go through'))->count();
@@ -524,7 +524,7 @@ class OnlinePaymentTest extends TestCase
 
     public function test_a_refund_without_an_answer_is_not_called_refused(): void
     {
-        $this->hook($this->entity($this->open(3)));
+        $this->hook($this->entity($this->open(12)));
         $p = PlanPayment::sole();
         $ask = fn () => $this->actingAs(User::where('email', 'boss@example.test')->first() ?? $this->admin())->post(route('admin.plan-payments.refund', $p), ['refund_for' => 'policy', 'refund_reason' => 'Asked within 7 days']);
         $this->lost = true;
@@ -537,25 +537,25 @@ class OnlinePaymentTest extends TestCase
         $this->lost = false;
         $this->back = 10000;
         $ask()->assertSessionHas('status');
-        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/refund') && $r['amount'] === 49700);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/refund') && $r['amount'] === 189900);
         $this->assertSame('refunded', $p->fresh()->status);
     }
 
     public function test_a_refund_above_the_razorpay_balance_says_so(): void
     {
-        $this->hook($this->entity($this->open(3)));
+        $this->hook($this->entity($this->open(12)));
         $p = PlanPayment::sole();
         $admin = $this->admin();
         $ask = fn () => $this->actingAs($admin)->post(route('admin.plan-payments.refund', $p), ['refund_for' => 'policy', 'refund_reason' => 'Asked within 7 days']);
 
         $this->balance = 58292;
         $ask();
-        $this->assertStringContainsString('It has ₹582.92 and this refund needs ₹597.', session('error'));
+        $this->assertStringContainsString('It has ₹582.92 and this refund needs ₹1,999.', session('error'));
         $this->assertStringNotContainsString('invalid request', session('error'));
         $this->assertSame('approved', $p->fresh()->status);
 
         // Refused for another reason: Razorpay's own words.
-        $this->balance = 70000;
+        $this->balance = 210000;
         $this->back = 100;
         $this->refusing = true;
         $ask();
@@ -577,15 +577,15 @@ class OnlinePaymentTest extends TestCase
 
     public function test_a_later_period_added_during_a_refund_does_not_lose_the_record(): void
     {
-        $this->hook($this->entity($this->open(3)));
+        $this->hook($this->entity($this->open(12)));
         $p = PlanPayment::sole();
         $this->hook($this->entity($this->open(), 'pay_B2'));
-        $this->assertSame('2027-05-04', $this->user->fresh()->plan_ends_on->toDateString());
+        $this->assertSame('2028-02-04', $this->user->fresh()->plan_ends_on->toDateString());
         $this->assertFalse(app(PlanService::class)->refund($p, $this->admin(), 'Asked', null));
         $this->assertTrue(app(PlanService::class)->refund($p, User::where('email', 'boss@example.test')->sole(), 'Asked', 'rfnd_1', true));
         $this->assertSame('refunded', $p->fresh()->status);
         $this->assertNotNull($p->fresh()->credit_note_number);
-        $this->assertSame('2027-05-04', $this->user->fresh()->plan_ends_on->toDateString(), 'the period on the later GST invoice stays');
+        $this->assertSame('2028-02-04', $this->user->fresh()->plan_ends_on->toDateString(), 'the period on the later GST invoice stays');
     }
 
     public function test_switched_off_or_not_needed(): void

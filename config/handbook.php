@@ -305,10 +305,10 @@ return [
         [
             'title' => 'Subscription',
             'blocks' => [
-                ['type' => 'p', 'text' => 'Your first ' . $billing['included_invoices'] . ' issued invoices and ' . $billing['included_quotations'] . ' quotations come with your account, with every feature open. After that the subscription is ₹' . $billing['price'] . ' a month, GST included. It covers all your businesses and your team.'],
+                ['type' => 'p', 'text' => 'Your first ' . $billing['included_invoices'] . ' issued invoices and ' . $billing['included_quotations'] . ' quotations come with your account, with every feature open. After that the subscription is ₹' . $billing['price'] . ' a month, GST included. ' . $billing['yearly_text'] . ' It covers all your businesses and your team.'],
                 ['type' => 'steps', 'items' => [
                     'Open Subscription in the menu.',
-                    'Choose 1, 3, 6 or 12 months.',
+                    'Choose the monthly or the yearly plan.',
                     ...($billing['pay_by'] !== 'by UPI'
                         ? ['Press Pay now and pay ' . $billing['pay_by'] . '.', 'The subscription starts at once. The invoice for your payment comes by email and is on the same page.']
                         : ['Scan the QR code with any UPI app and pay.', 'Type the 12-digit UPI reference number from your UPI app and send it. You can go on billing while we check the payment.']),

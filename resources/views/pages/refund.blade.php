@@ -1,7 +1,5 @@
 @php
     $effective = '1 January 2027';
-    // "3, 6 or 12": every length that can be refunded.
-    $long = collect(config('billing.months'))->filter(fn ($m) => $m >= config('billing.refund_from_months'))->join(', ', ' or ');
 @endphp
 <x-layouts.marketing
     title="Subscription refund policy"
@@ -22,22 +20,22 @@
 
     <h2>How the subscription works</h2>
     <p>
-        The subscription is ₹{{ config('billing.price') }} a month including GST, paid in advance {{ config('billing.pay_by') }} for the number of months you choose. It does not renew by itself and no
+        The subscription is ₹{{ config('billing.price') }} a month including GST, paid in advance {{ config('billing.pay_by') }} for the month or the year. {{ config('billing.yearly_text') }} It does not renew by itself and no
         money is taken automatically, so there is nothing to cancel: if you do not pay again, it ends on the date shown
         under Subscription.
     </p>
-    <h2>1 month subscription</h2>
+    <h2>Monthly plan</h2>
     <p>
-        A subscription bought for 1 month is not refundable. You can issue invoices and make quotations until the month ends, and
+        The monthly plan is not refundable. You can issue invoices and make quotations until the month ends, and
         your data stays open after that.
     </p>
 
-    <h2>{{ $long }} month subscriptions</h2>
+    <h2>Yearly plan</h2>
     <p>
-        If you paid for {{ $long }} months at once, you can ask for your money back
+        If you paid for a year, you can ask for your money back
         <strong>within {{ config('billing.refund_days') }} days of paying</strong>. Email
-        <a href="mailto:{{ config('billing.email') }}">{{ config('billing.email') }}</a> in that time and we return the full amount, and the subscription ends.
-        After {{ config('billing.refund_days') }} days there is no refund, and the subscription runs to the end of the period you paid for.
+        <a href="mailto:{{ config('billing.email') }}">{{ config('billing.email') }}</a> in that time and we return the full amount you paid, and the subscription ends.
+        After {{ config('billing.refund_days') }} days there is no refund, and the subscription runs to the end of the year you paid for.
     </p>
 
     <h2>If you were charged by mistake</h2>

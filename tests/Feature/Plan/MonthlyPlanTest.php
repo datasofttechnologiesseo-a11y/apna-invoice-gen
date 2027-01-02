@@ -123,7 +123,7 @@ class MonthlyPlanTest extends TestCase
         $inv = $this->refused();
         $this->get(route('plan.index', ['invoice' => $inv->id]))->assertOk()
             ->assertSee('You have used your 5 included invoices')->assertSee('shop@okbank')->assertSee('Paying to')
-            ->assertSee('₹199')->assertSee('₹2,388')->assertSee('Datasoft Technologies');
+            ->assertSee('₹199')->assertSee('₹1,999')->assertSee('save ₹389')->assertSee('Datasoft Technologies');
         // Everything else stays open.
         $this->get(route('invoices.pdf', Invoice::whereNotNull('finalized_at')->first()))->assertOk();
         $this->get(route('dashboard'))->assertOk()->assertSee('data-plan-notice', false);
@@ -180,22 +180,22 @@ class MonthlyPlanTest extends TestCase
     {
         $this->issue(5);
         $inv = $this->refused();
-        $this->post(route('plan.store'), ['months' => 3, 'upi_reference' => '1234 5678 9012', 'invoice' => $inv->id])
+        $this->post(route('plan.store'), ['months' => 12, 'upi_reference' => '1234 5678 9012', 'invoice' => $inv->id])
             ->assertRedirect(route('invoices.show', $inv))->assertSessionHasNoErrors();
         $payment = PlanPayment::sole();
-        $this->assertSame(['597.00', '123456789012', 'pending'], [(string) $payment->amount, $payment->upi_reference, $payment->status]);
+        $this->assertSame(['1999.00', '123456789012', 'pending'], [(string) $payment->amount, $payment->upi_reference, $payment->status]);
         $this->post(route('invoices.finalize', $inv));
         $this->assertFalse($inv->fresh()->isDraft());
 
         $this->travelTo('2027-01-31 10:00');
         $this->actingAs($this->admin())->get(route('admin.plan-payments.index'))->assertOk()->assertSee('123456789012');
         $this->post(route('admin.plan-payments.approve', $payment))->assertSessionHas('status');
-        $this->assertSame('2027-04-30', $this->user->fresh()->plan_ends_on->toDateString());
+        $this->assertSame('2028-01-30', $this->user->fresh()->plan_ends_on->toDateString());
         Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo($this->user->email));
 
         // Confirmed twice by mistake: no extra months.
         $this->post(route('admin.plan-payments.approve', $payment))->assertSessionHas('error');
-        $this->assertSame('2027-04-30', $this->user->fresh()->plan_ends_on->toDateString());
+        $this->assertSame('2028-01-30', $this->user->fresh()->plan_ends_on->toDateString());
     }
 
     public function test_a_renewal_runs_on_from_the_current_end_and_an_ended_plan_asks_again(): void
@@ -468,7 +468,7 @@ class MonthlyPlanTest extends TestCase
         $this->get(route('invoices.show', $draft))->assertSee(route('plan.index', ['invoice' => $draft->id]));
 
         // Paid and reported: back on the draft, which can now be issued.
-        $this->post(route('plan.store'), ['months' => 3, 'upi_reference' => '4321 0987 6543', 'invoice' => $draft->id])->assertRedirect(route('invoices.show', $draft));
+        $this->post(route('plan.store'), ['months' => 12, 'upi_reference' => '4321 0987 6543', 'invoice' => $draft->id])->assertRedirect(route('invoices.show', $draft));
         Mail::assertSent(PlanMail::class, fn ($m) => $m->hasTo($this->user->email) && $m->heading === 'We have your payment details');
         $this->get(route('plan.index'))->assertSee('Matching with our bank')->assertSee('432109876543')->assertDontSee('Download receipt');
         $this->post(route('invoices.finalize', $draft))->assertSessionHasNoErrors();
@@ -481,12 +481,12 @@ class MonthlyPlanTest extends TestCase
         Mail::assertSent(PlanMail::class, fn ($m) => $m->heading === 'Your Apna Invoice subscription is active'
             && $m->hasTo($this->user->email) && count($m->attachments()) === 1);
 
-        $this->actingAs($this->user->fresh())->get(route('plan.index'))->assertSee('Subscription active until 04 Apr 2027')->assertSee('Download receipt')->assertDontSee('Matching with our bank');
+        $this->actingAs($this->user->fresh())->get(route('plan.index'))->assertSee('Subscription active until 04 Jan 2028')->assertSee('Download receipt')->assertDontSee('Matching with our bank');
         $this->get(route('dashboard'))->assertDontSee('data-plan-notice', false)->assertDontSee('data-plan-meter', false);
         $pdf = $this->get(route('plan.receipt', $payment))->assertOk();
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
         $html = view('plan.receipt', ['payment' => $payment->fresh(), 'user' => $this->user, 'company' => $this->company])->render();
-        foreach ([$payment->receiptNumber(), '&#8377; 597', '432109876543', '05 Jan 2027 to 04 Apr 2027', 'not a tax invoice'] as $text) {
+        foreach ([$payment->receiptNumber(), '&#8377; 1,999', '432109876543', '05 Jan 2027 to 04 Jan 2028', 'not a tax invoice'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
 
@@ -589,10 +589,10 @@ class MonthlyPlanTest extends TestCase
         $b->refresh();
         $this->assertSame('AI/26-27/00002', $b->invoice_number);
         $this->assertEquals(['rate' => 18, 'taxable' => 505.94, 'igst' => 0, 'cgst' => 45.53, 'sgst' => 45.53], $b->billing['tax']);
-        foreach ([1, 3, 6, 12] as $m) {
+        foreach ([199, 597, 1194, 1999, 2388] as $paid) {
             foreach ([true, false] as $inter) {
-                $t = \App\Services\PlanInvoice::tax($m * 199, $inter);
-                $this->assertEqualsWithDelta($m * 199, $t['taxable'] + $t['igst'] + $t['cgst'] + $t['sgst'], 0.001);
+                $t = \App\Services\PlanInvoice::tax($paid, $inter);
+                $this->assertEqualsWithDelta($paid, $t['taxable'] + $t['igst'] + $t['cgst'] + $t['sgst'], 0.001);
             }
         }
 
