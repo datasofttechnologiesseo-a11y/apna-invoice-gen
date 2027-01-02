@@ -369,7 +369,7 @@ Add these to the server's `.env`, then run `php artisan config:cache`:
 With `BILLING_UPI_ID` empty the plan is off and nobody is limited.
 
 1. `php artisan migrate --force`. Accounts registered before 1 January 2027 need
-   no plan until 31 March 2027; later ones get 5 invoices and 5 quotations. The
+   no plan until 31 March 2027; later ones get 20 invoices and 20 quotations. The
    dates are in `config/billing.php` and go by the day the account was made.
 2. `php artisan plan:emails --notice --dry-run` lists who would be told about it.
    Without `--dry-run` it sends the email, once per account.

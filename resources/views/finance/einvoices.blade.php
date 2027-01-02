@@ -55,6 +55,7 @@
                 B2B, SEZ and export invoices issued in the period. Download the JSON, upload it on
                 <a href="https://einvoice1.gst.gov.in" target="_blank" rel="noopener" class="font-semibold underline underline-offset-2">einvoice1.gst.gov.in</a>
                 under e-Invoice &rsaquo; Bulk Upload, then upload the result file here to record every IRN at once.
+                Credit notes to these customers need an IRN too. This file has invoices and debit notes only, so make the IRN for a credit note on the portal.
             </div>
 
             <div class="grid grid-cols-3 gap-3">

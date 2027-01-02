@@ -23,6 +23,10 @@ use Illuminate\Support\Carbon;
  *  - no_itc        found, but 2B marks its credit not available (itcavl N,
  *                  s.16(2)(aa) / Rule 36(4)): in 2B, yet not claimable
  *
+ * An amendment (B2BA, CDNRA) replaces the document it names: the bill is
+ * looked up by either number, the original is not listed beside it, and only
+ * the difference counts as new credit.
+ *
  * Supplier credit / debit notes from 2B (CDNR) are listed on their own,
  * each matched to the supplier note booked on a purchase invoice by the
  * same GSTIN + number rule and the kind of note. Notes in the books for this
@@ -56,10 +60,14 @@ class Gstr2bMatcher
         $seen = [];
         $noteIndex = $this->supplierNoteIndex($company, $month);
         $seenNotes = [];
+        [$replaced, $countedBefore] = $this->amended($company, $period, $entries);
         foreach ($entries as $e) {
+            if (isset($replaced[$e->id])) {
+                continue;
+            }
             if ($e->kind !== 'invoice') {
                 $kind = $e->kind === 'debit_note' ? 'debit' : 'credit';
-                $note = $noteIndex[$kind . '|' . $this->key((string) $e->supplier_gstin, (string) $e->document_number)][0] ?? null;
+                $note = $this->inBooks($noteIndex, $kind . '|', 'note_date', $e);
                 if ($note) {
                     $seenNotes[$note->id] = true;
                 }
@@ -68,9 +76,11 @@ class Gstr2bMatcher
 
                 continue;
             }
-            $bill = $index[$this->key($e->supplier_gstin, $e->document_number)][0] ?? null;
+            $bill = $this->inBooks($index, '', 'bill_date', $e);
             if (! $bill) {
-                $out['missing'][] = ['entry' => $e];
+                // The same number from another year: not this invoice, unless
+                // its date was typed wrong in the books.
+                $out['missing'][] = ['entry' => $e, 'other_year' => $index[$this->key($e->supplier_gstin, $e->document_number)][0] ?? null];
 
                 continue;
             }
@@ -122,7 +132,8 @@ class Gstr2bMatcher
             'uploaded' => $entries->isNotEmpty(),
             'uploaded_at' => $entries->max('created_at'),
             'documents' => $entries->count(),
-            'itc_in_2b' => round($entries->where('kind', 'invoice')->where('itc_available', true)->sum(fn ($e) => $e->tax()), 2),
+            'itc_in_2b' => round($entries->where('kind', 'invoice')->where('itc_available', true)->reject(fn ($e) => isset($replaced[$e->id]))
+                ->sum(fn ($e) => $e->tax() - ($countedBefore[$e->id] ?? 0.0)), 2),
             'counts' => array_map('count', array_intersect_key($out, array_flip(['matched', 'mismatch', 'missing', 'not_in_2b', 'no_gstin', 'notes']))),
             'tax' => [
                 'matched' => $tax($out['matched'], 'entry'),
@@ -170,6 +181,82 @@ class Gstr2bMatcher
             });
 
         return $index;
+    }
+
+    /**
+     * Which documents of this 2B are replaced by an amendment in the same 2B,
+     * and the credit an earlier month's 2B already gave on an amended invoice.
+     *
+     * @return array{0: array<int, true>, 1: array<int, float>}
+     */
+    private function amended(Company $company, string $period, \Illuminate\Support\Collection $entries): array
+    {
+        $replaced = $before = [];
+        $amendments = $entries->filter(fn ($e) => $e->is_amendment && $e->original_number);
+        if ($amendments->isEmpty()) {
+            return [$replaced, $before];
+        }
+        $earlier = Gstr2bEntry::where('company_id', $company->id)->where('period', '<', $period)
+            ->whereIn('supplier_gstin', $amendments->pluck('supplier_gstin')->unique()->values())
+            ->orderByDesc('period')->orderByDesc('id')->get();
+        foreach ($amendments as $a) {
+            $original = fn ($e) => $e->id !== $a->id && $e->kind === $a->kind && $this->isOriginalOf($e, $a);
+            foreach ($entries->filter(fn ($e) => $e->id < $a->id)->filter($original) as $e) {
+                $replaced[$e->id] = true;
+            }
+            $last = $earlier->first($original);
+            if ($last && $last->itc_available) {
+                $before[$a->id] = $last->tax();
+            }
+        }
+
+        return [$replaced, $before];
+    }
+
+    /** True when amendment $a replaces document $e. */
+    public function isOriginalOf(Gstr2bEntry $e, Gstr2bEntry $a): bool
+    {
+        return $a->is_amendment && $a->original_number
+            && $this->key((string) $e->supplier_gstin, (string) $e->document_number) === $this->key((string) $a->supplier_gstin, (string) $a->original_number)
+            && self::sameYear($e->document_date, $a->original_date);
+    }
+
+    /** The bill or note in the books a 2B document means: by its number, or by the one it amends. */
+    private function inBooks(array $index, string $prefix, string $field, Gstr2bEntry $e): mixed
+    {
+        $gstin = (string) $e->supplier_gstin;
+
+        return $this->sameDocument($index[$prefix . $this->key($gstin, (string) $e->document_number)] ?? [], $field, $e->document_date)
+            ?? ($e->is_amendment && $e->original_number
+                ? $this->sameDocument($index[$prefix . $this->key($gstin, (string) $e->original_number)] ?? [], $field, $e->original_date)
+                : null);
+    }
+
+    /**
+     * Of the documents in the books with this supplier and number, the one 2B
+     * means. Suppliers start again from 1 each April, so the number can repeat:
+     * the same date first, then the same financial year. One from another year
+     * is a different document.
+     */
+    private function sameDocument(array $found, string $field, ?\Carbon\CarbonInterface $date): mixed
+    {
+        if (! $date) {
+            return $found[0] ?? null;
+        }
+
+        return collect($found)->first(fn ($d) => $d->{$field}->isSameDay($date))
+            ?? collect($found)->first(fn ($d) => self::sameYear($d->{$field}, $date));
+    }
+
+    /**
+     * Two dates that can be one document: the same financial year, or within
+     * a month of each other (31 March typed as 1 April). A missing date fits.
+     */
+    public static function sameYear(?\Carbon\CarbonInterface $a, ?\Carbon\CarbonInterface $b): bool
+    {
+        $fy = fn ($d) => $d->month >= 4 ? $d->year : $d->year - 1;
+
+        return ! $a || ! $b || $fy($a) === $fy($b) || abs($a->diffInDays($b)) <= 31;
     }
 
     /** Supplier GSTIN + invoice number, compared loosely. */

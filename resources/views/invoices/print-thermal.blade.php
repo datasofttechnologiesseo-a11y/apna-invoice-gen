@@ -158,7 +158,7 @@
 @endunless
 
 @php
-    $c = $invoice->company;
+    $c = $invoice->seller();
     $cust = $invoice->billedCustomer(); // as issued (snapshot), or live on a draft
     $reverseCharge = (bool) $invoice->reverse_charge;
     // Signed money as people write it: -₹0.14, not ₹-0.14.

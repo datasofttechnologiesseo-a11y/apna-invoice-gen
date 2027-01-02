@@ -12,6 +12,7 @@ import { usePayPurchase, usePurchase, usePurchaseOptions } from '@/hooks/purchas
 import { DateField, Note } from '@/screens/purchases/parts';
 import { colors, fonts } from '@/theme';
 import { money, today } from '@/utils/format';
+import { cleanNumber } from '@/components/number-input';
 
 const NO_REF = new Set(['cash', 'other']);
 
@@ -67,7 +68,7 @@ export default function PayPurchase() {
           <TextInput
             accessibilityLabel="Amount paid"
             value={amount}
-            onChangeText={(t) => setAmount(t.replace(/[^\d.]/g, ''))}
+            onChangeText={(t) => setAmount(cleanNumber(t, 2))}
             keyboardType="decimal-pad"
             selectTextOnFocus
             maxFontSizeMultiplier={1.2}

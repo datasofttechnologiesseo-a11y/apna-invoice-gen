@@ -92,6 +92,12 @@ Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('offline_entries')
     ->dailyAt('03:50')
     ->onOneServer();
 
+// The list in Admin, Emails.
+Schedule::call(fn () => \App\Models\EmailLog::where('created_at', '<', now()->subDays((int) config('admin.email_days')))->delete())
+    ->name('emails:prune')
+    ->dailyAt('03:55')
+    ->onOneServer();
+
 // Note: database sessions are garbage-collected automatically via the session
 // lottery in config/session.php (default 2/100 requests), so we don't schedule
 // an explicit prune command. If session volume ever becomes an issue, add

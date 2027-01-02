@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\CreditNote;
 use App\Models\Customer;
+use App\Models\EmailLog;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\OtherReceipt;
@@ -68,6 +69,7 @@ class AccountErasureService
             // Sign out every device: the mobile app's tokens were issued
             // before the erasure and would otherwise keep working.
             $user->tokens()->delete();
+            EmailLog::where('user_id', $user->id)->orWhere('to_email', $user->email)->delete();
 
             if ($this->hasStatutoryRecords($user)) {
                 $retained = $this->depersonalise($user);

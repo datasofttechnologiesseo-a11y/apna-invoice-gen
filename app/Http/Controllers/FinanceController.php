@@ -450,7 +450,7 @@ class FinanceController extends Controller
     {
         $company = $request->user()->ensureCompany();
         $period = \App\Support\ReturnPeriod::fromRequest($request);
-        if ($company->composition_dealer) {
+        if (\App\Services\CompositionReturns::covers($company, $period->end)) {
             return $this->compositionRedirect($period);
         }
         $data = app(\App\Services\Gstr1Builder::class)->build($company, $period->start, $period->end);
@@ -469,7 +469,7 @@ class FinanceController extends Controller
     {
         $company = $request->user()->ensureCompany();
         $period = \App\Support\ReturnPeriod::fromRequest($request);
-        if ($company->composition_dealer) {
+        if (\App\Services\CompositionReturns::covers($company, $period->end)) {
             return redirect()->route('finance.returns', $period->query())
                 ->with('error', 'A composition dealer files CMP-08 and GSTR-4, not GSTR-1.');
         }
@@ -492,7 +492,7 @@ class FinanceController extends Controller
             return redirect()->route('finance.gstr1', $period->query())
                 ->with('error', 'GSTIN is not set. Add it in Company settings to download the GSTR-1 file.');
         }
-        if ($company->composition_dealer) {
+        if (\App\Services\CompositionReturns::covers($company, $period->end)) {
             return redirect()->route('finance.returns', $period->query())
                 ->with('error', 'A composition dealer files CMP-08 and GSTR-4, not GSTR-1.');
         }
@@ -561,7 +561,7 @@ class FinanceController extends Controller
     {
         $company = $request->user()->ensureCompany();
         [$periodStart, $periodEnd, $periodLabel, $period] = $this->resolveGstr3bPeriod($request);
-        if ($company->composition_dealer) {
+        if (\App\Services\CompositionReturns::covers($company, $period->end)) {
             return $this->compositionRedirect($period);
         }
 

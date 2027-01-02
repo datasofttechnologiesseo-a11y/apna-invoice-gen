@@ -66,10 +66,10 @@ class EwayBillJson
         return str_starts_with((string) NicText::digits($hsn), '99');
     }
 
-    /** "BIL" for a bill of supply (composition dealer), otherwise a tax invoice. */
+    /** "BIL" for a bill of supply (composition dealer, or only exempt goods), otherwise a tax invoice. */
     private static function docType(Invoice $invoice): string
     {
-        return $invoice->company?->composition_dealer ? 'BIL' : 'INV';
+        return $invoice->isCompositionBill() || $invoice->documentTitle() === 'Bill of Supply' ? 'BIL' : 'INV';
     }
 
     /**
@@ -80,7 +80,7 @@ class EwayBillJson
         $errors = [];
         $transport = [];
         $warnings = [];
-        $company = $invoice->company;
+        $company = $invoice->portalSeller();
         $customer = $invoice->portalCustomer();
         $mode = $invoice->transport_mode ?: 'Road';
 
@@ -183,7 +183,7 @@ class EwayBillJson
     public function build(Invoice $invoice): array
     {
         $invoice->loadMissing(['items.product', 'company.state', 'shipToState']);
-        $company = $invoice->company;
+        $company = $invoice->portalSeller();
         $customer = $invoice->portalCustomer();
         $export = $invoice->isExport();
         $text = fn ($v, int $max) => NicText::line($v, $max, self::TEXT);
@@ -289,7 +289,7 @@ class EwayBillJson
             'transporterId' => strtoupper(trim((string) $invoice->transporter_id)),
             'transDocNo' => $mode === 'Road' ? '' : NicText::line($invoice->transport_doc_number, 15),
             'transDocDate' => $mode === 'Road' ? '' : ($invoice->transport_doc_date?->format('d/m/Y') ?? ''),
-            'vehicleNo' => self::cleanVehicle($invoice->vehicle_number),
+            'vehicleNo' => $mode === 'Road' ? self::cleanVehicle($invoice->vehicle_number) : '',
             'vehicleType' => 'R',
             'mainHsnCode' => $mainHsn,
             'itemList' => $items,

@@ -27,7 +27,7 @@
             ];
         } else {
             $line = ! $strip ? null : match (true) {
-                $limited && $left <= 2 => ["{$left} included " . \Illuminate\Support\Str::plural($word, $left) . ' left.', "After that a subscription is ₹{$price} a month, GST included.", 'See the subscription'],
+                $limited && $left <= max(2, intdiv($plan[$quotes ? 'quotes_included' : 'included'], 4)) => ["{$left} included " . \Illuminate\Support\Str::plural($word, $left) . ' left.', "After that a subscription is ₹{$price} a month, GST included.", 'See the subscription'],
                 $plan['state'] === 'notice' && now()->diffInDays($plan['notice_until']) <= (int) config('billing.notice_days') => [
                     'From ' . $plan['notice_until']->copy()->addDay()->format('d M Y') . ' a subscription is needed for new invoices and quotations.', "It is ₹{$price} a month, GST included.", 'See the subscription'],
                 $plan['ending_soon'] => ['Your subscription ends on ' . $ended . '.', 'Renew now and you lose no days.', 'Renew'],

@@ -11,15 +11,16 @@ import { useExpense } from '@/hooks/expenses';
 import { ExpenseForm } from '@/screens/expenses/expense-form';
 import { colors } from '@/theme';
 import { date, money } from '@/utils/format';
+import { useFresh } from '@/hooks/queries';
 
 /** Edit / delete an expense. Entries written by a cash memo are read-only here (the API refuses edits). */
 export default function ExpenseDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useExpense(Number(id));
+  const q = useFresh(useExpense(Number(id)));
   const e = q.data;
 
   if (q.isLoading || (q.isFetching && !e)) return <Screen nav="close" title="Expense"><Loading /></Screen>;
-  if (q.error) return <Screen nav="close" title="Expense"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></Screen>;
+  if (q.error && !e) return <Screen nav="close" title="Expense"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></Screen>;
   if (!e) return <Screen nav="close" title="Expense"><EmptyState icon="wallet-outline" title="Expense not found" body="It may have been deleted on the web." /></Screen>;
 
   if (!e.cash_memo_id && !e.purchase_bill_id) return <ExpenseForm key={e.id} initial={e} />;

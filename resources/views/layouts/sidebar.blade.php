@@ -229,6 +229,10 @@
         </a>
     @endif
 
+    <div class="shrink-0 border-t border-white/10 p-2" data-install>
+        <x-install-link icon="w-[18px] h-[18px]" title="Install app" class="flex items-center gap-3 rounded-md px-2 py-2.5 lg:py-1.5 text-sm lg:text-xs font-semibold lg:font-normal text-gray-200 hover:bg-white/10 hover:text-white"><span x-show="!collapsed || drawer">Install app</span></x-install-link>
+    </div>
+
     <div class="shrink-0 border-t border-white/10 p-2 hidden lg:block">
         <button type="button" @click="toggleCollapsed()" class="w-full flex items-center gap-3 rounded-md px-2 py-1.5 text-xs text-gray-300 hover:bg-white/10 hover:text-white" :title="collapsed ? 'Expand menu' : 'Collapse menu'">
             <svg class="w-[18px] h-[18px] shrink-0 transition-transform" :class="collapsed && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>

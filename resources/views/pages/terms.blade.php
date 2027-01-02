@@ -51,7 +51,7 @@
     <h2>6. Fees</h2>
     <p>
         Each account registered from 1 January 2027 can issue its first {{ config('billing.included_invoices') }} invoices and make its first {{ config('billing.included_quotations') }} quotations without a fee, across
-        all its businesses. Proforma invoices and delivery challans are not counted. For more invoices or quotations, the
+        all its businesses and with every feature open. Proforma invoices and delivery challans are not counted. For more invoices or quotations, the
         monthly plan is required. It costs ₹{{ config('billing.price') }} per month including GST, paid in advance {{ config('billing.pay_by') }} to {{ config('billing.payee') }}. The plan does not renew by
         itself. If it ends, you keep access to your data; only new invoices and quotations are paused until you pay again.
     </p>

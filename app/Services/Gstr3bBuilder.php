@@ -98,7 +98,10 @@ class Gstr3bBuilder
             ->whereNull('purchase_bill_id')   // mirrored bills are summed below with their exact heads
             ->where('itc_eligible', true)
             ->whereBetween('entry_date', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
-            ->get(['gst_amount', 'is_interstate']);
+            ->get(['gst_amount', 'is_interstate', 'entry_date', 'created_at']);
+        // Recorded after the s.16(4) limit for its date: the return it falls in
+        // was filed long ago and no return can take the credit now.
+        [$lateExpenses, $expensesInPeriod] = $expensesInPeriod->partition(fn ($e) => \App\Models\PurchaseBill::recordedTooLateForItc($e->entry_date, $e->created_at));
 
         $intraExpenseGst = round((float) $expensesInPeriod->where('is_interstate', false)->sum('gst_amount'), 2);
         $interExpenseGst = round((float) $expensesInPeriod->where('is_interstate', true)->sum('gst_amount'), 2);
@@ -111,9 +114,10 @@ class Gstr3bBuilder
             ->whereBetween('memo_date', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->get();
         // Only ITC-eligible memos feed the claim; all memos still count for the
-        // memo tally below. A memo or expense is booked on its own date, so its
-        // credit is never past the s.16(4) limit below.
-        $eligibleMemos = $cashMemos->where('itc_eligible', true);
+        // memo tally below. One recorded after the s.16(4) limit for its date
+        // is left out, like a late expense above.
+        [$lateMemos, $eligibleMemos] = $cashMemos->where('itc_eligible', true)
+            ->partition(fn ($m) => \App\Models\PurchaseBill::recordedTooLateForItc($m->memo_date, $m->created_at));
 
         // Purchase bills: GST charged by the vendor, and GST you paid yourself
         // under reverse charge, are both creditable when the bill is eligible.
@@ -123,7 +127,11 @@ class Gstr3bBuilder
         // month was locked) stays in the books but out of the claim.
         [$timeBarredBills, $eligibleBills] = $billsInPeriod->where('itc_eligible', true)
             ->partition(fn ($bill) => $bill->isItcTimeBarred($to));
-        $itcTimeBarred = $this->heads($timeBarredBills) + ['count' => $timeBarredBills->count()];
+        $itcTimeBarred = $this->heads($timeBarredBills) + ['count' => $timeBarredBills->count() + $lateExpenses->count() + $lateMemos->count()];
+        $lateIntra = round((float) $lateExpenses->where('is_interstate', false)->sum('gst_amount'), 2);
+        $itcTimeBarred['igst'] = round($itcTimeBarred['igst'] + (float) $lateMemos->sum('total_igst') + (float) $lateExpenses->where('is_interstate', true)->sum('gst_amount'), 2);
+        $itcTimeBarred['cgst'] = round($itcTimeBarred['cgst'] + (float) $lateMemos->sum('total_cgst') + round($lateIntra / 2, 2), 2);
+        $itcTimeBarred['sgst'] = round($itcTimeBarred['sgst'] + (float) $lateMemos->sum('total_sgst') + $lateIntra - round($lateIntra / 2, 2), 2);
         $itcTimeBarred['total'] = round($itcTimeBarred['igst'] + $itcTimeBarred['cgst'] + $itcTimeBarred['sgst'], 2);
 
         // Rule 37: credit on supplier invoices not paid within 180 days is
@@ -551,6 +559,10 @@ class Gstr3bBuilder
             ->get()
             ->each(function ($entry) use (&$index, $matcher) {
                 $index[$matcher->key((string) $entry->supplier_gstin, (string) $entry->document_number)][] = $entry;
+                // An amended number still means the bill booked under the old one.
+                if ($entry->is_amendment && $entry->original_number && $entry->original_number !== $entry->document_number) {
+                    $index[$matcher->key((string) $entry->supplier_gstin, (string) $entry->original_number)][] = $entry;
+                }
             });
         // The first 2B showing this bill: none before the bill's own month,
         // since suppliers reuse invoice numbers from one year to the next.
@@ -559,12 +571,23 @@ class Gstr3bBuilder
                 return null;
             }
             foreach ($index[$matcher->key($bill->vendor->gstin, $bill->bill_number)] ?? [] as $entry) {
-                if ($entry->period >= $bill->bill_date->format('Y-m')) {
+                if ($entry->period >= $bill->bill_date->format('Y-m')
+                    && (Gstr2bMatcher::sameYear($entry->document_date, $bill->bill_date) || ($entry->original_date && Gstr2bMatcher::sameYear($entry->original_date, $bill->bill_date)))) {
                     return $entry;
                 }
             }
 
             return null;
+        };
+        // The amounts as last amended by the supplier, in the 2Bs up to now.
+        $latest = function ($bill, $entry) use ($index, $matcher) {
+            foreach ($index[$matcher->key($bill->vendor->gstin, $bill->bill_number)] ?? [] as $later) {
+                if ($later->id !== $entry->id && $later->period >= $entry->period && $matcher->isOriginalOf($entry, $later)) {
+                    $entry = $later;
+                }
+            }
+
+            return $entry;
         };
 
         $zero = ['igst' => 0.0, 'cgst' => 0.0, 'sgst' => 0.0];
@@ -584,6 +607,7 @@ class Gstr3bBuilder
         // sections of 2B (IMPG, ISD) that are not matched here.
         foreach ($eligibleBills->where('reverse_charge', false)->filter(fn ($b) => $b->isRegularType()) as $bill) {
             $entry = $first2b($bill);
+            $entry = $entry ? $latest($bill, $entry) : null;
             if (! $entry) {
                 $add($notIn2b, $bill);
             } elseif (! $entry->itc_available) {
@@ -606,6 +630,7 @@ class Gstr3bBuilder
             if (! $entry || ! in_array($entry->period, $months, true) || $bill->isItcTimeBarred($to) || ! $bill->isRegularType()) {
                 continue;
             }
+            $entry = $latest($bill, $entry);
             if (! $entry->itc_available) {
                 $add($notAvailable, $bill);
             } else {

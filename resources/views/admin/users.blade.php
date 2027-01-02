@@ -22,9 +22,9 @@
     </x-slot:action>
 
     <x-admin.filters route="admin.users" placeholder="Name, email, mobile, business or city" :selects="[
-        'period' => ['Registered any time', \App\Support\AdminList::PERIODS],
+        'period' => ['Any time', \App\Support\AdminList::PERIODS],
         'state' => ['All states', $states],
-        'activity' => ['With or without invoices', \App\Support\AdminList::ACTIVITY],
+        'activity' => ['All users', \App\Support\AdminList::ACTIVITY],
         'sort' => ['Sort by', \App\Support\AdminList::SORTS],
     ]" />
 
@@ -34,35 +34,35 @@
           @forelse ($users as $u)
               <li class="p-4 bg-white">
                   <div class="flex items-start gap-3">
-                      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
+                      <x-admin.avatar :name="$u->name" />
                       <div class="min-w-0 flex-1">
                           <div class="font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
-                              <span class="break-words">{{ $u->name }}</span>
-                              @if ($u->isSuperAdmin())<span class="text-xs px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 font-semibold">Super admin</span>@endif
-                              @if ($u->email_verified_at)<span class="text-xs px-1.5 py-0.5 rounded bg-money-100 text-money-700 font-semibold">✓ Verified</span>@endif
+                              <a href="{{ route('admin.users.show', $u) }}" class="break-words font-semibold hover:text-brand-700">{{ $u->name }}</a>
+                              @if ($u->isSuperAdmin())<x-admin.badge tone="brand">Super admin</x-admin.badge>@endif
+                              @if ($u->email_verified_at)<x-admin.badge tone="money">Verified</x-admin.badge>@endif
                           </div>
                           <div class="text-xs text-gray-500 break-all">{{ $u->email }}</div>
                           @if ($u->phone)
-                              <div class="text-xs text-gray-500 font-mono">{{ $u->phone }}</div>
+                              <div class="text-xs text-gray-500">{{ $u->phone }}</div>
                           @endif
                       </div>
                   </div>
-                  <dl class="mt-3 grid grid-cols-3 gap-x-4 gap-y-2 text-sm">
+                  <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                       <div>
                           <dt class="text-xs text-gray-500">Companies</dt>
-                          <dd class="font-mono tabular-nums text-gray-700">{{ $u->companies_count }}</dd>
+                          <dd class="tabular-nums text-gray-700">{{ $u->companies_count }}</dd>
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Customers</dt>
-                          <dd class="font-mono tabular-nums text-gray-700">{{ $u->customers_count }}</dd>
+                          <dd class="tabular-nums text-gray-700">{{ $u->customers_count }}</dd>
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Invoices</dt>
-                          <dd class="font-mono tabular-nums text-gray-700">{{ $u->invoices_count }}</dd>
+                          <dd class="tabular-nums text-gray-700">{{ $u->invoices_count }}</dd>
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Revenue</dt>
-                          <dd class="font-mono tabular-nums font-semibold text-gray-900 break-all">₹{{ rupees((float) $u->revenue) }}</dd>
+                          <dd class="tabular-nums font-semibold text-gray-900 break-all">₹{{ rupees((float) $u->revenue) }}</dd>
                       </div>
                   </dl>
                   <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-gray-100 pt-3 text-sm">
@@ -77,7 +77,7 @@
                           <form method="POST" action="{{ route('admin.users.impersonate', $u) }}"
                                 onsubmit="return confirm(@js('Log in as ' . $u->name . '? You can return to your own account anytime using the banner at the top.'))">
                               @csrf
-                              <button class="inline-flex items-center min-h-[40px] px-3 bg-accent-100 hover:bg-accent-200 text-accent-800 text-sm font-semibold rounded-md transition" title="Log in as this user">Impersonate</button>
+                              <button class="inline-flex items-center min-h-[40px] px-3 bg-accent-100 hover:bg-accent-200 text-accent-800 text-sm font-semibold rounded-md transition" title="Open their account as they see it">Log in as</button>
                           </form>
                       @endif
                   </div>
@@ -107,16 +107,16 @@
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
+                                <x-admin.avatar :name="$u->name" />
                                 <div class="min-w-0">
                                     <div class="font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
-                                        {{ $u->name }}
-                                        @if ($u->isSuperAdmin())<span class="text-xs px-1.5 py-0.5 rounded bg-brand-100 text-brand-800 font-semibold">Super admin</span>@endif
-                                        @if ($u->email_verified_at)<span class="text-xs px-1.5 py-0.5 rounded bg-money-100 text-money-700 font-semibold">✓ Verified</span>@endif
+                                        <a href="{{ route('admin.users.show', $u) }}" class="font-semibold hover:text-brand-700">{{ $u->name }}</a>
+                                        @if ($u->isSuperAdmin())<x-admin.badge tone="brand">Super admin</x-admin.badge>@endif
+                                        @if ($u->email_verified_at)<x-admin.badge tone="money">Verified</x-admin.badge>@endif
                                     </div>
                                     <div class="text-xs text-gray-500 truncate">{{ $u->email }}</div>
                                     @if ($u->phone)
-                                        <div class="text-xs text-gray-500 font-mono">{{ $u->phone }}</div>
+                                        <div class="text-xs text-gray-500">{{ $u->phone }}</div>
                                     @endif
                                 </div>
                             </div>
@@ -125,16 +125,16 @@
                         <td class="px-4 py-3 text-gray-700">{{ $u->mainCompany()?->place() ?? 'Not filled yet' }}</td>
                         <td class="px-4 py-3"><x-admin.when :at="$u->invoices_min_created_at" /></td>
                         <td class="px-4 py-3"><x-admin.when :at="$u->invoices_max_created_at" /></td>
-                        <td class="px-4 py-3 text-right font-mono tabular-nums text-gray-700">{{ $u->invoices_count }}</td>
-                        <td class="px-4 py-3 text-right font-mono tabular-nums font-semibold text-gray-900">₹{{ rupees((float) $u->revenue) }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums text-gray-700">{{ $u->invoices_count }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums font-semibold text-gray-900">₹{{ rupees((float) $u->revenue) }}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <div class="flex items-center justify-end gap-2">
-                                <a href="{{ route('admin.users.show', $u) }}" class="text-brand-700 hover:underline text-sm font-medium">View</a>
+                                <a href="{{ route('admin.users.show', $u) }}" class="inline-flex min-h-[36px] items-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-800 hover:border-brand-400 hover:text-brand-800">View</a>
                                 @if (! $u->isSuperAdmin() && $u->id !== auth()->id())
                                     <form method="POST" action="{{ route('admin.users.impersonate', $u) }}" class="inline"
                                           onsubmit="return confirm(@js('Log in as ' . $u->name . '? You can return to your own account anytime using the banner at the top.'))">
                                         @csrf
-                                        <button class="px-2.5 py-1 bg-accent-100 hover:bg-accent-200 text-accent-800 text-xs font-semibold rounded transition" title="Log in as this user">Impersonate</button>
+                                        <button class="min-h-[36px] rounded-lg px-2.5 text-sm font-semibold text-gray-600 hover:bg-accent-100 hover:text-accent-900" title="Open their account as they see it">Log in as</button>
                                     </form>
                                 @endif
                             </div>

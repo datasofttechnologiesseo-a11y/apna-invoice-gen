@@ -95,6 +95,16 @@ class CompositionReturns
     }
 
     /**
+     * Whether a period ending on this day is filed under the scheme. The last
+     * months as a regular taxpayer still need their GSTR-1 and GSTR-3B after
+     * the business has joined it.
+     */
+    public static function covers(Company $company, \Carbon\CarbonInterface $periodEnd): bool
+    {
+        return ($since = self::since($company)) !== null && $since->lte($periodEnd);
+    }
+
+    /**
      * Tax a composition dealer owes on its turnover of any period, at its
      * scheme's rate (nil until a scheme is chosen). It cannot be collected
      * from customers (Section 10(4)), so it is a cost of the business.

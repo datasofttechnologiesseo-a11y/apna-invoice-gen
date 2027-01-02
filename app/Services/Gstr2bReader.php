@@ -12,7 +12,8 @@ use OpenSpout\Reader\XLSX\Reader as XlsxReader;
  *
  *   kind (invoice | credit_note | debit_note), supplier_gstin, supplier_name,
  *   document_number, document_date (Y-m-d), document_value, taxable_value,
- *   igst, cgst, sgst, cess, reverse_charge, itc_available, place_of_supply
+ *   igst, cgst, sgst, cess, reverse_charge, itc_available, place_of_supply,
+ *   is_amendment, original_number, original_date (what an amendment replaces)
  *
  * B2B invoices and their amendments (b2ba) are "invoice"; B2B-CDNR notes are
  * "credit_note" / "debit_note". Import of goods, ISD and TDS/TCS sections
@@ -81,7 +82,8 @@ class Gstr2bReader
         foreach (['b2b', 'b2ba'] as $section) {
             foreach ($doc[$section] ?? [] as $supplier) {
                 foreach ($supplier['inv'] ?? [] as $inv) {
-                    $entries[] = $this->entry('invoice', $supplier, $inv['inum'] ?? '', $inv, $inv['items'] ?? []);
+                    $entries[] = $this->entry('invoice', $supplier, $inv['inum'] ?? '', $inv, $inv['items'] ?? [])
+                        + $this->original($section === 'b2ba', $inv['oinum'] ?? '', $inv['oidt'] ?? null);
                 }
             }
         }
@@ -89,7 +91,8 @@ class Gstr2bReader
             foreach ($doc[$section] ?? [] as $supplier) {
                 foreach ($supplier['nt'] ?? [] as $nt) {
                     $kind = strtoupper((string) ($nt['typ'] ?? $nt['ntty'] ?? 'C')) === 'D' ? 'debit_note' : 'credit_note';
-                    $entries[] = $this->entry($kind, $supplier, $nt['ntnum'] ?? $nt['nt_num'] ?? '', $nt, $nt['items'] ?? []);
+                    $entries[] = $this->entry($kind, $supplier, $nt['ntnum'] ?? $nt['nt_num'] ?? '', $nt, $nt['items'] ?? [])
+                        + $this->original($section === 'cdnra', $nt['ontnum'] ?? $nt['ont_num'] ?? '', $nt['ontdt'] ?? $nt['ont_dt'] ?? null);
                 }
             }
         }
@@ -102,8 +105,20 @@ class Gstr2bReader
         return ['gstin' => isset($data['gstin']) ? strtoupper((string) $data['gstin']) : null, 'period' => $period, 'entries' => $this->cap($entries)];
     }
 
+    /** What an amendment replaces. @return array{is_amendment: bool, original_number: ?string, original_date: ?string} */
+    private function original(bool $amendment, mixed $number, mixed $date): array
+    {
+        return [
+            'is_amendment' => $amendment,
+            'original_number' => $amendment ? (mb_substr(trim((string) $number), 0, 40) ?: null) : null,
+            'original_date' => $amendment ? $this->date($date) : null,
+        ];
+    }
+
     private function entry(string $kind, array $supplier, string $number, array $doc, array $items): array
     {
+        // Some files give a document's amounts on the document itself.
+        $items = $items ?: [$doc];
         $sum = fn (string $k) => round(array_sum(array_map(fn ($i) => (float) ($i[$k] ?? 0), $items)), 2);
 
         return [
@@ -149,11 +164,17 @@ class Gstr2bReader
                 $headerRows = [];
                 $map = null;
                 $docs = [];
+                // The amendment sheets start with the original number and date,
+                // so the GSTIN is not always the first column.
+                $at = 0;
+                $amendment = str_ends_with($name, 'A');
                 foreach ($sheet->getRowIterator() as $row) {
                     $cells = array_map(fn ($v) => $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : trim((string) $v), SpreadsheetReader::firstColumns($row->toArray()));
                     if ($map === null) {
-                        if (preg_match('/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/i', $cells[0] ?? '')) {
-                            $map = $this->columnMap($headerRows);
+                        $first = array_key_first(array_filter(array_slice($cells, 0, 6, true), fn ($v) => preg_match('/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/i', $v)));
+                        if ($first !== null) {
+                            $at = $first;
+                            $map = $this->columnMap($headerRows, $at);
                         } else {
                             $headerRows[] = $cells;
                             if (count($headerRows) > 12) {
@@ -163,12 +184,12 @@ class Gstr2bReader
                             continue;
                         }
                     }
-                    if (! preg_match('/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/i', $cells[0] ?? '')) {
+                    if (! preg_match('/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/i', $cells[$at] ?? '')) {
                         continue;
                     }
                     $get = fn (string $k) => isset($map[$k]) ? ($cells[$map[$k]] ?? '') : '';
                     $num = fn (string $k) => round((float) preg_replace('/[^0-9.\-]/', '', $get($k)), 2);
-                    $key = strtoupper($get('gstin')) . '|' . $get('number') . '|' . $get('type');
+                    $key = strtoupper($get('gstin')) . '|' . $get('number') . '|' . $get('type') . '|' . $get('date');
                     $d = $docs[$key] ?? [
                         'kind' => $kindFor($get('type')),
                         'supplier_gstin' => strtoupper($get('gstin')),
@@ -180,7 +201,7 @@ class Gstr2bReader
                         'reverse_charge' => strtoupper(substr($get('rev'), 0, 1)) === 'Y',
                         'itc_available' => strtoupper(substr($get('itc'), 0, 1)) !== 'N',
                         'place_of_supply' => null,
-                    ];
+                    ] + $this->original($amendment, $get('original_number'), $get('original_date'));
                     foreach (['taxable_value' => 'taxable', 'igst' => 'igst', 'cgst' => 'cgst', 'sgst' => 'sgst', 'cess' => 'cess'] as $field => $col) {
                         $d[$field] = round($d[$field] + $num($col), 2);
                     }
@@ -199,7 +220,7 @@ class Gstr2bReader
     }
 
     /** Column positions from the heading rows above the data. */
-    private function columnMap(array $headerRows): array
+    private function columnMap(array $headerRows, int $gstinAt = 0): array
     {
         $labels = [];
         foreach ($headerRows as $row) {
@@ -209,9 +230,10 @@ class Gstr2bReader
                 }
             }
         }
-        $find = function (string $pattern, ?string $not = null) use ($labels) {
+        ksort($labels);
+        $find = function (string $pattern, bool $original = false) use ($labels, $gstinAt) {
             foreach ($labels as $i => $l) {
-                if (preg_match($pattern, $l) && ($not === null || ! preg_match($not, $l))) {
+                if (($i < $gstinAt) === $original && preg_match($pattern, $l)) {
                     return $i;
                 }
             }
@@ -220,7 +242,9 @@ class Gstr2bReader
         };
 
         return array_filter([
-            'gstin' => 0,
+            'gstin' => $gstinAt,
+            'original_number' => $find('/number|note no|invoice no/', true),
+            'original_date' => $find('/date/', true),
             'name' => $find('/trade|legal name/'),
             'number' => $find('/(invoice|note) number|note no|invoice no/'),
             'type' => $find('/(invoice|note) type/'),

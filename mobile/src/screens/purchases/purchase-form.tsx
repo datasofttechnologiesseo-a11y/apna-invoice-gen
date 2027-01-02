@@ -16,6 +16,7 @@ import { usePurchaseOptions, useSavePurchase } from '@/hooks/purchases';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { colors, fonts } from '@/theme';
 import { addDays, money, today } from '@/utils/format';
+import { cleanNumber } from '@/components/number-input';
 
 import { DateField, Note, ToggleRow } from './parts';
 import { VendorPicker } from './vendor-picker';
@@ -145,7 +146,7 @@ export function PurchaseForm({ bill, initialVendor }: { bill?: PurchaseBill; ini
       <TextField
         label="Discount on the whole bill (₹)"
         value={discount}
-        onChangeText={(t) => setDiscount(t.replace(/[^\d.]/g, ''))}
+        onChangeText={(t) => setDiscount(cleanNumber(t, 2))}
         keyboardType="decimal-pad"
         placeholder="0"
         error={errors.bill_discount}
@@ -175,7 +176,7 @@ export function PurchaseForm({ bill, initialVendor }: { bill?: PurchaseBill; ini
               <TextField
                 label="Amount paid (₹)"
                 value={paidNow ?? String(preview.total)}
-                onChangeText={(t) => setPaidNow(t.replace(/[^\d.]/g, ''))}
+                onChangeText={(t) => setPaidNow(cleanNumber(t, 2))}
                 keyboardType="decimal-pad"
                 error={errors.paid_now}
                 hint={paidValue >= preview.total ? 'Paid in full' : `${money(preview.total - paidValue)} left to pay`}

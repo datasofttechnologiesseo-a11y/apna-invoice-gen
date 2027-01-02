@@ -78,4 +78,19 @@ class ApiMeRoleAndItemsTest extends TestCase
         $this->getJson('/api/units')->assertOk()->assertJsonStructure(['data' => [['code']]]);
         $this->assertSame(1, Product::where('name', 'Bulb')->where('is_active', true)->count());
     }
+
+    public function test_billing_staff_can_open_an_item(): void
+    {
+        $item = Product::create(['user_id' => $this->owner->id, 'company_id' => $this->company->id, 'name' => 'Bulb', 'kind' => 'goods', 'hsn_sac' => '85392190', 'unit' => 'NOS', 'rate' => 100, 'gst_rate' => 18, 'is_active' => true]);
+        $staff = User::factory()->create(['email' => 'counter@shop.in']);
+        Company::factory()->create(['user_id' => $staff->id]);
+        $this->company->members()->create(['email' => 'counter@shop.in', 'role' => 'staff', 'token' => CompanyMember::newToken(),
+            'invited_by' => $this->owner->id, 'user_id' => $staff->id, 'accepted_at' => now()]);
+        $staff->forceFill(['active_company_id' => $this->company->id])->save();
+
+        Sanctum::actingAs($staff->fresh());
+        $this->getJson("/api/products/{$item->id}")->assertOk()->assertJsonPath('data.id', $item->id);
+        Sanctum::actingAs($staff->fresh());
+        $this->deleteJson("/api/products/{$item->id}")->assertForbidden();
+    }
 }

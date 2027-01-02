@@ -164,17 +164,15 @@ class BankReconciliationController extends Controller
             // the narration is cut differently. The date, the amount and the
             // balance after it still tell that it is the same line.
             $moneyKey = fn ($date, $debit, $credit, $balance) => $date . '|' . implode('|', array_map(fn ($v) => number_format(abs((float) $v), 2, '.', ''), [$debit, $credit, $balance]));
-            $before = [];
-            BankStatementLine::where('company_id', $company->id)->whereNotNull('balance')
+            $moneyKeyOf = fn ($l) => $moneyKey($l['date'], $l['debit'], $l['credit'], $l['balance']);
+            $onFile = BankStatementLine::where('company_id', $company->id)
                 ->whereHas('statement', fn ($s) => $s->where('account_name', $account))
                 ->whereDate('txn_date', '>=', $statement->period_from)->whereDate('txn_date', '<=', $statement->period_to)
-                ->get(['id', 'txn_date', 'debit', 'credit', 'balance'])
-                ->each(function ($l) use (&$before, $moneyKey) {
-                    $k = $moneyKey($l->txn_date->toDateString(), $l->debit, $l->credit, $l->balance);
-                    $before[$k] = ($before[$k] ?? 0) + 1;
-                });
-            $nth = [];
-            $rows = [];
+                ->get(['id', 'txn_date', 'description', 'reference', 'debit', 'credit', 'balance', 'line_hash'])
+                ->map(fn ($l) => ['date' => $l->txn_date->toDateString(), 'debit' => $l->debit, 'credit' => $l->credit, 'balance' => $l->balance,
+                    'description' => $l->description, 'reference' => $l->reference, 'hash' => $l->line_hash]);
+            $hashes = $onFile->pluck('hash', 'hash')->all();
+            $new = [];
             foreach ($parsed as $l) {
                 // Same account, date, amounts, narration and running balance =
                 // the same line, e.g. from overlapping statements. Two genuinely
@@ -184,9 +182,40 @@ class BankReconciliationController extends Controller
                 $base = implode('|', [mb_strtolower($account), $l['date'], $l['debit'], $l['credit'], $l['description'], $l['reference'], $l['balance']]);
                 $occurrence[$base] = ($occurrence[$base] ?? 0) + 1;
                 $hash = sha1($base . '|#' . $occurrence[$base]);
-                $k = $l['balance'] === null ? null : $moneyKey($l['date'], $l['debit'], $l['credit'], $l['balance']);
-                $nth[$k] = ($nth[$k] ?? 0) + 1;
-                if ($k !== null && $nth[$k] <= ($before[$k] ?? 0)) {
+                if (isset($hashes[$hash])) {
+                    // Exactly this line is on file: it answers for itself, and
+                    // must not hide another line of the same money below.
+                    unset($hashes[$hash]);
+                    $skipped++;
+
+                    continue;
+                }
+                $new[$hash] = $l;
+            }
+            // What is on file and not in this file word for word, by its money;
+            // where one of the two has no balance (OFX, MT940), by its text.
+            $before = $loose = [];
+            foreach ($onFile as $l) {
+                if (! isset($hashes[$l['hash']])) {
+                    continue;
+                }
+                $at = $l['date'] . '|' . $moneyKey('', $l['debit'], $l['credit'], 0);
+                $loose[$at][] = $l;
+                if ($l['balance'] !== null) {
+                    $before[$moneyKeyOf($l)][] = $l['hash'];
+                }
+            }
+            $used = [];
+            $rows = [];
+            foreach ($new as $hash => $l) {
+                $twin = null;
+                if ($l['balance'] !== null) {
+                    $twin = collect($before[$moneyKeyOf($l)] ?? [])->first(fn ($h) => ! isset($used[$h]));
+                }
+                $twin ??= collect($loose[$l['date'] . '|' . $moneyKey('', $l['debit'], $l['credit'], 0)] ?? [])
+                    ->first(fn ($o) => ! isset($used[$o['hash']]) && ($o['balance'] === null) !== ($l['balance'] === null) && self::sameText($o, $l))['hash'] ?? null;
+                if ($twin !== null) {
+                    $used[$twin] = true;
                     $skipped++;
 
                     continue;
@@ -237,6 +266,22 @@ class BankReconciliationController extends Controller
             ->whereHas('statement', fn ($s) => $s->where('account_name', $account))->count();
 
         return ['account' => $account, 'message' => $msg, 'left' => $left];
+    }
+
+    /** One narration, cut differently by two kinds of file: the same words, or one begins with the other. */
+    private static function sameText(array $a, array $b): bool
+    {
+        $plain = fn ($v) => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $v));
+        [$x, $y] = [$plain($a['description']), $plain($b['description'])];
+        if ($x !== '' && $x === $y) {
+            return true;
+        }
+        if (min(strlen($x), strlen($y)) >= 8 && (str_starts_with($x, $y) || str_starts_with($y, $x))) {
+            return true;
+        }
+        $ref = $plain($a['reference']);
+
+        return strlen($ref) >= 6 && ($ref === $plain($b['reference']) || str_contains($y, $ref));
     }
 
     public function match(Request $request, BankStatementLine $line, BankReconciler $reconciler): RedirectResponse

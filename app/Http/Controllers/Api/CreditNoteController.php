@@ -160,10 +160,8 @@ class CreditNoteController extends Controller
         $invoice = $creditNote->invoice;
         $company = $invoice->company;
 
-        if ($company->isBooksLockedOn($creditNote->credit_note_date)) {
-            return response()->json([
-                'message' => "Books are locked up to {$company->books_locked_until->format('d M Y')}. This credit note cannot be reversed.",
-            ], 422);
+        if ($problem = app(\App\Services\CreditNoteBook::class)->reversalProblem($creditNote)) {
+            return response()->json(['message' => $problem], 422);
         }
 
         $snapshot = $creditNote->only(['credit_note_number', 'credit_note_date', 'amount', 'reason']);

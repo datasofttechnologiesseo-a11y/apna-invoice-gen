@@ -46,7 +46,7 @@
     // Rules that carry the layout (under the header, around the item table).
     $strongRule = $print ? '1px solid #111111' : '1px solid ' . $t['table_head_color'];
 
-    $c = $invoice->company;
+    $c = $invoice->seller();
     // The recipient as issued (snapshot), or the live customer on a draft.
     $cust = $invoice->billedCustomer();
     $currencySymbol = '₹';
@@ -461,7 +461,7 @@
             @endphp
             <td style="vertical-align: top; text-align: right; width: 42%;">
                 <div class="title">{{ $documentTitle }}</div>
-                @if ($c->composition_dealer)
+                @if ($invoice->isCompositionBill())
                     {{-- Mandatory under Section 31(3)(c) + Rule 49 - must
                          appear on every Bill of Supply issued by a composition
                          dealer, alongside the title. --}}

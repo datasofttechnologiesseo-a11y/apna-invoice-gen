@@ -4,11 +4,12 @@ import { ErrorState, Loading } from '@/components/blocks';
 import { Screen } from '@/components/screen';
 import { useCashMemo } from '@/hooks/cash-memos';
 import { MemoForm } from '@/screens/cash-memos/memo-form';
+import { useFresh } from '@/hooks/queries';
 
 /** Edit a cash memo — same form as new, prefilled. */
 export default function EditCashMemo() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useCashMemo(Number(id));
+  const q = useFresh(useCashMemo(Number(id)));
   if (q.isLoading)
     return (
       <Screen nav="close" title="Edit cash memo">

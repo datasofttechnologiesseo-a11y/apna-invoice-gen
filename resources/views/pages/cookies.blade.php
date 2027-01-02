@@ -96,7 +96,8 @@
                     } catch (e) { /* ignore */ }
                 },
                 persist() {
-                    localStorage.setItem('cookiePrefs', JSON.stringify(this.prefs));
+                    // The same save as the cookie banner, so the banner goes and the choice applies at once.
+                    window.saveCookieChoice({ analytics: !!this.prefs.analytics, marketing: !!this.prefs.marketing });
                     this.saved = true;
                     setTimeout(() => this.saved = false, 2500);
                 },

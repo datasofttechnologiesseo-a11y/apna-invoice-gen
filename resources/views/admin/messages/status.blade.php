@@ -1,2 +1,1 @@
-@php $tone = ['draft' => 'bg-gray-100 text-gray-700', 'sending' => 'bg-brand-100 text-brand-800', 'paused' => 'bg-danger-50 text-danger-700', 'stopped' => 'bg-accent-100 text-accent-800', 'done' => 'bg-money-100 text-money-800'][$message->status] ?? 'bg-gray-100 text-gray-700'; @endphp
-<span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $tone }}">{{ $message->statusLabel() }}</span>
+<x-admin.badge :tone="['sending' => 'brand', 'paused' => 'danger', 'stopped' => 'accent', 'done' => 'money'][$message->status] ?? 'gray'" dot>{{ $message->statusLabel() }}</x-admin.badge>

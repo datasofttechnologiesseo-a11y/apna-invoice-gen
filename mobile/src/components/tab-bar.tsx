@@ -63,7 +63,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
                 <AppText
                   style={{
                     fontFamily: focused ? fonts.bold : fonts.semibold,
-                    fontSize: 11,
+                    fontSize: 12,
                   }}
                   color={focused ? colors.onDark : '#B8C7D6'}
                   numberOfLines={1}

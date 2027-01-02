@@ -54,8 +54,8 @@ ONE ACCOUNT, PHONE AND WEB
 • Team access for your accountant or billing staff, with roles
 
 PLAN
-• Your first 5 invoices come with your account, no card needed
-• After that a monthly plan is needed to issue more invoices
+• Your first 20 invoices and 20 quotations come with your account, with every feature and no card needed
+• After that a monthly plan is needed to make more
 • One plan covers all your businesses and your team
 
 SAFE AND PRIVATE

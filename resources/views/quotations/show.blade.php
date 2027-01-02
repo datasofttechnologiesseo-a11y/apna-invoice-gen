@@ -144,7 +144,7 @@
                     @if ($daysLeft !== null && in_array($quotation->status, ['draft', 'sent']))
                         <div class="shrink-0 text-right">
                             <div class="text-xs font-semibold text-gray-600">Validity</div>
-                            <div class="mt-0.5 text-sm font-semibold {{ $daysLeft < 0 ? 'text-danger-700' : ($daysLeft < 3 ? 'text-accent-700' : ($daysLeft < 7 ? 'text-accent-600' : 'text-money-700')) }}">
+                            <div class="mt-0.5 text-sm font-semibold {{ $daysLeft < 0 ? 'text-danger-700' : ($daysLeft < 3 ? 'text-accent-700' : ($daysLeft < 7 ? 'text-accent-700' : 'text-money-700')) }}">
                                 @if ($daysLeft < 0)
                                     Expired {{ abs($daysLeft) }} day{{ abs($daysLeft) === 1 ? '' : 's' }} ago
                                 @elseif ($daysLeft === 0)

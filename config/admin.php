@@ -2,6 +2,9 @@
 
 return [
 
+    // Admin, Emails keeps its list for so many days. The privacy page says the same.
+    'email_days' => 90,
+
     /*
     |--------------------------------------------------------------------------
     | Super-admin email allowlist

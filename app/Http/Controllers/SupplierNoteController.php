@@ -79,7 +79,7 @@ class SupplierNoteController extends Controller
         if ($tax !== null) {
             Expense::assertGstWithinSlab((float) $data['taxable_value'], $tax);
         }
-        $this->refuseSameNote($purchaseBill, $kind, $data['note_number']);
+        $this->refuseSameNote($purchaseBill, $kind, $data['note_number'], $data['note_date']);
 
         // Goods returned: the quantity sent back per tracked line, no more
         // than is left of it after earlier returns.
@@ -215,9 +215,10 @@ class SupplierNoteController extends Controller
     /**
      * One supplier note is booked once: the same number and kind from the
      * same supplier (by GSTIN when there is one, compared as GSTR-2B
-     * matching compares it, else the vendor record).
+     * matching compares it, else the vendor record) in a financial year,
+     * as suppliers start their numbers again in April.
      */
-    private function refuseSameNote(PurchaseBill $bill, string $kind, string $number): void
+    private function refuseSameNote(PurchaseBill $bill, string $kind, string $number, string $date): void
     {
         $vendor = $bill->vendor;
         $matcher = app(\App\Services\Gstr2bMatcher::class);
@@ -225,6 +226,7 @@ class SupplierNoteController extends Controller
         $key = $matcher->key($gstin, $number);
 
         $same = SupplierNote::where('company_id', $bill->company_id)->where('kind', $kind)
+            ->whereBetween('note_date', \App\Services\PurchaseBook::financialYear($date))
             ->whereHas('purchaseBill', fn ($b) => $gstin !== ''
                 ? $b->whereHas('vendor', fn ($v) => $v->where('gstin', strtoupper($gstin)))
                 : $b->where('vendor_id', $bill->vendor_id))

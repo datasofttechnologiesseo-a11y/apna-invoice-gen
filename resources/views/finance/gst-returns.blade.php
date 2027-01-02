@@ -424,7 +424,7 @@
                 <div class="flex items-center justify-between gap-3">
                     <div>
                         <div class="text-xs font-semibold text-brand-700">Annual return</div>
-                        <div class="font-semibold text-gray-900">{{ $company->composition_dealer ? 'GSTR-4' : 'GSTR-9' }} for {{ $fyLabel }}</div>
+                        <div class="font-semibold text-gray-900">{{ isset($composition) ? 'GSTR-4' : 'GSTR-9' }} for {{ $fyLabel }}</div>
                         <div class="text-sm text-gray-600">Year totals from the same figures as the returns above, table by table.</div>
                     </div>
                     <svg class="w-5 h-5 text-gray-400 group-hover:text-brand-700 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>

@@ -319,16 +319,16 @@
     {{-- 8. Phone --}}
     <h2 id="phone">Use it on your phone</h2>
     <p>
-        Open apnainvoice.com in your phone's browser and add it to the home screen. It opens like an app, with the
-        same account as your computer.
+        Open apnainvoice.com in your phone's browser and install it. It opens from the home screen like an app, with the
+        same account as your computer. It installs on a computer too: <a href="{{ route('pages.install') }}">how to install on each device</a>.
     </p>
     <div class="mt-4 grid gap-8 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-start">
         <div>
             <h3 class="font-display text-lg font-bold leading-snug text-gray-900">Android</h3>
             <ol class="mt-2 {{ $ol }}">
                 <li>Open apnainvoice.com in Chrome and log in.</li>
-                <li>Tap <strong>Install</strong> on the <strong>Install Apna Invoice</strong> bar at the bottom of the screen.</li>
-                <li>If the bar does not show, open the Chrome menu (three dots) and tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+                <li>Tap <strong>Install app</strong> in the menu, then <strong>Install</strong>.</li>
+                <li>If nothing opens, open the Chrome menu (three dots) and tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
             </ol>
             <h3 class="mt-8 font-display text-lg font-bold leading-snug text-gray-900">iPhone</h3>
             <ol class="mt-2 {{ $ol }}">

@@ -2,9 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\AdvanceAdjustment;
+use App\Models\AdvanceRefund;
 use App\Models\Company;
 use App\Models\CreditNote;
+use App\Models\Customer;
+use App\Models\CustomerAdvance;
 use App\Models\Invoice;
+use App\Models\OpeningBalancePayment;
 use App\Models\Payment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -18,7 +23,9 @@ use Illuminate\Support\Collection;
  *    CGST, SGST, IGST and cess under Duties & Taxes, and Round Off.
  *  - Then vouchers: each issued invoice as Sales, each sales debit note as
  *    Debit Note, each credit note as Credit Note and each payment received
- *    as Receipt, bill-wise against the invoice number.
+ *    as Receipt, bill-wise against the invoice number. An advance is a
+ *    Receipt on the day it came in; setting it against an invoice moves no
+ *    money, so that is a Journal. Money paid back is a Payment.
  *
  * Tally signs debits negative and credits positive; every voucher balances
  * to the paisa (round off takes up what the rate rows leave).
@@ -26,6 +33,10 @@ use Illuminate\Support\Collection;
 class TallyExport
 {
     private array $ledgers = [];
+
+    /** The export's own ledgers. A customer with one of these names gets another. */
+    private const OWN_LEDGERS = ['cash', 'bank account', 'round off', 'tds receivable', 'output cgst', 'output sgst', 'output igst',
+        'output cess', 'sales exempt or nil rated'];
 
     /** Customer id => ledger name, so two customers with one name stay apart. */
     private array $parties = [];
@@ -43,7 +54,7 @@ class TallyExport
         $notes = CreditNote::where('company_id', $company->id)->whereBetween('credit_note_date', [$from, $to])
             ->with(['invoice.customer.state', 'invoice.items'])->orderBy('credit_note_date')->orderBy('id')->get()
             ->filter(fn ($n) => $n->invoice !== null);
-        $payments = Payment::where('company_id', $company->id)->whereBetween('received_at', [$from, $to])
+        $payments = Payment::movedMoney()->where('company_id', $company->id)->whereBetween('received_at', [$from, $to])
             ->with('invoice.customer.state')->orderBy('received_at')->orderBy('id')->get()
             ->filter(fn ($p) => $p->invoice !== null);
 
@@ -57,6 +68,7 @@ class TallyExport
         foreach ($payments as $p) {
             $vouchers[] = $this->receiptVoucher($p);
         }
+        array_push($vouchers, ...$this->advanceVouchers($company, $from, $to), ...$this->oldDuesVouchers($company, $from, $to));
 
         $x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n<ENVELOPE>\n <HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER>\n <BODY>\n";
         $x .= $this->section('All Masters', $company, array_map(fn ($l) => $this->ledgerXml($l), array_values($this->ledgers)));
@@ -151,6 +163,16 @@ class TallyExport
         }
         $total = round((float) $cn->amount, 2);
         $gap = round($total - array_sum(array_column($rows, 1)), 2);
+        // A credit note keeps no cess of its own: on an invoice with cess,
+        // what is left beyond the round off is the cess given back.
+        $cess = round((float) $inv->items->sum(fn ($i) => (float) ($i->cess_amount ?? 0)), 2);
+        if ($cess >= 0.005 && $gap > 1) {
+            $base = (float) $inv->items->sum(fn ($i) => (float) $i->amount);
+            $share = $base > 0 ? round($cess * $taxable / $base, 2) : $cess;
+            $back = abs($gap - $share) <= 1 ? $share : min($gap, $cess);
+            $rows[] = [$this->taxLedger('Output Cess'), $back];
+            $gap = round($gap - $back, 2);
+        }
         if (abs($gap) >= 0.005) {
             $rows[] = [$this->roundOff(), $gap];
         }
@@ -162,10 +184,12 @@ class TallyExport
     private function receiptVoucher(Payment $p): string
     {
         $party = $this->party($p->invoice->billedCustomer());
-        $cash = $p->method === 'cash';
-        // Created in the file's masters too: Tally refuses a voucher whose
-        // ledger does not exist.
-        $bank = $cash ? $this->ledger('Cash', 'Cash-in-Hand') : $this->ledger('Bank Account', 'Bank Accounts');
+        $narr = trim(($p->methodLabel() ?? '') . ' ' . ($p->reference_number ?? ''));
+        if ($p->isRefund()) {
+            return $this->moneyVoucher(false, $p->received_at, (string) ($p->receipt_number ?: 'R-' . $p->id), $party, -(float) $p->amount,
+                $p->method, (string) $p->invoice->invoice_number, 'Agst Ref', $narr);
+        }
+        $bank = $this->moneyLedger($p->method);
         $received = round((float) $p->amount, 2);
         $tds = round((float) ($p->tds_amount ?? 0), 2);
         // The amount settles the invoice in full; the bank gets it less TDS.
@@ -178,9 +202,76 @@ class TallyExport
         foreach ($rows as [$ledger, $amt]) {
             $entries .= $this->entry($ledger, $amt, true);
         }
-        $narr = trim(($p->methodLabel() ?? '') . ' ' . ($p->reference_number ?? ''));
 
         return $this->wrapVoucher('Receipt', $p->received_at, (string) ($p->receipt_number ?: 'R-' . $p->id), $party, $entries, $narr);
+    }
+
+    /** @return list<string> Advances received, set against invoices and paid back. */
+    private function advanceVouchers(Company $company, Carbon $from, Carbon $to): array
+    {
+        if (! CustomerAdvances::available()) {
+            return [];
+        }
+        $out = [];
+        $narr = fn ($m) => trim($m->methodLabel() . ' ' . $m->reference_number);
+        foreach (CustomerAdvance::where('company_id', $company->id)->whereBetween('received_on', [$from, $to])
+            ->with('customer.state')->orderBy('received_on')->orderBy('id')->get() as $a) {
+            $out[] = $this->moneyVoucher(true, $a->received_on, (string) $a->voucher_number, $this->party($a->customer), (float) $a->amount,
+                $a->method, (string) $a->voucher_number, 'Advance', trim('Advance. ' . $narr($a)));
+        }
+        foreach (AdvanceAdjustment::where('company_id', $company->id)->whereBetween('adjusted_on', [$from, $to])
+            ->with(['advance', 'invoice.customer.state'])->orderBy('adjusted_on')->orderBy('id')->get() as $s) {
+            if (! $s->advance || ! $s->invoice) {
+                continue;
+            }
+            $party = $this->party($s->invoice->billedCustomer());
+            $amount = round((float) $s->amount, 2);
+            $out[] = $this->wrapVoucher('Journal', $s->adjusted_on, 'ADJ-' . $s->id, $party,
+                $this->entry($party, $amount, true, (string) $s->advance->voucher_number, 'Agst Ref')
+                . $this->entry($party, $amount, false, (string) $s->invoice->invoice_number, 'Agst Ref'),
+                "Advance {$s->advance->voucher_number} set against invoice {$s->invoice->invoice_number}");
+        }
+        if (CustomerAdvances::refundsAvailable()) {
+            foreach (AdvanceRefund::where('company_id', $company->id)->whereBetween('refunded_on', [$from, $to])
+                ->with('advance.customer.state')->orderBy('refunded_on')->orderBy('id')->get() as $r) {
+                if ($r->advance) {
+                    $out[] = $this->moneyVoucher(false, $r->refunded_on, (string) $r->voucher_number, $this->party($r->advance->customer), (float) $r->amount,
+                        $r->method, (string) $r->advance->voucher_number, 'Agst Ref', trim('Advance paid back. ' . $narr($r)));
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<string> Old dues of customers collected: no invoice here, so "On Account". */
+    private function oldDuesVouchers(Company $company, Carbon $from, Carbon $to): array
+    {
+        if (! OpeningBalances::available()) {
+            return [];
+        }
+        $paid = OpeningBalancePayment::where('company_id', $company->id)->where('party_type', 'customer')
+            ->whereBetween('paid_on', [$from, $to])->orderBy('paid_on')->orderBy('id')->get();
+        $customers = Customer::with('state')->where('company_id', $company->id)->findMany($paid->pluck('party_id')->unique())->keyBy('id');
+
+        return $paid->filter(fn ($o) => $customers->has($o->party_id))->map(fn ($o) => $this->moneyVoucher(true, $o->paid_on, 'OLD-' . $o->id,
+            $this->party($customers[$o->party_id]), (float) $o->amount, $o->method, '', 'On Account',
+            trim('Old dues received. ' . $o->methodLabel() . ' ' . $o->reference_number)))->values()->all();
+    }
+
+    /** Money in from a customer (Receipt) or back to one (Payment), through cash or the bank. */
+    private function moneyVoucher(bool $in, $date, string $number, string $party, float $amount, ?string $method, string $billRef, string $billType, string $narration): string
+    {
+        $amount = round($amount, 2);
+
+        return $this->wrapVoucher($in ? 'Receipt' : 'Payment', $date, $number, $party,
+            $this->entry($party, $amount, ! $in, $billRef, $billType) . $this->entry($this->moneyLedger($method), $amount, $in), $narration);
+    }
+
+    /** Created in the file's masters too: Tally refuses a voucher whose ledger does not exist. */
+    private function moneyLedger(?string $method): string
+    {
+        return $method === 'cash' ? $this->ledger('Cash', 'Cash-in-Hand') : $this->ledger('Bank Account', 'Bank Accounts');
     }
 
     /**
@@ -218,7 +309,7 @@ class TallyExport
     {
         $signed = number_format($debit ? -$amount : $amount, 2, '.', '');
         $bill = $billRef !== null
-            ? '<BILLALLOCATIONS.LIST><NAME>' . $this->e($billRef) . '</NAME><BILLTYPE>' . $billType . '</BILLTYPE><AMOUNT>' . $signed . '</AMOUNT></BILLALLOCATIONS.LIST>'
+            ? '<BILLALLOCATIONS.LIST>' . ($billRef !== '' ? '<NAME>' . $this->e($billRef) . '</NAME>' : '') . '<BILLTYPE>' . $billType . '</BILLTYPE><AMOUNT>' . $signed . '</AMOUNT></BILLALLOCATIONS.LIST>'
             : '';
 
         return '<ALLLEDGERENTRIES.LIST><LEDGERNAME>' . $this->e($ledger) . '</LEDGERNAME>'
@@ -233,12 +324,22 @@ class TallyExport
             return $this->parties[$key];
         }
         $name = trim((string) ($customer->name ?? 'Cash customer')) ?: 'Cash customer';
-        if (isset($this->ledgers[$name])) {
-            // Another customer (or a tax ledger) already has this name.
+        // Ledger names are one and the same there in capitals or small
+        // letters. A customer called "Cash" must not become the cash book.
+        $low = mb_strtolower($name);
+        if (in_array($low, self::OWN_LEDGERS, true) || str_starts_with($low, 'sales @')) {
+            $name .= ' (customer)';
+        }
+        if (isset($this->ledgers[mb_strtolower($name)])) {
+            // Another customer already has this name.
+            $plain = $name;
             $name .= ' (' . ($customer?->gstin ?: '#' . $key) . ')';
+            if (isset($this->ledgers[mb_strtolower($name)])) {
+                $name = $plain . ' (#' . $key . ')';
+            }
         }
         $this->parties[$key] = $name;
-        $this->ledgers[$name] ??= [
+        $this->ledgers[mb_strtolower($name)] ??= [
             'name' => $name, 'parent' => 'Sundry Debtors', 'billwise' => true,
             'gstin' => $customer->gstin ?? null, 'state' => $customer->state?->name ?? null,
         ];
@@ -265,7 +366,7 @@ class TallyExport
 
     private function ledger(string $name, string $parent): string
     {
-        $this->ledgers[$name] ??= ['name' => $name, 'parent' => $parent, 'billwise' => false, 'gstin' => null, 'state' => null];
+        $this->ledgers[mb_strtolower($name)] ??= ['name' => $name, 'parent' => $parent, 'billwise' => false, 'gstin' => null, 'state' => null];
 
         return $name;
     }
@@ -286,6 +387,7 @@ class TallyExport
         // XML 1.0 has no place for control characters (a tab pasted into a
         // note is fine; a vertical tab breaks the whole file).
         $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $s) ?? '';
+        $s = str_replace(["\u{FFFE}", "\u{FFFF}"], '', $s);
 
         return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }

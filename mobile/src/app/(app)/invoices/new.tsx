@@ -79,7 +79,7 @@ function InvoiceFormBody({ editing, initial, startWith, waiting, said }: { editi
   });
   const now = JSON.stringify([customer?.id, items, invoiceDate, due, extra]);
   // A spoken bill is work already done: leaving it asks first.
-  const [opened] = useState(said ? '' : now);
+  const [opened, setOpened] = useState(said ? '' : now);
   const leave = useDiscardGuard(now !== opened && !save.isSuccess);
   // Tax is not charged by a composition dealer, under reverse charge, or under LUT.
   const untaxed = !!company?.composition_dealer || !!initial?.reverse_charge || !!initial?.supply_type?.endsWith('_lut');
@@ -122,6 +122,10 @@ function InvoiceFormBody({ editing, initial, startWith, waiting, said }: { editi
         },
       },
       {
+        // Refused after the draft was saved: nothing is lost by leaving now.
+        onError: (e) => {
+          if ((e as Error).message.startsWith('Saved as a draft')) setOpened(now);
+        },
         onSuccess: (inv) => {
           leave();
           router.replace(issue ? `/invoices/${inv.id}/issued` : `/invoices/${inv.id}`);

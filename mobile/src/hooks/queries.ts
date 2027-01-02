@@ -2,9 +2,9 @@
  * Server state lives here, one hook per read. Screens import these — never `fetch`.
  * Mutations invalidate the keys they affect so every screen stays in step.
  */
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { ApiError, KeepInfo } from '@/api/client';
 import { removeEntry } from '@/offline/outbox';
@@ -55,6 +55,19 @@ export function useInvoice(id: number) {
 /** For an edit form: always asks the server first, so an older copy is never saved over a newer one. */
 export function useFreshInvoice(id: number) {
   return useQuery({ queryKey: keys.invoice(id), queryFn: async () => (await invoicesApi.show(id)).data, enabled: id > 0, refetchOnMount: 'always' });
+}
+
+/**
+ * For any other edit form: `isLoading` stays true until the server has been
+ * asked again, so a copy kept on the phone is never saved over a newer one.
+ * If the server cannot be reached the kept copy is used.
+ */
+export function useFresh<T>(q: UseQueryResult<T>) {
+  const { data, error, refetch, isFetching, isRefetching, isFetchedAfterMount } = q;
+  useEffect(() => {
+    void refetch({ cancelRefetch: false });
+  }, [refetch]);
+  return { data, error, refetch, isFetching, isRefetching, isLoading: !isFetchedAfterMount };
 }
 
 export function useQuotations(status: string, search: string) {

@@ -409,6 +409,13 @@ class PlanService
             if (! $row || ! ($sent ? $row->status === 'approved' : $row->setRelation('user', $user)->canRefund())) {
                 return false;
             }
+            // Earned months waiting after it were placed by its end date: back
+            // to the customer, to start again when they like.
+            $earned = $user && $row->canRefund() ? $row->earnedMonthsAfter() : collect();
+            foreach ($earned as $month) {
+                $month->forceFill(['status' => 'refunded', 'refunded_on' => now()->toDateString(), 'refund_reason' => 'Given back to use later', 'reviewed_by' => $admin->id])->save();
+            }
+            $user?->forceFill(['referral_months_used' => max(0, (int) $user->referral_months_used - $earned->count())]);
             $row->forceFill(['status' => 'refunded', 'refunded_on' => now()->toDateString(), 'refund_reason' => $reason, 'refund_reference' => $reference,
                 'credit_note_number' => PlanInvoice::creditNoteNumber($row), 'reviewed_by' => $admin->id])->save();
             $user?->forceFill(['plan_ends_on' => PlanPayment::where('user_id', $user->id)->where('status', 'approved')->max('ends_on')])->save();

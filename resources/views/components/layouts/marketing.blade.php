@@ -310,7 +310,7 @@
 <x-site-footer />
 
 @include('partials.cookie-banner')
-@include('partials.install-app')
+@unless (request()->routeIs('pages.install')) @include('partials.install-app') @endunless
 @stack('scripts')
 
 </body>

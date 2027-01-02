@@ -1,12 +1,5 @@
 <x-layouts.admin title="Customers" subtitle="{{ $customers->total() }} total · every buyer recorded across all companies">
-    <x-slot:action>
-        <form method="GET" class="flex w-full md:w-auto gap-2">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search name, email, GSTIN" class="min-h-[40px] min-w-0 flex-1 md:flex-none md:w-64 border-gray-300 rounded-md shadow-sm text-sm focus:border-brand-600 focus:ring-brand-600" aria-label="Search name, email, GSTIN">
-            @if (request('search'))
-                <a href="{{ route('admin.customers') }}" class="inline-flex items-center min-h-[40px] px-3 text-sm text-gray-600 hover:text-gray-900">Clear</a>
-            @endif
-        </form>
-    </x-slot:action>
+    <x-admin.filters route="admin.customers" placeholder="Name, email, GSTIN or business" />
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
       {{-- Phones, tablets and small laptops: cards (two a row from 768px). --}}
@@ -15,7 +8,7 @@
               <li class="p-4 bg-white">
                   <div class="font-medium text-gray-900 break-words">{{ $cust->name }}</div>
                   @if ($cust->gstin)
-                      <div class="text-xs text-gray-500 font-mono">{{ $cust->gstin }}</div>
+                      <div class="text-xs text-gray-500">{{ $cust->gstin }}</div>
                   @endif
                   @if ($cust->email)
                       <div class="text-xs text-gray-500 break-all">{{ $cust->email }}</div>
@@ -35,7 +28,7 @@
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Invoices</dt>
-                          <dd class="font-mono tabular-nums text-gray-700">{{ $cust->invoices_count }}</dd>
+                          <dd class="tabular-nums text-gray-700">{{ $cust->invoices_count }}</dd>
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Added</dt>
@@ -67,7 +60,7 @@
                         <td class="px-5 py-3">
                             <div class="font-medium text-gray-900">{{ $cust->name }}</div>
                             @if ($cust->gstin)
-                                <div class="text-xs text-gray-500 font-mono">{{ $cust->gstin }}</div>
+                                <div class="text-xs text-gray-500">{{ $cust->gstin }}</div>
                             @endif
                             @if ($cust->email)
                                 <div class="text-xs text-gray-500 truncate">{{ $cust->email }}</div>
@@ -80,7 +73,7 @@
                         <td class="px-5 py-3 text-sm text-gray-700">
                             {{ $cust->city ? $cust->city . ', ' : '' }}{{ $cust->state?->name ?? $cust->country }}
                         </td>
-                        <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $cust->invoices_count }}</td>
+                        <td class="px-5 py-3 text-right tabular-nums">{{ $cust->invoices_count }}</td>
                         <td class="px-5 py-3 text-xs text-gray-500 whitespace-nowrap">{{ $cust->created_at->format('d M Y') }}</td>
                     </tr>
                 @empty

@@ -40,7 +40,7 @@ class EInvoiceJson
 
     public static function covers(Invoice $invoice): bool
     {
-        return self::supplyCode($invoice) !== null && ! self::onlyNonGst($invoice);
+        return self::supplyCode($invoice) !== null && ! self::onlyNonGst($invoice) && $invoice->documentTitle() !== 'Bill of Supply';
     }
 
     /**
@@ -73,7 +73,7 @@ class EInvoiceJson
     {
         $errors = [];
         $warnings = [];
-        $company = $invoice->company;
+        $company = $invoice->portalSeller();
         $customer = $invoice->portalCustomer();
 
         if ($invoice->isDraft()) {
@@ -85,13 +85,15 @@ class EInvoiceJson
         if (! $company?->gstin) {
             $errors[] = 'Add your GSTIN in company settings.';
         }
-        if ($company?->composition_dealer) {
+        if ($invoice->isCompositionBill()) {
             $errors[] = 'A composition dealer does not issue e-invoices.';
         }
         if (self::supplyCode($invoice) === null) {
             $errors[] = 'E-invoicing covers B2B, SEZ and export invoices. This customer has no GSTIN.';
         } elseif (self::onlyNonGst($invoice)) {
             $errors[] = 'Every line on this invoice is outside GST, so no e-invoice is needed.';
+        } elseif (! $invoice->isCompositionBill() && $invoice->documentTitle() === 'Bill of Supply') {
+            $errors[] = 'This is a bill of supply: every line is exempt or nil rated, so no e-invoice is needed.';
         }
         if ($invoice->invoice_number && ! preg_match(self::DOC_NO, $invoice->invoice_number)) {
             $errors[] = 'The IRP accepts invoice numbers of up to 16 letters, digits, "/" and "-", not starting with 0, "/" or "-". This number is "' . $invoice->invoice_number . '".';
@@ -188,7 +190,7 @@ class EInvoiceJson
     public function build(Invoice $invoice): array
     {
         $invoice->loadMissing(['items', 'company.state', 'placeOfSupply', 'shipToState']);
-        $company = $invoice->company;
+        $company = $invoice->portalSeller();
         $customer = $invoice->portalCustomer();
         $supply = self::supplyCode($invoice) ?? 'B2B';
         $export = $invoice->isExport();

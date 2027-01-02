@@ -10,20 +10,22 @@ import { Screen } from '@/components/screen';
 import { SearchBar } from '@/components/search-bar';
 import { VendorList } from '@/components/vendor-list';
 import { useCustomers } from '@/hooks/queries';
+import { useCan } from '@/hooks/role';
 import { colors } from '@/theme';
 import { money } from '@/utils/format';
 
 export default function Parties() {
   const [tab, setTab] = useState<'customers' | 'vendors'>('customers');
   const [search, setSearch] = useState('');
+  const can = useCan();
   const q = useCustomers(search);
 
   return (
     <Screen
       scroll={false}
-      title="Parties"
+      title={can.vendors ? 'Parties' : 'Customers'}
       headerExtra={
-        <Segmented
+        !can.vendors ? undefined : <Segmented
             value={tab}
             onChange={(t) => {
               setSearch('');

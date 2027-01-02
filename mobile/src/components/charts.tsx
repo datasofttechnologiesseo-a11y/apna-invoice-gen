@@ -83,7 +83,7 @@ export function BarChart({ data, series, height = 150 }: { data: BarPoint[]; ser
       </View>
       <View style={styles.xAxis}>
         {data.map((d, i) => (
-          <AppText key={d.label + i} variant="small" align="center" color={shown === i ? colors.text : colors.textMuted} style={{ flex: 1, fontFamily: shown === i ? fonts.bold : fonts.body, fontSize: 11 }} numberOfLines={1}>
+          <AppText key={d.label + i} variant="small" align="center" color={shown === i ? colors.text : colors.textMuted} style={{ flex: 1, fontFamily: shown === i ? fonts.bold : fonts.body, fontSize: 12 }} numberOfLines={1}>
             {d.label}
           </AppText>
         ))}
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   plot: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingTop: 4 },
   grid: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  maxLabel: { position: 'absolute', top: -14, right: 0, fontSize: 11 },
+  maxLabel: { position: 'absolute', top: -14, right: 0, fontSize: 12 },
   group: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   bars: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, height: '100%' },
   bar: { width: 11, borderTopLeftRadius: 6, borderTopRightRadius: 6 },

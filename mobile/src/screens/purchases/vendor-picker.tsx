@@ -60,6 +60,9 @@ export function VendorPicker({ value, onChange, error }: { value: Vendor | null;
         items={items}
         loading={list.isFetching}
         onSearch={setQ}
+        onEndReached={() => {
+          if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+        }}
         onClose={() => setOpen(false)}
         keyOf={(v) => String(v.id)}
         header={

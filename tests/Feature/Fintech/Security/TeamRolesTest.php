@@ -105,7 +105,7 @@ class TeamRolesTest extends TestCase
             'quotations.pdf', 'quotations.send', 'quotations.accept', 'quotations.decline', 'quotations.convert', 'quotations.share.*',
             'customers.index', 'customers.create', 'customers.store', 'customers.edit', 'customers.update', 'customers.quick-create',
             'products.index', 'products.create', 'products.store', 'products.edit', 'products.update', 'products.quick-create', 'products.search'];
-        $everyoneDenied = ['team.index', 'team.invite', 'team.update', 'team.destroy', 'admin.dashboard', 'admin.users*', 'admin.blog.*', 'admin.breaches.*', 'admin.messages.*'];
+        $everyoneDenied = ['team.index', 'team.invite', 'team.update', 'team.destroy', 'admin.dashboard', 'admin.users*', 'admin.blog.*', 'admin.breaches.*', 'admin.messages.*', 'admin.emails.*'];
 
         return match ($role) {
             'admin' => [

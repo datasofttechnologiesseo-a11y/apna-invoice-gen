@@ -160,9 +160,11 @@ class PurchaseBook
         $data = $request->validate([
             'vendor_id' => ['required', 'integer'],
             'bill_number' => ['required', 'string', 'max:40',
-                // One vendor cannot give you the same bill number twice.
+                // One vendor cannot give you the same bill number twice in a
+                // financial year; most start again from 1 in April.
                 Rule::unique('purchase_bills', 'bill_number')
-                    ->where(fn ($q) => $q->where('company_id', $company->id)->where('vendor_id', (int) $request->input('vendor_id')))
+                    ->where(fn ($q) => $q->where('company_id', $company->id)->where('vendor_id', (int) $request->input('vendor_id'))
+                        ->whereBetween('bill_date', self::financialYear($request->input('bill_date'))))
                     ->ignore($ignoreId)],
             'bill_date' => ['required', 'date', 'before_or_equal:today'],
             'due_date' => ['nullable', 'date', 'after_or_equal:bill_date'],
@@ -259,6 +261,24 @@ class PurchaseBook
     }
 
     /**
+     * First and last moment of the financial year of a date (today's for a
+     * date that cannot be read, which has its own message).
+     *
+     * @return array{Carbon, Carbon}
+     */
+    public static function financialYear(mixed $date): array
+    {
+        try {
+            $d = Carbon::parse($date ?: 'today');
+        } catch (\Throwable) {
+            $d = Carbon::today();
+        }
+        $start = Carbon::create($d->month >= 4 ? $d->year : $d->year - 1, 4, 1)->startOfDay();
+
+        return [$start, $start->copy()->addYear()->subDay()->endOfDay()];
+    }
+
+    /**
      * One supplier invoice is booked once. The supplier is its GSTIN, which
      * can sit on two vendor records, and the number is compared the way
      * GSTR-2B matching compares it ("DC/2026/0117" is "DC-2026-117"), within
@@ -271,15 +291,13 @@ class PurchaseBook
         if (! $gstin) {
             return;
         }
-        $date = Carbon::parse($data['bill_date']);
-        $fyStart = Carbon::create($date->month >= 4 ? $date->year : $date->year - 1, 4, 1);
         $matcher = app(Gstr2bMatcher::class);
         $key = $matcher->key($gstin, (string) $data['bill_number']);
 
         $same = $company->purchaseBills()
             ->with('vendor:id,name')
             ->whereHas('vendor', fn ($v) => $v->where('gstin', strtoupper($gstin)))
-            ->whereBetween('bill_date', [$fyStart->copy()->startOfDay(), $fyStart->copy()->addYear()->subDay()->endOfDay()])
+            ->whereBetween('bill_date', self::financialYear($data['bill_date']))
             ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
             ->get(['id', 'vendor_id', 'bill_number', 'bill_date'])
             ->first(fn (PurchaseBill $b) => $matcher->key($gstin, $b->bill_number) === $key);

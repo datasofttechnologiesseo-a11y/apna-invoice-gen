@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { colors, fonts, radius } from '@/theme';
 import { money } from '@/utils/format';
+import { cleanNumber } from '@/components/number-input';
 
 /** A cash memo line as edited (text fields so partial input like "2." survives). */
 export type MemoLine = { key: string; description: string; hsn_sac: string; quantity: string; unit: string; rate: string };
@@ -13,8 +14,6 @@ export type MemoLine = { key: string; description: string; hsn_sac: string; quan
 let seq = 0;
 export const newMemoLine = (): MemoLine => ({ key: `l${++seq}`, description: '', hsn_sac: '', quantity: '1', unit: '', rate: '' });
 export const memoLineAmount = (l: MemoLine) => (Number(l.quantity) || 0) * (Number(l.rate) || 0);
-
-const num = (t: string) => t.replace(/[^\d.]/g, '');
 
 /**
  * Lines for a cash memo: what was bought, quantity × rate. Unlike invoices,
@@ -54,9 +53,9 @@ export function MemoItemsEditor({ lines, onChange, errors }: { lines: MemoLine[]
               ) : null}
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Mini label="Qty" value={l.quantity} onChange={(t) => update(i, { quantity: num(t) })} numeric flex={1} />
+              <Mini label="Qty" value={l.quantity} onChange={(t) => update(i, { quantity: cleanNumber(t, 3) })} numeric flex={1} />
               <Mini label="Unit" value={l.unit} onChange={(t) => update(i, { unit: t })} placeholder="kg, pcs" flex={1} />
-              <Mini label="Rate ₹" value={l.rate} onChange={(t) => update(i, { rate: num(t) })} numeric flex={1.4} />
+              <Mini label="Rate ₹" value={l.rate} onChange={(t) => update(i, { rate: cleanNumber(t, 2) })} numeric flex={1.4} />
               <Mini label="HSN/SAC" value={l.hsn_sac} onChange={(t) => update(i, { hsn_sac: t.replace(/\D/g, '') })} numeric flex={1.3} />
             </View>
             {err ? <AppText variant="small" color={colors.redText}>{err}</AppText> : null}

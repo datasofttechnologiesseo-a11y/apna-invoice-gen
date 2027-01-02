@@ -16,11 +16,12 @@ import { Note } from '@/screens/purchases/parts';
 import { colors } from '@/theme';
 import { today } from '@/utils/format';
 import { downloadAndShare } from '@/utils/share';
+import { useFresh } from '@/hooks/queries';
 
 /** E-way bill for one invoice: transport details, the upload file, and the number that comes back. */
 export default function EwayBillScreen() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
-  const q = useEwayBill(id);
+  const q = useFresh(useEwayBill(id));
   return (
     <Screen nav="back" title="E-way bill" subtitle="File for ewaybillgst.gov.in" onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
       {q.isLoading ? <Loading /> : !q.data ? <ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /> : <Body id={id} d={q.data} />}

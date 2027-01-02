@@ -14,6 +14,7 @@ import { TextField } from '@/components/text-field';
 import { useAuth } from '@/auth/auth-context';
 import { useSaveItem } from '@/hooks/items';
 import { colors } from '@/theme';
+import { cleanNumber } from '@/components/number-input';
 
 /**
  * Add or edit an item — same fields as the web product form. HSN format,
@@ -118,7 +119,7 @@ export function ItemForm({
         <TextField
           label="Sale price (before GST)"
           value={f.rate}
-          onChangeText={(t) => set('rate')(t.replace(/[^\d.]/g, ''))}
+          onChangeText={(t) => set('rate')(cleanNumber(t, 2))}
           keyboardType="decimal-pad"
           placeholder="0"
           prefix={<AppText color={colors.textMuted}>₹</AppText>}

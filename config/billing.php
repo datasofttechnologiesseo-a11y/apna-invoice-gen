@@ -6,8 +6,8 @@
 |--------------------------------------------------------------------------
 | Registered up to 31 December 2026: as many invoices and quotations as they
 | like until 31 March 2027, and a subscription from 1 April 2027.
-| Registered from 1 January 2027: a few invoices and quotations are included,
-| and a subscription is needed after those.
+| Registered from 1 January 2027: 20 invoices and 20 quotations are included,
+| with every feature, and a subscription is needed after those.
 | Nothing else is ever locked: drafts, old invoices, PDFs, returns, reports
 | and downloads stay open.
 |
@@ -30,9 +30,9 @@ return [
 
     // GST included. The price pages say so.
     'price' => (int) env('BILLING_PRICE', 199),
-    'included_invoices' => (int) env('BILLING_INCLUDED_INVOICES', 5),
+    'included_invoices' => (int) env('BILLING_INCLUDED_INVOICES', 20),
     // Counted on their own. Proforma invoices and delivery challans are not counted.
-    'included_quotations' => (int) env('BILLING_INCLUDED_QUOTATIONS', 5),
+    'included_quotations' => (int) env('BILLING_INCLUDED_QUOTATIONS', 20),
     // Months that can be paid for at once, all at the monthly price.
     'months' => [1, 3, 6, 12],
 

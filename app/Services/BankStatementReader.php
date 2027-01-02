@@ -354,6 +354,10 @@ class BankStatementReader
                 continue;
             }
             $desc = $get($map['description'] ?? null);
+            // "Opening Balance" with its figure in the Credit column is no deposit.
+            if (preg_match('/^\W*(opening|closing)\s+balance\W*$|^\W*balance\s+(b\/f|c\/f|brought forward|carried forward)\W*$/i', $desc)) {
+                continue;
+            }
             $lines[] = [
                 'date' => $date,
                 'description' => mb_substr(preg_replace('/\s+/', ' ', $desc), 0, 255),
@@ -414,7 +418,7 @@ class BankStatementReader
                 // "Amount in" is money in; "Amount in INR" / "Amount in Rs" is the
                 // one amount column, signed by the Dr/Cr column.
                 (bool) preg_match('/deposit|credit|^cr\.?$|^cr\.?\s*am(oun)?t|paid in|^receipts?$|amount in(?!\s*(inr|rs\b|rupees|₹))/u', $t) => $set('credit'),
-                (bool) preg_match('/balance/', $t) => $set('balance'),
+                (bool) preg_match('/balance|^bal\.?$/', $t) => $set('balance'),
                 (bool) preg_match('/^(chq|cheque|ref|utr|instrument)/', $t) && ! preg_match('/narration|description|particulars|remarks/', $t) => $set('reference'),
                 (bool) preg_match('/narration|description|particulars|remarks|details/', $t) => $set('description'),
                 (bool) preg_match('/chq|cheque|ref|utr|instrument/', $t) => $set('reference'),
@@ -461,6 +465,9 @@ class BankStatementReader
         $v = preg_replace('/\b(cr|dr|inr|rs)\b\.?/i', '', $v);
         $neg = str_contains($v, '(') && str_contains($v, ')');
         $clean = preg_replace('/[^0-9.\-]/', '', (string) $v);
+        if (preg_match('/^[0-9.]+-$/', $clean)) {
+            $clean = '-' . rtrim($clean, '-'); // "1,500.00-"
+        }
 
         return is_numeric($clean) ? ($neg ? -1 : 1) * (float) $clean : 0.0;
     }
@@ -477,7 +484,7 @@ class BankStatementReader
         $v = preg_replace_callback('/[A-Za-z]{3,}/', fn ($m) => ucfirst(strtolower($m[0])), $v);
         foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'd.m.Y', 'd/m/y', 'd-m-y', 'd.m.y', 'd-M-Y', 'd M Y', 'd-M-y', 'd M y', 'd/M/Y', 'd/M/y', 'M d, Y', 'd F Y',
             'Y-m-d H:i:s', 'Y-m-d H:i', 'd/m/Y H:i:s', 'd/m/Y H:i', 'd-m-Y H:i:s', 'd-m-Y H:i', 'd M Y H:i', 'd-M-Y H:i:s',
-            'd M Y H:i:s', 'd-M-Y H:i', 'd/m/y H:i', 'd/m/y H:i:s', 'd-m-y H:i', 'd-m-y H:i:s', 'd/m/Y h:i A', 'd/m/Y h:i:s A', 'd-m-Y h:i A', 'd-m-Y h:i:s A', 'd M Y h:i A', 'd-M-Y h:i:s A', 'M d Y', 'd M, Y', 'dMY', 'dMy'] as $f) {
+            'd M Y H:i:s', 'd-M-Y H:i', 'd/m/y H:i', 'd/m/y H:i:s', 'd-m-y H:i', 'd-m-y H:i:s', 'd/m/Y h:i A', 'd/m/Y h:i:s A', 'd-m-Y h:i A', 'd-m-Y h:i:s A', 'd M Y h:i A', 'd-M-Y h:i:s A', 'M d Y', 'd M, Y', 'dMY', 'dMy', 'Y/m/d', 'd/M/y H:i', 'd/M/Y H:i'] as $f) {
             $d = \DateTime::createFromFormat('!' . $f, $v);
             $errors = \DateTime::getLastErrors();
             if ($d && (! $errors || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {

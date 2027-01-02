@@ -43,7 +43,7 @@
                                     @if ($company->logo_path && file_exists(public_path('storage/' . $company->logo_path)))
                                         <img src="{{ asset('storage/' . $company->logo_path) }}" alt="{{ $company->name }} logo" class="h-10 w-auto max-w-[80px] object-contain bg-white ring-1 ring-gray-200 rounded p-1 flex-shrink-0">
                                     @else
-                                        <div class="h-10 w-10 rounded bg-brand-100 text-brand-700 font-bold flex items-center justify-center flex-shrink-0">{{ strtoupper(substr($company->name, 0, 1)) }}</div>
+                                        <div class="h-10 w-10 rounded bg-brand-100 text-brand-800 font-bold flex items-center justify-center flex-shrink-0">{{ strtoupper(substr($company->name, 0, 1)) }}</div>
                                     @endif
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-2">

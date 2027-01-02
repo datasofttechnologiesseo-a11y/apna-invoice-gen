@@ -68,6 +68,7 @@ class Invoice extends Model
         'credited_amount' => 'decimal:2',
         'balance' => 'decimal:2',
         'customer_snapshot' => 'array',
+        'company_snapshot' => 'array',
         'exchange_rate' => 'decimal:6',
     ];
 
@@ -408,6 +409,88 @@ class Invoice extends Model
                 'is_union_territory' => (bool) $s->is_union_territory,
             ] : null,
         ]])->save();
+        $this->snapshotCompany();
+    }
+
+    /** The business as it is printed on this invoice, kept with it from issue (Rule 46(a)). */
+    private function snapshotCompany(): void
+    {
+        $c = $this->company;
+        if (! $c || ! (self::$keepsCompany ??= \Illuminate\Support\Facades\Schema::hasColumn('invoices', 'company_snapshot'))) {
+            return;
+        }
+        $s = $c->state;
+
+        $this->forceFill(['company_snapshot' => $c->only(['name', 'gstin', 'pan', 'address_line1', 'address_line2', 'city', 'postal_code', 'country'])
+            + ['composition_dealer' => (bool) $c->composition_dealer, 'state' => $s?->only(['id', 'name', 'gst_code', 'is_union_territory'])]])->save();
+    }
+
+    private static ?bool $keepsCompany = null;
+
+    /**
+     * The business as it should appear on this document: as it was at issue,
+     * so a new name, GSTIN, address or scheme never rewrites an invoice that
+     * has gone out. An address or PAN left blank then is filled from today's
+     * record. Logo, phone, bank and UPI details are always today's. Drafts,
+     * and invoices issued before this was kept, read the business record.
+     */
+    public function seller(): ?Company
+    {
+        $snap = $this->company_snapshot;
+        $now = $this->company;
+        if (! $snap || ! $now) {
+            return $now;
+        }
+        $seller = clone $now;
+        $keep = collect($snap)->except('state');
+        if (blank($snap['address_line1']) && blank($snap['address_line2']) && blank($snap['city'])) {
+            $keep = $keep->except(['address_line1', 'address_line2', 'city', 'postal_code', 'country']);
+        } elseif (! empty($snap['state'])) {
+            $seller->setRelation('state', (new State())->forceFill($snap['state']));
+            $keep['state_id'] = $snap['state']['id'];
+        }
+        if (blank($snap['pan'])) {
+            $keep = $keep->except('pan');
+        }
+
+        return $seller->forceFill($keep->all());
+    }
+
+    /**
+     * The business for the files uploaded on the e-invoice and e-way bill
+     * portals: as it was at issue, so the file agrees with the printed
+     * invoice. What was blank then is filled from today's record (see
+     * portalCustomer()), the address only while the state is the same.
+     */
+    public function portalSeller(): ?Company
+    {
+        $seller = $this->seller();
+        $now = $this->company;
+        if (! $seller || ! $now || ! $this->company_snapshot) {
+            return $seller;
+        }
+        if (blank($seller->gstin)) {
+            $seller->forceFill(['gstin' => $now->gstin]);
+        }
+        if ((int) $seller->state_id !== (int) $now->state_id) {
+            return $seller;
+        }
+        if (blank($seller->address_line1) && filled($now->address_line1)) {
+            $seller->forceFill(['address_line1' => $now->address_line1, 'address_line2' => $now->address_line2]);
+        }
+        foreach (['city', 'postal_code'] as $field) {
+            if (blank($seller->{$field}) && filled($now->{$field})) {
+                $seller->forceFill([$field => $now->{$field}]);
+            }
+        }
+
+        return $seller;
+    }
+
+    /** A composition dealer's bill of supply. Never an issued invoice that charged GST: a dealer cannot. */
+    public function isCompositionBill(): bool
+    {
+        return (bool) $this->seller()?->composition_dealer && ($this->isDraft() || (float) $this->total_tax <= 0);
     }
 
     /**
@@ -996,11 +1079,10 @@ class Invoice extends Model
         if ($this->isDebitNote()) {
             return 'Debit Note';
         }
-        $company = $this->company;
-        if (! $company || ! $company->gstin) {
+        if (! $this->seller()?->gstin) {
             return 'Invoice';
         }
-        if ($company->composition_dealer ?? false) {
+        if ($this->isCompositionBill()) {
             return 'Bill of Supply';
         }
         // Rule 49: only nil-rated or exempt goods or services, so no tax at

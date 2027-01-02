@@ -9,7 +9,7 @@ import { Card, Chips, ErrorState, Loading, Overline } from '@/components/blocks'
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { useInvoice } from '@/hooks/queries';
+import { useFresh, useInvoice } from '@/hooks/queries';
 import { useEditIssuedInvoice } from '@/hooks/workspace';
 import { DateField } from '@/screens/finance/date-field';
 import { fieldErrors, FormError, Notice, orNull } from '@/screens/settings/shared';
@@ -23,7 +23,7 @@ import { addDays } from '@/utils/format';
  */
 export default function EditInvoice() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useInvoice(Number(id));
+  const q = useFresh(useInvoice(Number(id)));
   const inv = q.data;
   if (q.isLoading) return <Screen nav="close" title="Edit invoice"><Loading /></Screen>;
   if (!inv) return <Screen nav="close" title="Edit invoice"><ErrorState message={(q.error as Error)?.message ?? 'Not found'} onRetry={() => q.refetch()} /></Screen>;

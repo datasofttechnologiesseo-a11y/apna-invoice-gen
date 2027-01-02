@@ -254,7 +254,7 @@ return [
         [
             'title' => 'The monthly plan',
             'blocks' => [
-                ['type' => 'p', 'text' => 'Your first ' . $billing['included_invoices'] . ' issued invoices and ' . $billing['included_quotations'] . ' quotations come with your account. After that the plan is ₹' . $billing['price'] . ' a month, GST included. It covers every feature, all your businesses and your team.'],
+                ['type' => 'p', 'text' => 'Your first ' . $billing['included_invoices'] . ' issued invoices and ' . $billing['included_quotations'] . ' quotations come with your account, with every feature open. After that the plan is ₹' . $billing['price'] . ' a month, GST included. It covers all your businesses and your team.'],
                 ['type' => 'steps', 'items' => [
                     'Open Subscription in the menu.',
                     'Choose 1, 3, 6 or 12 months.',

@@ -34,7 +34,7 @@ export default function Refer() {
             <AppText variant="hero" color={colors.onDark} selectable numberOfLines={1} adjustsFontSizeToFit>
               {r.code}
             </AppText>
-            <AppText color={colors.onDark}>{r.lifetime_free ? 'Your account has no subscription fee, for life. Thank you for telling your friends.' : r.offer}</AppText>
+            <AppText color={colors.onDark}>{r.lifetime_free ? 'Your account has no subscription fee. Thank you for telling your friends.' : r.offer}</AppText>
             <Button label="Share your code" kind="accent" icon="share-social-outline" onPress={() => shareText(r.share_text)} />
           </LinearGradient>
 

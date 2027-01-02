@@ -34,7 +34,7 @@ class GstReturnsController extends Controller
         $period = ReturnPeriod::fromRequest($request);
         $filings = $this->filings($company, $period);
 
-        if ($company->composition_dealer) {
+        if (CompositionReturns::covers($company, $period->end)) {
             $cmp = $composition->cmp08($company, $period);
 
             return view('finance.gst-returns', [
@@ -103,10 +103,11 @@ class GstReturnsController extends Controller
         $fy = max(2017, min($fy, $latest));
         $quarterly = $request->input('frequency') === 'quarterly';
 
-        $data = $company->composition_dealer
+        $onScheme = CompositionReturns::covers($company, Carbon::create($fy + 1, 3, 31));
+        $data = $onScheme
             ? ['gstr4' => $composition->gstr4($company, $fy)]
             : ['gstr9' => $annual->gstr9($company, $fy, $quarterly)];
-        $type = $company->composition_dealer ? 'gstr4' : 'gstr9';
+        $type = $onScheme ? 'gstr4' : 'gstr9';
         $filing = GstReturnFiling::where('company_id', $company->id)->where('return_type', $type)
             ->whereDate('period_start', Carbon::create($fy, 4, 1)->toDateString())->first();
 
@@ -132,7 +133,7 @@ class GstReturnsController extends Controller
         $latest = $this->fyOf(Carbon::parse(Invoice::todayInIndia()));
         $fy = max(2017, min($fy, $latest));
         $quarterly = $request->input('frequency') === 'quarterly';
-        $type = $company->composition_dealer ? 'gstr4' : 'gstr9';
+        $type = CompositionReturns::covers($company, Carbon::create($fy + 1, 3, 31)) ? 'gstr4' : 'gstr9';
         $data = $type === 'gstr4'
             ? ['gstr4' => $composition->gstr4($company, $fy)]
             : ['gstr9' => $annual->gstr9($company, $fy, $quarterly)];

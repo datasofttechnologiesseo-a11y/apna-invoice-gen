@@ -1,3 +1,5 @@
+import { cleanNumber } from '@/components/number-input';
+
 /** Same methods as config/payment_methods.php on the web. */
 export const METHODS = [
   { value: 'upi', label: 'UPI' },
@@ -11,4 +13,4 @@ export const METHODS = [
 ];
 
 /** Keeps only what can be an amount while it is typed. */
-export const amountText = (t: string) => t.replace(/[^\d.]/g, '');
+export const amountText = (t: string) => cleanNumber(t, 2);

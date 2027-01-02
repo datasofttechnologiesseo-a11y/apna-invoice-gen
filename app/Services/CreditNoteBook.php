@@ -132,11 +132,22 @@ class CreditNoteBook
 
     public function reversalProblem(CreditNote $creditNote): ?string
     {
-        $company = $creditNote->invoice->company;
+        $invoice = $creditNote->invoice;
+        $company = $invoice->company;
+        if ($company->isBooksLockedOn($creditNote->credit_note_date)) {
+            return "Books are locked up to {$company->books_locked_until->format('d M Y')}. This credit note cannot be reversed.";
+        }
+        // A later note by amount was split over what this one left of each
+        // line. With lines at different GST rates, taking this one away would
+        // change the tax that note shows in GSTR-1, but not the note itself.
+        if ($creditNote->lines()->isNotEmpty() && $invoice->items->unique(fn ($i) => (float) $i->gst_rate)->count() > 1) {
+            $later = $invoice->creditNotes()->reorder('id')->where('id', '>', $creditNote->id)->doesntHave('items')->first();
+            if ($later) {
+                return "Reverse {$later->credit_note_number} first. Its GST was worked out after this credit note.";
+            }
+        }
 
-        return $company->isBooksLockedOn($creditNote->credit_note_date)
-            ? "Books are locked up to {$company->books_locked_until->format('d M Y')}. This credit note cannot be reversed."
-            : null;
+        return null;
     }
 
     /** Reverse the note: its lines go with it and a sales return's goods leave stock again. */

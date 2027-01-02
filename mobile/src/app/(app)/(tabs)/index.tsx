@@ -137,7 +137,7 @@ function Body({ d }: { d: Dashboard }) {
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Collect now" kind="accent" size="sm" icon="cash-outline" onPress={() => router.push('/invoices?status=outstanding')} />
+            <Button label="Collect now" kind="accent" size="sm" icon="cash-outline" onPress={() => router.push(`/invoices?status=outstanding&at=${Date.now()}`)} />
             <Button label="Ledger" kind="glass" size="sm" icon="people-outline" onPress={() => router.push('/parties')} />
           </View>
         </LinearGradient>
@@ -207,7 +207,7 @@ function Body({ d }: { d: Dashboard }) {
       {d.aging?.some((a) => a.amount > 0) ? (
         <Block i={5}>
           <Card>
-            <SectionTitle title="Pending payments" action="Collect" onAction={() => router.push('/invoices?status=outstanding')} />
+            <SectionTitle title="Pending payments" action="Collect" onAction={() => router.push(`/invoices?status=outstanding&at=${Date.now()}`)} />
             <RowBars
               rows={d.aging.map((a, i) => ({ key: a.bucket, label: a.label, hint: `${a.count} inv`, value: a.amount, color: [colors.teal, colors.amber, '#F97316', colors.red][i] }))}
             />

@@ -16,7 +16,7 @@
 
     <h2>Before you pay</h2>
     <p>
-        Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account and nothing is charged for them. Use them to see
+        Your first {{ config('billing.included_invoices') }} invoices and {{ config('billing.included_quotations') }} quotations come with your account, with every feature open, and nothing is charged for them. Use them to see
         whether Apna Invoice suits your business.
     </p>
 

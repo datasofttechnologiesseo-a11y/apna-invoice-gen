@@ -22,7 +22,7 @@ export function Pill({ label, tone, end }: { label: string; tone: Tone; end?: bo
   const t = tones[tone];
   return (
     <View style={{ backgroundColor: t.bg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, alignSelf: end ? 'flex-end' : 'flex-start' }}>
-      <AppText style={{ fontFamily: fonts.bold, fontSize: 11 }} color={t.fg}>
+      <AppText style={{ fontFamily: fonts.bold, fontSize: 12 }} color={t.fg}>
         {label}
       </AppText>
     </View>

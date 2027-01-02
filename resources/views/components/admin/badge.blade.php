@@ -1,0 +1,3 @@
+@props(['tone' => 'gray', 'dot' => false])
+@php $tones = ['money' => 'bg-money-50 text-money-800 ring-money-600/25', 'accent' => 'bg-accent-50 text-accent-900 ring-accent-600/30', 'danger' => 'bg-danger-50 text-danger-800 ring-danger-600/25', 'brand' => 'bg-brand-50 text-brand-800 ring-brand-600/25', 'gray' => 'bg-gray-50 text-gray-700 ring-gray-500/25']; @endphp
+<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ' . $tones[$tone]]) }}>@if ($dot)<span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>@endif{{ $slot }}</span>

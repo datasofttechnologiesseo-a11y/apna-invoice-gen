@@ -44,13 +44,20 @@ class ActAsTeamMember
         'dashboard.index' => 'dashboard',
         'companies.active' => 'companies.index',
         'credit-notes.pdf' => 'credit-notes.pdf',
+        // The website opens an item on its edit page; the app reads it first.
+        'products.show' => 'products.edit',
     ];
 
     private function routeName(\Illuminate\Routing\Route $route): ?string
     {
         if ($route->getName()) {
             // "api.customers.index" follows the same rule as "customers.index".
-            return str_starts_with($route->getName(), 'api.') ? substr($route->getName(), 4) : $route->getName();
+            if (! str_starts_with($route->getName(), 'api.')) {
+                return $route->getName();
+            }
+            $name = substr($route->getName(), 4);
+
+            return self::API_ALIAS[$name] ?? $name;
         }
         if (! str_contains((string) $route->getActionName(), '\\Api\\')) {
             return null;
