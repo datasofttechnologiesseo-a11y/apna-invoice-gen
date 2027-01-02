@@ -73,5 +73,42 @@
         "business",
         "finance",
         "productivity"
+    ],
+    "screenshots": [
+        {
+            "src": "/brand/screens/dashboard-2x.webp",
+            "sizes": "2560x1600",
+            "type": "image/webp",
+            "form_factor": "wide",
+            "label": "Dashboard with sales, dues and GST dates"
+        },
+        {
+            "src": "/brand/screens/invoice-form-2x.webp",
+            "sizes": "2560x1600",
+            "type": "image/webp",
+            "form_factor": "wide",
+            "label": "Making a GST invoice"
+        },
+        {
+            "src": "/brand/screens/m-dashboard-2x.webp",
+            "sizes": "1170x2532",
+            "type": "image/webp",
+            "form_factor": "narrow",
+            "label": "Dashboard on a phone"
+        },
+        {
+            "src": "/brand/screens/m-invoice-form-2x.webp",
+            "sizes": "1170x2532",
+            "type": "image/webp",
+            "form_factor": "narrow",
+            "label": "Making a GST invoice on a phone"
+        },
+        {
+            "src": "/brand/screens/m-invoice-view-2x.webp",
+            "sizes": "1170x2532",
+            "type": "image/webp",
+            "form_factor": "narrow",
+            "label": "An issued invoice, ready to send"
+        }
     ]
 }

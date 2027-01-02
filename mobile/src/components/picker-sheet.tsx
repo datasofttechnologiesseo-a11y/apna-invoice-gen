@@ -24,6 +24,7 @@ export function PickerSheet<T>({
   onClose,
   renderItem,
   keyOf,
+  onEndReached,
   header,
   empty,
 }: {
@@ -36,6 +37,8 @@ export function PickerSheet<T>({
   onClose: () => void;
   renderItem: (item: T) => ReactElement;
   keyOf: (item: T) => string;
+  /** Fetch the next page of a long list. */
+  onEndReached?: () => void;
   header?: ReactNode;
   empty?: ReactNode;
 }) {
@@ -57,6 +60,8 @@ export function PickerSheet<T>({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           renderItem={({ item }) => renderItem(item)}
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.5}
           ListEmptyComponent={loading ? null : <View style={{ padding: 24 }}>{empty}</View>}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         />

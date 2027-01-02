@@ -51,7 +51,7 @@ export function QuoteForm({ initial, onSaved, waiting }: { initial?: Quotation; 
   });
 
   const now = JSON.stringify([customer?.id, items, valid, extra]);
-  const [opened] = useState(now);
+  const [opened, setOpened] = useState(now);
   const leave = useDiscardGuard(now !== opened && !save.isSuccess);
 
   const validOptions = useMemo(() => {
@@ -95,6 +95,10 @@ export function QuoteForm({ initial, onSaved, waiting }: { initial?: Quotation; 
         },
       },
       {
+        // Refused after the draft was saved: nothing is lost by leaving now.
+        onError: (e) => {
+          if ((e as Error).message.startsWith('Saved as a draft')) setOpened(now);
+        },
         onSuccess: (qt) => {
           leave();
           onSaved(qt);

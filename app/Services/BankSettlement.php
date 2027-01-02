@@ -117,6 +117,11 @@ class BankSettlement
             if ($p) {
                 return $say('payment to a supplier', $p->paid_on);
             }
+            if (CustomerAdvances::refundsAvailable() && ($r = \App\Models\AdvanceRefund::where('company_id', $line->company_id)->whereBetween('refunded_on', [$from, $to])
+                ->where(fn ($q) => $q->whereNull('method')->orWhere('method', '!=', 'cash'))
+                ->whereRaw('ABS(amount - ?) < 0.005', [$amount])->get()->first($notTaken))) {
+                return $say('customer advance paid back', $r->refunded_on);
+            }
         }
         if (OpeningBalances::available() && ($o = OpeningBalancePayment::where('company_id', $line->company_id)
             ->where('party_type', $line->isCredit() ? 'customer' : 'vendor')->whereBetween('paid_on', [$from, $to])

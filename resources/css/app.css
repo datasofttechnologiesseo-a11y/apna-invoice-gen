@@ -752,6 +752,37 @@ body:has(.wa-float) .app-shell {
     }
 }
 
+/* ----------------------------------------------------------------
+ * Admin panel: flat, calm surfaces so the figures and lists stand out.
+ * One place for every admin page (components/layouts/admin).
+ * -------------------------------------------------------------- */
+@media screen {
+    .admin-shell { background: #f4f7f8; }
+    .admin-shell .app-sidebar { background: #0b2a33; }
+    .admin-shell .sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.22) transparent; }
+    .admin-shell .nav-active { background: rgba(255, 255, 255, 0.11); box-shadow: none; }
+    .admin-shell main :is(.rounded-xl, .rounded-2xl).bg-white.border { border-radius: 1rem; box-shadow: 0 1px 2px rgba(14, 40, 67, 0.04); }
+    .admin-shell main thead.bg-gray-50 { background-color: #f8fafb; color: #4b5563; }
+    .admin-shell main tbody tr { transition: background-color 0.12s ease; }
+    .admin-shell main tbody tr:hover { background-color: #f3fafb; }
+    .admin-shell main :is(a, button).bg-brand-700 { background-image: none; box-shadow: 0 1px 2px rgba(10, 47, 51, 0.16); }
+    .admin-shell main :is(a, button):is([class*="bg-"], [class*="border-gray-300"], [class*="ring-gray-"]):is(.rounded, .rounded-md, .rounded-lg) { border-radius: 0.625rem; }
+    .admin-shell main :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select) { min-height: 2.5rem; }
+    /* Lists show when a filter is on: its box is tinted. */
+    .admin-filters select:has(option:checked:not([value=""])) { border-color: #167c88; background-color: #eefbfc; color: #114e55; font-weight: 600; }
+}
+/* A row of figures: hairlines between them, two across on a phone. */
+.admin-figures { display: grid; gap: 1px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-figures > :last-child:nth-child(odd) { grid-column: span 2; }
+@media (min-width: 768px) {
+    .admin-figures { grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr)); }
+    .admin-figures[style*="--n: 4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .admin-figures > :last-child:nth-child(odd) { grid-column: auto; }
+}
+@media (min-width: 1280px) {
+    .admin-figures { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+}
+
 /* iPhones zoom the whole page when a box with text under 16px is tapped,
  * and the bill then has to be pinched back into view. */
 @media screen and (max-width: 767.98px) {

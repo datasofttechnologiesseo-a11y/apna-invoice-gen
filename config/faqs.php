@@ -24,7 +24,7 @@ $groups = [
         'items' => [
             'card' => [
                 'q' => 'Do I need a card to sign up?',
-                'a' => 'No. Registration costs nothing and asks for no card. Your first ' . $billing['included_invoices'] . ' invoices and ' . $billing['included_quotations'] . ' quotations are included.',
+                'a' => 'No. Registration costs nothing and asks for no card. Your first ' . $billing['included_invoices'] . ' invoices and ' . $billing['included_quotations'] . ' quotations are included, with every feature.',
             ],
             'price' => [
                 'q' => 'What does it cost?',
@@ -227,11 +227,11 @@ $groups = [
             'phone' => [
                 'q' => 'Can I use it on my phone?',
                 'a' => 'Yes. It works in any browser on a phone or computer, with the same account.'
-                    . ' One login works on one computer and one phone at a time. To keep it on your home screen, tap Install on the bar that appears on Android, or on iPhone tap Share and then Add to Home Screen.',
+                    . ' One login works on one computer and one phone at a time. To keep it on your home screen, tap Install app in the menu, or on iPhone tap Share and then Add to Home Screen.',
             ],
             'play-store' => [
-                'q' => 'How do I get the app on my phone?',
-                'a' => 'Open apnainvoice.com on your phone and install it from the browser. It then opens from your home screen like any other app, with the same account as your computer.',
+                'q' => 'How do I install the app on my phone or computer?',
+                'a' => 'Open apnainvoice.com and press Install app in the menu. It then opens from your home screen or desktop like any other app, with the same account everywhere. On an iPhone, open the site in Safari, tap Share and choose Add to Home Screen.',
             ],
             'hindi' => [
                 'q' => 'Is it available in Hindi?',

@@ -171,7 +171,7 @@
 
                 {{-- Branding --}}
                 <section class="{{ $section }}">
-                    <h2 id="logo" class="scroll-mt-20 text-base font-semibold text-gray-900">Logo and signature</h2>
+                    <h2 id="logo-and-signature" class="scroll-mt-20 text-base font-semibold text-gray-900">Logo and signature</h2>
                     <p class="text-sm text-gray-500 mt-0.5">Printed on invoice PDFs. Changes apply when you save.</p>
                     <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-6">
                         @foreach ([

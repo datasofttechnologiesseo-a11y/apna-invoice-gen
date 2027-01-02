@@ -111,12 +111,18 @@ class Gstr1Builder
             'invoices' => $live->count(), 'credit_notes' => $notes->count(),
         ];
 
+        $amended = $this->amendedBy($company, $to);
+
         foreach ($live as $inv) {
             // A debit note (Section 34(3)) is reported in Table 9B, type D,
             // against its invoice, and is of that invoice's kind: a small
             // debit note on a B2CL invoice is still B2CL. B2C small ones add
             // to Table 7 like an invoice.
             $original = $inv->isDebitNote() ? $inv->originalInvoice : null;
+            if ($original && isset($amended[$original->id])) {
+                $inv = $this->asAmended($inv, $amended[$original->id]);
+                $original = $this->asAmended($original, $amended[$original->id]);
+            }
             $kind = $this->kind($original ?? $inv);
             $pos = $this->pos($inv);
             foreach ($this->byRate($inv->items, null, $this->rcmFlag($inv, $kind)) as $rate => $g) {
@@ -203,6 +209,10 @@ class Gstr1Builder
 
         foreach ($notes as $cn) {
             $inv = $cn->invoice;
+            if (isset($amended[$inv->id])) {
+                $cn = $this->asAmended($cn, $amended[$inv->id]);
+                $inv = $this->asAmended($inv, $amended[$inv->id]);
+            }
             $kind = $this->kind($inv);
             $pos = $this->pos($inv);
             $lines = $cn->lines();
@@ -374,6 +384,10 @@ class Gstr1Builder
         $isNote = $doc instanceof CreditNote;
         $inv = $isNote ? $doc->invoice : $doc;
         $inv->loadMissing(['items', 'placeOfSupply', 'customer.state']);
+        // A note is reported as its invoice stood amended by then (see build()).
+        if ($isNote && ($as = $this->amendedBy($inv->company, $doc->credit_note_date->copy()->endOfMonth(), $inv->id)[$inv->id] ?? null)) {
+            [$doc, $inv] = [$this->asAmended($doc, $as), $this->asAmended($inv, $as)];
+        }
         $kind = $this->kind($inv);
         $rcm = $this->rcmFlag($inv, $kind);
         $tab = in_array($kind, ['b2b', 'sez'], true) ? 'B2B' : 'B2C';
@@ -668,6 +682,73 @@ class Gstr1Builder
         }
 
         return ($inv->is_interstate && (float) $inv->grand_total > self::b2clLimit($inv->invoice_date)) ? 'b2cl' : 'b2cs';
+    }
+
+    /**
+     * Invoices whose GSTIN or place of supply was amended by this date, with
+     * the details they were amended to. A note issued after that is reported
+     * against the invoice as the portal now has it.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function amendedBy(Company $company, \Carbon\CarbonInterface $to, ?int $invoiceId = null): array
+    {
+        return Gstr1Amendments::available()
+            ? \App\Models\Gstr1Amendment::where('company_id', $company->id)->where('kind', \App\Models\Gstr1Amendment::KIND_DETAILS)
+                ->whereNull('credit_note_id')->whereDate('amended_on', '<=', $to->toDateString())
+                ->when($invoiceId, fn ($q) => $q->where('invoice_id', $invoiceId))
+                ->orderBy('id')->get()->mapWithKeys(fn ($a) => [(int) $a->invoice_id => $a->revised])->all()
+            : [];
+    }
+
+    /**
+     * A copy of an invoice, or of a note on it, with the amended buyer, place
+     * of supply and tax heads. For the return only: nothing is saved, and the
+     * document itself is as it was issued.
+     *
+     * @template T of Invoice|CreditNote
+     *
+     * @param  T  $doc
+     * @return T
+     */
+    private function asAmended(Invoice|CreditNote $doc, array $as): Invoice|CreditNote
+    {
+        $copy = clone $doc;
+        $flip = (bool) $as['interstate'] !== (bool) ($doc instanceof CreditNote ? $doc->invoice : $doc)->is_interstate;
+        $heads = function ($row, string $i, string $c, string $s) use ($as) {
+            $row = clone $row;
+            $total = round((float) $row->{$i} + (float) $row->{$c} + (float) $row->{$s}, 2);
+            $half = $as['interstate'] ? 0.0 : round($total / 2, 2);
+
+            return $row->forceFill([$i => $as['interstate'] ? $total : 0.0, $c => $half, $s => $as['interstate'] ? 0.0 : round($total - $half, 2)]);
+        };
+        if ($doc instanceof CreditNote) {
+            if ($flip) {
+                $copy = $heads($copy, 'total_igst', 'total_cgst', 'total_sgst');
+                if (CreditNote::linesAvailable()) {
+                    $copy->setRelation('items', $doc->items->map(fn ($l) => $heads($l, 'igst', 'cgst', 'sgst')));
+                }
+            }
+
+            return $copy;
+        }
+        if ($flip) {
+            $copy = $heads($copy, 'total_igst', 'total_cgst', 'total_sgst');
+            $copy->setRelation('items', $doc->items->map(fn ($l) => $heads($l, 'igst_amount', 'cgst_amount', 'sgst_amount')));
+        }
+        $cust = $doc->billedCustomer();
+        $state = $cust?->state;
+        $copy->forceFill([
+            'is_interstate' => (bool) $as['interstate'],
+            'customer_snapshot' => array_merge($cust?->only(['name', 'address_line1', 'address_line2', 'city', 'postal_code', 'country', 'phone', 'email']) ?? [],
+                ['gstin' => $as['gstin'], 'state' => $state?->only(['id', 'name', 'gst_code', 'is_union_territory'])]),
+        ]);
+        if ($as['pos'] !== '') {
+            $code = strstr($as['pos'], '-', true);
+            $copy->setRelation('placeOfSupply', (new \App\Models\State())->forceFill(['gst_code' => $code, 'name' => substr($as['pos'], strlen($code) + 1)]));
+        }
+
+        return $copy;
     }
 
     /** Place of supply as the portal writes it: "27-Maharashtra". */

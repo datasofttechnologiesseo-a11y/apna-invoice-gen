@@ -1,5 +1,5 @@
 @php
-    $c = $invoice->company;
+    $c = $invoice->seller();
     // The customer as issued (snapshot), like the PDF: later edits to the
     // customer must not rewrite an issued invoice.
     $cust = $invoice->billedCustomer();

@@ -11,7 +11,7 @@
 @endphp
 <x-layouts.admin :title="$message->exists ? 'Change message' : 'New message'" subtitle="Nothing is sent until you have seen it on the next page">
     <form method="POST" action="{{ $message->exists ? route('admin.messages.update', $message) : route('admin.messages.store') }}"
-          x-data="messageForm(@js($start))" class="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+          x-data="messageForm(@js($start))" class="grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
         @csrf
         @if ($message->exists) @method('PUT') @endif
 

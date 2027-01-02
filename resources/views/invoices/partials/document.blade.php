@@ -1,5 +1,5 @@
 @php
-    $c = $invoice->company;
+    $c = $invoice->seller();
     // The recipient as issued (snapshot), or the live customer on a draft.
     $cust = $invoice->billedCustomer();
     $currencySymbol = '₹';
@@ -65,7 +65,7 @@
                     <div class="text-xs">on {{ $invoice->cancelled_at?->format('d M Y') }}</div>
                 </div>
             @endif
-            @if ($c->composition_dealer)
+            @if ($invoice->isCompositionBill())
                 <div class="mt-2 inline-block text-left px-2.5 py-1.5 bg-accent-50 border border-accent-300 rounded text-xs leading-snug text-accent-900 max-w-xs">
                     <strong>Composition taxable person, not eligible to collect tax on supplies.</strong>
                 </div>

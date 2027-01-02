@@ -97,7 +97,7 @@
                 ['Sunflower oil 1 L', '2 Btl', '180', '378'],
             ] as [$item, $qty, $rate, $amount])
                 <p>{{ $item }}</p>
-                <p class="flex justify-between gap-2 text-[10.5px]"><span>{{ $qty }} &times; ₹{{ $rate }} @ 5% GST</span><b class="text-[12px]">₹{{ $amount }}</b></p>
+                <p class="flex justify-between gap-2 text-xs"><span>{{ $qty }} &times; ₹{{ $rate }} @ 5% GST</span><b class="text-[12px]">₹{{ $amount }}</b></p>
             @endforeach
             <hr class="my-2 border-0 border-t border-dashed border-gray-500">
             <p class="flex justify-between"><span>Subtotal</span><span>₹1,280</span></p>

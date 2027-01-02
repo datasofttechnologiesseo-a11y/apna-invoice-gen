@@ -26,7 +26,7 @@ export function QuickActions() {
   return (
     <View style={[styles.row, shadow.soft]}>
       {actions.map((a) => (
-        <PressableScale key={a.label} accessibilityRole="button" accessibilityLabel={a.name} onPress={() => router.push(a.href as Href)} style={styles.item}>
+        <PressableScale key={a.label} accessibilityRole="button" accessibilityLabel={a.name} onPress={() => router.push((a.href.includes('?') ? `${a.href}&at=${Date.now()}` : a.href) as Href)} style={styles.item}>
           <IconTile icon={a.icon} bg={a.bg} fg={a.fg} size={46} />
           <AppText style={{ fontFamily: fonts.semibold, fontSize: 12 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {a.label}

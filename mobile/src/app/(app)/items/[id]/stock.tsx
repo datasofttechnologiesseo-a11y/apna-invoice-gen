@@ -15,6 +15,7 @@ import { useAdjustStock, useStock } from '@/hooks/purchases';
 import { DateField, Note } from '@/screens/purchases/parts';
 import { colors, fonts, shadow } from '@/theme';
 import { date, today } from '@/utils/format';
+import { cleanNumber } from '@/components/number-input';
 
 /** Same quick reasons as the web stock page. */
 const REASONS: Record<StockDirection, string[]> = {
@@ -166,7 +167,7 @@ function AdjustBody({ productId, unit, onDone }: { productId: number; unit: stri
       <TextField
         label={direction === 'count' ? `Counted on the shelf (${unit})` : `Quantity (${unit})`}
         value={quantity}
-        onChangeText={(t) => setQuantity(t.replace(/[^\d.]/g, ''))}
+        onChangeText={(t) => setQuantity(cleanNumber(t, 3))}
         keyboardType="decimal-pad"
         placeholder="0"
         error={errors.quantity}

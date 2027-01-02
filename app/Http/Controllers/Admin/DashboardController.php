@@ -67,39 +67,28 @@ class DashboardController extends Controller
             ],
         ];
 
-        $recentPosts = Post::with('author')->latest('updated_at')->take(6)->get();
+        $recentPosts = Post::with('author')->latest('updated_at')->take(4)->get();
 
-        // Daily invoice trend (last 30 days)
-        $trendRows = Invoice::query()
-            ->selectRaw('DATE(created_at) as d, COUNT(*) as c')
-            ->where('created_at', '>=', $now->copy()->subDays(29)->startOfDay())
-            ->groupBy('d')
-            ->orderBy('d')
-            ->get()
-            ->keyBy('d');
-
-        $trend = [];
-        for ($i = 29; $i >= 0; $i--) {
-            $day = $now->copy()->subDays($i)->toDateString();
-            $trend[] = [
-                'date' => $day,
-                'label' => Carbon::parse($day)->format('d M'),
-                'count' => (int) ($trendRows[$day]->c ?? 0),
-            ];
-        }
+        // Each of the last 30 days, for the chart and the small bars.
+        $daily = [
+            'users' => $this->daily(User::query()),
+            'companies' => $this->daily(Company::query()),
+            'customers' => $this->daily(Customer::query()),
+            'invoices' => $this->daily(Invoice::query()),
+        ];
 
         $topUsers = User::query()
-            ->leftJoin('invoices', 'invoices.user_id', '=', 'users.id')
+            ->join('invoices', 'invoices.user_id', '=', 'users.id')
             ->select('users.id', 'users.name', 'users.email')
             ->selectRaw('COUNT(invoices.id) as invoices_count')
             ->selectRaw('COALESCE(SUM(CASE WHEN invoices.status IN ("final","partially_paid","paid") THEN invoices.grand_total ELSE 0 END), 0) as revenue')
             ->groupBy('users.id', 'users.name', 'users.email')
             ->orderByDesc('invoices_count')
-            ->limit(10)
+            ->limit(6)
             ->get();
 
-        $recentUsers = User::with('companies.state')->latest('created_at')->take(8)->get();
-        $recentInvoices = Invoice::with(['user', 'company.state'])->latest('created_at')->latest('id')->take(8)->get();
+        $recentUsers = User::with('companies.state')->latest('created_at')->take(6)->get();
+        $recentInvoices = Invoice::with(['user', 'company.state'])->latest('created_at')->latest('id')->take(6)->get();
 
         $gstRateUsage = DB::table('invoice_items')
             ->selectRaw('gst_rate, COUNT(*) as line_count')
@@ -108,7 +97,20 @@ class DashboardController extends Controller
             ->limit(12)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'trend', 'topUsers', 'recentUsers', 'recentInvoices', 'gstRateUsage', 'recentPosts') + ['figures' => \App\Support\SubscriptionList::figures()]);
+        return view('admin.dashboard', compact('stats', 'daily', 'topUsers', 'recentUsers', 'recentInvoices', 'gstRateUsage', 'recentPosts') + ['figures' => \App\Support\SubscriptionList::figures()]);
+    }
+
+    /** How many were added on each of the last 30 days. @return list<array{label: string, count: int}> */
+    private function daily(\Illuminate\Database\Eloquent\Builder $query): array
+    {
+        $from = Carbon::today()->subDays(29);
+        $counts = $query->selectRaw('DATE(created_at) as d, COUNT(*) as c')->where('created_at', '>=', $from)->groupBy('d')->toBase()->pluck('c', 'd');
+
+        return array_map(function (int $i) use ($from, $counts) {
+            $day = $from->copy()->addDays($i);
+
+            return ['label' => $day->format('d M'), 'count' => (int) ($counts[$day->toDateString()] ?? 0)];
+        }, range(0, 29));
     }
 
     public function users(Request $request): View
@@ -188,7 +190,9 @@ class DashboardController extends Controller
 
         $account = \App\Support\SubscriptionList::find($user);
 
-        return view('admin.user-detail', compact('user', 'recentInvoices', 'totals', 'timeline', 'signup', 'account'));
+        $emails = rescue(fn () => \App\Models\EmailLog::where('to_email', $user->email)->latest('id')->take(8)->get(['id', 'kind', 'to_email', 'subject', 'status', 'created_at']), collect(), false);
+
+        return view('admin.user-detail', compact('user', 'recentInvoices', 'totals', 'timeline', 'signup', 'account', 'emails'));
     }
 
     public function invoices(Request $request): View
@@ -237,7 +241,9 @@ class DashboardController extends Controller
             ->when($request->search, fn ($q, $s) => $q->where(function ($w) use ($s) {
                 $w->whereLiteralLike('name', $s)
                     ->orWhereLiteralLike('email', $s)
-                    ->orWhereLiteralLike('gstin', $s);
+                    ->orWhereLiteralLike('gstin', $s)
+                    ->orWhereHas('company', fn ($co) => $co->whereLiteralLike('name', $s))
+                    ->orWhereHas('user', fn ($u) => $u->whereLiteralLike('email', $s));
             }))
             ->orderByDesc('created_at')
             ->paginate(30)

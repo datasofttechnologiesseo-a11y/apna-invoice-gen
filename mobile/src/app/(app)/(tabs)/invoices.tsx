@@ -22,11 +22,12 @@ const FILTERS: { value: InvoiceFilter; label: string }[] = [
 ];
 
 export default function Invoices() {
-  const params = useLocalSearchParams<{ status?: InvoiceFilter; focus?: string }>();
-  // A filter picked here wins until a link (e.g. Home → "Collect") brings a new ?status.
+  const params = useLocalSearchParams<{ status?: InvoiceFilter; focus?: string; at?: string }>();
+  // A filter picked here wins until a link (e.g. Home → "Collect") is tapped again.
+  const link = `${params.status ?? ''} ${params.at ?? ''}`;
   const [picked, setPicked] = useState<{ from?: string; value: InvoiceFilter } | null>(null);
-  const status: InvoiceFilter = picked && picked.from === params.status ? picked.value : (params.status ?? 'all');
-  const setStatus = (value: InvoiceFilter) => setPicked({ from: params.status, value });
+  const status: InvoiceFilter = picked && picked.from === link ? picked.value : (params.status ?? 'all');
+  const setStatus = (value: InvoiceFilter) => setPicked({ from: link, value });
   const [search, setSearch] = useState('');
   const q = useInvoices(status, search);
 

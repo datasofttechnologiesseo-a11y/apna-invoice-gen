@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { EmptyState, ErrorState, Loading } from '@/components/blocks';
 import { Screen } from '@/components/screen';
-import { useQuotation } from '@/hooks/queries';
+import { useFresh, useQuotation } from '@/hooks/queries';
 import { QuoteForm } from '@/screens/quotations/quote-form';
 
 /** Edit a draft quotation. Sent / accepted / converted ones are locked by the server. */
 export default function EditQuotation() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useQuotation(Number(id));
+  const q = useFresh(useQuotation(Number(id)));
   const qt = q.data;
 
   if (q.isLoading) return <Screen nav="close" title="Edit quotation"><Loading /></Screen>;

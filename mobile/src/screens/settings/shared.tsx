@@ -10,6 +10,7 @@ import { useCan as useAreas } from '@/hooks/role';
 import { Screen } from '@/components/screen';
 import { useActiveCompany } from '@/hooks/workspace';
 import { colors, fonts } from '@/theme';
+import { useFresh } from '@/hooks/queries';
 
 /** /me `can` map: which areas the signed-in role opens (CompanyMember::RULES). Missing = allowed (owner). */
 export function useCan(area: 'company_settings' | 'team' | 'reports'): boolean {
@@ -18,7 +19,7 @@ export function useCan(area: 'company_settings' | 'team' | 'reports'): boolean {
 
 /** Loads the active company, then renders the settings form for it. */
 export function CompanyGate({ title, children }: { title: string; children: (c: Company) => ReactElement }) {
-  const q = useActiveCompany();
+  const q = useFresh(useActiveCompany());
   if (q.isLoading) {
     return (
       <Screen nav="back" title={title}>

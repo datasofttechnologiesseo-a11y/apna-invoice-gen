@@ -60,6 +60,8 @@ trait SweepsRecordRoutes
             // An online payment for us to look at; only the super admin may touch it.
             'order' => \App\Models\PlanOrder::firstOrCreate(['gateway_order_id' => 'order_sweep' . $b['owner']->id],
                 ['user_id' => $b['owner']->id, 'months' => 1, 'amount' => 199, 'status' => 'mismatch', 'gateway_payment_id' => 'pay_sweep'])->id,
+            // An email sent to them; only the super admin may read the list.
+            'email' => \App\Models\EmailLog::firstOrCreate(['user_id' => $b['owner']->id, 'kind' => 'welcome'], ['to_email' => $b['owner']->email, 'subject' => 'Welcome', 'status' => 'sent'])->id,
             'creditNote' => $b['creditNote']->id,
             'quotation' => match (true) {
                 str_ends_with($uri, '/convert') => $b['quoteAccepted']->id,

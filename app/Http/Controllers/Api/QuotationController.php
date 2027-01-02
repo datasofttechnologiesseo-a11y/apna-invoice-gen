@@ -161,7 +161,8 @@ class QuotationController extends Controller
                 ...\App\Support\DocumentCurrency::attributes(),
                 'notes' => $data['notes'] ?? null,
                 'terms' => $data['terms'] ?? null,
-                'style' => $data['style'] ?? 'classic',
+                // The app sends no style, so the one chosen on the website stays.
+                'style' => $data['style'] ?? $quotation->style ?? 'classic',
                 ...$result['totals'],
             ]);
 
@@ -290,6 +291,7 @@ class QuotationController extends Controller
                 'total_tax' => $t['total_tax'],
                 'round_off' => $t['round_off'],
                 'grand_total' => $t['grand_total'],
+                ...array_intersect_key($t, ['total_cess' => 0]), // only where the column exists
                 'paid_amount' => 0,
                 'balance' => $t['grand_total'],
                 'notes' => $quotation->notes,

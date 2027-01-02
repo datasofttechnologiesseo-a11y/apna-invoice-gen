@@ -72,7 +72,7 @@ export default function QuotationDetail() {
           />
         ) : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {qt.can.accept ? <Button label="Accepted" icon="checkmark" kind="soft" size="md" style={{ flex: 1 }} onPress={() => act.mutate({ type: 'accept' }, { onError: fail })} /> : null}
+          {qt.can.accept ? <Button label="Accepted" icon="checkmark" kind="soft" size="md" loading={act.isPending} style={{ flex: 1 }} onPress={() => act.mutate({ type: 'accept' }, { onError: fail })} /> : null}
           {qt.can.decline ? <Button label="Declined" icon="close" kind="danger" size="md" style={{ flex: 1 }} onPress={() => setDeclining(true)} /> : null}
         </View>
         {qt.whatsapp_link ? <Button label="Share on WhatsApp" icon="logo-whatsapp" kind="outline" size="md" onPress={() => openWhatsApp(qt.whatsapp_link, `${qt.display_number} for ${money(qt.grand_total)}`)} /> : null}

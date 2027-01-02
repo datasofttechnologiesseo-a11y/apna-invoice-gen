@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AdvanceRefund;
 use App\Models\BankStatementLine;
 use App\Models\Company;
 use App\Models\CustomerAdvance;
@@ -18,8 +19,9 @@ use Illuminate\Support\Collection;
  *
  *   money in  -> a receipt recorded against an invoice (Payment), a customer's
  *                advance, or other money received (interest, capital, a loan)
- *   money out -> a payment to a vendor (PurchasePayment) or an expense paid
- *                from the bank (not cash, not one mirrored from a bill)
+ *   money out -> a payment to a vendor (PurchasePayment), an advance paid
+ *                back to a customer, or an expense paid from the bank (not
+ *                cash, not one mirrored from a bill)
  *
  * A candidate has the same amount (to the paisa) and a date within a few
  * days of the bank date (cheques clear late, UPI posts next morning). The
@@ -97,6 +99,15 @@ class BankReconciler
                 ->with('invoice.customer')->get();
             foreach ($refunds as $p) {
                 $found->push(['model' => $p, 'date' => $p->received_at, 'ref' => $p->reference_number, 'label' => self::label($p)]);
+            }
+            // So does an advance paid back.
+            if (CustomerAdvances::refundsAvailable()) {
+                $advanceRefunds = AdvanceRefund::where('company_id', $company->id)->whereBetween('refunded_on', [$from, $to])
+                    ->where(fn ($q) => $q->whereNull('method')->orWhere('method', '!=', 'cash'))
+                    ->whereRaw('ABS(amount - ?) < 0.005', [round($amount, 2)])->with('advance.customer')->get();
+                foreach ($advanceRefunds as $r) {
+                    $found->push(['model' => $r, 'date' => $r->refunded_on, 'ref' => $r->reference_number, 'label' => self::label($r)]);
+                }
             }
             // A vendor paid in cash never passes through the bank.
             $vendorPayments = PurchasePayment::where('company_id', $company->id)->whereBetween('paid_on', [$from, $to])
@@ -183,6 +194,15 @@ class BankReconciler
                 'ref' => $model->reference_number,
                 'url' => route('advances.show', $model),
             ],
+            $model instanceof AdvanceRefund => [
+                'kind' => 'Advance paid back ' . $model->voucher_number,
+                'party' => $model->advance?->customer?->name,
+                'document' => $model->advance ? 'Advance ' . $model->advance->voucher_number : null,
+                'date' => $model->refunded_on?->format('d M Y'),
+                'amount' => (float) $model->amount,
+                'ref' => $model->reference_number,
+                'url' => $model->advance ? route('advances.show', $model->advance) : null,
+            ],
             $model instanceof OtherReceipt => [
                 'kind' => $model->categoryLabel(),
                 'party' => $model->party_name ?: null,
@@ -200,7 +220,8 @@ class BankReconciler
     public static function kinds(): array
     {
         return array_merge([Payment::class, PurchasePayment::class, Expense::class],
-            CustomerAdvances::available() ? [CustomerAdvance::class] : [], OtherReceipt::available() ? [OtherReceipt::class] : []);
+            CustomerAdvances::available() ? [CustomerAdvance::class] : [],
+            CustomerAdvances::refundsAvailable() ? [AdvanceRefund::class] : [], OtherReceipt::available() ? [OtherReceipt::class] : []);
     }
 
     /** One line for the "match to" list: kind, party, document, date, amount, reference. */
@@ -302,6 +323,11 @@ class BankReconciler
         if (CustomerAdvances::available()) {
             foreach (CustomerAdvance::where('company_id', $company->id)->whereBetween('received_on', $range)->toBase()->pluck('amount') as $a) {
                 $found['in' . self::paise($a)] = true;
+            }
+        }
+        if (CustomerAdvances::refundsAvailable()) {
+            foreach (AdvanceRefund::where('company_id', $company->id)->whereBetween('refunded_on', $range)->toBase()->pluck('amount') as $a) {
+                $found['out' . self::paise($a)] = true;
             }
         }
         if (OtherReceipt::available()) {

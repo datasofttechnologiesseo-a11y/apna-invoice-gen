@@ -174,7 +174,11 @@
                                                     @if ($e && $e->kind !== 'invoice') · {{ $e->kind === 'debit_note' ? 'Debit note' : 'Credit note' }}@endif
                                                     @if ($e && $e->reverse_charge) · Reverse charge @endif
                                                     @if ($e && ! $e->itc_available) · <span class="text-danger-700 font-semibold">ITC not available</span>@endif
+                                                    @if ($e?->is_amendment) · Amended{{ $e->original_number && $e->original_number !== $e->document_number ? ', was ' . $e->original_number : '' }}@endif
                                                 </div>
+                                                @if ($other = $row['other_year'] ?? null)
+                                                    <div class="text-xs text-accent-800 whitespace-normal max-w-[16rem]">No. {{ $other->bill_number }} in your books is dated <a href="{{ route('purchases.show', $other) }}" class="underline font-semibold">{{ $other->bill_date->format('d M Y') }}</a>. If it is this invoice, correct its date.</div>
+                                                @endif
                                             </td>
                                             @php
                                                 // 2B less books: what the supplier reported minus what you booked.

@@ -71,12 +71,34 @@ class PlanPayment extends Model
 
     /**
      * Only the last period can be taken back, so the ones after it never move.
-     * Months earned by referring friends were not paid for.
+     * Months earned by referring friends were not paid for; one that has not
+     * begun does not stand in the way, as it is given back to use later.
      */
     public function canRefund(): bool
     {
-        return $this->status === 'approved' && ((float) $this->amount > 0 || $this->paid_by !== null)
-            && (! $this->user || $this->user->plan_ends_on?->toDateString() === $this->ends_on?->toDateString());
+        if ($this->status !== 'approved' || $this->isEarnedMonth()) {
+            return false;
+        }
+        $end = $this->ends_on?->toDateString();
+        if (! $this->user || $this->user->plan_ends_on?->toDateString() === $end) {
+            return true;
+        }
+        $last = self::where('user_id', $this->user_id)->where('status', 'approved')->whereNotIn('id', $this->earnedMonthsAfter()->pluck('id'))->max('ends_on');
+
+        return $last !== null && substr((string) $last, 0, 10) === $end;
+    }
+
+    /** A month earned by referring friends, which nobody paid for. */
+    public function isEarnedMonth(): bool
+    {
+        return (float) $this->amount <= 0 && $this->paid_by === null;
+    }
+
+    /** Earned months waiting after this period, not begun yet. */
+    public function earnedMonthsAfter(): \Illuminate\Support\Collection
+    {
+        return self::where('user_id', $this->user_id)->where('status', 'approved')->where('amount', 0)->whereNull('paid_by')
+            ->whereDate('starts_on', '>', $this->ends_on)->whereDate('starts_on', '>', now('Asia/Kolkata')->toDateString())->get();
     }
 
     /** The last day the customer may change their mind. Null for a length that is not refunded. */

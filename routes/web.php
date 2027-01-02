@@ -41,6 +41,7 @@ Route::get('/sitemap.xml', function () {
         ...array_map(fn ($slug) => ['loc' => $base . '/features/' . $slug, 'priority' => '0.8', 'changefreq' => 'monthly'],
             array_keys(config('feature_pages.pages'))),
         ['loc' => $base . '/how-to-use',         'priority' => '0.8', 'changefreq' => 'monthly'],
+        ['loc' => $base . '/install',            'priority' => '0.6', 'changefreq' => 'monthly'],
         ['loc' => $base . '/pricing',            'priority' => '0.8', 'changefreq' => 'monthly'],
         ['loc' => $base . '/faq',                'priority' => '0.7', 'changefreq' => 'monthly'],
         ['loc' => $base . '/gst-calculator',     'priority' => '0.9', 'changefreq' => 'monthly'],
@@ -265,6 +266,8 @@ Route::prefix('/')->name('pages.')->group(function () {
         ->name('manuals.handbook');
     Route::get('/manuals/apna-invoice-quick-start.pdf', [ManualController::class, 'quickStart'])
         ->name('manuals.quick-start');
+    // Where "Install app" leads when the browser has no install window of its own.
+    Route::view('/install', 'pages.install')->name('install');
     Route::view('/pricing', 'pages.pricing')->name('pricing');
     // Landing page for paid ads: one goal (sign up), headline matched to the
     // ad group with ?for=. Not in the sitemap and noindex (it repeats the home page).
@@ -670,6 +673,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/{message}/resume', 'resume')->name('resume');
             Route::post('/{message}/people/{recipient}', 'mark')->name('mark');
         });
+
+        // Every email the site sent.
+        Route::get('/emails', [\App\Http\Controllers\Admin\EmailController::class, 'index'])->name('emails.index');
+        Route::get('/emails/{email}', [\App\Http\Controllers\Admin\EmailController::class, 'show'])->whereNumber('email')->name('emails.show');
 
         // Personal-data breach register (DPDP §8(6)).
         Route::get('/breaches', [\App\Http\Controllers\Admin\BreachController::class, 'index'])->name('breaches.index');

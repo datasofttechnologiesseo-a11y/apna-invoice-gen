@@ -12,11 +12,12 @@ import { useDeleteItem, useItem, useRestoreItem } from '@/hooks/items';
 import { canDelete, useRole } from '@/hooks/role';
 import { ItemForm } from '@/screens/items/item-form';
 import { colors, fonts } from '@/theme';
+import { useFresh } from '@/hooks/queries';
 
 /** Edit an item, see its stock, delete (or archive) / restore it. */
 export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useItem(Number(id));
+  const q = useFresh(useItem(Number(id)));
   const remove = useDeleteItem();
   const restore = useRestoreItem();
   const role = useRole();
@@ -74,13 +75,14 @@ export default function ItemScreen() {
 }
 
 function StockCard({ item }: { item: ItemDetail }) {
+  const role = useRole();
   if (item.kind === 'service') return null;
   if (!item.track_stock || item.stock === null) {
     return (
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconTile icon="cube-outline" bg={colors.slateTint} fg={colors.slateText} />
         <AppText variant="small" color={colors.textMuted} style={{ flex: 1 }}>
-          Stock is not tracked for this item. Turn on stock tracking on the web to see stock in hand here.
+          Stock is not tracked for this item. Turn on Track stock below to see stock in hand here.
         </AppText>
       </Card>
     );
@@ -102,7 +104,8 @@ function StockCard({ item }: { item: ItemDetail }) {
         </View>
         {out ? <Pill label="Out of stock" tone="late" /> : low ? <Pill label="Low stock" tone="due" /> : null}
       </View>
-      <Button label="Stock history & adjust" icon="swap-vertical" kind="soft" size="md" onPress={() => router.push(`/items/${item.id}/stock` as Href)} />
+      {/* Billing staff may not change stock (CompanyMember::RULES). */}
+      {role !== 'staff' ? <Button label="Stock history & adjust" icon="swap-vertical" kind="soft" size="md" onPress={() => router.push(`/items/${item.id}/stock` as Href)} /> : null}
     </Card>
   );
 }

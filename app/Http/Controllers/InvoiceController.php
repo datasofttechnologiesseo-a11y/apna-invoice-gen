@@ -1069,7 +1069,7 @@ class InvoiceController extends Controller
             $paid = (float) $invoice->payments()->sum('amount');
             $credited = (float) $invoice->credited_amount;
             $balance = round((float) $invoice->grand_total - $paid - $credited, 2);
-            $settled = ($paid + $credited) >= (float) $invoice->grand_total;
+            $settled = round($paid + $credited, 2) >= round((float) $invoice->grand_total, 2);
             $status = $settled ? 'paid' : ($paid > 0 ? 'partially_paid' : 'final');
 
             $invoice->update([
@@ -1231,7 +1231,7 @@ class InvoiceController extends Controller
             $paid = (float) $invoice->payments()->sum('amount');
             $credited = (float) $invoice->credited_amount;
             $balance = round((float) $invoice->grand_total - $paid - $credited, 2);
-            $settled = ($paid + $credited) >= (float) $invoice->grand_total;
+            $settled = round($paid + $credited, 2) >= round((float) $invoice->grand_total, 2);
             $status = $settled ? 'paid' : ($paid > 0 ? 'partially_paid' : 'final');
 
             $invoice->update([
@@ -1381,7 +1381,7 @@ class InvoiceController extends Controller
                 // SEZ supply under LUT ("supply meant for export under LUT"):
                 // only composition dealers and exempt/nil supplies issue a
                 // bill of supply (Rule 49).
-                $invoiceType = $inv->isDebitNote() ? 'Debit Note' : (($company->composition_dealer
+                $invoiceType = $inv->isDebitNote() ? 'Debit Note' : (($inv->isCompositionBill()
                     || (($inv->total_tax ?? 0) == 0 && ! $inv->reverse_charge && ! $inv->isZeroRated()))
                     ? 'Bill of Supply' : 'Tax Invoice');
 

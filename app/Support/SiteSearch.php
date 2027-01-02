@@ -21,6 +21,7 @@ final class SiteSearch
             ['Free GST Calculator', 'Add or remove GST, with the CGST, SGST and IGST split', 'Tools', 'pages.gst-calculator', 'gst calculator tax percentage inclusive exclusive reverse gst rate kitna 5% 18% 40%', true],
             ['Pricing', 'What it costs, and what is included first', 'Pages', 'pages.pricing', 'price cost plan charges fees monthly subscription kitna paisa rate', true],
             ['How to use Apna Invoice', 'Video tutorial in Hindi, and every step in writing', 'Guides', 'pages.how-to-use', 'how to make invoice create bill steps start learn tutorial video youtube hindi demo watch bill banaye', true],
+            ['Install the app', 'On Android, iPhone, Windows or Mac', 'Guides', 'pages.install', 'install app download mobile phone android iphone apk desktop windows mac home screen play store', true],
             ['All features', 'Billing, stock, bank and GST returns', 'Features', 'pages.features', 'features list what can it do modules', false],
             ['GST invoice format', 'What a tax invoice must show, with a sample', 'Guides', 'pages.gst-invoice-format', 'tax invoice format bill format template sample rule 46 download', true],
             ['Cash memo format', 'For counter sales and small buys', 'Guides', 'pages.cash-memo-format', 'cash memo cash bill format shop kirana', false],

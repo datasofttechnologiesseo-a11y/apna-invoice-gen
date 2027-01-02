@@ -23,6 +23,11 @@ export function PartyPicker({ value, onChange, error, heard }: { value: Customer
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
+  const [sheet, setSheet] = useState(0); // a new number each time, so the sheet starts empty
+  const add = () => {
+    setSheet((n) => n + 1);
+    setAdding(true);
+  };
   const list = useCustomers(q);
   const items = list.data?.pages.flatMap((p) => p.data) ?? [];
 
@@ -69,7 +74,7 @@ export function PartyPicker({ value, onChange, error, heard }: { value: Customer
             size="md"
             onPress={() => {
               setQ(heard.name);
-              setAdding(true);
+              add();
               setOpen(true);
             }}
           />
@@ -83,11 +88,14 @@ export function PartyPicker({ value, onChange, error, heard }: { value: Customer
         items={items}
         loading={list.isFetching}
         onSearch={setQ}
+        onEndReached={() => {
+          if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+        }}
         onClose={() => setOpen(false)}
         keyOf={(c) => String(c.id)}
         header={
           <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
-            <Button label="New customer" icon="person-add-outline" kind="soft" size="md" onPress={() => setAdding(true)} />
+            <Button label="New customer" icon="person-add-outline" kind="soft" size="md" onPress={add} />
           </View>
         }
         renderItem={(c) => (
@@ -103,6 +111,7 @@ export function PartyPicker({ value, onChange, error, heard }: { value: Customer
         empty={<AppText color={colors.textMuted} align="center">No customers match.</AppText>}
       />
       <NewCustomerSheet
+        key={sheet}
         visible={open && adding}
         initialName={q}
         onClose={() => setAdding(false)}
@@ -120,16 +129,16 @@ function NewCustomerSheet({ visible, initialName, onClose, onCreated }: { visibl
   const create = useCreateCustomer();
   const states = useStates();
   const insets = useSafeAreaInsets();
-  const [f, setF] = useState({ name: '', gstin: '', phone: '', email: '' });
+  const [f, setF] = useState({ name: initialName, gstin: '', phone: '', email: '' });
   const [state, setState] = useState<State | null>(null);
   const [stateQ, setStateQ] = useState('');
   const [pickState, setPickState] = useState(false);
   const errors = create.error instanceof ApiError ? create.error.fieldErrors : {};
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
-  const name = f.name || initialName;
+  const name = f.name;
 
   const close = () => {
-    if (!f.name && !f.gstin && !f.phone && !f.email) return onClose();
+    if (f.name === initialName && !f.gstin && !f.phone && !f.email) return onClose();
     Alert.alert('Leave without saving?', 'The customer you have typed in will be lost.', [
       { text: 'Keep editing', style: 'cancel' },
       { text: 'Leave', style: 'destructive', onPress: onClose },

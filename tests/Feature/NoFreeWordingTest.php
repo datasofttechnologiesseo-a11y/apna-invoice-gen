@@ -77,7 +77,7 @@ class NoFreeWordingTest extends TestCase
 
         $this->get('/pricing')->assertOk()
             ->assertSee('No card required')
-            ->assertSee('First 5 invoices and 5 quotations included')
+            ->assertSee('First 20 invoices and 20 quotations included')
             ->assertSee('₹199')
             ->assertSee('"price":"199.00"', false)
             ->assertDontSee('₹0');

@@ -130,6 +130,9 @@ export function Screen({
 
   const compactStyle = useAnimatedStyle(() => ({
     opacity: interpolate(formY.value, [36, 72], [0, 1], Extrapolation.CLAMP),
+    // Out of the way while unseen: Android gives taps to an invisible view too,
+    // and this bar lies over the buttons of the big header.
+    transform: [{ translateY: formY.value > 36 ? 0 : -400 }],
   }));
   const collapseStyle = useAnimatedStyle(() => {
     const h = collapseH.value || 1;

@@ -12,7 +12,7 @@ export type PlanLines = { badge: string; title: string; detail: string; stop?: b
 export function planLines(p?: PlanStatus): PlanLines | null {
   switch (p?.state) {
     case 'lifetime':
-      return { badge: 'Active', title: 'Lifetime access', detail: 'You earned this by referring a friend.' };
+      return { badge: 'Active', title: 'Full access', detail: 'You earned this by referring a friend.' };
     case 'paid':
       return {
         badge: p.ending_soon ? 'Ends soon' : 'Active',

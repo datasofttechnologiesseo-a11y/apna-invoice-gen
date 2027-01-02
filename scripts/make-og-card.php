@@ -222,8 +222,14 @@ $cards = [
     ],
     'og/pricing' => [
         'eyebrow' => 'PRICING',
-        'headline' => ['5 invoices included,', 'then ₹199 a month.'],
-        'tagline' => ['Every feature, all your businesses and your team.', 'Paid by UPI. No card required.'],
+        'headline' => ['20 invoices included,', 'then ₹199 a month.'],
+        'tagline' => ['Every feature, all your businesses and your team.', '20 quotations too. No card required to sign up.'],
+    ],
+    'og/install' => [
+        'eyebrow' => 'ANDROID  ·  IPHONE  ·  WINDOWS  ·  MAC',
+        'headline' => ['Install the', 'Apna Invoice app.'],
+        'tagline' => ['Opens from your home screen or desktop.', 'The same account everywhere.'],
+        'screen' => 'dashboard.webp',
     ],
     'og/how-to-use' => [
         'eyebrow' => 'STEP BY STEP GUIDE',

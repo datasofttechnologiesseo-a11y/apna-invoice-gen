@@ -49,7 +49,7 @@ class TutorialVideoTest extends TestCase
                 ->assertSee('Free GST Calculator')
                 ->assertSee('Enter GST rate')->assertDontSee('Any other rate')
                 ->assertSee('Make your first GST invoice free')
-                ->assertSee('First 5 invoices and 5 quotations included')
+                ->assertSee('First 20 invoices and 20 quotations included')
                 ->assertDontSee('Start now');
         }
         $user = User::factory()->create();

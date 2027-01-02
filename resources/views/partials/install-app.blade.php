@@ -9,6 +9,8 @@
       browser's own install dialog.
     - iPhone and iPad (Safari): there is no install prompt, so Install shows
       the two steps: Share, then Add to Home Screen.
+    - Computers have the Install app button in the header and the menu
+      instead (x-install-link).
     - Never shown when already opened as the installed app, on desktop
       (lg and up), while the cookie banner is still waiting for an answer,
       on a page with the sign-up form, or for 14 days after "Not now".
@@ -47,15 +49,8 @@
     </div>
 </div>
 
+@include('partials.install-script')
 <script>
-    // Chromium fires this once the page can be installed, often before Alpine
-    // starts: keep the event so the bar can use it whenever it is ready.
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        window.__apnaInstallPrompt = e;
-        window.dispatchEvent(new CustomEvent('apna-install-available'));
-    });
-
     function installApp() {
         return {
             visible: false,
@@ -106,6 +101,8 @@
                 }
                 if (this.isIos) {
                     this.iosSteps = ! this.iosSteps;
+                } else {
+                    location.href = '/install'; // the offer was used already: the steps
                 }
             },
             dismiss() {

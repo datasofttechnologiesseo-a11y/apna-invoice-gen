@@ -18,6 +18,7 @@ import { CategoryPicker } from '@/screens/expenses/category-picker';
 import { DateField } from '@/screens/finance/date-field';
 import { colors, fonts } from '@/theme';
 import { money, today } from '@/utils/format';
+import { cleanNumber } from '@/components/number-input';
 
 const GST_OPTIONS = MEMO_GST_RATES.map((r) => ({
   value: String(r),
@@ -76,7 +77,9 @@ export function MemoForm({ initial }: { initial?: CashMemo }) {
   const total = Math.round(Number((taxable + gst).toFixed(2)));
 
   const filled = lines.filter((l) => l.description.trim());
-  const ready = f.seller_name.trim().length > 0 && filled.length > 0;
+  // A line with an amount but no name would be counted in the total and not saved.
+  const unnamed = lines.findIndex((l) => !l.description.trim() && memoLineAmount(l) > 0);
+  const ready = f.seller_name.trim().length > 0 && filled.length > 0 && unnamed < 0;
 
   const submit = () =>
     create.mutate(
@@ -126,6 +129,7 @@ export function MemoForm({ initial }: { initial?: CashMemo }) {
           {gst > 0 ? <KeyValue label={`GST ${f.gst_rate}%`} value={money(gst, { paise: true })} /> : null}
           <View style={{ height: 1, backgroundColor: colors.divider }} />
           <KeyValue label="Total" value={money(total)} strong />
+          {unnamed >= 0 ? <AppText variant="small" color={colors.redText}>Write what was bought on line {unnamed + 1}, or remove it.</AppText> : null}
           <Button label={initial ? 'Save changes' : 'Save cash memo'} icon="checkmark" loading={create.isPending} disabled={!ready} onPress={submit} />
         </>
       }
@@ -198,7 +202,7 @@ export function MemoForm({ initial }: { initial?: CashMemo }) {
       </Pressable>
       {more ? (
         <Card>
-          <TextField label="Discount (₹)" value={f.discount} onChangeText={(t) => set('discount')(t.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" error={errors.discount} />
+          <TextField label="Discount (₹)" value={f.discount} onChangeText={(t) => set('discount')(cleanNumber(t, 2))} keyboardType="decimal-pad" error={errors.discount} />
           <TextField label="Seller GSTIN" value={f.seller_gstin} onChangeText={set('seller_gstin')} autoCapitalize="characters" error={errors.seller_gstin} maxLength={20} />
           <TextField label="Seller address" value={f.seller_address} onChangeText={set('seller_address')} multiline error={errors.seller_address} maxLength={500} />
           <TextField label="Seller state" value={f.seller_state} onChangeText={set('seller_state')} error={errors.seller_state} maxLength={80} />

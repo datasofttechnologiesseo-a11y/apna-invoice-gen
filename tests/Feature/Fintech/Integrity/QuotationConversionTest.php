@@ -5,6 +5,7 @@ namespace Tests\Feature\Fintech\Integrity;
 use App\Http\Controllers\QuotationController;
 use App\Models\Invoice;
 use App\Models\Quotation;
+use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -188,5 +189,40 @@ class QuotationConversionTest extends TestCase
         $this->assertSame('converted', $linked->fresh()->status);
         $this->assertSame($live->id, $linked->fresh()->converted_to_invoice_id);
         $this->assertSame('declined', $declined->fresh()->status);
+    }
+
+    public function test_the_invoice_carries_the_cess_total_from_the_website_and_the_app(): void
+    {
+        $item = Product::create(['user_id' => $this->user->id, 'company_id' => $this->customer->company_id, 'name' => 'Hookah mix', 'kind' => 'goods', 'unit' => 'NOS', 'is_active' => true, 'hsn_sac' => '24031190',
+            'rate' => 1000, 'gst_rate' => 18, 'cess_rate' => 10]);
+        foreach (['web' => '2026-10-01', 'app' => '2026-10-02'] as $from => $date) {
+            $this->actingAs($this->user)->post(route('quotations.store'), ['customer_id' => $this->customer->id, 'quote_date' => $date, 'currency' => 'INR', 'style' => 'classic',
+                'items' => [['product_id' => $item->id, 'description' => 'Hookah mix', 'hsn_sac' => '24031190', 'quantity' => 1, 'unit' => 'NOS', 'rate' => 1000, 'discount' => 0, 'gst_rate' => 18]]])
+                ->assertSessionHasNoErrors();
+            $q = Quotation::latest('id')->firstOrFail();
+            $this->actingAs($this->user)->post(route('quotations.send', $q));
+            $this->actingAs($this->user)->post(route('quotations.accept', $q));
+            if ($from === 'app') {
+                Sanctum::actingAs($this->user->fresh());
+                $this->postJson("/api/quotations/{$q->id}/convert")->assertSuccessful();
+                $inv = Invoice::findOrFail($q->fresh()->converted_to_invoice_id);
+            } else {
+                $inv = $this->convert($q);
+            }
+            $cess = round((float) $inv->items()->sum('cess_amount'), 2);
+            $this->assertSame(100.0, $cess, $from);
+            $this->assertSame($cess, (float) $inv->total_cess, $from);
+            $this->assertEqualsWithDelta((float) $inv->subtotal + (float) $inv->total_tax + $cess + (float) $inv->round_off, (float) $inv->grand_total, 0.001, $from);
+        }
+    }
+
+    public function test_saving_from_the_app_keeps_the_design_chosen_on_the_website(): void
+    {
+        $q = $this->acceptedQuote();
+        $q->forceFill(['status' => 'draft', 'style' => 'modern'])->save();
+        Sanctum::actingAs($this->user->fresh());
+        $this->putJson("/api/quotations/{$q->id}", ['customer_id' => $q->customer_id, 'quote_date' => '2026-10-01',
+            'items' => [['description' => 'Teak almirah', 'hsn_sac' => '94036000', 'quantity' => 1, 'unit' => 'NOS', 'rate' => 1250.50, 'gst_rate' => 18]]])->assertSuccessful();
+        $this->assertSame('modern', $q->fresh()->style);
     }
 }

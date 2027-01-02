@@ -18,8 +18,9 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Five invoices and five quotations come with an account, then ₹199 a month by
- * UPI. Accounts from before 2027 have no limit until 31 March 2027 and need a
+ * Twenty invoices and twenty quotations come with an account, then ₹199 a month.
+ * The tests below count to five, which is quicker; the real numbers have their own test.
+ * Accounts from before 2027 have no limit until 31 March 2027 and need a
  * subscription from 1 April, whatever they made before.
  */
 class MonthlyPlanTest extends TestCase
@@ -35,7 +36,7 @@ class MonthlyPlanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['billing.upi_id' => 'shop@okbank', 'billing.gstin' => '']);
+        config(['billing.upi_id' => 'shop@okbank', 'billing.gstin' => '', 'billing.included_invoices' => 5, 'billing.included_quotations' => 5]);
         Mail::fake();
         $this->travelTo('2027-01-05 10:00');
         [$this->user, $this->company, $this->customer] = $this->account();
@@ -86,6 +87,34 @@ class MonthlyPlanTest extends TestCase
         $a->forceFill(['is_super_admin' => true])->save();
 
         return $a;
+    }
+
+    /** Owner's rule, 2 January 2027: 20 and 20 with every feature, then a subscription. */
+    public function test_twenty_invoices_and_twenty_quotations_come_with_a_new_account(): void
+    {
+        config(['billing.included_invoices' => (require config_path('billing.php'))['included_invoices'], 'billing.included_quotations' => (require config_path('billing.php'))['included_quotations']]);
+        $this->actingAs($this->user)->get(route('plan.index'))->assertSee('20 of 20 invoices and 20 of 20 quotations left');
+        $this->issue(14);
+        $this->get(route('invoices.index'))->assertDontSee('data-plan-notice', false);
+        $this->issue();
+        $this->get(route('invoices.index'))->assertSee('5 included invoices left.');
+        $this->issue(5);
+        $this->refused();
+        $this->get(route('plan.index'))->assertSee('You have used your 20 included invoices');
+        for ($i = 1; $i <= 20; $i++) {
+            $this->travel(1)->minutes();
+            $this->quote()->assertSessionHasNoErrors();
+        }
+        $this->assertSame(20, Quotation::count());
+        $this->get(route('quotations.create'))->assertRedirect(route('plan.index'))
+            ->assertSessionHas('warning', 'You have made the 20 quotations that come with your account. A subscription is needed to make more.');
+
+        // Paying opens both again.
+        $plans = app(PlanService::class);
+        $plans->approve($plans->report($this->user, 1, '141414141414'), $this->admin());
+        $this->user = $this->user->fresh();
+        $this->issue();
+        $this->get(route('quotations.create'))->assertOk();
     }
 
     public function test_five_invoices_then_the_plan_is_needed_on_the_web_and_in_the_app(): void

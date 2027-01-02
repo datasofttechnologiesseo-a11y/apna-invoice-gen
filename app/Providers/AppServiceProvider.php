@@ -17,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
         // memory, and the bill settler works from the same copy.
         $this->app->scoped(\App\Services\BankReconciler::class);
         $this->app->scoped(\App\Services\BankSettlement::class);
+        // Every email is written down for Admin, Emails.
+        $this->app->extend('mail.manager', fn ($manager, $app) => new \App\Mail\Recording\RecordedMailManager($app));
     }
 
     /**

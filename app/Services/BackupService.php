@@ -392,11 +392,12 @@ class BackupService
             $twoB = Gstr2bEntry::where('company_id', $company->id)->orderBy('period')->orderBy('id')->get();
             $zip->addFromString("{$folder}/gstr2b_entries.csv", $this->csv(
                 ['period', 'kind', 'supplier_gstin', 'supplier_name', 'document_number', 'document_date', 'document_value',
-                 'taxable_value', 'igst', 'cgst', 'sgst', 'cess', 'reverse_charge', 'itc_available', 'place_of_supply'],
+                 'taxable_value', 'igst', 'cgst', 'sgst', 'cess', 'reverse_charge', 'itc_available', 'place_of_supply', 'is_amendment', 'original_number', 'original_date'],
                 $twoB->map(fn ($e) => [
                     $e->period, $e->kind, $e->supplier_gstin, $e->supplier_name, $e->document_number, $this->day($e->document_date),
                     $e->document_value, $e->taxable_value, $e->igst, $e->cgst, $e->sgst, $e->cess,
                     $e->reverse_charge ? 1 : 0, $e->itc_available ? 1 : 0, $e->place_of_supply,
+                    $e->is_amendment ? 1 : 0, $e->original_number, $this->day($e->original_date),
                 ])->all()
             ));
         }

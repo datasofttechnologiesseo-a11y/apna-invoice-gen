@@ -8,11 +8,12 @@ import { Screen } from '@/components/screen';
 import { useCustomer, useDeleteCustomer } from '@/hooks/parties';
 import { canDelete, useRole } from '@/hooks/role';
 import { CustomerForm } from '@/screens/parties/customer-form';
+import { useFresh } from '@/hooks/queries';
 
 /** Edit a customer; delete is offered only when the role allows (the server refuses if they have documents). */
 export default function EditCustomer() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const q = useCustomer(Number(id));
+  const q = useFresh(useCustomer(Number(id)));
   const remove = useDeleteCustomer();
   const role = useRole();
   const c = q.data;

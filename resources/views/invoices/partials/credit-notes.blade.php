@@ -46,11 +46,12 @@
                         <div class="mt-1 flex items-center gap-4">
                             <a href="{{ route('credit-notes.pdf', $cn) }}" class="inline-flex items-center min-h-[40px] text-brand-700 font-medium hover:underline">PDF</a>
                             <a href="{{ route('credit-notes.pdf', ['creditNote' => $cn, 'inline' => 1]) }}" target="_blank" rel="noopener" class="inline-flex items-center min-h-[40px] text-brand-700 font-medium hover:underline">Print<span class="sr-only"> {{ $cn->credit_note_number }} (opens in a new tab)</span></a>
+                            @php $cnFiled = app(\App\Services\Gstr1Amendments::class)->filedIn($cn); @endphp
                             <x-confirm-form
                                 :action="route('credit-notes.destroy', $cn)"
                                 method="DELETE"
                                 title="Reverse {{ $cn->credit_note_number }}?"
-                                :message="'The credit note is removed and the invoice balance is restored by ₹' . inr($cn->amount) . '. The credit note number stays reserved in the audit log.'"
+                                :message="'The credit note is removed and the invoice balance is restored by ₹' . inr($cn->amount) . '. The credit note number stays reserved in the audit log.' . ($cnFiled ? ' It is in the GSTR-1 you marked filed for ' . $cn->credit_note_date->format('F Y') . ', so that return will no longer match your books. Ask your CA first.' : '')"
                                 confirm-label="Reverse credit note"
                                 confirm-class="bg-danger-600 hover:bg-danger-700"
                                 tone="warning">

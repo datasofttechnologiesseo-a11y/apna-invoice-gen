@@ -256,6 +256,17 @@ class PurchaseBill extends Model
     }
 
     /**
+     * Whether a document of this date, first recorded at this time, came too
+     * late for its credit: the last return that could carry it is filed by 30
+     * November after its financial year (s.16(4)).
+     */
+    public static function recordedTooLateForItc(?\Carbon\CarbonInterface $date, ?\Carbon\CarbonInterface $recordedAt): bool
+    {
+        return $date && $recordedAt && $recordedAt->copy()->timezone('Asia/Kolkata')->toDateString()
+            > self::itcPeriodDeadline($date)->addMonthNoOverflow()->toDateString();
+    }
+
+    /**
      * Whether the credit on this bill is past the s.16(4) limit for the
      * return it falls in: by default the month it is booked in, or the
      * given return period's last day.

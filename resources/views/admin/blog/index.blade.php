@@ -6,20 +6,9 @@
         </a>
     </x-slot>
 
-            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                <form method="GET" class="p-4 border-b flex flex-wrap gap-3 items-center">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by title or slug" class="min-h-[40px] border-gray-300 rounded-md shadow-sm w-full sm:w-80" aria-label="Search by title or slug">
-                    <select name="status" class="min-h-[40px] border-gray-300 rounded-md shadow-sm" onchange="this.form.submit()" aria-label="Status">
-                        <option value="">All statuses</option>
-                        <option value="draft" @selected(request('status') === 'draft')>Draft</option>
-                        <option value="published" @selected(request('status') === 'published')>Published</option>
-                    </select>
-                    <button class="inline-flex items-center justify-center min-h-[40px] px-4 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded text-sm">Filter</button>
-                    @if (request('search') || request('status'))
-                        <a href="{{ route('admin.blog.index') }}" class="inline-flex items-center min-h-[40px] px-2 text-gray-500 hover:text-gray-800 text-sm">Clear</a>
-                    @endif
-                </form>
+            <x-admin.filters route="admin.blog.index" placeholder="Title or web address" :selects="['status' => ['All statuses', ['draft' => 'Draft', 'published' => 'Published']]]" />
 
+            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
                 @if ($posts->isEmpty())
                     <x-empty-state
                         icon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
@@ -39,11 +28,11 @@
                                         <div class="text-xs text-gray-500 font-mono mt-0.5 break-all">/blog/{{ $p->slug }}</div>
                                     </div>
                                     @if ($p->isPublished())
-                                        <span class="shrink-0 inline-block px-2 py-0.5 rounded text-xs font-medium bg-money-100 text-money-800">Published</span>
+                                        <x-admin.badge tone="money" dot>Published</x-admin.badge>
                                     @elseif ($p->isScheduled())
-                                        <span class="shrink-0 inline-block px-2 py-0.5 rounded text-xs font-medium bg-brand-100 text-brand-800">Scheduled</span>
+                                        <x-admin.badge tone="brand" dot>Scheduled</x-admin.badge>
                                     @else
-                                        <span class="shrink-0 inline-block px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">Draft</span>
+                                        <x-admin.badge tone="gray" dot>Draft</x-admin.badge>
                                     @endif
                                 </div>
                                 <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -91,11 +80,11 @@
                                     </td>
                                     <td class="px-4 py-3">
                                         @if ($p->isPublished())
-                                            <span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-money-100 text-money-800">Published</span>
+                                            <x-admin.badge tone="money" dot>Published</x-admin.badge>
                                         @elseif ($p->isScheduled())
-                                            <span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-brand-100 text-brand-800">Scheduled</span>
+                                            <x-admin.badge tone="brand" dot>Scheduled</x-admin.badge>
                                         @else
-                                            <span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">Draft</span>
+                                            <x-admin.badge tone="gray" dot>Draft</x-admin.badge>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-sm text-gray-600">{{ $p->published_at?->format('d M Y') ?? '-' }}</td>
@@ -117,7 +106,7 @@
                         </tbody>
                     </table>
                     </div>
-                    <div class="p-4 max-sm:[&_a]:min-h-[40px] max-sm:[&_span]:min-h-[40px]">{{ $posts->links() }}</div>
+                    @if ($posts->hasPages())<div class="p-4 max-sm:[&_a]:min-h-[40px] max-sm:[&_span]:min-h-[40px]">{{ $posts->links() }}</div>@endif
                 @endif
             </div>
 </x-layouts.admin>

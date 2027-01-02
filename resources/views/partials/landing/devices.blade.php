@@ -10,7 +10,7 @@
     $check = 'M5 13l4 4L19 7';
     // [eyebrow, title, points]
     $computer = ['Web software', 'On your computer', [
-        'Nothing to install. Open apnainvoice.com in Chrome, Edge or Safari.',
+        'Open apnainvoice.com in any browser, or install it and open it from your desktop.',
         'Wide screens for GSTR-1, GSTR-3B, the bank match and your registers.',
         'Print on A4 or on an 80 mm thermal printer.',
     ]];
@@ -89,10 +89,11 @@
             @endforeach
         </ul>
 
-        @guest
-            <div class="mt-10 text-center">
+        <div class="mt-10 flex flex-wrap justify-center gap-3">
+            @guest
                 <a href="#signup" data-lp-signup class="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-brand-700 px-6 font-semibold text-white shadow-sm transition hover:bg-brand-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300">Create account</a>
-            </div>
-        @endguest
+            @endguest
+            <x-install-link class="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-white px-6 font-semibold text-brand-800 shadow-sm ring-1 ring-brand-300 transition hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300" />
+        </div>
     </div>
 </section>

@@ -37,6 +37,7 @@ class OpenGraphCardTest extends TestCase
             'credit note' => ['/gst-credit-note-format', 'og/credit-note-format.png'],
             'pricing'     => ['/pricing', 'og/pricing.png'],
             'how to use'  => ['/how-to-use', 'og/how-to-use.png'],
+            'install'     => ['/install', 'og/install.png'],
             'features'    => ['/features', 'og/features.png'],
             'faq'         => ['/faq', 'og/faq.png'],
             'about'       => ['/about', 'og/about.png'],

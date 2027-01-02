@@ -376,6 +376,13 @@ log "Checking the site answers..."
 health_check || error "The new version is not answering properly."
 STAGE="done"
 
+# Without compression the first visit downloads about four times as much.
+CSS_FILE="$(ls public/build/assets/*.css 2>/dev/null | head -1 || true)"
+if [ -n "$CSS_FILE" ] && ! curl -skI -m 10 -H 'Accept-Encoding: gzip' "${APP_URL%/}/build/assets/$(basename "$CSS_FILE")" | grep -qi '^content-encoding:'; then
+    warn "$NGINX_SERVICE sends the CSS and JS uncompressed, so pages open slower on mobile data."
+    warn "To switch compression on (once, checked and undone if nginx refuses it):  sudo bash docs/nginx-speed.sh"
+fi
+
 # ---- Done -------------------------------------------------------------------
 END_TIME=$(date +%s)
 ELAPSED=$((END_TIME - START_TIME))

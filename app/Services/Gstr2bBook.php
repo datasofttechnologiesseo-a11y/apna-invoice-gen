@@ -74,8 +74,10 @@ class Gstr2bBook
         DB::transaction(function () use ($company, $period, $parsed) {
             Gstr2bEntry::where('company_id', $company->id)->where('period', $period)->delete();
             $now = now();
+            // Between a deploy and its migration the amendment columns are not there yet.
+            $late = \Illuminate\Support\Facades\Schema::hasColumn('gstr2b_entries', 'is_amendment') ? [] : ['is_amendment' => 1, 'original_number' => 1, 'original_date' => 1];
             foreach (array_chunk($parsed['entries'], 500) as $chunk) {
-                Gstr2bEntry::insert(array_map(fn ($e) => $e + [
+                Gstr2bEntry::insert(array_map(fn ($e) => array_diff_key($e, $late) + [
                     'company_id' => $company->id, 'period' => $period, 'created_at' => $now, 'updated_at' => $now,
                 ], $chunk));
             }

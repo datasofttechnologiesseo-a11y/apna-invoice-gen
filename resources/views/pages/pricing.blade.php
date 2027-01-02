@@ -60,7 +60,7 @@
     ];
 
     $faqs = [
-        ['Do I need a card to sign up?', "No. Registration costs nothing and asks for no card or bank details. You can issue {$included} invoices and make {$quotes} quotations before you pay anything."],
+        ['Do I need a card to sign up?', "No. Registration costs nothing and asks for no card or bank details. You can issue {$included} invoices and make {$quotes} quotations, with every feature open, before you pay anything."],
         ["What happens after {$included} invoices or {$quotes} quotations?", "The two are counted separately. For the next one you need the monthly plan, ₹{$price}. Until you pay you can still save draft invoices, download old invoices, record payments and use your reports and GST returns."],
         ['Are proforma invoices and delivery challans counted?', 'No. Only issued invoices and quotations are counted. A quotation you delete is not counted.'],
         ['How do I pay?', $online ? "Open Subscription in your account, choose how many months, and pay {$payBy}. The payment goes to {$payee} through Razorpay." : "By UPI. Open Subscription in your account, scan the QR code and pay {$payee}. Then enter the 12 digit UPI reference number so that we can match your payment."],
@@ -116,8 +116,8 @@
     title="GST billing software pricing"
     crumb="Pricing"
     eyebrow="Pricing"
-    lead="Your first {{ $included }} invoices and {{ $quotes }} quotations come with your account. After that it is ₹{{ $price }} a month, with every feature."
-    description="Apna Invoice pricing: {{ $included }} GST invoices and {{ $quotes }} quotations included, then ₹{{ $price }} per month with GST, {{ $payBy }}. No card required. All features and team logins."
+    lead="Your first {{ $included }} invoices and {{ $quotes }} quotations come with your account, with every feature open. After that it is ₹{{ $price }} a month."
+    description="Apna Invoice pricing: {{ $included }} GST invoices and {{ $quotes }} quotations included, then ₹{{ $price }} a month with GST, {{ $payBy }}. No card required."
     keywords="free billing software, free GST software, GST billing software price, billing software India pricing, GST invoice software monthly plan, billing software 199 per month, GST billing software for small business"
     type="website"
     :wide="true"

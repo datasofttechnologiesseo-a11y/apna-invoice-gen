@@ -213,7 +213,7 @@ class PaymentBook
         $paid = (float) $invoice->payments()->sum('amount');
         $credited = (float) $invoice->credited_amount;
         $balance = round((float) $invoice->grand_total - $paid - $credited, 2);
-        $settled = ($paid + $credited) >= (float) $invoice->grand_total;
+        $settled = round($paid + $credited, 2) >= round((float) $invoice->grand_total, 2);
         $status = $settled ? 'paid' : ($paid > 0 ? 'partially_paid' : 'final');
 
         $invoice->update([

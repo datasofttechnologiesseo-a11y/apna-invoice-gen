@@ -14,10 +14,11 @@ import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { DateField } from '@/screens/finance/date-field';
 import { colors } from '@/theme';
 import { money, today } from '@/utils/format';
+import { cleanNumber } from '@/components/number-input';
 
 import { CategoryPicker } from './category-picker';
 
-const num = (t: string) => t.replace(/[^\d.]/g, '');
+const num = (t: string) => cleanNumber(t, 2);
 
 /** New expense, or edit one (`initial`). GST slab check, books lock and ITC rules stay on the server. */
 export function ExpenseForm({ initial, defaultCategory }: { initial?: Expense; defaultCategory?: string }) {
@@ -48,7 +49,7 @@ export function ExpenseForm({ initial, defaultCategory }: { initial?: Expense; d
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {};
   const gst = Number(f.gst_amount) || 0;
   const amount = Number(f.amount) || 0;
-  const ready = f.description.trim().length > 0 && f.amount !== '' && !!f.category;
+  const ready = f.description.trim().length > 0 && amount > 0 && !!f.category;
 
   const submit = () => {
     const input: ExpenseInput = {

@@ -214,9 +214,9 @@ class CreditNoteController extends Controller
         $invoice = $creditNote->invoice;
         $company = $invoice->company;
 
-        // Books-lock: a credit note dated inside a closed FY cannot be reversed.
-        if ($company->isBooksLockedOn($creditNote->credit_note_date)) {
-            return redirect()->back()->with('error', "Books are locked up to {$company->books_locked_until->format('d M Y')}. This credit note cannot be reversed.");
+        // Books locked for its date, or a later note depends on it.
+        if ($problem = app(\App\Services\CreditNoteBook::class)->reversalProblem($creditNote)) {
+            return redirect()->back()->with('error', $problem);
         }
 
         $snapshot = $creditNote->only(['credit_note_number', 'credit_note_date', 'amount', 'reason']);

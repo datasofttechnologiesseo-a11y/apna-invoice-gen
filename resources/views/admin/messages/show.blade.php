@@ -6,10 +6,6 @@
     $canResume = $message->isEmail() && ! $message->isDraft() && $message->status !== 'sending' && ($totals['waiting'] + $totals['failed'] > 0);
 @endphp
 <x-layouts.admin :title="$message->title()" :subtitle="\App\Models\Broadcast::CHANNELS[$message->channel] . ' · ' . \App\Support\MessageAudience::describe($message->audience)">
-    <x-slot:action>
-        <a href="{{ route('admin.messages.index') }}" class="inline-flex min-h-[40px] items-center px-1 text-sm text-gray-600 hover:text-gray-900">← All messages</a>
-    </x-slot:action>
-
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <section class="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">

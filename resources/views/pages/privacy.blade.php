@@ -81,6 +81,7 @@
     <p>
         We retain your data while your account is active and for up to 7 years after closure to meet tax and
         record-keeping obligations under Indian law. Anonymised analytics may be retained indefinitely.
+        A record of the emails we send you is kept for {{ config('admin.email_days') }} days.
     </p>
 
     <h2>8. Security</h2>

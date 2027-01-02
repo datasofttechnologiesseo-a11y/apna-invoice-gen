@@ -10,12 +10,14 @@ class Gstr2bEntry extends Model
     protected $table = 'gstr2b_entries';
 
     protected $fillable = [
-        'company_id', 'period', 'kind', 'supplier_gstin', 'supplier_name', 'document_number', 'document_date',
+        'company_id', 'period', 'kind', 'is_amendment', 'original_number', 'original_date', 'supplier_gstin', 'supplier_name', 'document_number', 'document_date',
         'document_value', 'taxable_value', 'igst', 'cgst', 'sgst', 'cess', 'reverse_charge', 'itc_available', 'place_of_supply',
     ];
 
     protected $casts = [
         'document_date' => 'date',
+        'original_date' => 'date',
+        'is_amendment' => 'boolean',
         'document_value' => 'decimal:2',
         'taxable_value' => 'decimal:2',
         'igst' => 'decimal:2',

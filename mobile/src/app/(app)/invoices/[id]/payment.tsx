@@ -16,6 +16,7 @@ import { METHODS } from '@/screens/payments/methods';
 import { colors, fonts } from '@/theme';
 import { money, today } from '@/utils/format';
 import { downloadAndShare } from '@/utils/share';
+import { cleanNumber } from '@/components/number-input';
 
 const NEEDS_REF = new Set(['upi', 'neft', 'imps', 'rtgs', 'cheque', 'card']);
 
@@ -110,7 +111,7 @@ function TextAmount({ value, onChange }: { value: string; onChange: (v: string) 
     <TextInput
       accessibilityLabel="Amount received"
       value={value}
-      onChangeText={(t) => onChange(t.replace(/[^\d.]/g, ''))}
+      onChangeText={(t) => onChange(cleanNumber(t, 2))}
       keyboardType="decimal-pad"
       selectTextOnFocus
       maxFontSizeMultiplier={1.2}

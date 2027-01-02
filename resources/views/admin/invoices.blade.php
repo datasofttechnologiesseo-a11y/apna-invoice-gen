@@ -1,20 +1,12 @@
 <x-layouts.admin title="Invoices" subtitle="{{ $invoices->total() }} total · every invoice on the platform">
     @php $statuses = collect(['draft', 'final', 'partially_paid', 'paid', 'cancelled'])->mapWithKeys(fn ($s) => [$s => (new \App\Models\Invoice(['status' => $s]))->statusLabel()]); @endphp
     <x-admin.filters route="admin.invoices" placeholder="Invoice number, business or user" :selects="[
-        'period' => ['Made any time', \App\Support\AdminList::PERIODS],
+        'period' => ['Any time', \App\Support\AdminList::PERIODS],
         'state' => ['All states', $states],
         'status' => ['All statuses', $statuses],
     ]" />
 
-    @php
-        $statusColor = [
-            'draft' => 'bg-gray-100 text-gray-700',
-            'final' => 'bg-brand-100 text-brand-700',
-            'partially_paid' => 'bg-accent-100 text-accent-700',
-            'paid' => 'bg-money-100 text-money-700',
-            'cancelled' => 'bg-danger-100 text-danger-700',
-        ];
-    @endphp
+    @php $tone = ['final' => 'brand', 'partially_paid' => 'accent', 'paid' => 'money', 'cancelled' => 'danger']; @endphp
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
       {{-- Phones, tablets and small laptops: cards (two a row from 768px). --}}
@@ -23,19 +15,19 @@
               <li class="p-4 bg-white">
                   <div class="flex items-start justify-between gap-3">
                       <div class="min-w-0">
-                          <div class="font-mono text-sm font-semibold text-gray-900 break-all">{{ $inv->displayNumber() }}</div>
+                          <div class="text-sm font-semibold text-gray-900 break-all">{{ $inv->displayNumber() }}</div>
                           <div class="text-xs text-gray-500">Invoice date {{ $inv->invoice_date?->format('d M Y') }}</div>
                       </div>
-                      <span class="shrink-0 text-xs px-2 py-0.5 rounded font-semibold {{ $statusColor[$inv->status] ?? 'bg-gray-100 text-gray-700' }}">{{ $inv->statusLabel() }}</span>
+                      <x-admin.badge :tone="$tone[$inv->status] ?? 'gray'" dot>{{ $inv->statusLabel() }}</x-admin.badge>
                   </div>
                   <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                       <div class="min-w-0">
                           <dt class="text-xs text-gray-500">Grand total</dt>
-                          <dd class="font-mono tabular-nums font-semibold text-gray-900 break-all">₹{{ rupees($inv->grand_total) }}</dd>
+                          <dd class="tabular-nums font-semibold text-gray-900 break-all">₹{{ rupees($inv->grand_total) }}</dd>
                       </div>
                       <div class="min-w-0">
                           <dt class="text-xs text-gray-500">Balance</dt>
-                          <dd class="font-mono tabular-nums break-all {{ (float) $inv->balance > 0 ? 'text-accent-700 font-semibold' : 'text-gray-500' }}">₹{{ rupees($inv->balance) }}</dd>
+                          <dd class="tabular-nums break-all {{ (float) $inv->balance > 0 ? 'text-accent-700 font-semibold' : 'text-gray-500' }}">₹{{ rupees($inv->balance) }}</dd>
                       </div>
                       <div class="min-w-0">
                           <dt class="text-xs text-gray-500">Customer</dt>
@@ -81,15 +73,15 @@
             <tbody class="divide-y divide-gray-100">
                 @forelse ($invoices as $inv)
                     <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3"><div class="font-mono text-xs text-gray-900">{{ $inv->displayNumber() }}</div><div class="text-xs text-gray-500 whitespace-nowrap">Dated {{ $inv->invoice_date?->format('d M Y') }}</div></td>
+                        <td class="px-4 py-3"><div class="text-xs text-gray-900">{{ $inv->displayNumber() }}</div><div class="text-xs text-gray-500 whitespace-nowrap">Dated {{ $inv->invoice_date?->format('d M Y') }}</div></td>
                         <td class="px-4 py-3">
                             <a href="{{ route('admin.users.show', $inv->user) }}" class="text-brand-700 hover:underline text-sm">{{ $inv->user?->name }}</a>
                         </td>
                         <td class="px-4 py-3 text-gray-700">{{ $inv->company?->name ?? '-' }}<div class="text-xs text-gray-500">{{ $inv->company?->place() ?? 'Location not filled yet' }}</div></td>
                         <td class="px-4 py-3 text-gray-700">{{ $inv->customer?->name ?? '-' }}</td>
-                        <td class="px-4 py-3"><span class="text-xs px-2 py-0.5 rounded font-semibold {{ $statusColor[$inv->status] ?? 'bg-gray-100 text-gray-700' }}">{{ $inv->statusLabel() }}</span></td>
-                        <td class="px-4 py-3 text-right font-mono tabular-nums font-semibold">₹{{ rupees($inv->grand_total) }}</td>
-                        <td class="px-4 py-3 text-right font-mono tabular-nums {{ (float) $inv->balance > 0 ? 'text-accent-700 font-semibold' : 'text-gray-500' }}">₹{{ rupees($inv->balance) }}</td>
+                        <td class="px-4 py-3"><x-admin.badge :tone="$tone[$inv->status] ?? 'gray'" dot>{{ $inv->statusLabel() }}</x-admin.badge></td>
+                        <td class="px-4 py-3 text-right tabular-nums font-semibold">₹{{ rupees($inv->grand_total) }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums {{ (float) $inv->balance > 0 ? 'text-accent-700 font-semibold' : 'text-gray-500' }}">₹{{ rupees($inv->balance) }}</td>
                         <td class="px-4 py-3"><x-admin.when :at="$inv->created_at" /></td>
                         <td class="px-4 py-3"><x-admin.when :at="$inv->finalized_at" /></td>
                     </tr>

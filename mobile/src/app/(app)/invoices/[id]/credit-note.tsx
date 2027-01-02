@@ -18,6 +18,7 @@ import { fileSafe } from '@/screens/finance/periods';
 import { colors, fonts, radius } from '@/theme';
 import { date, money, today } from '@/utils/format';
 import { downloadAndShare } from '@/utils/share';
+import { cleanNumber } from '@/components/number-input';
 
 /**
  * Raise a credit note (CGST s.34) against an issued invoice, and list/reverse
@@ -150,7 +151,7 @@ function CreditNoteBody({ invoice, res, refreshing, onRefresh }: { invoice: Invo
                       </View>
                       <TextInput
                         value={qty[key] ?? ''}
-                        onChangeText={(t) => setQty((s) => ({ ...s, [key]: t.replace(/[^\d.]/g, '') }))}
+                        onChangeText={(t) => setQty((s) => ({ ...s, [key]: cleanNumber(t, 3) }))}
                         keyboardType="decimal-pad"
                         placeholder="0"
                         placeholderTextColor={colors.textMuted}
@@ -170,7 +171,7 @@ function CreditNoteBody({ invoice, res, refreshing, onRefresh }: { invoice: Invo
             <TextField
               label="Amount to credit (incl. GST)"
               value={amount}
-              onChangeText={(t) => setAmount(t.replace(/[^\d.]/g, ''))}
+              onChangeText={(t) => setAmount(cleanNumber(t, 2))}
               keyboardType="decimal-pad"
               placeholder="0"
               hint={`Up to ${money(meta.creditable)}. Tax is split in the invoice's proportion.`}

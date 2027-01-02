@@ -1,6 +1,6 @@
 <x-layouts.admin title="Companies" subtitle="{{ $companies->total() }} total · every business on the platform">
     <x-admin.filters route="admin.companies" placeholder="Business name, GSTIN or city" :selects="[
-        'period' => ['Added any time', \App\Support\AdminList::PERIODS],
+        'period' => ['Any time', \App\Support\AdminList::PERIODS],
         'state' => ['All states', $states],
     ]" />
 
@@ -13,13 +13,13 @@
                       <div class="min-w-0">
                           <div class="font-medium text-gray-900 break-words">{{ $co->name }}</div>
                           @if ($co->gstin)
-                              <div class="text-xs text-gray-500 font-mono">{{ $co->gstin }}</div>
+                              <div class="text-xs text-gray-500">{{ $co->gstin }}</div>
                           @endif
                       </div>
                       @if ($co->onboarded_at)
-                          <span class="shrink-0 text-xs px-2 py-0.5 rounded bg-money-100 text-money-700 font-semibold whitespace-nowrap">✓ Onboarded</span>
+                          <x-admin.badge tone="money" dot>Set up</x-admin.badge>
                       @else
-                          <span class="shrink-0 text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">Pending</span>
+                          <x-admin.badge dot>Not set up</x-admin.badge>
                       @endif
                   </div>
                   <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -36,11 +36,11 @@
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Customers</dt>
-                          <dd class="font-mono tabular-nums text-gray-700">{{ $co->customers_count }}</dd>
+                          <dd class="tabular-nums text-gray-700">{{ $co->customers_count }}</dd>
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Invoices</dt>
-                          <dd class="font-mono tabular-nums text-gray-700">{{ $co->invoices_count }}</dd>
+                          <dd class="tabular-nums text-gray-700">{{ $co->invoices_count }}</dd>
                       </div>
                       <div>
                           <dt class="text-xs text-gray-500">Created</dt>
@@ -67,7 +67,7 @@
                     <th class="px-5 py-3 text-left font-semibold">Location</th>
                     <th class="px-5 py-3 text-right font-semibold">Customers</th>
                     <th class="px-5 py-3 text-right font-semibold">Invoices</th>
-                    <th class="px-5 py-3 text-left font-semibold">Onboarded</th>
+                    <th class="px-5 py-3 text-left font-semibold">Set up</th>
                     <th class="px-5 py-3 text-left font-semibold">Created</th>
                     <th class="px-5 py-3 text-left font-semibold">Latest invoice</th>
                 </tr>
@@ -78,7 +78,7 @@
                         <td class="px-5 py-3">
                             <div class="font-medium text-gray-900">{{ $co->name }}</div>
                             @if ($co->gstin)
-                                <div class="text-xs text-gray-500 font-mono">{{ $co->gstin }}</div>
+                                <div class="text-xs text-gray-500">{{ $co->gstin }}</div>
                             @endif
                         </td>
                         <td class="px-5 py-3">
@@ -88,13 +88,13 @@
                         <td class="px-5 py-3 text-sm text-gray-700">
                             {{ $co->place() ?? 'Not filled yet' }}{{ $co->postal_code ? ' ' . $co->postal_code : '' }}
                         </td>
-                        <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $co->customers_count }}</td>
-                        <td class="px-5 py-3 text-right font-mono tabular-nums">{{ $co->invoices_count }}</td>
+                        <td class="px-5 py-3 text-right tabular-nums">{{ $co->customers_count }}</td>
+                        <td class="px-5 py-3 text-right tabular-nums">{{ $co->invoices_count }}</td>
                         <td class="px-5 py-3">
                             @if ($co->onboarded_at)
-                                <span class="text-xs px-2 py-0.5 rounded bg-money-100 text-money-700 font-semibold whitespace-nowrap">✓ Onboarded</span>
+                                <x-admin.badge tone="money" dot>Set up</x-admin.badge>
                             @else
-                                <span class="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">Pending</span>
+                                <x-admin.badge dot>Not set up</x-admin.badge>
                             @endif
                         </td>
                         <td class="px-5 py-3"><x-admin.when :at="$co->created_at" /></td>
